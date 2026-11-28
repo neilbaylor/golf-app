@@ -33,8 +33,9 @@ const cache = {}; for (const [k, [buf, type]] of Object.entries(files)) {
   const c = cache[k] = { buf, type, gz: zlib.gzipSync(buf, { level: 9 }), br: BR_ASYNC ? null : zlib.brotliCompressSync(buf, BR_OPTS), etag: '"' + crypto.createHash('sha1').update(buf).digest('hex').slice(0, 16) + '"' };
   if (BR_ASYNC && type !== 'image/png') zlib.brotliCompress(buf, BR_OPTS || {}, (e, out) => { if (!e) c.br = out; else console.error('[br]', k, e.message); }); }
 const PROF_LOG = true, PROFS = new Map(); /* PROF_LOG (Neil 11-18): the game's ?prof report can be sent here (POST /prof -> a 6-letter code; read at /prof/<code>, newest first at /prof/list). In memory only, the last 40; gone on a restart or deploy. ROLLBACK: false -> no /prof routes */
+const PROF_JSP = true; /* sd626 (Neil 11-28): the game's ?prof can sample its own script with Chrome's JS Self-Profiling API, which a page may only use when its response says Document-Policy: js-profiling. Sent on the page only for a ?prof address (which also sets the tp_prof=1 cookie, so a reload without it keeps it) or that cookie; ?noprof clears it. Everyone else gets the page exactly as before. ROLLBACK: false -> never sent */
 const server = http.createServer((req, res) => {
-  const url = req.url.split('?')[0];
+  const url = req.url.split('?')[0], qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?') + 1) : '';
   if (url === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
   if (PROF_LOG && url === '/prof' && req.method === 'POST') { let n = 0; const ch = []; req.on('data', d => { n += d.length; if (n > 120000) { res.writeHead(413); res.end(); req.destroy(); } else ch.push(d); }); req.on('end', () => { if (n > 120000) return; const id = crypto.randomBytes(3).toString('hex').toUpperCase(); PROFS.set(id, { t: new Date().toISOString(), text: Buffer.concat(ch).toString('utf8') }); while (PROFS.size > 40) PROFS.delete(PROFS.keys().next().value); res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify({ id })); }); return; } /* PROF_LOG: a ?prof report sent from a phone */
   if (PROF_LOG && url === '/prof/list') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end([...PROFS].reverse().map(([k, v]) => `${k} ${v.t} ${v.text.split('\n')[0]}`).join('\n') || 'none'); }
@@ -42,6 +43,8 @@ const server = http.createServer((req, res) => {
   if (url === '/mp/stats') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify(MP.stats())); } /* rooms, sockets, message and byte counts (for profiling) */
   const f = cache[url]; if (!f) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
   const h = { 'Content-Type': f.type, 'Cache-Control': f.type.startsWith('text/html') || url === '/sw.js' ? 'no-cache' : SPLIT_FILES && HASHED.test(url) ? 'public, max-age=31536000, immutable' : 'public, max-age=86400', ETag: f.etag, Vary: 'Accept-Encoding' };
+  if (PROF_JSP && f.type.startsWith('text/html')) { const q = /(?:^|&)prof(?:[=&]|$)/.test(qs), off = /(?:^|&)noprof(?:[=&]|$)/.test(qs), ck = /(?:^|;\s*)tp_prof=1(?:;|$)/.test(req.headers.cookie || '');
+    if (q || (ck && !off)) h['Document-Policy'] = 'js-profiling'; if (q) h['Set-Cookie'] = 'tp_prof=1; Path=/; Max-Age=2592000; SameSite=Lax'; else if (off) h['Set-Cookie'] = 'tp_prof=; Path=/; Max-Age=0'; } /* PROF_JSP (on the 304 too: a revalidated page keeps the header) */
   if (req.headers['if-none-match'] === f.etag) { res.writeHead(304, h); return res.end(); }
   const ae = req.headers['accept-encoding'] || '', pngish = f.type === 'image/png';
   const [body, enc] = !pngish && f.br && /\bbr\b/.test(ae) ? [f.br, 'br'] : !pngish && /\bgzip\b/.test(ae) ? [f.gz, 'gzip'] : [f.buf, null];
