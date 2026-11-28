@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v627'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v629'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -62,6 +62,7 @@ const OPEN_PICK = location.hash ? null : window.__openPick !== undefined ? windo
 const OSL_LINK = OSLER_DEV ? OSL_RX.exec(location.hash) : null; /* opened by an OslerBrook link */
 const OSL_ROADS = true; /* osler10: a hole's 'roads' data (OslerBrook 10's concession road: its width and centre line) drawn as a road in the painted map, playable as whatever lies there. false = not drawn */
 const OSL_OB = true; /* osler10 (Neil 28 Nov): OslerBrook's out of bounds (hole 10 on: past the road's far edge) drawn and staked as the Hunt's (grey, hatched, stakes; it plays as the hazard). Holes 1-9 have none. false = not drawn (it still plays as the hazard) */
+const OSL_ROCK = true; /* osler10 (Neil 28 Nov, OslerBrook 14: 'a massive boulder, randomly placed by the last glacier, watches the entire hole from its strategic corner location'): a hole's tree of form 'rock' is a glacial boulder (lidar 1 m DSM: ~1.1 m high, ~2.5 m across), drawn as a low-poly inked rock and hit like a tree trunk (a low dome). false = no boulder (the entry is skipped) */
 const OSL_BACK = 'dev'; /* osler10 (Neil 28 Nov): OslerBrook's back nine (hole 10 on) is in OSLER_HOLES but not live: 'dev' = reached only by its own link (#osler-hole-10, #ob-004b22b2-hole-10), which plays a round of just the back holes built so far (no MP button; Home reloads the plain page); the live 9-hole round, its card, nines and MP rooms never see it. 'live' = every hole in the course list. false = holes 1-9 only, exactly as v618 */
 const OSL_BACK_LINK = OSL_BACK === 'dev' && !!OSL_LINK && +OSL_LINK[1] >= 10; /* OSL_BACK: this page was opened on a back-nine hole */
 const OSL_M = OSL_LINK || (OSLER_DEV && OPEN_PICK === 'osler' ? ['#osler', undefined] : null);
@@ -371,7 +372,7 @@ function* buildDataHoleG(d) { /* d: one hole's data in the AUG_HOLES shape (norm
     for (let k = 0, i = 0; k < n; k++) { const s = k / n * T; while (L[i + 1] < s) i++; const t = (s - L[i]) / (L[i + 1] - L[i] || 1), a = P[i], b = P[(i + 1) % P.length]; out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } return out; };
   const fs = chaikin(grow(gs, 2.6), 1), fb = box(fs), FRINGE = { c: d.GREEN.c, sm: fs, box: fb, rx: (fb[1] - fb[0]) / 2, ry: (fb[3] - fb[2]) / 2, rot: 0, s: 2 };
   const pb = P => ({ P, b: box(P) }), COLS = ['pink', 'magenta', 'white', 'coral', 'blush', 'crimson'], R = rng(42);
-  const TREES = treeFix(d).map(([u, v, r, h, lob, lean, leanA, bl]) => bl === 9 ? { u, v, r, h, lob: true, bk: true, lean, leanA, pine: false, k: .5 } /* AUG_BACKDROP: a backdrop pine (no draw from the hole's stream) */ : lob ? { u, v, r, h, lob: true, lean, leanA, pine: false, k: R() } : bl === 1 ? { u, v, r, h, pine: false, bloom: 'white', k: R() } : bl === 5 ? { u, v, r, h, pine: false, bloom: 'pink', k: R() } : bl === 6 ? { u, v, r, h, pine: false, bloom: 'plum', k: R() } : bl === 3 ? { u, v, r, h, pine: false, bloom: 'yellow', k: R() } : bl === 4 ? { u, v, r, h, pine: false, slim: true, k: R() } : OSLER_DEV && (bl === 7 || bl === 8) ? { u, v, r, h, pine: false, hp: true, osp: true, ...(OSLER_PINE ? { osq: bl === 8 ? 'red' : 'white' } : {}), k: R() } : OSLER_DEV && bl === 9 ? { u, v, r, h, pine: false, oak: true, k: R() } : bl === 2 ? { u, v, r, h, pine: true, fir: true, k: R() } : { u, v, r, h, pine: false, k: R() }); /* bl: 1 a dogwood in white blossom, 5 one in pink (Augusta 2's, PINK_DOGWOOD), 3 a tree in yellow flower (the Hunt's), 6 a purple-leaf maple (13's, AUG13_MAPLE), 2 a fir (14's Chinese firs: drawn as the conifer, in a darker green), 4 a tall, slim broadleaf (Hunt 5's chute) */
+  const TREES = treeFix(d).filter(T => T[7] !== 10 || OSL_ROCK).map(([u, v, r, h, lob, lean, leanA, bl]) => bl === 9 ? { u, v, r, h, lob: true, bk: true, lean, leanA, pine: false, k: .5 } /* AUG_BACKDROP: a backdrop pine (no draw from the hole's stream) */ : bl === 10 ? { u, v, r, h, pine: false, rock: true, rh: r + .3, yaw: leanA, k: R() } /* OSL_ROCK: a glacial boulder */ : lob ? { u, v, r, h, lob: true, lean, leanA, pine: false, k: R() } : bl === 1 ? { u, v, r, h, pine: false, bloom: 'white', k: R() } : bl === 5 ? { u, v, r, h, pine: false, bloom: 'pink', k: R() } : bl === 6 ? { u, v, r, h, pine: false, bloom: 'plum', k: R() } : bl === 3 ? { u, v, r, h, pine: false, bloom: 'yellow', k: R() } : bl === 4 ? { u, v, r, h, pine: false, slim: true, k: R() } : OSLER_DEV && (bl === 7 || bl === 8) ? { u, v, r, h, pine: false, hp: true, osp: true, ...(OSLER_PINE ? { osq: bl === 8 ? 'red' : 'white' } : {}), k: R() } : OSLER_DEV && bl === 9 ? { u, v, r, h, pine: false, oak: true, k: R() } : bl === 2 ? { u, v, r, h, pine: true, fir: true, k: R() } : { u, v, r, h, pine: false, k: R() }); /* bl: 1 a dogwood in white blossom, 5 one in pink (Augusta 2's, PINK_DOGWOOD), 3 a tree in yellow flower (the Hunt's), 6 a purple-leaf maple (13's, AUG13_MAPLE), 2 a fir (14's Chinese firs: drawn as the conifer, in a darker green), 4 a tall, slim broadleaf (Hunt 5's chute) */
   const BUSHES = d.BUSH.map(([u, v, r, c]) => ({ u, v, r, c: COLS[c] }));
   /* ground height: bilinear on the lidar grid (held flat past its edge) */
   const hAt = (u, v) => { const fx = clamp((u - H.u0) / H.d, 0, H.nu - 1.001), fy = clamp((v - H.v0) / H.d, 0, H.nv - 1.001), i = fx | 0, j = fy | 0, s = fx - i, t = fy - j, k = j * H.nu + i;
@@ -477,7 +478,7 @@ function normHole(j, course) { if (j._norm) return j._norm;
     FWY: j.fairways.map(f => f.poly), FWO: j.fairways.map((f, i) => f.own ? i : -1).filter(i => i >= 0), TEES: j.tees.map(t => [t.used ? 1 : 0, t.poly]),
     BUNK: j.bunkers.map(b => b.poly), WATER: (j.water || []).map(w => w.poly || w), /* the builder writes water as {kind, poly}; the hole code takes bare outlines (Hunt 5's pond) */ OB: H2_OB && course === 'hunt' && n === 2 && j.ob && j.ob.length === 2 ? [j.ob[0], H2_OB] : (j.ob || []), /* H2_OB */ PINE: j.PINE || [], PATHS: j.paths || [], CROP: j.crop, H: j.H,
     BUSH: (j.BUSHES || []).map(b => Array.isArray(b) ? b : [b.u, b.v, b.r, Math.max(0, BC.indexOf(b.c))]),
-    TREE: j.TREES.map(t => [t.u, t.v, t.r, t.h, t.lob ? 1 : 0, t.lean || 0, t.leanA || 0, TB[t.bloom] || (t.form === 'slim' ? 4 : OSLER_DEV && t.form === 'pine' ? 7 : OSLER_DEV && t.form === 'rpine' ? 8 : OSLER_DEV && t.form === 'oak' ? 9 : 0)]), /* 9: OslerBrook's oak */
+    TREE: j.TREES.map(t => [t.u, t.v, t.r, t.h, t.lob ? 1 : 0, t.lean || 0, t.leanA || 0, TB[t.bloom] || (t.form === 'slim' ? 4 : OSLER_DEV && t.form === 'pine' ? 7 : OSLER_DEV && t.form === 'rpine' ? 8 : OSLER_DEV && t.form === 'oak' ? 9 : t.form === 'rock' ? 10 : 0)]), /* 9: OslerBrook's oak */
     greenK: (OSL_GREEN_K && course === 'osler' && OSL_GREEN_K[n]) || (m.green_slope && m.green_slope.soften_k) || null, /* the green's relief scaled like Augusta's (Hunt 3: .57) */
     FOUNTAIN: j.fountain || null, /* the pond's aerating fountain (Hunt 5, 6): scenery on the water */
     lake: course === 'hunt' && HUNT_LAKE[n] ? mkLake(HUNT_LAKE[n]) : null, /* the lake off the bluff, for the horizon (buildLake, buildOuter, buildScenery) */
@@ -2061,6 +2062,7 @@ function treesSetup() {
         if (!top && off > bs * .6) { const hb = hh - bs * .9, A = tw.clone().add(new THREE.Vector3(lx * hb, hb, lz * hb)), B = tw.clone().add(new THREE.Vector3(bx, hh - bs * .25, bz)), dv = B.clone().sub(A), L = dv.length(); /* the bare branch out to it */
           branches.push({ p: A, s: [.2, L, .2], q: new THREE.Quaternion().setFromUnitVectors(up, dv.normalize()), tid: ti }); } }
       return; }
+    if (t.rock) { for (let i = 0; i < 10; i++) R(); return; } /* OSL_ROCK: a boulder isn't a tree mesh (OSLX.oslerRock draws it); a broadleaf's 10 draws taken */
     if (t.oak && oslx()) { for (let i = 0; i < 10; i++) R(); OSLX.oslerOak(t, ti, tw, trunks, crowns); return; } /* OslerBrook's giant oak (osler5); a broadleaf's 10 draws taken */
     if (t.hp || t.op || t.osq) { for (let i = 0; i < 10; i++) R(); /* (t.osq: an Ontario pine, OPINE: the same 10 draws) */ /* (the shared stream left where a broadleaf leaves it: the hole's other trees draw as before) */
       const Rp = rng(Math.round(t.u * 97 + t.v * 13) + 7), up = new THREE.Vector3(0, 1, 0); t.blobs = [];
@@ -2444,6 +2446,7 @@ function* buildSceneryG() { /* BUILD_CHUNK2: yields between its parts and throug
   }
   if (BUILD_CHUNK2) yield;
   if (OSLER_DEV && AUGD && AUGD.osl) yield* oslx().oslerWaterEdgeG();
+  if (OSL_ROCK && OSLER_DEV && AUGD && AUGD.osl && TREES.some(t => t.rock)) oslx().oslerRock(); /* OSL_ROCK: hole 14's glacial boulder */
   if (FESCUE) yield* FESCUE_FX.buildG(); /* FESCUE: the hole's tall fescue tufts */
   // clouds
   const cc = document.createElement('canvas'); cc.width = 256; cc.height = 128; const cg = cc.getContext('2d');
@@ -4745,6 +4748,7 @@ function treeHit(t, u, v, y) {
   const d = F3.hyp ? hyp2(t.u - u, t.v - v) : Math.hypot(t.u - u, t.v - v); /* (CADDIE_FAST3: the same number) */ if (d > (t.rh || t.r * 1.6) + .3) return false;
   const rel = y - (t.gy ?? (t.gy = groundHeight(t.u, t.v))), h = t.h;
   if (rel < 0) return false;
+  if (t.rock) { const q = d / (t.r + BALL_R); return q < 1 && rel < t.h * (1 - .45 * q * q) + BALL_R; } /* OSL_ROCK: a boulder: a low dome, its footprint and height */
   if (t.lob) { if (rel < h * .86 && Math.hypot(u - (t.u + t.lx * rel), v - (t.v + t.lv * rel)) < .3 + BALL_R) return true; } /* a loblolly's long, leaning trunk */
   else if ((t.op || t.osq) && t.lx != null) { if (rel < h * .9 && Math.hypot(u - (t.u + t.lx * rel), v - (t.v + t.lv * rel)) < (t.osq ? .42 : .55) + BALL_R) return true; } /* (OPINE: an Ontario pine's leaning trunk) */ /* a big open pine's leaning trunk (HUNT_BIG) */
   else if (d < (t.op ? .55 : .48) + BALL_R && rel < h * (t.pine ? .3 : t.op ? .9 : t.hp ? .66 : .55)) return true; /* (a Hunt pine's bare trunk runs up to its crown; a big open pine's, nearly to its top) */                          // trunk (as drawn, plus the ball)
