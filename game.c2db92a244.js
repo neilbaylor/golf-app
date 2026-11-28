@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v623'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v625'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -5410,12 +5410,14 @@ const DROP = (() => {
 /* ================= CAMERA ================= */
 const camLook = new THREE.Vector3();
 const SP = { pos: new THREE.Vector3(), look: new THREE.Vector3(), f: new THREE.Vector3() };
+const OSL_TEE_TILT = true; const OSL_TEE_TILT_DEG = { 10: 4 }; /* osler10 (Neil 28 Nov, hole 10's very downhill drive: 'Yes, slight tilt'): on the tee of these OslerBrook holes the swing camera looks down this many degrees more (raised, same distance back; the ball stays just above the dial), so the drop to the landing zone reads. false = as v618 */
 function swingPose() {
   const f = SP.f.set(G.dir.u, 0, -G.dir.v).normalize();
   // long shots pull the camera back and up so more of the tracer shows; short shots stay close (eased so club changes glide)
   const zt = G.mode === "putt" ? -1 : smooth(60, 240, G.D); SP.z = SP.z == null ? zt : lerp(SP.z, zt, 1 - Math.pow(.92, (SP.dt ?? 1 / 60) * 60)); /* 8% per 1/60 s, frame-rate independent */
   const back = SP.z >= 0 ? 4.1 + 18.6 * SP.z : 3.7 - .9 * SP.z, up = SP.z >= 0 ? 1.4 + 8.2 * SP.z : 1.3 + .05 * SP.z;
   const pos = SP.pos.set(G.ball.u, 0, -G.ball.v).addScaledVector(f, -back); const bg = groundHeight(G.ball.u, G.ball.v); pos.y = Math.max(bg, groundHW(pos.x, pos.z) + .5) + up;
+  if (OSL_TEE_TILT && CID === 'osler' && G.lie === 'tee' && HOLE && OSL_TEE_TILT_DEG[HOLE.n]) { const b0 = Math.atan2(pos.y - ball.position.y, back); pos.y = ball.position.y + back * Math.tan(b0 + OSL_TEE_TILT_DEG[HOLE.n] * Math.PI / 180); } /* OSL_TEE_TILT */
   // pitch so the ball sits just above the swing dial, whatever the screen shape
   const ar = RECT.app;
   const want = clamp((RECT.dialTop - ar.top - (G.mode === 'putt' ? 64 : 48)) / ar.height, .3, .8), ndc = 1 - 2 * want;
@@ -7253,6 +7255,7 @@ function makeHomePath() { return (() => { /* per hole: HOLESYS keeps it in homeP
   const curve = K => new THREE.CatmullRomCurve3(K.map(([u, v, h]) => new THREE.Vector3(u, groundHeight(u, v) + h, -v)), false, 'centripetal');
   return { pos: curve(P), look: curve(L), dur: 42 }; })(); }
 const _hp0 = new THREE.Vector3(), _hl0 = new THREE.Vector3();
+const HOME_RAISE = 20; /* Neil 11-28 13:19 (picked from now / +8 / +16 / +26): the home fly-over's camera flies this many yards higher over the same path, looking at the same spots (so it looks down a little more). 0 = as v624 */
 const HOME_TILT = 0; /* (Neil 11-28 12:54: 'lower the horizon back to where it used to be': back to v615's framing; was 4) */ /* Neil 11-28 08:04 ('move the camera a bit so less sky is visible, horizon goes higher'): the home fly-over's camera looks this many degrees further down than its path's look-at (same path, same timing). 0 = as v615 */
 const HOME_CLOUDS = { n: 14, d: 1100 }; /* Neil 11-28 08:04 ('I usually have clouds but sometimes not; make sure there's clouds'): the hole's own far clouds (12, fixed in the world) only sat in the home fly-over's sky for its first third; once the camera climbs and turns down the hole they were off to the sides. Behind the home screen a ring of distant clouds now rides with the camera, just above the horizon all the way round, so whatever sky shows has some. One mesh (one draw), only while the home screen is up. null = as v615 */
 const HCL = (() => { let m = null; const build = () => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'), pf = [[70, 80, 34], [115, 58, 44], [165, 72, 36], [200, 88, 26], [45, 95, 22], [130, 95, 30]];
@@ -7265,7 +7268,7 @@ const HCL = (() => { let m = null; const build = () => { const c = document.crea
 function homeCam(dt) {
   MENU.t += dt * (RM ? .5 : 1); const D = homePath.dur, k = (MENU.t % D) / D, e = k * k * (3 - 2 * k) * .25 + k * .75; // gentle ease at the ends
   homePath.pos.getPointAt(e, _hp0); homePath.look.getPointAt(e, _hl0);
-  camera.position.copy(_hp0); camLook.copy(_hl0); if (Math.abs(camera.fov - 50) > .01) { camera.fov = 50; camera.updateProjectionMatrix(); } camera.lookAt(camLook); if (HOME_TILT) camera.rotateX(-HOME_TILT * Math.PI / 180); /* HOME_TILT */
+  camera.position.copy(_hp0); if (HOME_RAISE) camera.position.y += HOME_RAISE; camLook.copy(_hl0); if (Math.abs(camera.fov - 50) > .01) { camera.fov = 50; camera.updateProjectionMatrix(); } camera.lookAt(camLook); if (HOME_TILT) camera.rotateX(-HOME_TILT * Math.PI / 180); /* HOME_TILT */
   const fade = MENU.hold || k > .986 || k < .008; /* ~1 s of sky at the seam (was ~3 s): it only hides the camera jumping back to the tee, no perf reason */ if (fade !== MENU.fade) { $('#homeFade').classList.toggle('on', fade); MENU.fade = fade; } // dip to sky at the loop seam
 }
 /* HOME_BG_WARM: HOMESNAP, a still of each course's home view at the pose the fly-over restarts from (MENU.t .35), half the screen's CSS size, JPEG (~25 KB; this tab, and
