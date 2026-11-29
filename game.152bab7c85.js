@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v636'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v638'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -1345,6 +1345,7 @@ function fescueTile(g) { /* FESCUE: a 384-px square of fescue that repeats witho
   return g.createPattern(c, 'repeat'); }
 const PREWARM_SKIP = true; /* sd626 (Neil's v626 medium tablet ?prof: a 116 ms home frame with 109 ms of our own work after the first home swap; here, with drawing stubbed, the home screen's longest frames were whole-hole warm-up draws): HOLE_PREWARM drew every held hole once, everything in it, in one frame, even a hole the background build had already put on the GPU piece by piece (its upload step: every texture, the shader set-up and WARM_SPLIT's warm-up draws, a piece a frame). Such a hole now counts as warmed; holes built straight through (the boot's, which BOOT_ALL warms under the boot cover) are prewarmed as before. false = as v626 */
 const BUSY_LITE = /[?&]lite\b/.test(location.search); /* (Neil 11-28: A/B on the tablet: on with ?lite, e.g. /?prof&lite; ?prof's header says "lite") */ /* (OFF by default, sd626: quick play at 4x here, drawing stubbed: the next hole's build advanced on ~1/3 as many frames (234/108/208/259 -> 83/74/51/73 per hole) and the hole-out waits under the loader grew 2.0-8.0 s -> 6.4-13.3 s; the link between busy-moment painting and the tablets' 'browser' time is only seen in the logs, not measured: try it on the tablet with ?prof before turning it on) */ /* sd626 (Neil's ?prof logs, v625 low tablet and v626 medium tablet, Android Chrome: the frames with a background map or green painting step in them, in flight or on the tee, were followed by 32-59 ms of the browser's own work after the frame (canvas allocation and garbage collection there), the 'browser 48ms' flight stall included): BUILD_BUSY's moving moments (the ball in the air or rolling, camera moves, the fly-over, the card) now only take the build's data and geometry steps; any step inside a canvas painting (the map, the green, the bush blossoms, a bridge's stone atlas, the land's grass, the mini map) waits for a calm frame (nothing moving: where a late frame isn't seen) or a waited build. A painting marks itself (painted(): an extra pause as it starts, so the step before it stays small). The same steps in the same order: the same hole. false = as v626 */
+let MAPFB = null; /* PROF_MAPW: ?prof's hook, told the reason whenever a course map is painted here and not in MAP_WORKER's worker (null without ?prof) */
 let PAINTN = 0; /* BUSY_LITE: > 0 while a build step is inside a painting (HOLESYS keeps it per hole build) */
 function* painted(it) { PAINTN++; try { yield; return yield* it; } finally { PAINTN--; } } /* BUSY_LITE: run a painting generator, marked */
 let S4_BG = true; /* BUILD_SLICE4: set by HOLESYS before each build step: true unless the hole is being waited for (under the pill or loader, where nobody sees a long step and fewer pauses finish sooner) */
@@ -1436,12 +1437,12 @@ class RecCtx { /* MAP_WORKER: a 2D context that writes its draws down for the wo
   drawImage() { this.fail('drawImage'); } putImageData() { this.fail('putImageData'); } }
 const MAPW = (() => { /* MAP_WORKER: the worker and its jobs */
   let w = null, bad = !MAP_WORKER, seq = 0; const jobs = new Map(), IMK = new WeakMap(); let imk = 0;
-  function fail(why) { if (!bad) console.warn('MAP_WORKER off:', why); bad = true; for (const j of jobs.values()) { j.state = 2; } jobs.clear(); try { if (w) w.terminate(); } catch (e) {} w = null; }
+  function fail(why) { if (!bad) { console.warn('MAP_WORKER off:', why); ST.off = String(why).slice(0, 60); } bad = true; /* (PROF_MAPW: the reason, for ?prof) */ for (const j of jobs.values()) { j.state = 2; } jobs.clear(); try { if (w) w.terminate(); } catch (e) {} w = null; }
   function get() { if (bad) return null; if (w) return w;
     try { if (typeof OffscreenCanvas === 'undefined' || typeof Worker === 'undefined' || typeof createImageBitmap !== 'function' || typeof OffscreenCanvas.prototype.getContext !== 'function') throw 0;
       w = new Worker(URL.createObjectURL(new Blob([`(${mapwWorker})();`], { type: 'text/javascript' })));
       w.onmessage = e => { const d = e.data, j = jobs.get(d.id); if (d.err) { if (j) j.state = 2; fail(d.err); return; } if (!j) return; jobs.delete(d.id); j.buf = d.buf; j.mini = d.mini || null; j.state = 1; };
-      w.onerror = e => fail('error ' + (e && e.message)); } catch (e) { bad = true; w = null; } return w; }
+      w.onerror = e => fail('error ' + (e && e.message)); } catch (e) { bad = true; w = null; ST.off = e === 0 ? 'not supported here' : 'no start: ' + String(e && e.message || e).slice(0, 50); } return w; } /* (PROF_MAPW: the reason, for ?prof) */
   function open(W, H) { const wk = get(); if (!wk) return null; const id = ++seq;
     const j = { id, state: 0, buf: null, pending: 0, ended: false };
     j.rc = new RecCtx(j); j.cv = { width: W, height: H, __rec: true, getContext: () => j.rc };
@@ -1469,7 +1470,8 @@ const MAP_DIRECT = true; /* sd626 phase 2 v2 (Neil 11-28: 'go on v2'): with MAP_
 const MAP_OFFSCREEN = true; /* sd626 phase 2 (Neil 11-28, option (a)): an OffscreenCanvas anti-aliases the edges of clipped draws a little differently from a page canvas (fills, strokes, arcs are identical; measured), so the map painted here (the boot's first hole, or any fallback from the worker) is painted on a main-thread OffscreenCanvas too, where there is one: every way of painting a map gives the same pixels as the worker's. Old Safari (no OffscreenCanvas 2D) keeps the page canvas. false = a page canvas here, as v634 */
 const offMapOK = (() => { let ok = null; return () => { if (ok === null) { ok = false; try { ok = MAP_OFFSCREEN && typeof OffscreenCanvas === 'function' && !!new OffscreenCanvas(1, 1).getContext('2d'); } catch (e) { ok = false; } } return ok; }; })(); /* MAP_OFFSCREEN: (asked once) */
 const mapwOn = () => MAP_WORKER && S4_BG && !BUILD_SYNC && MAPW.ok(); /* MAP_WORKER: this build's map goes to the worker (a sliced build; not the boot's straight-through one) */
-function* paintCourseSteps(chunk = false) { if (chunk && mapwOn()) { const it = MAPW.paint(paintCourseSteps0, MAP.W, MAP.H, chunk); const cv = BUSY_LITE ? yield* painted(it) : yield* it; if (cv) return cv; } /* MAP_WORKER (null: painted here instead) */ return BUSY_LITE ? yield* painted(paintCourseSteps0(chunk)) : yield* paintCourseSteps0(chunk); } /* (BUSY_LITE: marked as painting) */
+function* paintCourseSteps(chunk = false) { if (chunk && mapwOn()) { const it = MAPW.paint(paintCourseSteps0, MAP.W, MAP.H, chunk); const cv = BUSY_LITE ? yield* painted(it) : yield* it; if (cv) return cv; } /* MAP_WORKER (null: painted here instead) */ const it0 = BUSY_LITE ? painted(paintCourseSteps0(chunk)) : paintCourseSteps0(chunk); if (MAPFB) return yield* mapFbTag(it0, !chunk ? 'unsliced' : !MAP_WORKER ? 'off' : !S4_BG ? 'waited' : BUILD_SYNC ? 'boot' : MAPW.bad ? 'worker off: ' + (MAPW.st.off || '?') : (MAPW.st.why || 'here')); return yield* it0; } /* (BUSY_LITE: marked as painting) */ /* PROF_MAPW: with ?prof, each slice of a map painted here names why */
+function* mapFbTag(it, why) { let v; try { for (;;) { try { MAPFB(why); } catch (e) {} const r = it.next(v); if (r.done) return r.value; v = yield r.value; } } finally { try { it.return(); } catch (e) {} } } /* PROF_MAPW (?prof only): the painting's own steps, passed through */
 function* paintCourseSteps0(chunk = false, wcv = null, wg = null) { /* (MAP_WORKER: wcv / wg, the worker's canvas stand-in and recording context) */ const P2D = wg ? wg.Path : Path2D; let brkN = 0; const brk = n => chunk && ++brkN % n === 0, S4 = BUILD_SLICE4 && chunk && S4_BG; /* (BUILD_SLICE4) */ /* BUILD_CHUNK2: a slice point inside a long run of separate draws */ /* yields between passes: HOLESYS paints a prebuilt hole's map over several frames */
   let needleP = null; /* one tile per painting */
   const cv = wcv || (offMapOK() ? new OffscreenCanvas(MAP.W, MAP.H) : document.createElement('canvas')); if (!wcv) { cv.width = MAP.W; cv.height = MAP.H; } /* (MAP_OFFSCREEN) */ const g = wg || cv.getContext('2d', COURSE_CPU ? { willReadFrequently: true } : undefined); /* COURSE_CPU */ if (COURSE_CPU && !wcv) CPU_CV.add(cv); /* (CANVAS_WRF) */
@@ -5415,7 +5417,7 @@ function finishShot() {
   cardPut($('#resGrid'), resGridHtml(S, lie, water, toPin, total, holed), 'grid'); /* (CARD_SHOT: the same markup as before, from resGridHtml; cardPut: same as innerHTML =) */
   drawSwingSketch(S);
   const btns = [];
-  if (water && !pickup) { btns.push(['Replay +1', 'penalty', false]); btns.push(['Take a drop +1', 'drop', true]); }
+  if (water && !pickup) { btns.push(['Replay +1', 'penalty', false]); btns.push(['Take a drop +1', 'drop', true]); if (DROP_PREP) try { DROP.prep(); } catch (e) {} } /* DROP_PREP */
   else if (holed) { btns.push(['Quit', 'quit', 'quit']); btns.push(HOLE_N < NINE.last(CID) ? ['Next hole ›', 'nexthole', true] : ROUND.holes.length ? ['Finish round', 'finish', true] : ['Play again', 'restart', true]); } /* last hole of a one-hole round: straight to another go */
   else btns.push(['Play on ›', 'next', 'hide']); /* no mulligans; and no button: a tap anywhere carries on (the hidden button keeps the auto-advance working) */
   cardPut($('#resBtns'), resBtnsHtml(btns), 'btns'); /* (CARD_PREBUILD: same as innerHTML =) */
@@ -5487,6 +5489,7 @@ $('#resBtns').addEventListener('click', e => {
    Rule 17 relief, as three choices: replay from the last spot (stroke and distance), a drop within two club lengths of where the ball
    last crossed into the hazard (no nearer the hole), or anywhere back on the line from the hole through that point. You drag the ball; it
    snaps onto the nearest legal spot. */
+const DROP_PREP = true; /* sd626 (Neil's v637 iPhone ?prof log: '66 aim 1.0 card 299ms in | geo+5', then '65 aim 2.0 -'): tapping 'Take a drop' worked out the drop's pink patch and dashed line there and then (a fine grid of lie checks round where the ball went in, its outline traced, smoothed and filled, the line back from the hole: 200 ms at 4x CPU here, all inside the tap) and the 5 new meshes went to the GPU in the next frame. Now that work starts as soon as the water card is up, a few ms at a time between frames, and the result is drawn once into a 1x1 render target of its own (never the screen: the game view is live under the card), so its buffers are up; the tap takes it as it is (or finishes it, if it is tapped sooner). The same steps on the same numbers: the same patch, line and ball spot. false = as v637 */
 const DROP = (() => {
   const CL = 3.7; // "two club lengths", made generous (a strict two driver lengths is ~2.3 yds)
   const grp = new THREE.Group(); grp.visible = false; scene.add(grp);
@@ -5511,18 +5514,19 @@ const DROP = (() => {
   // a flat quad strip on the ground (drawn as an overlay so slopes never swallow it)
   function quads(list, mat, lift, ord) { const pos = []; for (const q of list) { const y = q.map(p => gy(p[0], p[1]) + lift); [[0, 1, 2], [0, 2, 3]].forEach(t => t.forEach(i => pos.push(q[i][0], y[i], -q[i][1]))); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const m = ovl(new THREE.Mesh(g, mat), ord); grp.add(m); meshes.push(m); return m; }
-  function build() {
+  function build() { const it = buildG(st); while (!it.next().done); } /* (all at once) */
+  function* buildG(st) { /* DROP_PREP: the same build with pauses (st: the drop's own state, filled in here) */
     meshes.forEach(m => { grp.remove(m); m.geometry.dispose(); }); meshes = [];
     const { X, f } = st, dX = Math.hypot(PIN.u - X.u, PIN.v - X.v), legal = (u, v) => !wet(u, v) && Math.hypot(PIN.u - u, PIN.v - v) >= dX - .01;
     // the two-club-length patch: fine grid cells that are dry and no nearer the hole
     const c = [], z = [], s = .08, N = Math.ceil(CL / s), ok = new Map(), key = (i, j) => i * 1000 + j;
     const inZ = (i, j) => { const k = key(i, j); if (!ok.has(k)) { const a = i * s, b = j * s; ok.set(k, Math.hypot(a, b) <= CL && legal(X.u + a, X.v + b)); } return ok.get(k); };
     const sq = (u, v, h) => [[u - h, v - h], [u + h, v - h], [u + h, v + h], [u - h, v + h]];
-    for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) { if (!inZ(i, j)) continue; c.push({ u: X.u + i * s, v: X.v + j * s, k: 'z' }); } /* legal spots to snap to */
+    for (let i = -N; i <= N; i++) { for (let j = -N; j <= N; j++) { if (!inZ(i, j)) continue; c.push({ u: X.u + i * s, v: X.v + j * s, k: 'z' }); } yield; } /* legal spots to snap to */
     // the patch's outline, traced round the legal cells (marching squares), chained into loops and smoothed: a soft-edged fill with a smooth pink border
     { const segs = [], M = N + 2, vz = (i, j) => inZ(i, j) ? 1 : 0, T = [[], [[3, 0]], [[0, 1]], [[3, 1]], [[1, 2]], [[3, 0], [1, 2]], [[0, 2]], [[3, 2]], [[2, 3]], [[0, 2]], [[0, 1], [2, 3]], [[1, 2]], [[1, 3]], [[0, 1]], [[0, 3]], []];
-      for (let i = -M; i < M; i++) for (let j = -M; j < M; j++) { const kk = vz(i, j) | vz(i + 1, j) << 1 | vz(i + 1, j + 1) << 2 | vz(i, j + 1) << 3; if (!kk || kk === 15) continue;
-        const E = [[i + .5, j], [i + 1, j + .5], [i + .5, j + 1], [i, j + .5]]; for (const [a, b] of T[kk]) segs.push([E[a], E[b]]); }
+      for (let i = -M; i < M; i++) { for (let j = -M; j < M; j++) { const kk = vz(i, j) | vz(i + 1, j) << 1 | vz(i + 1, j + 1) << 2 | vz(i, j + 1) << 3; if (!kk || kk === 15) continue;
+        const E = [[i + .5, j], [i + 1, j + .5], [i + .5, j + 1], [i, j + .5]]; for (const [a, b] of T[kk]) segs.push([E[a], E[b]]); } if (i % 8 === 7) yield; } yield;
       const kf = p => p[0].toFixed(1) + ',' + p[1].toFixed(1), adj = new Map(); segs.forEach((q, n) => q.forEach(p => { const kp = kf(p); if (!adj.has(kp)) adj.set(kp, []); adj.get(kp).push(n); }));
       const used = new Uint8Array(segs.length), loops = [];
       for (let n0 = 0; n0 < segs.length; n0++) { if (used[n0]) continue; used[n0] = 1; const L = [segs[n0][0], segs[n0][1]]; let cur = segs[n0][1];
@@ -5537,12 +5541,12 @@ const DROP = (() => {
         const fm = ovl(new THREE.Mesh(g0, zoneMat), 6); grp.add(fm); meshes.push(fm);
         const NL = L.length, nv = L.map((p, n) => { const a = L[(n - 1 + NL) % NL], c = L[(n + 1) % NL], dx = c[0] - a[0], dy = c[1] - a[1], ln = Math.hypot(dx, dy) || 1; return [-dy / ln * bw, dx / ln * bw]; }); /* border: one continuous ribbon, offset along each point's own normal, so both edges stay smooth */
         for (let n = 0; n < NL; n++) { const m2 = (n + 1) % NL, a = L[n], b = L[m2], na = nv[n], nb = nv[m2];
-          rim.push([[a[0] + na[0], a[1] + na[1]], [b[0] + nb[0], b[1] + nb[1]], [b[0] - nb[0], b[1] - nb[1]], [a[0] - na[0], a[1] - na[1]]]); } }
-      quads(rim, edgeMat, .05, 7); }
+          rim.push([[a[0] + na[0], a[1] + na[1]], [b[0] + nb[0], b[1] + nb[1]], [b[0] - nb[0], b[1] - nb[1]], [a[0] - na[0], a[1] - na[1]]]); } yield; }
+      quads(rim, edgeMat, .05, 7); } yield;
     // back on the line: from the hole, through X, and on away from it (dashed, dry stretches only)
     const bu = -f.u, bv = -f.v, w = .32, dash = [], ink = [];
     const onCourse = (u, v) => u > MAP.U0 + 4 && u < MAP.U1 - 4 && v > MAP.V0 + 4 && v < MAP.V1 - 4, lineOK = (u, v) => onCourse(u, v) && !wet(u, v) && lieAt(u, v) !== 'ob'; /* a real place to drop: dry, in bounds, on the course */
-    let L = 0; for (let d = 0; d <= 140; d += .3) { const u = X.u + bu * d, v = X.v + bv * d; if (!onCourse(u, v)) break; if (lineOK(u, v)) { c.push({ u, v, k: 'l', d }); L = d; } }
+    let L = 0, nd = 0; for (let d = 0; d <= 140; d += .3) { const u = X.u + bu * d, v = X.v + bv * d; if (!onCourse(u, v)) break; if (lineOK(u, v)) { c.push({ u, v, k: 'l', d }); L = d; } if (++nd % 60 === 0) yield; }
     if (!c.some(q => q.k === 'l' && q.d > CL)) { for (let i = c.length - 1; i >= 0; i--) if (c[i].k === 'l') c.splice(i, 1); L = 0; } /* nothing dry beyond the patch: no line to offer */
     const nu = -bv, nv = bu, seg = (d0, d1, ww) => { const a = [X.u + bu * d0, X.v + bv * d0], b = [X.u + bu * d1, X.v + bv * d1]; return [[a[0] + nu * ww, a[1] + nv * ww], [b[0] + nu * ww, b[1] + nv * ww], [b[0] - nu * ww, b[1] - nv * ww], [a[0] - nu * ww, a[1] - nv * ww]]; };
     const wetD = [];
@@ -5556,10 +5560,18 @@ const DROP = (() => {
   function snap(u, v) { let best = null, bd = 1e9; for (const q of st.cands) { const d = (q.u - u) ** 2 + (q.v - v) ** 2; if (d < bd) { bd = d; best = q; } } return best; }
   function place(q) { if (!q) return; const same = st.P && st.P.u === q.u && st.P.v === q.v; st.P = q; G.ball = { u: q.u, v: q.v }; G.lie = lieAt(q.u, q.v); if (G.lie === 'water') G.lie = 'rough';
     if (!same) { G.curve = curveDefault(); G.spinX = 0; G.height = 0; const [m, ci] = autoMode(); G.mode = m; applyModeTempo(); setClub(ci); } placeBall(); updateHUD(); tracerDirty = true; const y = gy(q.u, q.v) + .05; pick.position.set(q.u, y, -q.v); pickInk.position.set(q.u, y, -q.v); dot.position.set(q.u, y, -q.v); }
+  let pre = null; /* DROP_PREP: { S: the shot, st, it: its build, done } */
+  function prep() { /* DROP_PREP: the water card is up (Take a drop on offer): the drop's patch and line built now, a few ms a task, then drawn once into a 1x1 target of its own (its buffers up, nothing on screen); the tap then only shows them */
+    if (!DROP_PREP) return; pre = null; const S = G.shot; if (!S) return; let P0;
+    try { const X = crossing(S), L = Math.hypot(PIN.u - X.u, PIN.v - X.v) || 1, s0 = { X, f: { u: (PIN.u - X.u) / L, v: (PIN.v - X.v) / L }, prev: null }; P0 = pre = { S, st: s0, it: buildG(s0), done: false }; } catch (e) { pre = null; return; }
+    const warm = () => { const top = scene.children.map(o => [o, o.visible]), rt = new THREE.WebGLRenderTarget(1, 1); for (const o of scene.children) if (!o.isLight && o !== grp) o.visible = false; grp.visible = true; /* drawn into a 1x1 target of its own, never the screen (the game view is live under the card): its buffers go up */
+      try { renderer.setRenderTarget(rt); renderer.render(scene, camera); } catch (e) {} finally { renderer.setRenderTarget(null); rt.dispose(); for (const [o, v] of top) o.visible = v; grp.visible = false; } };
+    const run = () => { if (pre !== P0 || P0.done) return; const t0 = performance.now(); try { while (performance.now() - t0 < 4) if (P0.it.next().done) { P0.done = true; if (!G.drop) warm(); return; } } catch (e) { console.error(e); if (pre === P0) pre = null; return; } setTimeout(run, 0); }; setTimeout(run, 0); }
   function open() {
-    const S = G.shot, X = crossing(S), L = Math.hypot(PIN.u - X.u, PIN.v - X.v) || 1;
-    st = { X, f: { u: (PIN.u - X.u) / L, v: (PIN.v - X.v) / L }, prev: G.prev ? { ...G.prev } : null }; G.drop = st; build();
-    { const cu = X.u - st.f.u * CL * .55, cv = X.v - st.f.v * CL * .55; place(st.cands.filter(q => q.k === 'z').sort((a, b) => Math.hypot(a.u - cu, a.v - cv) - Math.hypot(b.u - cu, b.v - cv))[0] || st.cands[0]); } // start in the middle of the patch, clear of the X
+    const S = G.shot, X = DROP_PREP && pre && pre.S === S ? null : crossing(S), L = X ? Math.hypot(PIN.u - X.u, PIN.v - X.v) || 1 : 1;
+    if (DROP_PREP && pre && pre.S === S) { const P0 = pre; pre = null; st = P0.st; st.prev = G.prev ? { ...G.prev } : null; G.drop = st; if (!P0.done) while (!P0.it.next().done); } /* DROP_PREP: built (or the rest of it now) while the card was up */
+    else { pre = null; st = { X, f: { u: (PIN.u - X.u) / L, v: (PIN.v - X.v) / L }, prev: G.prev ? { ...G.prev } : null }; G.drop = st; build(); }
+    { const cu = st.X.u - st.f.u * CL * .55, cv = st.X.v - st.f.v * CL * .55; /* (st.X: X, or DROP_PREP's) */ place(st.cands.filter(q => q.k === 'z').sort((a, b) => Math.hypot(a.u - cu, a.v - cv) - Math.hypot(b.u - cu, b.v - cv))[0] || st.cands[0]); } // start in the middle of the patch, clear of the X
     grp.visible = true; app.classList.add('dropping'); tracer.visible = tracerInk.visible = trShadow.visible = false; rings.visible = false; treeMk.visible = false; straightRef.visible = false;
     aimFrame = null; G.view = 'aim'; G.aimGoal = 1; startCamTween(1.1, DROP_CAM);
     $('#dropUI').hidden = false; ['#dLblZ', '#dLblL', '#dLblX'].forEach(q => $(q).hidden = false);
@@ -5567,7 +5579,7 @@ const DROP = (() => {
     { const m = $('#mini'); miniHome = [m.parentNode, m.nextSibling]; $('#dropUI .dmini').appendChild(m); } tracerDirty = true;
     AV.say('Penalty drop. Pick your spot.');
   }
-  function close() { if (miniHome) { miniHome[0].insertBefore($('#mini'), miniHome[1]); miniHome = null; } G.drop = null; st = null; drag = null; dp.clear(); dpinch = null; grp.visible = false; app.classList.remove('dropping'); $('#dropUI').hidden = true; ['#dLblZ', '#dLblL', '#dLblX'].forEach(q => $(q).hidden = true); }
+  function close() { pre = null; if (miniHome) { miniHome[0].insertBefore($('#mini'), miniHome[1]); miniHome = null; } G.drop = null; st = null; drag = null; dp.clear(); dpinch = null; grp.visible = false; app.classList.remove('dropping'); $('#dropUI').hidden = true; ['#dLblZ', '#dLblL', '#dLblX'].forEach(q => $(q).hidden = true); }
   function finish(a) {
     const P = st && st.P; close(); aimFrame = null; G.view = 'swing'; G.aimGoal = 0; rings.visible = true; tracer.visible = tracerInk.visible = true;
     if (a === 'drop' && P) { setupShotSliced(P.u, P.v, lieAt(P.u, P.v)); newWind(); setTimeout(() => sayPre(() => AV.say(preShotLine(), { pre: true })), 700); } /* (PRE_WAIT) */
@@ -5610,7 +5622,7 @@ const DROP = (() => {
   window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   $('#dropUI').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !G.drop) return; sfx('pop'); finish(b.dataset.a); });
   const dragTo = (x, y) => { const g = st && groundAt(x, y); if (g) place(snap(g.u, g.v)); };
-  return { open, close, frame, update, finish, crossing, dragTo, get st() { return st; } };
+  return { open, prep, close, frame, update, finish, crossing, dragTo, get st() { return st; } };
 })();
 
 /* ================= CAMERA ================= */
@@ -6475,6 +6487,7 @@ const SND_BIRDS_MORE = true; /* undo switch (Neil 16 Nov: "a few more bird sound
 const SND_NATURE = true; /* undo switch (Neil 16 Nov: "naturey sounds that come in at random"): rare, quiet layers under the birds, each with its own switch below. false = birds only */
 const SND_WIND = true, SND_LEAVES = true, SND_WOODPECKER = true, SND_CROW = true, SND_INSECTS = true; /* wind through the pines (on most of the game's wind gusts, plus now and then on its own), a rustle of leaves, a distant woodpecker, a far-off crow, faint cicadas or crickets */
 const SND_PERFECT = true; /* undo switch (Neil 16 Nov): a PERFECT strike (the flame trail) gets a soft "fwoomp" and sparkle, and a fiery sizzle/crackle that follows the ball in the air, fading with the comet and cut at landing */
+const BIRD_POOL = { n: 4, warm: true }; /* sd626 (Neil's 6x tablet profile: birdTick/natTick 1-17 ms): warm: a context's first sine oscillator (the first bird, or the first strike's tone) and its first sawtooth (the first crow) each build that wave's tables there and then, 7-9 ms at 6x CPU apiece; one of each is now made (never started) in idle time after the sound starts, so the tables are ready (the very same tables: the context keeps one per wave). n: the birds' and the quiet nature layers' stateless nodes (each sound's level gain and panner, and the gain its envelope is drawn on) are made once, n chains, in idle time after the sound starts, and reused once a chain has gone silent; only the oscillators and noise sources (one-shot by the spec) and the filters and delay (they hold state) are still made per call. Same nodes in the same order, the same values and the same automation: the same samples (an OfflineAudioContext render, pool vs none). No chain free (or no StereoPanner, or a sound with no pan): made fresh as before. null = as v636 */
 const SND_TOGGLE = true; /* undo switch: the speaker buttons (home screen top-right, beside full screen; and in the in-game Home dialog). Remembered; default on */
 const SND = (() => {
   const K = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -6522,6 +6535,11 @@ const SND = (() => {
     if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = K(pan, -1, 1); tail.connect(p); tail = p; }
     tail.connect(o); return g;
   }
+  const PLS = new WeakMap(); /* BIRD_POOL: per context, its chains { g: the envelope's gain -> x: the level (vox's gain) -> p: the panner -> o, free: the context time it's silent from } */
+  function plFill(c, o, n) { if (!BIRD_POOL || !c.createStereoPanner || PLS.has(c)) return; const L = []; for (let i = 0; i < n; i++) { const g = c.createGain(), x = c.createGain(), p = c.createStereoPanner(); g.connect(x); x.connect(p); p.connect(o); L.push({ g, x, p, o, free: 0 }); } PLS.set(c, L); }
+  function plGet(c, o, gain, pan) { /* a silent chain set up as vox(c, o, gain, 0, pan) would make it, or null (make it fresh) */
+    const L = BIRD_POOL && pan ? PLS.get(c) : null; if (!L) return null; const now = c.currentTime;
+    for (const q of L) if (q.o === o && q.free <= now) { const A = q.g.gain; A.cancelScheduledValues(0); A.value = 1; q.x.gain.value = gain; q.p.pan.value = K(pan, -1, 1); q.free = Infinity; return q; } return null; } /* (the envelope's gain back at a new gain's 1 before its first event: a noise source's first, part sample lands just before it) */
 
   const WS = new WeakMap();
   function shape(c, o) { /* a soft clipper (tanh) after the strike's own bus: the peaks squash, the body comes up: the dense, compressed "thwack" */
@@ -6693,7 +6711,8 @@ const SND = (() => {
 
   /* ---------- birds: one oscillator + one gain per call (two with a vibrato), every note drawn on the same two automation lanes ---------- */
   function bird(c, o, t, kind, pan, vol) {
-    const x = vox(c, o, vol, 0, pan), s = c.createOscillator(), g = c.createGain(), F = s.frequency, A = g.gain; s.type = 'sine'; s.connect(g); g.connect(x);
+    const P = kind !== 'thrush' ? plGet(c, o, vol, pan) : null; /* BIRD_POOL (the thrush's echo hangs off its gain: made fresh) */
+    const x = P ? P.x : vox(c, o, vol, 0, pan), s = c.createOscillator(), g = P ? P.g : c.createGain(), F = s.frequency, A = g.gain; s.type = 'sine'; s.connect(g); if (!P) g.connect(x);
     A.setValueAtTime(0, t); F.setValueAtTime(3000, t); let te = t;
     const note = (t0, f0, f1, dur, a, at, rel, lin) => { F.setValueAtTime(f0, t0); if (lin) F.linearRampToValueAtTime(f1, t0 + dur); else F.exponentialRampToValueAtTime(f1, t0 + dur); A.setValueAtTime(0, t0); A.linearRampToValueAtTime(a, t0 + at); A.setValueAtTime(a, t0 + dur - rel); A.linearRampToValueAtTime(0, t0 + dur); te = Math.max(te, t0 + dur); };
     if (kind === 'chick') { /* chickadee "fee-bee": two pure whistles, the second a step lower (sometimes "fee-bee-ee") */
@@ -6720,7 +6739,7 @@ const SND = (() => {
       const n = 3 + (R() * 4 | 0); let t0 = t; for (let i = 0; i < n; i++) { const f = rr(2200, 3300), d = rr(.1, .16); note(t0, f, f * rr(.85, 1.18), d, rr(.5, .9), .015, .03); t0 += d + rr(.05, .13); }
       v.start(t); v.stop(te + .05);
     }
-    s.start(t); s.stop(te + .05);
+    s.start(t); s.stop(te + .05); if (P) P.free = te + .25; /* BIRD_POOL: silent (and its oscillator stopped) well before then */
     return te - t;
   }
 
@@ -6728,18 +6747,18 @@ const SND = (() => {
   function loopNoise(c, t, end) { const s = c.createBufferSource(); s.buffer = noise(c); s.loop = true; s.start(t, R() * 1.5); s.stop(end + .05); return s; }
   function nature(c, o, t, kind, pan, p) { /* returns its length (s) */
     if (kind === 'wind') { /* a gust through the pines: a slow low whoosh with a needle hiss on top, swelling and easing; p = { dur (the game gust's hold), mph } */
-      const dur = p && p.dur || rr(1.5, 4), L = 1.2 + dur + 2.4, lvl = K(.03 + (p && p.mph || 10) * .0018, .03, .055), x = vox(c, o, lvl, 0, pan), src = loopNoise(c, t, t + L);
-      const b1 = c.createBiquadFilter(), m1 = c.createGain(), b2 = c.createBiquadFilter(), m2 = c.createGain(), E = c.createGain();
+      const dur = p && p.dur || rr(1.5, 4), L = 1.2 + dur + 2.4, lvl = K(.03 + (p && p.mph || 10) * .0018, .03, .055), P = plGet(c, o, lvl, pan), x = P ? P.x : vox(c, o, lvl, 0, pan), src = loopNoise(c, t, t + L); /* BIRD_POOL: x and E */
+      const b1 = c.createBiquadFilter(), m1 = c.createGain(), b2 = c.createBiquadFilter(), m2 = c.createGain(), E = P ? P.g : c.createGain();
       b1.type = 'bandpass'; b1.Q.value = .6; b1.frequency.setValueAtTime(260, t); b1.frequency.linearRampToValueAtTime(rr(500, 800), t + 1.2 + dur * .5); b1.frequency.linearRampToValueAtTime(280, t + L); m1.gain.value = 1;
       b2.type = 'bandpass'; b2.Q.value = .9; b2.frequency.setValueAtTime(rr(2200, 3000), t); m2.gain.value = .22;
-      src.connect(b1); b1.connect(m1); m1.connect(E); src.connect(b2); b2.connect(m2); m2.connect(E); E.connect(x);
-      const A = E.gain; A.setValueAtTime(0, t); A.linearRampToValueAtTime(.8, t + 1.2); for (let k = t + 1.6; k < t + 1.2 + dur; k += .4) A.linearRampToValueAtTime(rr(.6, 1), k); A.linearRampToValueAtTime(0, t + L);
+      src.connect(b1); b1.connect(m1); m1.connect(E); src.connect(b2); b2.connect(m2); m2.connect(E); if (!P) E.connect(x);
+      const A = E.gain; A.setValueAtTime(0, t); A.linearRampToValueAtTime(.8, t + 1.2); for (let k = t + 1.6; k < t + 1.2 + dur; k += .4) A.linearRampToValueAtTime(rr(.6, 1), k); A.linearRampToValueAtTime(0, t + L); if (P) P.free = t + L + .3;
       return L;
     }
     if (kind === 'leaves') { /* a breath of air through leaves: a crackly rustle that swells and fades */
-      const d = rr(1.6, 3), n = d * 80 | 0, cv = new Float32Array(n), x = vox(c, o, rr(.05, .08), 0, pan), src = loopNoise(c, t, t + d), b = c.createBiquadFilter(), A = c.createGain();
+      const d = rr(1.6, 3), n = d * 80 | 0, cv = new Float32Array(n), lv = rr(.05, .08), P = plGet(c, o, lv, pan), x = P ? P.x : vox(c, o, lv, 0, pan), src = loopNoise(c, t, t + d), b = c.createBiquadFilter(), A = P ? P.g : c.createGain(); /* BIRD_POOL: x and A */
       for (let i = 0; i < n; i++) cv[i] = Math.pow(Math.abs(Math.sin(Math.PI * i / (n - 1))), 1.5) * (R() < .35 ? rr(.4, 1) : rr(0, .15));
-      b.type = 'bandpass'; b.frequency.value = rr(3500, 5000); b.Q.value = .5; A.gain.setValueCurveAtTime(cv, t, d); src.connect(b); b.connect(A); A.connect(x);
+      b.type = 'bandpass'; b.frequency.value = rr(3500, 5000); b.Q.value = .5; A.gain.setValueCurveAtTime(cv, t, d); src.connect(b); b.connect(A); if (!P) A.connect(x); else P.free = t + d + .3;
       return d;
     }
     if (kind === 'woodpecker') { /* distant: a fast drum roll, or a few slow foraging taps */
@@ -6758,12 +6777,12 @@ const SND = (() => {
     }
     /* insects: a faint cicada buzz swelling and fading, or a cricket's chirps */
     if (kind === 'cicada' || (kind !== 'cricket' && R() < .5)) {
-      const L = rr(7, 11), x = vox(c, o, rr(.025, .04), 0, pan), src = loopNoise(c, t, t + L), b = c.createBiquadFilter(), am = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(), E = c.createGain();
+      const L = rr(7, 11), lv = rr(.025, .04), P = plGet(c, o, lv, pan), x = P ? P.x : vox(c, o, lv, 0, pan), src = loopNoise(c, t, t + L), b = c.createBiquadFilter(), am = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(), E = P ? P.g : c.createGain(); /* BIRD_POOL: x and E */
       b.type = 'bandpass'; b.frequency.value = rr(4500, 6000); b.Q.value = 5; am.gain.value = .5; lfo.frequency.value = rr(90, 160); lg.gain.value = .5; lfo.connect(lg); lg.connect(am.gain);
-      src.connect(b); b.connect(am); am.connect(E); E.connect(x); const A = E.gain; A.setValueAtTime(0, t); A.linearRampToValueAtTime(1, t + L * .35); A.setValueAtTime(1, t + L * .6); A.linearRampToValueAtTime(0, t + L);
+      src.connect(b); b.connect(am); am.connect(E); if (!P) E.connect(x); else P.free = t + L + .3; const A = E.gain; A.setValueAtTime(0, t); A.linearRampToValueAtTime(1, t + L * .35); A.setValueAtTime(1, t + L * .6); A.linearRampToValueAtTime(0, t + L);
       lfo.start(t); lfo.stop(t + L + .05); return L;
     }
-    const L = rr(5, 8), x = vox(c, o, rr(.012, .018), 0, pan), s = c.createOscillator(), A = c.createGain(), per = rr(.5, .7); s.frequency.value = rr(4200, 4800); s.connect(A); A.connect(x); A.gain.setValueAtTime(0, t);
+    const L = rr(5, 8), lv = rr(.012, .018), P = plGet(c, o, lv, pan), x = P ? P.x : vox(c, o, lv, 0, pan), s = c.createOscillator(), A = P ? P.g : c.createGain(), per = rr(.5, .7); s.frequency.value = rr(4200, 4800); s.connect(A); if (!P) A.connect(x); else P.free = t + L + .4; A.gain.setValueAtTime(0, t); /* BIRD_POOL: x and A */
     for (let tc = t; tc < t + L; tc += per) { const sw = Math.sin(Math.PI * (tc - t) / L); for (let k = 0; k < 3; k++) { const tp = tc + k * .03; A.gain.setValueAtTime(0, tp); A.gain.linearRampToValueAtTime(sw, tp + .004); A.gain.setValueAtTime(sw, tp + .014); A.gain.linearRampToValueAtTime(0, tp + .018); } }
     s.start(t); s.stop(t + L + .1); return L;
   }
@@ -6778,6 +6797,8 @@ const SND = (() => {
         try { ac = new C({ latencyHint: 'interactive' }); } catch (e) { ac = new C(); }
         bus = ac.createGain(); bus.gain.value = .9; bus.connect(ac.destination); noise(ac);
         const b = ac.createBufferSource(); b.buffer = ac.createBuffer(1, 1, 22050); b.connect(bus); b.start(0); /* the old iOS unlock: one silent sample from inside the gesture */
+        if (BIRD_POOL) { const c0 = ac, b0 = bus, idle = f => { if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 600 }); else setTimeout(f, 50); }, run = (f, k) => idle(() => { try { if (ac === c0) f(); } catch (e) {} if (k) k(); }); /* BIRD_POOL: out of the tap, one piece an idle moment (the first bird is 2.5 s off) */
+          setTimeout(() => run(() => { if (BIRD_POOL.warm) c0.createOscillator(); }, () => run(() => { if (BIRD_POOL.warm) c0.createOscillator().type = 'sawtooth'; }, () => run(() => plFill(c0, b0, BIRD_POOL.n)))), 700); }
         if (SND_BIRDS) birdTO = setTimeout(birdTick, 2500);
         if (SND_NATURE) setTimeout(natTick, rr(12000, 22000));
       }
@@ -7103,6 +7124,8 @@ const BUILD_ADAPT = { k: .5 }; /* hb618: the background build's per-frame time i
 const BUILD_BUSY = true; /* hb618: the background build also runs (under BUILD_ADAPT's budget) in the cheap moments that weren't calm: the ball in the air and rolling, camera moves, the fly-over (after its first 0.8 s), the confetti after its first 1.5 s, the result card, the green while reading a putt. Never during a swing, with a finger down, within 250 ms of a touch or in the fly-over's hand-off settle. Needs BUILD_ADAPT. false = calm frames only, as v618 */
 const BUILD_BUSY_GPU = true; /* hb618: BUILD_BUSY's moments may also take the build's last part (textures to the GPU a band at a time, the shader set-up, the warm-up draw pieces): one such step per frame. false = those only on calm frames */
 const WAIT_SLICE = true; /* hb618: a hole that is waited for (under the pill, the loader or the home screen's sky dip) is built in the background's small slices (BUILD_SLICE4: each painting's pauses, map bands of ~128k pixels) and, under the pill, a frame-sized budget (8/10 of a display frame less the game's own frame work: 60 fps with the pill moving, not 14 ms on top of it); the home screen's builds (a course switch waited for, the other courses' first holes, PRE_FAST's behind the intro) keep their 6 ms but never more than that frame room (120 Hz). Neil's v618 120 Hz home log: a course swiped to right after the intro, not built yet, froze the home screen 122-309 ms a time (single courseSteps slices: a waited build ran without its pauses). The same steps make the same hole. false = long steps and 14 ms a frame, as v618 */
+const QUIT_SETTLE = true; /* sd626 (Neil's v637 iPhone ?prof log: the first swap to Augusta 1 at the home screen, 'augusta:1 built 0 1 (0) 32 | 115', then 'build:greenTexG,newHole | newHole,browser 78ms'): quitting to the home screen (QUIT.home) swaps hole 1 in before the home screen is up (HOLESYS.go, then setHome), so when hole 1 was already built the swap ran with MENU.on still false and HOME_SWAP_SETTLE never started: a background build step went into the home screen's first frame. Now the settle starts once the home screen is set. Same steps, ms later. false = as v637 */
+const HOME_CLOUDS_PRE = true; /* sd626 (the same log, next: '64 home 15.0 shader+1,geo+1,tex+1'): the home clouds (HOME_CLOUDS) were made in the first frame that showed the home screen: the intro's first frame on a visit to the home screen, or the quit on a visit that starts in a round (a reload, a link to a hole); their canvas, mesh, texture and shader all in that frame. They are now made under the opening cover instead (just before BOOT_REHEARSE), and drawn once into a 1-px corner (the frame drawn next paints over it): the same mesh (its own seeded random numbers), hidden until the home screen. false = as v637 */
 const HOME_SWAP_SETTLE = { ms: 500 }; /* sd626 (Neil's v633 iPhone ?prof log, 125 Hz: a 121 ms gap at the home screen's swap to Augusta 1, 'build:greenTexG,newHole' then 76 ms of the browser's own work, then the new hole's first shader and texture set-up): right after a hole swaps in on the home screen (a course switch, the first hole after the intro) the background build (the other courses' first holes) and the prewarm draw wait ms, so the new hole's first frames have the device to themselves (its first draw, a new canvas, a shader). The same steps, ms later. null = as v633 */
 const SWAP_SETTLE = { ms: 4000 }; /* hb618: Neil's v617 round log: its two worst gaps (544 and 231 ms, game code 11 and 7 ms: Safari's own work, not ours) came on the first hole swapped in NOT built, in its first 3 s, just as the next hole's build began (its first data slices). v461's log had the same pairing (a 733-894 ms freeze, the reason for AHEAD_DELAY). A hole that was finished under the pill has just had all its uploads and warm-up draws in a few frames, so the next build now waits 4 s after such a swap (1.5 s after a prebuilt one, as before). With BUILD_BUSY that costs little. null = AHEAD_DELAY's 1.5 s after every swap, as v618 */
 const HOLESYS = (() => {
@@ -7218,7 +7241,7 @@ const HOLESYS = (() => {
     if (want && want.HD.ready && now >= (want.at || 0)) { const w = want; want = null; PILL.hide(); if (w.HD.err) { console.error('hole build failed', w.HD.key); drop(w.HD); return; } w.done(); } }
   function homeReady() { /* INTRO_WAIT_ALL: every course's first hole the home screen holds built (as ahead()'s home set: not dev courses, not a lazy one) */ for (const id in COURSE_DEF) { const c = COURSE_DEF[id]; if (c.dev || (c.lazy && !OSL_HOME_PRE)) continue; if (!isReady(id, NINE.first(id))) return false; } return true; }
   function isReady(cid, i) { const k = keyOf(cid, i), j = jobs.get(k); return !!(cur && cur.key === k) || !!(j && j.ready && !j.err); } /* (HOMESNAP: is that hole up or prebuilt) */
-  return { boot, go, then, tick, fend, homeReady, get fb() { return { iv: FB.iv, own: ownMs(), scale: FB.scale, ...FB.st }; }, cancel, ahead, forget, isReady, get busy() { return !!want; }, get prog() { return want ? Math.min(1, want.HD.n / est) : 1; }, /* MP_LOAD_CARD: the hole being waited on, 0..1 */ get cur() { return cur; }, get jobs() { return [...jobs.values()].map(j => ({ key: j.key, ready: j.ready, n: j.n, ms: Math.round(j.ms || 0), max: +(j.max || 0).toFixed(1), slow: j.slow || 0 })); }, get last() { return last; }, get swapMs() { return swapMs; }, get homeSwapAt() { return homeSwapAt; }, AHEAD,
+  return { boot, go, then, tick, fend, homeReady, get fb() { return { iv: FB.iv, own: ownMs(), scale: FB.scale, ...FB.st }; }, cancel, ahead, forget, isReady, get busy() { return !!want; }, get prog() { return want ? Math.min(1, want.HD.n / est) : 1; }, /* MP_LOAD_CARD: the hole being waited on, 0..1 */ get cur() { return cur; }, get jobs() { return [...jobs.values()].map(j => ({ key: j.key, ready: j.ready, n: j.n, ms: Math.round(j.ms || 0), max: +(j.max || 0).toFixed(1), slow: j.slow || 0 })); }, get last() { return last; }, get swapMs() { return swapMs; }, get homeSwapAt() { return homeSwapAt; }, settle() { if (HOME_SWAP_SETTLE) homeSwapAt = performance.now(); }, /* (QUIT_SETTLE) */ AHEAD,
     get mem() { /* (test hook) bytes each held hole owns: geometry buffers and its own textures (mip chain counted), not the SHARED ones */
       const sz = grp => { const G0 = new Set(), T0 = new Set(); let g = 0, t = 0; const tx = x => { if (x && x.isTexture && !SHARED.has(x) && !T0.has(x)) { T0.add(x); const im = x.image; if (im && im.width) t += im.width * im.height * 4 * (x.generateMipmaps !== false ? 4 / 3 : 1); } };
         grp.traverse(o => { const q = o.geometry; if (q && !G0.has(q)) { G0.add(q); for (const k in q.attributes) g += q.attributes[k].array.byteLength; if (q.index) g += q.index.array.byteLength; } if (o.isInstancedMesh) g += o.instanceMatrix.array.byteLength; for (const m of [].concat(o.material || [])) { for (const k in m) tx(m[k]); if (m.uniforms) for (const k in m.uniforms) tx(m.uniforms[k].value); } }); return { geoMB: +(g / 1048576).toFixed(2), texMB: +(t / 1048576).toFixed(2) }; };
@@ -7379,6 +7402,7 @@ for (const a of [tracer.geometry.attributes.position, tracer.geometry.attributes
   finally { for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; } renderer.setScissorTest(false); renderer.clear(); } })();
 requestAnimationFrame(frame);
 const PROF = /[?&]prof\b/.test(location.search); /* PROF (Neil 11-18 21:28): an on-phone performance log, only with ?prof in the address (teeparty.fun/?prof, also with a hole: /?prof#hole-3). A small chip at the top shows the live fps; tap it for the summary by view (home, fly-over, swing, aim, flight, putt): frame times (p50 / p95 / max, frames over 25 and 50 ms), the game's own JS time per frame, Three.js render call, tree culling, caddie slices, triangles and draw calls, and every caddie set-up's time. Copy it, or Send it to the server (kept in memory, read at /prof/<code>). Without ?prof none of this exists */
+const PROF_MAPW = true; /* sd626 (Neil's v637 ?prof&lite iPhone log: a 73 ms courseSteps slice, as before MAP_WORKER): with ?prof the report has a line of MAP_WORKER's counts (maps painted by the worker, sent straight to the GPU, fallen back) and, if it switched itself off, why; and a frame in which a map was painted here, not in the worker, is tagged mapw:fell(why). Without ?prof nothing of this runs. false = as v637 */
 const PROF_JSP = true; /* sd626 (Neil 11-28, from the Puffy session): with ?prof, Chrome's JS Self-Profiling API (where the page is allowed it: the server sends Document-Policy: js-profiling for ?prof, or the tp_prof=1 cookie ?prof sets) samples the page's script every 10 ms; the report adds the functions most often on top of the stack in each of the slowest frames, and the session's top 10. Safari / iOS and pages without the header: a line 'profiler: unavailable'. ?noprof clears the cookie. Without ?prof nothing of this runs. false = as v632 */
 if (PROF_JSP) try { if (/[?&]noprof\b/.test(location.search)) document.cookie = 'tp_prof=; path=/; max-age=0'; else if (PROF) document.cookie = 'tp_prof=1; path=/; max-age=2592000; samesite=lax'; } catch (e) {}
 if (PROF) try { (() => {
@@ -7418,6 +7442,7 @@ if (PROF) try { (() => {
     P.recent.slice().sort((a, b) => b[0] - a[0]).slice(0, 10).forEach(r => { L.push(`  ${pad(Math.round(r[0]), 4)} ${r[1].padEnd(8)} ${pad(f1(r[2]), 5)}  ${r[3] || '-'}`); if (SJ.length && r[4] != null) { const t = top(r[4], r[5], 3); if (t) L.push(`         js: ${t}`); } });
     if (PROF_JSP) { if (!SJ.length) L.push('', 'profiler: ' + (JSP.why || (JSP.live ? 'running (no samples yet: open the panel again)' : 'no samples'))); else { const busy = SJ.filter(x => x[1]).length; L.push('', `profiler: ${SJ.length} samples at 10 ms (${busy} in our script); most often on top:`); L.push('  ' + top(-Infinity, Infinity, 10)); } }
     { const T = Object.entries(P.steps || {}).sort((a, b) => b[1][2] - a[1][2]).slice(0, 10); if (T.length) { L.push(''); L.push('hole-build steps, slowest slice (worst ms / total ms / slices): step'); T.forEach(([n, v]) => L.push(`  ${pad(Math.round(v[2]), 4)} ${pad(Math.round(v[1]), 6)} ${pad(v[0], 5)}  ${n}`)); } }
+    if (PROF_MAPW) try { const M = MAPW.st; L.push(''); L.push(`map worker: ${!MAP_WORKER ? 'not used' : MAPW.bad ? 'off' : 'on'}${M.off ? ' (switched off: ' + M.off + ')' : ''} · maps painted there ${M.done}${M.direct != null ? ' (straight to the GPU ' + M.direct + ')' : ''} · fell back ${M.fell}${M.why ? ' (last: ' + M.why + ')' : ''}`); } catch (e) {} /* PROF_MAPW */
     { const T = Object.entries(P.tasks).sort((a, b) => b[1][2] - a[1][2]).slice(0, 10); if (T.length) { L.push(''); L.push('work outside the frame over 4 ms (worst ms / total ms / times): what'); T.forEach(([n, v]) => L.push(`  ${pad(Math.round(v[2]), 4)} ${pad(Math.round(v[1]), 6)} ${pad(v[0], 4)}  ${n.slice(0, 90)}`)); } }
     if (P.swaps.length) { L.push(''); L.push('hole swaps: hole / built before asked? / waited ms / swap ms (old hole freed ms) / after-swap ms / next 3 frame gaps ms'); P.swaps.forEach(w => L.push(`  ${w.key.padEnd(11)} ${w.ready == null ? '?' : w.ready ? 'built' : 'NOT built'.padEnd(5)} ${pad(Math.round(w.wait), 6)} ${pad(Math.round(w.use), 5)} (${Math.round(w.drop)}) ${pad(Math.round(w.then), 5)}  ${w.f.map(x => Math.round(x)).join(' ')}`)); } /* PROF_SWAP */
     L.push(''); L.push(`caddie set-ups (${P.cad.length}): wall ms / cpu ms / slices / mode / hole`); P.cad.slice(-16).forEach(c => L.push(`  ${pad(Math.round(c.wall), 5)} ${pad(Math.round(c.cpu), 5)} ${pad(c.n, 4)}  ${c.mode} · ${c.h}`));
@@ -7434,6 +7459,7 @@ if (PROF) try { (() => {
   { const sT = window.setTimeout, sI = window.setInterval, rI = window.requestIdleCallback; window.setTimeout = function (f, ...a) { return sT.call(window, tw(f, 'timeout'), ...a); }; window.setInterval = function (f, ...a) { return sI.call(window, tw(f, 'interval'), ...a); }; if (rI) window.requestIdleCallback = function (f, ...a) { return rI.call(window, tw(f, 'idle'), ...a); }; }
   { const fs0 = finishShot; finishShot = function () { const t = performance.now(); try { return fs0.apply(this, arguments); } finally { const d = performance.now() - t; const T = P.tasks['frame finishShot (the result card)'] || (P.tasks['frame finishShot (the result card)'] = [0, 0, 0]); T[0]++; T[1] += d; T[2] = Math.max(T[2], d); } }; }
   P.swaps = []; P.sw = null; SWAPP = { req: null, drop: 0, go(key, ready, n) { this.req = { key, ready, n, at: performance.now() }; this.drop = 0; }, done(key, use, then) { const r = this.req && this.req.key === key ? this.req : { key, ready: null, at: performance.now() }; P.sw = { key, ready: r.ready, wait: performance.now() - r.at - use - then, use, then, drop: this.drop, f: [] }; this.req = null; } }; /* PROF_SWAP: each hole swap, then the gaps of the 3 frames after it */
+  P.fb = new Set(); if (PROF_MAPW) MAPFB = why => P.fb.add('mapw:fell(' + why + ')'); /* PROF_MAPW */
   P.bs = new Set(); { const mark = n => P.bs.add(n); /* which hole-build steps ran this frame (background or waited-for) */
     const stp = (n, d) => { const T = P.steps[n] || (P.steps[n] = [0, 0, 0]); T[0]++; T[1] += d; T[2] = Math.max(T[2], d); }; P.steps = {};
     const wf = (n, f) => function () { mark(n); const t0 = performance.now(), r = f.apply(this, arguments); stp(n, performance.now() - t0); if (r && typeof r.next === 'function' && typeof r[Symbol.iterator] === 'function') { const nx = r.next.bind(r); let k = 0; r.next = v => { mark(n); const t = performance.now(); try { return nx(v); } finally { const d = performance.now() - t; stp(n, d); if (k++ === 0) stp(n + ' (1st slice)', d); } }; } return r; }; /* PROF_UPLOAD: the first slice on its own too (courseSteps': the new map canvas's first paint) */ /* each build step timed (a generator: each slice; nested steps count in their caller too) */
@@ -7445,7 +7471,7 @@ if (PROF) try { (() => {
   const st = () => { const I = renderer.info; let hb = false; try { hb = !!HOLESYS.busy; } catch (e) {} return { wn: WARM_N, pg: I.programs ? I.programs.length : 0, ge: I.memory.geometries, tx: I.memory.textures, hb, hole: (() => { try { return CID + HOLE.n; } catch (e) { return ''; } })(), card: !!($('#result') && !$('#result').hidden) }; };
   let prevT = '', lastHole = '', holeAt = 0, cardAt = 0, endT = 0, postMs = 0, postPrev = 0; const mc = new MessageChannel(); mc.port1.onmessage = () => { postMs = performance.now() - endT; }; /* after the frame's script: the browser's own update (style, layout, paint, commit) until the next task */
   const f0 = frame; frame = function (now) { const t = performance.now(); P.s.rd = P.s.cu = P.s.cad = 0; const a = st(); f0(now); const js = performance.now() - t; const b = st(); if (b.hole !== lastHole) { lastHole = b.hole; holeAt = now; } if (b.card && !cardAt) cardAt = now; else if (!b.card) cardAt = 0; const pm = postMs; postMs = 0;
-    const bs = P.bs.size ? 'build:' + [...P.bs].join('+') : ''; P.bs.clear(); const tg = [bs, b.wn > a.wn ? (b.wn - a.wn >= 100 ? 'warmAll' : 'warm') : '', b.pg > a.pg ? 'shader+' + (b.pg - a.pg) : '', b.ge > a.ge ? 'geo+' + (b.ge - a.ge) : '', b.tx > a.tx ? 'tex+' + (b.tx - a.tx) : '', b.hb ? 'building' : '', now - holeAt < 3000 ? 'newHole' : '', b.card ? `card ${Math.round(now - cardAt)}ms in` : '', js > 30 ? 'js' : '', pm > 8 ? `browser ${Math.round(pm)}ms` : '', P.ts > 5 ? `outside ${Math.round(P.ts)}ms` + (P.tTop ? ` (${Math.round(P.tTop[0])}: ${P.tTop[1].slice(0, 70)})` : '') : ''].filter(Boolean).join(','); P.ts = 0; P.tTop = null;
+    const bs = P.bs.size ? 'build:' + [...P.bs].join('+') : ''; P.bs.clear(); const fbs = P.fb.size ? [...P.fb].join(',') : ''; P.fb.clear(); /* PROF_MAPW */ const tg = [bs, fbs, b.wn > a.wn ? (b.wn - a.wn >= 100 ? 'warmAll' : 'warm') : '', b.pg > a.pg ? 'shader+' + (b.pg - a.pg) : '', b.ge > a.ge ? 'geo+' + (b.ge - a.ge) : '', b.tx > a.tx ? 'tex+' + (b.tx - a.tx) : '', b.hb ? 'building' : '', now - holeAt < 3000 ? 'newHole' : '', b.card ? `card ${Math.round(now - cardAt)}ms in` : '', js > 30 ? 'js' : '', pm > 8 ? `browser ${Math.round(pm)}ms` : '', P.ts > 5 ? `outside ${Math.round(P.ts)}ms` + (P.tTop ? ` (${Math.round(P.tTop[0])}: ${P.tTop[1].slice(0, 70)})` : '') : ''].filter(Boolean).join(','); P.ts = 0; P.tTop = null;
     if (P.last && !document.hidden) { const dt = now - P.last; if (P.sw) { P.sw.f.push(dt); if (P.sw.f.length >= 3) { P.swaps.push(P.sw); if (P.swaps.length > 30) P.swaps.shift(); P.sw = null; } } /* PROF_SWAP */ if (dt > 0 && dt < 1000) { const k = cat(), c = C(k); c.n++; c.ms += dt; c.dts.push(dt); c.js.push(js); if (c.dts.length > 30000) { c.dts.splice(0, 10000); c.js.splice(0, 10000); }
       c.rd += P.s.rd; c.cu += P.s.cu; c.cad += P.s.cad; const i = renderer.info.render; c.tris += i.triangles; c.calls += i.calls;
       if (dt > 20) { P.recent.push([dt, k, P.pjs, prevT + (prevT && tg ? ' | ' : '') + tg, P.last, now]); /* (PROF_JSP: the gap's window) */ if (P.recent.length > 400) P.recent.splice(0, 100); } } }
@@ -7501,7 +7527,9 @@ const HCL = (() => { let m = null; const build = () => { const c = document.crea
       pos.set([cx - tx, cy - h / 2, cz - tz, cx + tx, cy - h / 2, cz + tz, cx + tx, cy + h / 2, cz + tz, cx - tx, cy + h / 2, cz - tz], i * 12); uv.set([0, 0, 1, 0, 1, 1, 0, 1], i * 8); const o = i * 4; idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
     m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide })); m.frustumCulled = false; m.renderOrder = -1; m.visible = false; scene.add(m); };
-  return { update(on, t) { if (!HOME_CLOUDS) return; if (!on) { if (m) m.visible = false; return; } if (!m) build(); m.visible = true; m.position.copy(camera.position); m.rotation.y = RM ? 0 : t * .004; } }; })(); /* (at the camera, so they sit at the horizon like the sky itself; a slow drift round) */
+  function pre() { if (!HOME_CLOUDS || !HOME_CLOUDS_PRE || m) return; build(); const top = scene.children.map(o => [o, o.visible]); for (const o of scene.children) if (!o.isLight) o.visible = false; m.visible = true; m.position.copy(camera.position); /* HOME_CLOUDS_PRE: made now, drawn once into a 1-px corner (canvas, mesh, texture and shader set up) */
+    try { renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); } catch (e) {} finally { renderer.setScissorTest(false); for (const [o, v] of top) o.visible = v; m.visible = false; } }
+  return { pre, update(on, t) { if (!HOME_CLOUDS) return; if (!on) { if (m) m.visible = false; return; } if (!m) build(); m.visible = true; m.position.copy(camera.position); m.rotation.y = RM ? 0 : t * .004; } }; })(); /* (at the camera, so they sit at the horizon like the sky itself; a slow drift round) */
 function homeCam(dt) {
   MENU.t += dt * (RM ? .5 : 1); const D = homePath.dur, k = (MENU.t % D) / D, e = k * k * (3 - 2 * k) * .25 + k * .75; // gentle ease at the ends
   homePath.pos.getPointAt(e, _hp0); homePath.look.getPointAt(e, _hl0);
@@ -7646,7 +7674,7 @@ const QUIT = (() => {
     if (HOLE_N !== NINE.first(CID)) { if (HOME_BG_WARM) try { HOMESNAP.cover(CID); } catch (e) { console.error(e); } MENU.hold = true; HOLESYS.go(CID, NINE.first(CID), [], () => { MENU.hold = false; WIND.hole(HOLE_N); setupShot(0, 0, 'tee'); updateHUD(); MENU.t = 0; }, { pill: false }); } /* quit mid-round: back to the start: hole 1 builds behind the home screen (Play waits for it) */
     const el = $('#boot'); BOOT.on = true; if (!MENU.hold) MENU.t = 1.4; /* the menu first, so whatever happens below you always land on it */
     if (el) { el.style.transition = 'none'; el.hidden = false; el.classList.remove('done'); void el.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; })); } /* back at once: no fade (its visibility transition would leave the bare course showing for a moment) */
-    try { setHome(true); } catch (e) { console.error(e); }
+    try { setHome(true); } catch (e) { console.error(e); } if (QUIT_SETTLE) try { HOLESYS.settle(); } catch (e) {} /* QUIT_SETTLE: hole 1 may have swapped in just above, before the home screen was up */
     if (QUIT_HOME_FIX && el && !el.classList.contains('home')) { try { el.classList.add('home'); BOARD.home(); } catch (e) { console.error(e); } } /* QUIT_HOME_FIX (v413): a round resumed by a refresh never built the home screen (no titles, straight onto the hole), so Quit landed on a bare splash: build it now. false = as v412 */
     const step = f => { try { f(); } catch (e) { console.error(e); } }; /* then reset the round piece by piece: one hiccup can't strand you on the course */
     step(() => { clearTimeout(G.resTO); if (G.drop) DROP.close(); FLY.stop(); FLY.reset(); }); /* a new round from home gets its fly-over again */
@@ -8107,6 +8135,7 @@ const BOARD = (() => {
     { const t0 = performance.now(); let n = 0; while (n < 4 || performance.now() - t0 < 300) { n++; await frames(1); if (performance.now() - t0 > 900) break; } } // let the camera settle back
   } catch (e) { SW.phase = 'idle'; app.classList.remove('swinging'); }
   clearTimeout(slowT); el.classList.remove('slow');
+  if (HOME_CLOUDS_PRE) try { HCL.pre(); } catch (e) { console.error(e); } /* HOME_CLOUDS_PRE: made under the cover now (a round in progress would meet them only when it quits home; a visit to the home screen, in the intro's first frame) */
   if (ROUND.auto) { INTRO.on = false; const ie = $('#intro'); if (ie) ie.remove(); INTRO.onExit = () => {}; setTimeout(shaderWarm, 0); } /* SHADER_WARM: no titles to hide behind */ /* a new hole of a round in progress: no titles, no home screen */
   else if (!MENU.on) setHome(true); // switch the 3D to the home fly-over (and its render scale) now, hidden behind the cover, so the intro's exit only has the tiles to move
   if (BOOT_REHEARSE && !ROUND.auto) { const t0 = performance.now(); try { bootRehearse(); } catch (e) { console.error(e); } window.__rehMs = Math.round(performance.now() - t0); } /* BOOT_REHEARSE: every course's home view shown once, out of sight */
