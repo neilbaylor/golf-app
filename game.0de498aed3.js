@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v653'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v655'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -98,7 +98,9 @@ const TUT_DIP_HUD = true; /* Neil 11-29 ('the HUD and other things fade in for m
 const TUT_HOST_LIVE = true; /* Neil 11-29 ('have Neil and the controls fade in a bit; should it be a live Neil, the face and mouth moving'): the opening card eases in (portrait, then the bubble, then the buttons) and the portrait is your golfer live: he says the line, typed out as he talks, blinking and moving as in the HUD. false = a still card, as v650 */
 const TUT_END_CLEAN = true; /* Neil 11-29: behind the tutorial's closing card the shot controls, the green's slope legend and the aim marks stay hidden (they came back after the holed putt). false = as v651 */
 const TUT_PITCH_CAM = true; /* Neil 11-29 ('after I pick Pitch the camera changes; just start with the camera there'): the tutorial's pitch opens in the short-game view, framed for the pitch, so picking Pitch moves nothing. false = as v652 */
-const TUT_HOST_CPS = 45; /* Neil 11-29: the golfer's opening line on the tutorial card types faster (45 letters a second; everywhere else stays 30). null = as v652 */
+const TUT_HOST_CPS = 38; /* Neil 11-29: the golfer's opening line on the tutorial card types a little faster (38 letters a second, between 30 and v653's 45; everywhere else stays 30). null = as v652 */
+function tutFrameLock() { return !!(TUT_PITCH_CAM && typeof TUT_ON !== 'undefined' && TUT_ON && CID === 'tut' && G.stroke === 3 && G.view === 'aim' && aimFrame); } /* TUT_PITCH_CAM (Neil 11-29: 'the camera still adjusted when I pressed Pitch'): on the tutorial's pitch, picking a club or Pitch keeps the view it opened with */
+const TUT_SAY_FIT = true; /* Neil 11-29 ('Neil's speech bubble was covering the hole on the tutorial putt'): the pitch and putt views are framed under the bubble's real height (measured), not a guess at 34 letters a line (it wraps nearer 24, so long reads ran past the guess). false = as v654 */
 const TUT_SKIP_ONLY = true; /* Neil 11-22: no goal pill in the tutorial; Skip tutorial sits on its own at the left, in pink (false = goal pill + paper skip, as v503) */
 const TUT_TEE_LOADER = true; /* Neil 11-22: Tee off shows the hole-change loader (course crest, Hole 1, par and yards) before the page turns over (false = straight reload, as v503) */
 const TUT_ROUGH_CLOSER = true; /* Neil 11-22: the set rough spot for the 2nd shot 10 yd nearer the green (141 -> 131 yd); false = as v503 */
@@ -3381,7 +3383,7 @@ function* autoModeG() { // what a sensible caddie would hand you for this lie an
 function setMode(m, keepClub) {
   if (!keepClub && !modeAllowed(m, G.club)) { const pd = pinDist(), opts = CLUBS.map((c, i) => i).filter(i => modeAllowed(m, i)); if (!opts.length) return; G.club = opts.slice().reverse().find(i => modeRange(i, m)[1] >= pd) ?? opts[0]; } // most loft that still reaches
   if (m === 'putt') G.puttMax = puttScale(pinDist());
-  G.mode = m; applyModeTempo(); setClub(G.club); if (m === 'putt' || shortGame()) { aimFrame = null; puttView(); if (G.view === 'aim') startCamTween(.7); }
+  G.mode = m; applyModeTempo(); setClub(G.club); if ((m === 'putt' || shortGame()) && !tutFrameLock()) { aimFrame = null; puttView(); if (G.view === 'aim') startCamTween(.7); }
 }
 const pinDist = () => Math.hypot(PIN.u - G.ball.u, PIN.v - G.ball.v);
 const targetUV = () => ({ u: G.ball.u + G.dir.u * G.D, v: G.ball.v + G.dir.v * G.D });
@@ -3971,7 +3973,7 @@ function* setClubG(i, reaim = true) {
   G.Feff = meterTop(i, G.mode);
   if (reaim) { if (CLUB_WIND && cwPin()) yield* cwAimG(); else yield* autoAimG(); } else G.D = clamp(G.D, dmin(), dmax()); /* CLUB_WIND: a club picked on plays-like whose calm range doesn't hold the pin is aimed at the pin itself */
   updateHUD(); tracerDirty = true;
-  if (G.view === 'aim' && !G.drop && typeof startCamTween === 'function') { aimFrame = null; startCamTween(.7); }
+  if (G.view === 'aim' && !G.drop && typeof startCamTween === 'function' && !tutFrameLock()) { aimFrame = null; startCamTween(.7); }
 }
 function setClub(i, reaim = true) { return runG(setClubG(i, reaim)); }
 const WIND_CALMER = true; /* Neil (11-17 07:22): "Let's make strong wind not happen too often. Most times it should be 10 mi/h or less." Each hole's prevailing wind = 2 + 14*r^2.2 mph (one random draw, as before, so MP rooms stay in step): about 80% of holes 10 mph or less, about 20% 11-16 (9% at 14 or more), average about 6; the Hunt's 1st, off the lake, 10 (was 12). Gusts and drift unchanged. false = 4-14 uniform, the Hunt's 1st 12 */
