@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v669'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v671'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -5054,7 +5054,7 @@ function launch(sw) {
   const dur = Tair / 1.6 + .1;
   G.prev = { u: G.ball.u, v: G.ball.v, lie: G.lie, club: G.club, mode: G.mode, dir: { ...G.dir }, D: G.D, curve: G.curve, spinX: G.spinX, height: G.height };
   G.shot = { fl: { sp: speedA, yc: yawc, ws }, sinkT, P, holed: !!gnd.holed, tEnd: 1, dur, t: 0, phase: 'air', land, rd, roll: rollY, end, endLie, lieLand, hitT: hitI >= 0 ? 1 : null, apex, carry: carryY, B, tq, ratio: sw.ratio, pinHigh, pure, th, puffAcc: 0, rollT: 0, gnd, ev: 0, spin: Math.round(spin), axis: fl.axis, q, shape: shapeName(), lieLoss: G.mode === 'sand' ? 0 : Math.round(carry / (G.lieRoll || 1) - carry), air };
-  G.shot.fromTop = G.aimT > .5; /* struck from the overhead view */ G.view = 'flight'; G.aimGoal = 0; G.aimT = 0; aimFrame = null; aimDrag = null; app.classList.add('flying'); peg.visible = false; tracer.visible = tracerInk.visible = trShadow.visible = false; rings.visible = false;
+  if (PIN_CAM) PC.arm(G.shot, fullSw); /* PIN_CAM */ G.shot.fromTop = G.aimT > .5; /* struck from the overhead view */ G.view = 'flight'; G.aimGoal = 0; G.aimT = 0; aimFrame = null; aimDrag = null; app.classList.add('flying'); peg.visible = false; tracer.visible = tracerInk.visible = trShadow.visible = false; rings.visible = false;
   const msgs = []; if (pinHigh) msgs.push(POWER_COPY || (!PH_RULE || Math.hypot(B.u + d.u * D - PIN.u, B.v + d.v * D - PIN.v) <= PH_RULE.pinYd ? 'PIN HIGH' : 'ON THE NUMBER')); if (tq === 'perfect') msgs.push('PERFECT TEMPO'); if (pure) msgs.push('PURE');
   G.mood = (tq === 'perfect' && (pure || pinHigh)) ? 'perfect' : (tq === 'off' || Math.abs(th) > 10) ? 'bad' : null; G.moodT = 2.4;
   if (G.mood === 'perfect') AV.setMood('proud', 1.6); else if (G.mood === 'bad') AV.setMood('oops', 1.6);
@@ -5308,8 +5308,42 @@ function pickCam(S, fd) { /* once per shot, at the strike (S.land / S.end / S.gn
   for (const c of cands.slice(0, 40)) for (const k of [1, 1.15, 1.3]) { const C = at(c.az, c.el, c.R * k, new THREE.Vector3()); if (ok(C)) return { kind: o.kind, pos: C, ref: o.look.clone(), a: o.a, T: o.T || null, gs: o.T ? Math.max(1, C.distanceTo(o.T) / 75) : 1 }; } /* a tree or the bluff in the way: back off a little, else the next best */
   return null; /* nowhere clean to stand: v339's angle */
 }
+const PIN_CAM = { ft: 7, end: 10, lead: 1, slow: .4, ease: .35, back: [7, 10, 13], side: [1.2, -1.2, 3, -3], h: 1.1, fov: 50, top: .3, fx: true }; /* Neil 11-29 ("if you hit a full shot that is going to land within 7 feet of the pin could we have a different camera angle take over and maybe some other kind of effect"; picked A, the pin cam, "also with E"): a full swing (full, power, punch) whose landing spot is within ft feet of the pin (known at the strike) cuts, lead s of flight before it lands, to a low camera (h yd up) back yd past the pin and side yd off the line, looking back up the shot (fov), level with a spot 40 yd back and 9 up, the flag a third in from the side, turning and tilting up only to keep the ball top of the frame out of the screen's top edge (top: margin, as a share of the half-height) and back down as it drops. The flight eases to slow x speed over ease s and stays slow to the touch-down, then speeds back up for the roll; cinema bars slide in. fx (E): an ink burst with yellow halftone where it lands, a sun glint on the ball in the air, and a sticker from where it finishes ("Kick in!" to 3 ft, "Stuffed!" to 6 ft, else "Dart!"; none when it goes in: that has its own stamp). Holding to fast-forward drops the slow-mo. Not in the tutorial, not off a tree or into water. The camera spot must clear the ball's roll, trees and the bluff and see the landing over the green's slopes, or there's no pin cam. null = as v669 */
+const PC = (() => {
+  const bars = $('#pcBars'), burst = $('#pcBurst'), stk = $('#pcStk'), glint = $('#pcGlint'), _v = new THREE.Vector3(), _t = new THREE.Vector3(); let shown = false;
+  const scr = (x, y, z) => { _v.set(x, y, z).project(camera); const R = RECT.canvas, A = RECT.app; return [(_v.x + 1) / 2 * R.width + R.left - A.left, (1 - _v.y) / 2 * R.height + R.top - A.top, _v.z < 1 && Math.abs(_v.x) < 1.3 && Math.abs(_v.y) < 1.3]; };
+  const at = (el, p) => { el.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; };
+  function arm(S, full) { off(); S.pc = null; const C = PIN_CAM;
+    if (!C || !full || S.putt || (typeof TUT_PLAY !== 'undefined' && TUT_PLAY && CID === 'tut') || S.lieLand === 'water' || S.lieLand === 'trees' || S.lieLand === 'ob' || !(S.carry >= 40)) return;
+    if (Math.hypot(S.land.u - PIN.u, S.land.v - PIN.v) * 3 > C.ft) return;
+    if (C.end != null && !S.holed && Math.hypot(S.end.u - PIN.u, S.end.v - PIN.v) * 3 > C.end) return; /* Neil 11-29: "it should stay close to get pin cam": "within 10ft for finish": it has to finish within end ft too (a holed one always counts). null = lands close is enough, as v670 */
+    const d = S.rd, n = { u: -d.v, v: d.u }, gp = S.gnd.pts, gyP = groundHW(PIN.u, -PIN.v), lgy = groundHW(S.land.u, -S.land.v);
+    for (const b of C.back) for (const sd of C.side) { const cu = PIN.u + d.u * b + n.u * sd, cv = PIN.v + d.v * b + n.v * sd, cy = groundHW(cu, -cv) + C.h;
+      if (cu > bluffU(cv) - 3) continue;
+      if (TREES.some(t => !t.face && Math.hypot(t.u - cu, t.v - cv) < (t.r || 1) + 1.5)) continue;
+      let ok = true; for (const q of gp) if (Math.hypot(q.x - cu, -q.z - cv) < 2.5) { ok = false; break; } if (!ok) continue; /* the roll comes past the camera */
+      for (let i = 1; i < 8 && ok; i++) { const k = i / 8, x = cu + (S.land.u - cu) * k, v = cv + (S.land.v - cv) * k; if (groundHW(x, -v) + .25 > cy + (lgy + .3 - cy) * k) ok = false; } if (!ok) continue; /* a slope hides the landing */
+      const lu = PIN.u - d.u * 40, lv = PIN.v - d.v * 40; S.pc = { on: false, r: 1, landed: false, skip: false, pos: new THREE.Vector3(cu, cy, -cv), fix: new THREE.Vector3(lu, gyP + 9, -lv), fixG: new THREE.Vector3(lu, gyP + 1.5, -lv), look: new THREE.Vector3(), lt: 0,
+        word: S.holed ? '' : (() => { const f = Math.hypot(S.end.u - PIN.u, S.end.v - PIN.v) * 3; return f <= 3 ? 'Kick in!' : f <= 6 ? 'Stuffed!' : 'Dart!'; })() }; return; } }
+  function rate(S, dt) { const P = S.pc, C = PIN_CAM; if (G.ff || G.ffR) P.skip = true; if (P.skip) return dt;
+    if (S.phase === 'air') { const rem = (1 - S.t) * S.dur; if (rem > C.lead) return dt; P.r = lerp(1, C.slow, smoother(clamp((C.lead - rem) / C.ease, 0, 1))); return dt * P.r; }
+    P.lt += dt; P.r = lerp(C.slow, 1, smoother(clamp(P.lt / .6, 0, 1))); return dt * P.r; } /* back up to speed over .6 s of the roll */
+  function cam(S, pos, dt) { const P = S.pc, C = PIN_CAM; if (!P.on) { if (S.phase === 'air' && (1 - S.t) * S.dur > C.lead) return; P.on = true; shown = true; bars.classList.add('on'); }
+    const air = S.phase === 'air', F = air ? P.fix : P.fixG, c = P.pos, hv = C.fov * Math.PI / 360, ar = RECT.canvas.width / Math.max(1, RECT.canvas.height), hh = Math.atan(Math.tan(hv) * ar);
+    const yP = Math.atan2(PIN.u - c.x, -PIN.v - c.z); let yL = Math.atan2(F.x - c.x, F.z - c.z) - yP; yL -= Math.round(yL / (2 * Math.PI)) * 2 * Math.PI; const yF = yP + Math.sign(yL || 1) * hh * .55, yB = Math.atan2(pos.x - c.x, pos.z - c.z), eF = Math.atan2(F.y - c.y, Math.hypot(F.x - c.x, F.z - c.z)), eB = Math.atan2(pos.y - c.y, Math.hypot(pos.x - c.x, pos.z - c.z));
+    let dy = yB - yF; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI; const yaw = yF + Math.sign(dy) * Math.max(0, Math.abs(dy) - hh * .8), el = Math.max(eF, eB - hv * (1 - C.top)); /* the level view unless the ball would leave it: then just enough to keep it in */
+    _t.set(c.x + Math.sin(yaw) * Math.cos(el) * 30, c.y + Math.sin(el) * 30, c.z + Math.cos(yaw) * Math.cos(el) * 30); if (!P.lk) { P.lk = true; P.look.copy(_t); } else P.look.lerp(_t, 1 - Math.exp(-dt * 9));
+    camFollow.copy(P.pos); lookFollow.copy(P.look); camera.fov = C.fov; camera.updateProjectionMatrix(); camera.position.copy(P.pos); camera.lookAt(P.look); camera.updateMatrixWorld();
+    if (!C.fx) return;
+    const g = air ? scr(pos.x, pos.y, pos.z) : null; if (g && g[2]) { glint.classList.add('on'); at(glint, [g[0] - 9, g[1] - 9]); } else glint.classList.remove('on');
+    if (!air && !P.landed) { P.landed = true; burst.classList.remove('go'); void burst.offsetWidth; burst.classList.add('go'); if (P.word) { stk.textContent = P.word; stk.classList.remove('go'); void stk.offsetWidth; stk.classList.add('go'); } }
+    if (P.landed) { const L = scr(S.land.u, groundHW(S.land.u, -S.land.v), -S.land.v); at(burst, L); }
+    if (S.phase === 'done' && bars.classList.contains('on')) bars.classList.remove('on'); }
+  function off() { if (!shown) return; shown = false; bars.classList.remove('on'); glint.classList.remove('on'); }
+  return { arm, rate, cam, off };
+})(); window.__PC = { cfg: PIN_CAM }; /* PIN_CAM test hook */
 function updateFlight(dt) {
-  const S = G.shot; const pos = _pos;
+  const S = G.shot; const pos = _pos; if (PIN_CAM && S.pc) dt = PC.rate(S, dt); /* PIN_CAM: slow-mo on the close one */
   if (S.phase === 'air') {
     S.t += dt / S.dur; const t = Math.min(S.t, 1); const q = S.P(t); pos.set(q.u, q.y, -q.v);
     { // spin you can read: faster (still below the strobe point), and the axis tilt exaggerated so a draw/fade visibly leans
@@ -5385,6 +5419,7 @@ function updateFlight(dt) {
   const k1 = (1 - Math.exp(-dt * (S.phase === 'air' ? 2.6 + ws * 1.5 : tree ? .6 : 2))) * ein; camFollow.lerp(chase, k1); /* after a tree knocks it down: barely creep forward, just watch it drop */
   _lk.copy(pos); _lk.y -= hb * .22 * (1 - ws); lookFollow.lerp(_lk, (1 - Math.exp(-dt * 7)) * ein); /* aim a little under a high ball so the course stays in frame */
   S.kick = Math.max(0, (S.kick ?? (S.putt ? 0 : 7)) - dt * 9); S.fx = Math.max(0, (S.fx ?? Math.max(0, camera.fov - 52 - S.kick)) - dt * 4); camera.fov = 52 + S.kick * ein + S.fx; camera.updateProjectionMatrix();
+  if (PIN_CAM && S.pc) PC.cam(S, pos, dt); /* PIN_CAM: the low camera by the flag takes over */
   camera.position.copy(camFollow); camLook.copy(lookFollow); camera.lookAt(camLook);
   if (S.sz) SZ.shake(S, dt); /* PERFECT sizzle: a small impact shake on top of the settled view (v340) */
 }
@@ -5769,6 +5804,7 @@ function exitAim() { G.aimGoal = 0; G.view = 'swing'; sfx('pop'); }
 const _cp = new THREE.Vector3(), _cl = new THREE.Vector3(), _cc = new THREE.Vector3();
 const smoother = t => t * t * t * (t * (t * 6 - 15) + 10);
 function updateCamera(dt) {
+  if (PIN_CAM) PC.off(); /* PIN_CAM: out of the flight view: bars and glint away */
   if (TUT_CAM_HOLD && G.camHold) return; /* TUT_CAM_HOLD: the tutorial's dip is coming: the camera stays put */
   G.aimT = clamp(G.aimT + (G.aimGoal ? 1 : -1) * dt / 1.05, 0, 1);
   const e = smoother(G.aimT); SP.dt = dt; const s = swingPose(), a = aimPose();
