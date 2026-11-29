@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v658'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v660'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -101,6 +101,11 @@ const TUT_PITCH_CAM = false; /* Neil 11-29 later: 'on second thought, let the Pi
 const TUT_HOST_CPS = 38; /* Neil 11-29: the golfer's opening line on the tutorial card types a little faster (38 letters a second, between 30 and v653's 45; everywhere else stays 30). null = as v652 */
 function tutFrameLock() { return !!(TUT_PITCH_CAM && typeof TUT_ON !== 'undefined' && TUT_ON && CID === 'tut' && G.stroke === 3 && G.view === 'aim' && aimFrame); } /* TUT_PITCH_CAM (Neil 11-29: 'the camera still adjusted when I pressed Pitch'): on the tutorial's pitch, picking a club or Pitch keeps the view it opened with */
 const TUT_SAY_FIT = true; /* Neil 11-29 ('Neil's speech bubble was covering the hole on the tutorial putt'): the pitch and putt views are framed under the bubble's real height (measured), not a guess at 34 letters a line (it wraps nearer 24, so long reads ran past the guess). false = as v654 */
+const TUT_PUTT_PRE = true; /* Neil 11-29 ('rather than the camera adjusting to Neil's bubble on the putt, can it just be in the right position already?'): the putt's read is worked out as soon as the ball is on the green, so the putt view opens already framed under that bubble; no second move when the line comes up. false = as v658 */
+const TUT_PITCH_ZOOM = { back: .72, up: .8, fov: 9, aimFov: 13 }; /* Neil 11-29 ('the pitch camera should move more: have them more zoomed in before they hit Pitch'): on the tutorial's 3rd shot, until Pitch opens its view, the shot camera sits closer and tighter. null = as v658 */
+function tutZoomOn() { return !!(TUT_PITCH_ZOOM && typeof TUT_ON !== 'undefined' && TUT_ON && CID === 'tut' && G.stroke === 3 && G.mode !== 'putt' && G.lie !== 'green' && window.__TUTOR && __TUTOR.done && !__TUTOR.done.has('pitch')); } /* (until Pitch is picked and its step comes up) */
+const TUT_DROP_K = .8; /* Neil 11-29: the tutorial's opening drop to the tee is a touch faster (80% of the fly-over's trip home: ~1.8 s, was ~2.2). null = as v658 */
+const TUT_HOLE_POP = true; /* Neil 11-29 ('if they make the putt in the tutorial, don't say in the hole, just pop the modal'): holing out in the tutorial shows no score card at all; the closing card comes straight up. false = as v659 */
 const TUT_SKIP_ONLY = true; /* Neil 11-22: no goal pill in the tutorial; Skip tutorial sits on its own at the left, in pink (false = goal pill + paper skip, as v503) */
 const TUT_TEE_LOADER = true; /* Neil 11-22: Tee off shows the hole-change loader (course crest, Hole 1, par and yards) before the page turns over (false = straight reload, as v503) */
 const TUT_ROUGH_CLOSER = true; /* Neil 11-22: the set rough spot for the 2nd shot 10 yd nearer the green (141 -> 131 yd); false = as v503 */
@@ -5444,14 +5449,16 @@ function finishShot() {
   cardPut($('#resBtns'), resBtnsHtml(btns), 'btns'); /* (CARD_PREBUILD: same as innerHTML =) */
   if (CARD_PREBUILD || CARD_SHOT) cardPreEnd(); /* (CARD_SHOT too) */ /* CARD_PREBUILD: out of its invisible pre-layout as it shows (same moment: the drop animation starts here, as before) */
   let tdip = false; if (TUT_DIP_EARLY && TUT_ON && CID === 'tut' && !holed && !water && window.__TUTOR && __TUTOR.early) try { tdip = __TUTOR.early(endU, endV, S.lieLand === 'trees' ? lieAt(endU, endV) : lie); } catch (e) { console.error(e); } /* TUT_DIP_EARLY: the dip starts now; no camera move first */
-  if (!tdip) { $('#result').hidden = false; app.classList.add('resulting'); sfx('pop'); } /* TUT_DIP_EARLY (Neil 11-29: 'don't show the shot card at all if there's an interstitial') */
+  const tHole = TUT_HOLE_POP && TUT_ON && CID === 'tut' && holed && window.__TUTOR && __TUTOR.holeOut; /* TUT_HOLE_POP */
+  if (!tdip && !tHole) { $('#result').hidden = false; app.classList.add('resulting'); sfx('pop'); } /* TUT_DIP_EARLY (Neil 11-29: 'don't show the shot card at all if there's an interstitial') */
   clearTimeout(G.resTO); if (!holed && !water && !tdip) G.resTO = setTimeout(() => { const r = $('#result'), go = r.querySelector('#resBtns .btn.go'); if (!r.hidden && go) go.click(); }, 2750); // carry on by itself
   G.view = 'result'; if (!(tdip && TUT_DIP_HUD)) app.classList.remove('flying'); /* TUT_DIP_HUD: under a coming dip the HUD stays hidden as in flight; it comes back under the cover */
   if (holed) { G.ball = { u: PIN.u, v: PIN.v }; G.lie = 'green'; }
   else if (!water && !tdip) { const fd = cartDrop(endU, endV), f1 = CARD_FAST ? 0 : 6; if (fd) setupShotSliced(fd.u, fd.v, lieAt(fd.u, fd.v), f1); else setupShotSliced(endU, endV, S.lieLand === 'trees' ? lieAt(endU, endV) : lie, f1); } /* (CARD_FAST: the first slice to the caddie's first pause only) */
   else if (!tdip) { restorePrev(); } /* TUT_DIP_EARLY: the next shot isn't set up where the ball stopped (no flash of it before the dip): the tutorial sets it up at its spot under the dip */
+  if (TUT_PUTT_PRE && TUT_ON && CID === 'tut' && !tdip && !holed && !water && lie === 'green' && window.__TUTOR && __TUTOR.prePutt) try { __TUTOR.prePutt(); } catch (e) {} /* TUT_PUTT_PRE: the putt view this glides into is framed for the read's bubble */
   if (!tdip) startCamTween(1.5); else if (TUT_CAM_HOLD) G.camHold = true; G.preview = null; if (!holed && G.mode === 'putt') { aimFrame = null; G.aimGoal = 1; G.aimT = 1; } /* straight to the overhead putt view, no detour via the swing view */ // next putt: stay overhead
-  if (!water && !holed && !tdip) startPreview();
+  if (!water && !holed && !tdip) startPreview(); if (tHole) setTimeout(() => { try { __TUTOR.holeOut(); } catch (e) { console.error(e); } }, 0); /* TUT_HOLE_POP: the closing card, nothing before it */
   if (!water && !holed && lie !== 'green' && !G.aimed) { G.coachAim = true; }
   // putts, and short-game shots (chip / pitch / flop / bunker) that FINISH on the green, don't stop for a result card: straight on to the next shot (holing out still shows the score)
   if (!water && !holed && !tdip && (S.putt || (lie === 'green' && ['chip', 'pitch', 'flop', 'sand'].includes(G.prev && G.prev.mode)))) { clearTimeout(G.resTO); const go = $('#resBtns .btn.go'); if (go) go.click(); }
@@ -5655,7 +5662,7 @@ function swingPose() {
   const f = SP.f.set(G.dir.u, 0, -G.dir.v).normalize();
   // long shots pull the camera back and up so more of the tracer shows; short shots stay close (eased so club changes glide)
   const zt = G.mode === "putt" ? -1 : smooth(60, 240, G.D); SP.z = SP.z == null ? zt : lerp(SP.z, zt, 1 - Math.pow(.92, (SP.dt ?? 1 / 60) * 60)); /* 8% per 1/60 s, frame-rate independent */
-  const back = SP.z >= 0 ? 4.1 + 18.6 * SP.z : 3.7 - .9 * SP.z, up = SP.z >= 0 ? 1.4 + 8.2 * SP.z : 1.3 + .05 * SP.z;
+  let back = SP.z >= 0 ? 4.1 + 18.6 * SP.z : 3.7 - .9 * SP.z, up = SP.z >= 0 ? 1.4 + 8.2 * SP.z : 1.3 + .05 * SP.z; if (tutZoomOn()) { back *= TUT_PITCH_ZOOM.back; up *= TUT_PITCH_ZOOM.up; } /* TUT_PITCH_ZOOM */
   const pos = SP.pos.set(G.ball.u, 0, -G.ball.v).addScaledVector(f, -back); const bg = groundHeight(G.ball.u, G.ball.v); pos.y = Math.max(bg, groundHW(pos.x, pos.z) + .5) + up;
   if (OSL_TEE_TILT && CID === 'osler' && G.lie === 'tee' && HOLE && OSL_TEE_TILT_DEG[HOLE.n]) { const b0 = Math.atan2(pos.y - ball.position.y, back); pos.y = ball.position.y + back * Math.tan(b0 + OSL_TEE_TILT_DEG[HOLE.n] * Math.PI / 180); } /* OSL_TEE_TILT */
   // pitch so the ball sits just above the swing dial, whatever the screen shape
@@ -5773,7 +5780,7 @@ function updateCamera(dt) {
   if (FLY_FOV_MATCH && FLY.on) FLY_FOVR = 52 + 13 * Math.max(0, SP.z || 0) * (1 - e); /* (the shot view's resting zoom, as fovT below) */
   if (FLY.on) FLY.step(dt * (FLY_FF && (G.ff || G.ffFlyR) ? 3 : 1), pos, look); /* the hole's opening fly-over drives the camera */
   camera.position.copy(pos); camLook.copy(look);
-  const fovT = 52 + 13 * Math.max(0, SP.z || 0) * (1 - e) - (SW.phase === 'back' || SW.phase === 'down' ? clamp(SW.vis, 0, 1.1) * 8.2 : 0) * (1 - e); /* backswing push-in */
+  const fovT = 52 - (tutZoomOn() ? lerp(TUT_PITCH_ZOOM.fov, TUT_PITCH_ZOOM.aimFov, e) : 0) + 13 * Math.max(0, SP.z || 0) * (1 - e) - (SW.phase === 'back' || SW.phase === 'down' ? clamp(SW.vis, 0, 1.1) * 8.2 : 0) * (1 - e); /* backswing push-in */
   { // backswing light: edges dim and a warm glow settles on the ball as you load up (a cheap alpha overlay, no blend modes)
     const sw = app.classList.contains('swinging'), o = sw ? (.35 + .65 * clamp(SW.phase === 'back' || SW.phase === 'down' ? SW.vis : 0, 0, 1)).toFixed(2) : '';
     if (o !== G._vigO) { VIG.style.opacity = o; G._vigO = o; } }
@@ -6242,6 +6249,7 @@ function trKeyEq(a, b) { if (!b || a.length !== b.length) return false; for (let
 function updateTracer() {
   if (CJ.g) { tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = false; return; } /* CADDIE_SLICE: no line until the caddie's pick is final */
   if (G.view === 'flight') return;
+  if (TUT_CAM_HOLD && G.camHold) { tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = false; return; } /* TUT_CAM_HOLD (Neil 11-29: 'the tracer shadow shows just before a blue interstitial'): no shot line of any kind until the dip has covered and the next shot is set */
   if (FLY.on && !FLY.landing) { trShadow.visible = false; return; } /* the drone fly-over shows the hole, not the shot */
   const camMoved = camera.position.distanceToSquared(lastTrCam) > 1e-4; if (!tracerDirty && lastAimT === G.aimT && !camMoved) return; const trCamOnly = TRACER_CAM && !tracerDirty && lastAimT === G.aimT; /* TRACER_CAM: only the camera moved */ tracerDirty = false; lastAimT = G.aimT; lastTrCam.copy(camera.position);
   if (G.mode === 'putt') { TC.k = null; /* TRACER_CAM: this path writes the samples */ // how far it would roll if the green were flat and straight: it does NOT follow the break
@@ -7648,12 +7656,12 @@ const FLY = (() => {
   }
   function hold(done) { const cu = v => centerU(clamp(v, 0, 300)); after = done || null; S = { hold: true, t: 0, hp: gp(cu(0), -75, 92), hl: gp(cu(55), 55, 0), fov: 52, vel: new THREE.Vector3() }; /* TUT_HOLD: the fly-over's own opening view, held */
     app.classList.remove('flyHud'); app.classList.add('notrans', 'droning'); requestAnimationFrame(() => requestAnimationFrame(() => app.classList.remove('notrans'))); $('#flyUI').hidden = true; tracer.visible = tracerInk.visible = rings.visible = false; return true; }
-  function release() { if (!S || !S.hold) return; S.hold = false; end(false); } /* TUT_HOLD: the trip home, as after a whole fly-over */
+  function release() { if (!S || !S.hold) return; S.hold = false; end(false); if (S && S.back && TUT_DROP_K) S.back.k = TUT_DROP_K; } /* TUT_HOLD: the trip home, as after a whole fly-over */
   function step(dt, pos, look) {
     if (S.hold) { S.t += dt; pos.copy(S.hp); look.copy(S.hl); S.fov = 52; if (S.t > 4 && !window.__TUTOR) release(); return; } /* TUT_HOLD (no tutorial to show the card: go anyway) */
     if (S.back && FLY_RETURN) { const B = S.back; B.t += dt; /* FLY_RETURN: one continuous flight home (see the flag) */
       if (!B.P) { const P3 = pos.clone(), fw = _o.copy(look).sub(pos); fw.y = 0; if (fw.lengthSq() < 1e-6) fw.set(0, 0, -1); fw.normalize(); const d = B.pos.distanceTo(P3), F = FLY_RETURN;
-        B.dur = B.skip ? clamp(F.skip[0] + d / F.skip[2], F.skip[0], F.skip[1]) : clamp(F.full[0] + d / F.full[2], F.full[0], F.full[1]); const T = B.dur, hA = clamp(d * .1, 6, 35);
+        B.dur = (B.skip ? clamp(F.skip[0] + d / F.skip[2], F.skip[0], F.skip[1]) : clamp(F.full[0] + d / F.full[2], F.full[0], F.full[1])) * (B.k || 1); /* (TUT_DROP_K: the tutorial's drop to the tee a touch quicker) */ const T = B.dur, hA = clamp(d * .1, 6, 35);
         B.P = [B.pos.clone(), B.pos.clone().addScaledVector(B.v, T / 3), P3.clone().addScaledVector(fw, clamp(d * .18, 10, 60)).add(new THREE.Vector3(0, hA + clamp(d * .06, 4, 20), 0)), P3]; B.sg = B.v.lengthSq() > 1 ? 1 : 0; /* (the rise is all in the far handle: the start keeps the drone's own velocity, or rest) */
         B.d0 = B.look.clone().sub(B.pos); B.L0 = B.d0.length(); B.d0.normalize(); B.q = new THREE.Quaternion(); B.hud = false; }
       const T = B.dur, x = Math.min(1, B.t / T), sp = B.sg ? x + x * x - x * x * x : .5 - .5 * Math.cos(Math.PI * x); /* time along the curve: on Skip it leaves at the drone's own speed (slope 1), after the whole fly-over it eases out of rest; either way it comes to rest at the end */
