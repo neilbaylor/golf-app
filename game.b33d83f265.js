@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v649'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v651'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -94,6 +94,8 @@ const TUT_OK_MATCH = true; /* Neil 11-29: the tutorial's GOT IT button is the sa
 const TUT_HOST = true; /* Neil 11-29 (option G, skip as a real button): your golfer hosts the opening card: portrait, a speech bubble, SHOW ME / SKIP TUTORIAL. false = the v643 card (option A) */
 const TUT_CAM_HOLD = true; /* Neil 11-29 ('still a small jump of your next shot before the interstitial'): while the tutorial's dip comes in, the camera stays exactly where the shot ended (it was snapping back toward the old lie). false = as v648 */
 const TUT_SPOT_EASE = { first: .6, rest: .35 }; /* Neil 11-29 ('the first tee shot's spotlight comes in kind of abruptly'): the first spotlight comes up with the HUD as the camera lands and eases in over 0.6 s (later ones 0.35 s); the dimmed HUD pieces ease down with it instead of switching. null = as v648 */
+const TUT_DIP_HUD = true; /* Neil 11-29 ('the HUD and other things fade in for my next shot just as the blue comes up'): when the dip is coming, the HUD stays hidden as in flight until the blue covers the screen. false = as v649 */
+const TUT_HOST_LIVE = true; /* Neil 11-29 ('have Neil and the controls fade in a bit; should it be a live Neil, the face and mouth moving'): the opening card eases in (portrait, then the bubble, then the buttons) and the portrait is your golfer live: he says the line, typed out as he talks, blinking and moving as in the HUD. false = a still card, as v650 */
 const TUT_SKIP_ONLY = true; /* Neil 11-22: no goal pill in the tutorial; Skip tutorial sits on its own at the left, in pink (false = goal pill + paper skip, as v503) */
 const TUT_TEE_LOADER = true; /* Neil 11-22: Tee off shows the hole-change loader (course crest, Hole 1, par and yards) before the page turns over (false = straight reload, as v503) */
 const TUT_ROUGH_CLOSER = true; /* Neil 11-22: the set rough spot for the 2nd shot 10 yd nearer the green (141 -> 131 yd); false = as v503 */
@@ -5438,7 +5440,7 @@ function finishShot() {
   let tdip = false; if (TUT_DIP_EARLY && TUT_ON && CID === 'tut' && !holed && !water && window.__TUTOR && __TUTOR.early) try { tdip = __TUTOR.early(endU, endV, S.lieLand === 'trees' ? lieAt(endU, endV) : lie); } catch (e) { console.error(e); } /* TUT_DIP_EARLY: the dip starts now; no camera move first */
   if (!tdip) { $('#result').hidden = false; app.classList.add('resulting'); sfx('pop'); } /* TUT_DIP_EARLY (Neil 11-29: 'don't show the shot card at all if there's an interstitial') */
   clearTimeout(G.resTO); if (!holed && !water && !tdip) G.resTO = setTimeout(() => { const r = $('#result'), go = r.querySelector('#resBtns .btn.go'); if (!r.hidden && go) go.click(); }, 2750); // carry on by itself
-  G.view = 'result'; app.classList.remove('flying');
+  G.view = 'result'; if (!(tdip && TUT_DIP_HUD)) app.classList.remove('flying'); /* TUT_DIP_HUD: under a coming dip the HUD stays hidden as in flight; it comes back under the cover */
   if (holed) { G.ball = { u: PIN.u, v: PIN.v }; G.lie = 'green'; }
   else if (!water && !tdip) { const fd = cartDrop(endU, endV), f1 = CARD_FAST ? 0 : 6; if (fd) setupShotSliced(fd.u, fd.v, lieAt(fd.u, fd.v), f1); else setupShotSliced(endU, endV, S.lieLand === 'trees' ? lieAt(endU, endV) : lie, f1); } /* (CARD_FAST: the first slice to the caddie's first pause only) */
   else if (!tdip) { restorePrev(); } /* TUT_DIP_EARLY: the next shot isn't set up where the ball stopped (no flash of it before the dip): the tutorial sets it up at its spot under the dip */
