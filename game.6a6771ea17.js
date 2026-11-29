@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v642'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v644'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -5436,8 +5436,8 @@ function finishShot() {
   clearTimeout(G.resTO); if (!holed && !water && !tdip) G.resTO = setTimeout(() => { const r = $('#result'), go = r.querySelector('#resBtns .btn.go'); if (!r.hidden && go) go.click(); }, 2750); // carry on by itself
   G.view = 'result'; app.classList.remove('flying');
   if (holed) { G.ball = { u: PIN.u, v: PIN.v }; G.lie = 'green'; }
-  else if (!water) { const fd = cartDrop(endU, endV), f1 = CARD_FAST ? 0 : 6; if (fd) setupShotSliced(fd.u, fd.v, lieAt(fd.u, fd.v), f1); else setupShotSliced(endU, endV, S.lieLand === 'trees' ? lieAt(endU, endV) : lie, f1); } /* (CARD_FAST: the first slice to the caddie's first pause only) */
-  else { restorePrev(); }
+  else if (!water && !tdip) { const fd = cartDrop(endU, endV), f1 = CARD_FAST ? 0 : 6; if (fd) setupShotSliced(fd.u, fd.v, lieAt(fd.u, fd.v), f1); else setupShotSliced(endU, endV, S.lieLand === 'trees' ? lieAt(endU, endV) : lie, f1); } /* (CARD_FAST: the first slice to the caddie's first pause only) */
+  else if (!tdip) { restorePrev(); } /* TUT_DIP_EARLY: the next shot isn't set up where the ball stopped (no flash of it before the dip): the tutorial sets it up at its spot under the dip */
   if (!tdip) startCamTween(1.5); G.preview = null; if (!holed && G.mode === 'putt') { aimFrame = null; G.aimGoal = 1; G.aimT = 1; } /* straight to the overhead putt view, no detour via the swing view */ // next putt: stay overhead
   if (!water && !holed && !tdip) startPreview();
   if (!water && !holed && lie !== 'green' && !G.aimed) { G.coachAim = true; }
