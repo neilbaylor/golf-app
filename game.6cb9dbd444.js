@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v652'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v654'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -97,6 +97,9 @@ const TUT_SPOT_EASE = { first: .6, rest: .35 }; /* Neil 11-29 ('the first tee sh
 const TUT_DIP_HUD = true; /* Neil 11-29 ('the HUD and other things fade in for my next shot just as the blue comes up'): when the dip is coming, the HUD stays hidden as in flight until the blue covers the screen. false = as v649 */
 const TUT_HOST_LIVE = true; /* Neil 11-29 ('have Neil and the controls fade in a bit; should it be a live Neil, the face and mouth moving'): the opening card eases in (portrait, then the bubble, then the buttons) and the portrait is your golfer live: he says the line, typed out as he talks, blinking and moving as in the HUD. false = a still card, as v650 */
 const TUT_END_CLEAN = true; /* Neil 11-29: behind the tutorial's closing card the shot controls, the green's slope legend and the aim marks stay hidden (they came back after the holed putt). false = as v651 */
+const TUT_PITCH_CAM = true; /* Neil 11-29 ('after I pick Pitch the camera changes; just start with the camera there'): the tutorial's pitch opens in the short-game view, framed for the pitch, so picking Pitch moves nothing. false = as v652 */
+const TUT_HOST_CPS = 38; /* Neil 11-29: the golfer's opening line on the tutorial card types a little faster (38 letters a second, between 30 and v653's 45; everywhere else stays 30). null = as v652 */
+function tutFrameLock() { return !!(TUT_PITCH_CAM && typeof TUT_ON !== 'undefined' && TUT_ON && CID === 'tut' && G.stroke === 3 && G.view === 'aim' && aimFrame); } /* TUT_PITCH_CAM (Neil 11-29: 'the camera still adjusted when I pressed Pitch'): on the tutorial's pitch, picking a club or Pitch keeps the view it opened with */
 const TUT_SKIP_ONLY = true; /* Neil 11-22: no goal pill in the tutorial; Skip tutorial sits on its own at the left, in pink (false = goal pill + paper skip, as v503) */
 const TUT_TEE_LOADER = true; /* Neil 11-22: Tee off shows the hole-change loader (course crest, Hole 1, par and yards) before the page turns over (false = straight reload, as v503) */
 const TUT_ROUGH_CLOSER = true; /* Neil 11-22: the set rough spot for the 2nd shot 10 yd nearer the green (141 -> 131 yd); false = as v503 */
@@ -3379,7 +3382,7 @@ function* autoModeG() { // what a sensible caddie would hand you for this lie an
 function setMode(m, keepClub) {
   if (!keepClub && !modeAllowed(m, G.club)) { const pd = pinDist(), opts = CLUBS.map((c, i) => i).filter(i => modeAllowed(m, i)); if (!opts.length) return; G.club = opts.slice().reverse().find(i => modeRange(i, m)[1] >= pd) ?? opts[0]; } // most loft that still reaches
   if (m === 'putt') G.puttMax = puttScale(pinDist());
-  G.mode = m; applyModeTempo(); setClub(G.club); if (m === 'putt' || shortGame()) { aimFrame = null; puttView(); if (G.view === 'aim') startCamTween(.7); }
+  G.mode = m; applyModeTempo(); setClub(G.club); if ((m === 'putt' || shortGame()) && !tutFrameLock()) { aimFrame = null; puttView(); if (G.view === 'aim') startCamTween(.7); }
 }
 const pinDist = () => Math.hypot(PIN.u - G.ball.u, PIN.v - G.ball.v);
 const targetUV = () => ({ u: G.ball.u + G.dir.u * G.D, v: G.ball.v + G.dir.v * G.D });
@@ -3969,7 +3972,7 @@ function* setClubG(i, reaim = true) {
   G.Feff = meterTop(i, G.mode);
   if (reaim) { if (CLUB_WIND && cwPin()) yield* cwAimG(); else yield* autoAimG(); } else G.D = clamp(G.D, dmin(), dmax()); /* CLUB_WIND: a club picked on plays-like whose calm range doesn't hold the pin is aimed at the pin itself */
   updateHUD(); tracerDirty = true;
-  if (G.view === 'aim' && !G.drop && typeof startCamTween === 'function') { aimFrame = null; startCamTween(.7); }
+  if (G.view === 'aim' && !G.drop && typeof startCamTween === 'function' && !tutFrameLock()) { aimFrame = null; startCamTween(.7); }
 }
 function setClub(i, reaim = true) { return runG(setClubG(i, reaim)); }
 const WIND_CALMER = true; /* Neil (11-17 07:22): "Let's make strong wind not happen too often. Most times it should be 10 mi/h or less." Each hole's prevailing wind = 2 + 14*r^2.2 mph (one random draw, as before, so MP rooms stay in step): about 80% of holes 10 mph or less, about 20% 11-16 (9% at 14 or more), average about 6; the Hunt's 1st, off the lake, 10 (was 12). Gusts and drift unchanged. false = 4-14 uniform, the Hunt's 1st 12 */
@@ -6988,7 +6991,7 @@ const AV = (() => {
     if (TUT_PLAY && TUT_ON && CID === 'tut' && !opts.hold && !opts.tut) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } /* TUT_PLAY (Neil 11-21): in the tutorial the golfer only says the tutorial's lines */
     if (st.hold && !opts.hold && !bubble.hidden) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } /* TUT_PLAY: no canned line over a tutorial line */
     if (st.text && st.shown < st.text.length && !opts.force) { if (st.queue.length < 1) st.queue.push([text, opts]); return; }
-    st.hold = !!opts.hold; /* TUT_PLAY: a tutorial line stays up until the step is done */ st.text = text; st.pre = !!opts.pre; st.shown = 0; st.typeAcc = 0; st.hideT = 0; bubble.hidden = false; sayA.textContent = ''; sayB.textContent = text; st.drawn = 0; if (BUB_FIT) { bubble.classList.remove('short'); bubble.classList.toggle('short', bubble.offsetWidth < 78); } /* BUB_FIT: a one-word line gets a wider, centred bubble so the tail isn't in its corner */ if (!SAY_LEAN) app.style.setProperty('--sayH', (bubble.offsetHeight + 12) + 'px'); /* SAY_LEAN */ setTalking(true);
+    st.hold = !!opts.hold; /* TUT_PLAY: a tutorial line stays up until the step is done */ st.cps = opts.cps || 0; st.text = text; st.pre = !!opts.pre; st.shown = 0; st.typeAcc = 0; st.hideT = 0; bubble.hidden = false; sayA.textContent = ''; sayB.textContent = text; st.drawn = 0; if (BUB_FIT) { bubble.classList.remove('short'); bubble.classList.toggle('short', bubble.offsetWidth < 78); } /* BUB_FIT: a one-word line gets a wider, centred bubble so the tail isn't in its corner */ if (!SAY_LEAN) app.style.setProperty('--sayH', (bubble.offsetHeight + 12) + 'px'); /* SAY_LEAN */ setTalking(true);
     if (SAY_DODGE) { st.rect = null; const c = RECT.canvas; if (c) { const r = bubble.getBoundingClientRect(), m = 16; st.rect = { l: r.left - c.left - m, r: r.right - c.left + m, t: r.top - c.top - m, b: r.bottom - c.top + m }; } if (holeUnder()) { hush(); if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } } /* SAY_DODGE: putting with the hole under where the bubble would be: no line (the mood still shows on the face) */
     bubble.style.animation = 'none'; restyle(bubble); bubble.style.animation = '';
     if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5);
@@ -7009,7 +7012,7 @@ const AV = (() => {
     let talking = false;
     if (st.text) {
       if (st.shown < st.text.length) {
-        talking = true; st.typeAcc += dt * 30;
+        talking = true; st.typeAcc += dt * (st.cps || 30); /* (TUT_HOST_CPS: a line may ask to type faster) */
         while (st.typeAcc >= 1 && st.shown < st.text.length) { st.typeAcc -= 1; st.shown++; }
         if (st.shown !== st.drawn) { st.drawn = st.shown; sayA.textContent = st.text.slice(0, st.shown); sayB.textContent = st.text.slice(st.shown); } /* rewrite (and re-lay-out) the bubble only when a letter appears */
         st.visT -= dt; if (st.visT <= 0) { st.viseme = vowelMap(st.text[Math.max(0, st.shown - 1)] || ' '); st.visT = .06 + Math.random() * .05; }
