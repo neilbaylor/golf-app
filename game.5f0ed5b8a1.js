@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v640'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v642'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -87,6 +87,10 @@ const TUT_SHEET_FREE = true; /* Neil 11-22: opening the club picker in a free (n
 const TUT_WELCOME = true; /* Neil 11-29 (picked option A, 'Classic modal'): the tutorial opens with a card: 30 sec, the four shots, LET'S GO or Skip (skipping leaves at once, like 'Skip it'). false = as v638 */
 const TUT_HOLD = true; /* Neil 11-29: while the tutorial's opening card is up, the HUD and swing controls are hidden (as in a fly-over) and the camera waits high behind the tee; LET'S GO drops it to the tee on the fly-over's own trip home, the controls fading in as it lands. false = the card over the tee view, as v639 */
 const TUT_CAPS = { t: ['From the Rough', 'Chipping', 'Putting'], hold: 180 }; /* Neil 11-29: the tutorial's blue in-between cards read From the Rough / Chipping / Putting and stay up 50 ms less (230 -> 180). null = as v639 */
+const TUT_CALM = true; /* Neil 11-29: no wind at all in the tutorial (0 mph, no gusts). false = the light 3 mph breeze, as v640 */
+const TUT_DIP_EARLY = true; /* Neil 11-29 ('the interstitial should come up before the camera starts to pull away'): when the tutorial moves the ball to its set spot, the blue card dips in as the ball stops, before any camera move; the shot card is passed under it. false = as v640 */
+const TUT_TEE_AIM = true; /* Neil 11-29 ('it aimed me in the rough'): the tutorial's tee shot is aimed straight down the middle of the fairway, with no curve. false = the caddie's own tee aim, as v640 */
+const TUT_OK_MATCH = true; /* Neil 11-29: the tutorial's GOT IT button is the same height as SKIP TUTORIAL (24 px; it was 30). false = as v641 */
 const TUT_SKIP_ONLY = true; /* Neil 11-22: no goal pill in the tutorial; Skip tutorial sits on its own at the left, in pink (false = goal pill + paper skip, as v503) */
 const TUT_TEE_LOADER = true; /* Neil 11-22: Tee off shows the hole-change loader (course crest, Hole 1, par and yards) before the page turns over (false = straight reload, as v503) */
 const TUT_ROUGH_CLOSER = true; /* Neil 11-22: the set rough spot for the 2nd shot 10 yd nearer the green (141 -> 131 yd); false = as v503 */
@@ -3978,12 +3982,14 @@ function prevailAng(q, cid, n) { /* PREVAIL_WIND: q in [0, 1) (the hole's own un
 const WIND = (() => { let R = Math.random; const ph = [0, 0, 0, 0].map(() => R() * 6.283); /* (R: MP hook, see rng) */ let base = { mph: 12, ang: Math.PI * .95 }, T = 0, g = { at: 14 + R() * 18, t: -1, dur: 0, amp: 0, da: 0 }, shown = null;
   const env = () => { if (g.t < 0) return 0; const up = 1.2, down = 1.8; return g.t < up ? g.t / up : g.t < up + g.dur ? 1 : Math.max(0, 1 - (g.t - up - g.dur) / down); };
   function update(dt) { T += dt;
+    if (TUT_CALM && CID === 'tut') { g.t = -1; g.at = T + 15; } /* TUT_CALM: no gusts */
     if (g.t < 0 && T > g.at) { g.t = 0; g.dur = 1.5 + R() * 2.5; g.amp = (2.5 + R() * 4.5) * Math.min(1.2, .45 + base.mph / 14); g.da = (R() - .5) * .25; try { if (SOUND) SND.gust(g.dur, base.mph); } catch (e) {} } /* SND_WIND: most gusts are heard through the pines (its own random numbers: the wind's seeded R is untouched) */
     if (g.t >= 0) { g.t += dt; if (g.t > 3 + g.dur) { g.t = -1; g.at = T + 15 + R() * 25; } }
     const e = env(), tw = 6.283;
     G.wind = { mph: Math.max(0, base.mph * (1 + .1 * Math.sin(T * tw / 33 + ph[2]) + .05 * Math.sin(T * tw / 11 + ph[3])) + g.amp * e), ang: base.ang + .15 * Math.sin(T * tw / 47 + ph[0]) + .07 * Math.sin(T * tw / 19 + ph[1]) + g.da * e };
+    if (TUT_CALM && CID === 'tut') G.wind.mph = 0; /* TUT_CALM */
     const m = Math.round(G.wind.mph); if (m !== shown) { shown = m; const el = document.getElementById('windNum'); if (el) el.innerHTML = `${m}<small>mph</small>`; } if (!MENU.on && G.dir) updateWindArrow(); } /* only ever called from the frame loop, after MENU exists */
-  function hole(n) { base = CID === 'tut' ? { mph: 3, ang: Math.PI * .9 } /* TUT_HOLE: a light breeze, so the tutorial's shots go where they're aimed */ : n === 1 && !PREVAIL_WIND && !(OSLER1_WIND && CID === 'osler') ? { mph: WIND_CALMER ? 10 : 12, ang: Math.PI * .95 } : { mph: WIND_CALMER ? Math.round(2 + 14 * Math.pow(R(), 2.2)) : Math.round(4 + R() * 10), ang: R() * 6.283 }; if (PREVAIL_WIND && HOLE && !(OSLER3_WIND && CID === 'osler' && HOLE.n === 3)) { const a = prevailAng(base.ang / 6.283, CID, HOLE.n); if (a != null) base.ang = a; } /* PREVAIL_WIND */ if (OSLER3_WIND && CID === 'osler' && HOLE && HOLE.n === 3) { const q = base.ang / 6.283, side = q < .8 ? -1 : 1; base.ang = Math.PI * 1.5 + (q < .6 ? (q / .6 - .5) * .7 : side * (.61 + ((q - .6) % .2) / .2 * .35)); } /* OSLER3_WIND */ shown = null; G.wind = { mph: base.mph, ang: base.ang }; flag.aim(base); } /* no update() here: it runs at boot, before MENU and the HUD exist */ /* the Hunt's 1st: off the lake, as it always was */
+  function hole(n) { base = CID === 'tut' ? { mph: TUT_CALM ? 0 : 3, ang: Math.PI * .9 } /* TUT_HOLE: a light breeze, so the tutorial's shots go where they're aimed */ : n === 1 && !PREVAIL_WIND && !(OSLER1_WIND && CID === 'osler') ? { mph: WIND_CALMER ? 10 : 12, ang: Math.PI * .95 } : { mph: WIND_CALMER ? Math.round(2 + 14 * Math.pow(R(), 2.2)) : Math.round(4 + R() * 10), ang: R() * 6.283 }; if (PREVAIL_WIND && HOLE && !(OSLER3_WIND && CID === 'osler' && HOLE.n === 3)) { const a = prevailAng(base.ang / 6.283, CID, HOLE.n); if (a != null) base.ang = a; } /* PREVAIL_WIND */ if (OSLER3_WIND && CID === 'osler' && HOLE && HOLE.n === 3) { const q = base.ang / 6.283, side = q < .8 ? -1 : 1; base.ang = Math.PI * 1.5 + (q < .6 ? (q / .6 - .5) * .7 : side * (.61 + ((q - .6) % .2) / .2 * .35)); } /* OSLER3_WIND */ shown = null; G.wind = { mph: base.mph, ang: base.ang }; flag.aim(base); } /* no update() here: it runs at boot, before MENU and the HUD exist */ /* the Hunt's 1st: off the lake, as it always was */
   return { update, hole, gusting: () => g.t >= 0, rng(f) { R = f || Math.random; } /* MP hook: a room seeds each hole's wind */, get base() { return base; } /* base: the hole's prevailing wind (CADDIE_WIND) */ }; })();
 function newWind() {} /* retired: the wind no longer re-rolls every shot (WIND keeps the hole's prevailing wind, with drift and gusts) */
 /* CART PATHS: a ball that comes to rest on a cart path gets a free drop at the nearest spot off it that's no nearer the hole, silently (Neil: no message). */
@@ -5425,17 +5431,18 @@ function finishShot() {
   else btns.push(['Play on ›', 'next', 'hide']); /* no mulligans; and no button: a tap anywhere carries on (the hidden button keeps the auto-advance working) */
   cardPut($('#resBtns'), resBtnsHtml(btns), 'btns'); /* (CARD_PREBUILD: same as innerHTML =) */
   if (CARD_PREBUILD || CARD_SHOT) cardPreEnd(); /* (CARD_SHOT too) */ /* CARD_PREBUILD: out of its invisible pre-layout as it shows (same moment: the drop animation starts here, as before) */
-  $('#result').hidden = false; app.classList.add('resulting'); sfx('pop');
-  clearTimeout(G.resTO); if (!holed && !water) G.resTO = setTimeout(() => { const r = $('#result'), go = r.querySelector('#resBtns .btn.go'); if (!r.hidden && go) go.click(); }, 2750); // carry on by itself
+  let tdip = false; if (TUT_DIP_EARLY && TUT_ON && CID === 'tut' && !holed && !water && window.__TUTOR && __TUTOR.early) try { tdip = __TUTOR.early(endU, endV, S.lieLand === 'trees' ? lieAt(endU, endV) : lie); } catch (e) { console.error(e); } /* TUT_DIP_EARLY: the dip starts now; no camera move first */
+  if (!tdip) { $('#result').hidden = false; app.classList.add('resulting'); sfx('pop'); } /* TUT_DIP_EARLY (Neil 11-29: 'don't show the shot card at all if there's an interstitial') */
+  clearTimeout(G.resTO); if (!holed && !water && !tdip) G.resTO = setTimeout(() => { const r = $('#result'), go = r.querySelector('#resBtns .btn.go'); if (!r.hidden && go) go.click(); }, 2750); // carry on by itself
   G.view = 'result'; app.classList.remove('flying');
   if (holed) { G.ball = { u: PIN.u, v: PIN.v }; G.lie = 'green'; }
   else if (!water) { const fd = cartDrop(endU, endV), f1 = CARD_FAST ? 0 : 6; if (fd) setupShotSliced(fd.u, fd.v, lieAt(fd.u, fd.v), f1); else setupShotSliced(endU, endV, S.lieLand === 'trees' ? lieAt(endU, endV) : lie, f1); } /* (CARD_FAST: the first slice to the caddie's first pause only) */
   else { restorePrev(); }
-  startCamTween(1.5); G.preview = null; if (!holed && G.mode === 'putt') { aimFrame = null; G.aimGoal = 1; G.aimT = 1; } /* straight to the overhead putt view, no detour via the swing view */ // next putt: stay overhead
-  if (!water && !holed) startPreview();
+  if (!tdip) startCamTween(1.5); G.preview = null; if (!holed && G.mode === 'putt') { aimFrame = null; G.aimGoal = 1; G.aimT = 1; } /* straight to the overhead putt view, no detour via the swing view */ // next putt: stay overhead
+  if (!water && !holed && !tdip) startPreview();
   if (!water && !holed && lie !== 'green' && !G.aimed) { G.coachAim = true; }
   // putts, and short-game shots (chip / pitch / flop / bunker) that FINISH on the green, don't stop for a result card: straight on to the next shot (holing out still shows the score)
-  if (!water && !holed && (S.putt || (lie === 'green' && ['chip', 'pitch', 'flop', 'sand'].includes(G.prev && G.prev.mode)))) { clearTimeout(G.resTO); const go = $('#resBtns .btn.go'); if (go) go.click(); }
+  if (!water && !holed && !tdip && (S.putt || (lie === 'green' && ['chip', 'pitch', 'flop', 'sand'].includes(G.prev && G.prev.mode)))) { clearTimeout(G.resTO); const go = $('#resBtns .btn.go'); if (go) go.click(); }
 }
 const resBtnsHtml = btns => btns.map(([l, a, go]) => `<button class="btn${go === 'quit' ? ' quit' : go ? ' go' : ''}" data-a="${a}"${go === 'hide' ? ' hidden' : ''}>${l}</button>`).join(''); /* finishShot's buttons (moved out unchanged: CARD_SHOT) */
 function resGridHtml(S, lie, water, toPin, total, holed) { /* finishShot's stat boxes, moved out unchanged so CARD_SHOT can build the very same markup early */
