@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v660'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v662'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -86,7 +86,7 @@ const TUT_PITCH_DODGE = true; /* Neil 11-22: the tutorial pitch keeps its target
 const TUT_SHEET_FREE = true; /* Neil 11-22: opening the club picker in a free (no spotlight) moment no longer brings the spotlight back over it; and while "tap anywhere to aim" is spotlit, only the course takes the tap (the club button etc. wait until the spotlight's gone). false = as v503 */
 const TUT_WELCOME = true; /* Neil 11-29 (picked option A, 'Classic modal'): the tutorial opens with a card: 30 sec, the four shots, LET'S GO or Skip (skipping leaves at once, like 'Skip it'). false = as v638 */
 const TUT_HOLD = true; /* Neil 11-29: while the tutorial's opening card is up, the HUD and swing controls are hidden (as in a fly-over) and the camera waits high behind the tee; LET'S GO drops it to the tee on the fly-over's own trip home, the controls fading in as it lands. false = the card over the tee view, as v639 */
-const TUT_CAPS = { t: ['From the Rough', 'Chipping', 'Putting'], hold: 180 }; /* Neil 11-29: the tutorial's blue in-between cards read From the Rough / Chipping / Putting and stay up 50 ms less (230 -> 180). null = as v639 */
+const TUT_CAPS = { t: ['From the Rough', 'Chipping', 'Putting'], hold: 180, min: 1700, txt: 220 }; /* min (Neil 11-29: 'the putting one fades too quickly', then 1.7 s): each card stays up at least 1.7 s from the moment it starts to come in, before it fades out; txt: the words fade first, the blue follows this many ms later */ /* Neil 11-29: the tutorial's blue in-between cards read From the Rough / Chipping / Putting and stay up 50 ms less (230 -> 180). null = as v639 */
 const TUT_CALM = true; /* Neil 11-29: no wind at all in the tutorial (0 mph, no gusts). false = the light 3 mph breeze, as v640 */
 const TUT_DIP_EARLY = true; /* Neil 11-29 ('the interstitial should come up before the camera starts to pull away'): when the tutorial moves the ball to its set spot, the blue card dips in as the ball stops, before any camera move; the shot card is passed under it. false = as v640 */
 const TUT_TEE_AIM = true; /* Neil 11-29 ('it aimed me in the rough'): the tutorial's tee shot is aimed straight down the middle of the fairway, with no curve. false = the caddie's own tee aim, as v640 */
