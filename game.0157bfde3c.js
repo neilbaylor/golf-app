@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v666'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v668'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -5518,6 +5518,8 @@ $('#resBtns').addEventListener('click', e => {
    last crossed into the hazard (no nearer the hole), or anywhere back on the line from the hole through that point. You drag the ball; it
    snaps onto the nearest legal spot. */
 const DROP_PREP = true; /* sd626 (Neil's v637 iPhone ?prof log: '66 aim 1.0 card 299ms in | geo+5', then '65 aim 2.0 -'): tapping 'Take a drop' worked out the drop's pink patch and dashed line there and then (a fine grid of lie checks round where the ball went in, its outline traced, smoothed and filled, the line back from the hole: 200 ms at 4x CPU here, all inside the tap) and the 5 new meshes went to the GPU in the next frame. Now that work starts as soon as the water card is up, a few ms at a time between frames, and the result is drawn once into a 1x1 render target of its own (never the screen: the game view is live under the card), so its buffers are up; the tap takes it as it is (or finishes it, if it is tapped sooner). The same steps on the same numbers: the same patch, line and ball spot. false = as v637 */
+const DROP_DRAG = { idle: 200 }; /* sd626 (Neil's low tablet, v663 ?prof: dragging the ball during a penalty drop was the slowest thing in the game, 'aim' 40 of 696 frames over 50 ms, 72-90 ms of script in a frame): every move of the ball to a new spot ran the whole set-up there and then: the caddie's club pick (simulated flights and rolls), the aim, the tempo window, the HUD twice (and its layout) and the aim line's rebuild. Now a drag moves the ball, its marker and its lie, once a frame (the latest finger position, at the frame's start), and that set-up runs once the finger rests for idle ms or lifts: the very same steps on the spot it ends on, so the same spots, the same final placement, lie, club, mode and aim, the same HUD. null = as v663 */
+const DROP_SLICE = true; /* sd626 (Neil's tablets' ?prof logs: 'timeout run', 25 ms worst, 94 ms over 11 times: DROP_PREP's build of the drop's patch and line, run a few ms a task while the water card is up, had a few steps far over its 4 ms: tracing the patch's outline into loops, each loop's smoothing, fill and border, and the border's and the line's strips, each in one piece: 45-98 ms at 6x CPU here). Those parts now pause inside too (the strips built by a generator twin of quads(), the same numbers in the same order): the same patch, line, spots and meshes. false = as v667 */
 const DROP = (() => {
   const CL = 3.7; // "two club lengths", made generous (a strict two driver lengths is ~2.3 yds)
   const grp = new THREE.Group(); grp.visible = false; scene.add(grp);
@@ -5542,6 +5544,8 @@ const DROP = (() => {
   // a flat quad strip on the ground (drawn as an overlay so slopes never swallow it)
   function quads(list, mat, lift, ord) { const pos = []; for (const q of list) { const y = q.map(p => gy(p[0], p[1]) + lift); [[0, 1, 2], [0, 2, 3]].forEach(t => t.forEach(i => pos.push(q[i][0], y[i], -q[i][1]))); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const m = ovl(new THREE.Mesh(g, mat), ord); grp.add(m); meshes.push(m); return m; }
+  function* quadsG(list, mat, lift, ord) { if (!DROP_SLICE) return quads(list, mat, lift, ord); const pos = []; let k = 0; for (const q of list) { const y = q.map(p => gy(p[0], p[1]) + lift); [[0, 1, 2], [0, 2, 3]].forEach(t => t.forEach(i => pos.push(q[i][0], y[i], -q[i][1]))); if (++k % 120 === 0) yield; } /* DROP_SLICE: quads(), pausing every 120 quads */
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const m = ovl(new THREE.Mesh(g, mat), ord); grp.add(m); meshes.push(m); return m; }
   function build() { const it = buildG(st); while (!it.next().done); } /* (all at once) */
   function* buildG(st) { /* DROP_PREP: the same build with pauses (st: the drop's own state, filled in here) */
     meshes.forEach(m => { grp.remove(m); m.geometry.dispose(); }); meshes = [];
@@ -5554,23 +5558,23 @@ const DROP = (() => {
     // the patch's outline, traced round the legal cells (marching squares), chained into loops and smoothed: a soft-edged fill with a smooth pink border
     { const segs = [], M = N + 2, vz = (i, j) => inZ(i, j) ? 1 : 0, T = [[], [[3, 0]], [[0, 1]], [[3, 1]], [[1, 2]], [[3, 0], [1, 2]], [[0, 2]], [[3, 2]], [[2, 3]], [[0, 2]], [[0, 1], [2, 3]], [[1, 2]], [[1, 3]], [[0, 1]], [[0, 3]], []];
       for (let i = -M; i < M; i++) { for (let j = -M; j < M; j++) { const kk = vz(i, j) | vz(i + 1, j) << 1 | vz(i + 1, j + 1) << 2 | vz(i, j + 1) << 3; if (!kk || kk === 15) continue;
-        const E = [[i + .5, j], [i + 1, j + .5], [i + .5, j + 1], [i, j + .5]]; for (const [a, b] of T[kk]) segs.push([E[a], E[b]]); } if (i % 8 === 7) yield; } yield;
-      const kf = p => p[0].toFixed(1) + ',' + p[1].toFixed(1), adj = new Map(); segs.forEach((q, n) => q.forEach(p => { const kp = kf(p); if (!adj.has(kp)) adj.set(kp, []); adj.get(kp).push(n); }));
+        const E = [[i + .5, j], [i + 1, j + .5], [i + .5, j + 1], [i, j + .5]]; for (const [a, b] of T[kk]) segs.push([E[a], E[b]]); } if (DROP_SLICE ? i % 4 === 3 : i % 8 === 7) yield; } yield;
+      const kf = p => p[0].toFixed(1) + ',' + p[1].toFixed(1), adj = new Map(); segs.forEach((q, n) => q.forEach(p => { const kp = kf(p); if (!adj.has(kp)) adj.set(kp, []); adj.get(kp).push(n); })); if (DROP_SLICE) yield;
       const used = new Uint8Array(segs.length), loops = [];
       for (let n0 = 0; n0 < segs.length; n0++) { if (used[n0]) continue; used[n0] = 1; const L = [segs[n0][0], segs[n0][1]]; let cur = segs[n0][1];
-        for (let g = 0; g < segs.length; g++) { const nx = (adj.get(kf(cur)) || []).find(m => !used[m]); if (nx == null) break; used[nx] = 1; const q = segs[nx], o = kf(q[0]) === kf(cur) ? q[1] : q[0]; L.push(o); cur = o; }
+        for (let g = 0; g < segs.length; g++) { const nx = (adj.get(kf(cur)) || []).find(m => !used[m]); if (nx == null) break; used[nx] = 1; const q = segs[nx], o = kf(q[0]) === kf(cur) ? q[1] : q[0]; L.push(o); cur = o; if (DROP_SLICE && g % 150 === 149) yield; }
         if (L.length > 6) loops.push(L.map(([a, b]) => [X.u + a * s, X.v + b * s])); }
       const chaikin = P => { let Q = P; for (let r = 0; r < 3; r++) { const R = []; for (let n = 0; n < Q.length; n++) { const a = Q[n], b = Q[(n + 1) % Q.length]; R.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } Q = R; } return Q; };
       const bw = .11, rim = [];
       const relax = P => { let Q = P; for (let r = 0; r < 2; r++) { const n = Q.length, W = 5; Q = Q.map((_, i) => { let su = 0, sv = 0; for (let j = -W; j <= W; j++) { const q = Q[(i + j + n) % n]; su += q[0]; sv += q[1]; } return [su / (2 * W + 1), sv / (2 * W + 1)]; }); } return Q; }; /* iron out the grid's stair-steps first */
-      for (const L0 of loops) { const L = chaikin(relax(L0.slice(0, -1)));
-        const sh = new THREE.Shape(L.map(([u, v]) => new THREE.Vector2(u, v))), g0 = new THREE.ShapeGeometry(sh), pa = g0.attributes.position; /* fill: the smooth outline, draped over the ground */
-        for (let n = 0; n < pa.count; n++) { const u = pa.getX(n), v = pa.getY(n); pa.setXYZ(n, u, gy(u, v) + .04, -v); } pa.needsUpdate = true;
+      if (DROP_SLICE) yield; for (const L0 of loops) { const L = chaikin(relax(L0.slice(0, -1))); if (DROP_SLICE) yield;
+        const sh = new THREE.Shape(L.map(([u, v]) => new THREE.Vector2(u, v))), g0 = new THREE.ShapeGeometry(sh), pa = g0.attributes.position; /* fill: the smooth outline, draped over the ground */ if (DROP_SLICE) yield;
+        for (let n = 0; n < pa.count; n++) { const u = pa.getX(n), v = pa.getY(n); pa.setXYZ(n, u, gy(u, v) + .04, -v); if (DROP_SLICE && n % 300 === 299) yield; } pa.needsUpdate = true;
         const fm = ovl(new THREE.Mesh(g0, zoneMat), 6); grp.add(fm); meshes.push(fm);
         const NL = L.length, nv = L.map((p, n) => { const a = L[(n - 1 + NL) % NL], c = L[(n + 1) % NL], dx = c[0] - a[0], dy = c[1] - a[1], ln = Math.hypot(dx, dy) || 1; return [-dy / ln * bw, dx / ln * bw]; }); /* border: one continuous ribbon, offset along each point's own normal, so both edges stay smooth */
         for (let n = 0; n < NL; n++) { const m2 = (n + 1) % NL, a = L[n], b = L[m2], na = nv[n], nb = nv[m2];
           rim.push([[a[0] + na[0], a[1] + na[1]], [b[0] + nb[0], b[1] + nb[1]], [b[0] - nb[0], b[1] - nb[1]], [a[0] - na[0], a[1] - na[1]]]); } yield; }
-      quads(rim, edgeMat, .05, 7); } yield;
+      yield* quadsG(rim, edgeMat, .05, 7); } yield; /* (DROP_SLICE) */
     // back on the line: from the hole, through X, and on away from it (dashed, dry stretches only)
     const bu = -f.u, bv = -f.v, w = .32, dash = [], ink = [];
     const onCourse = (u, v) => u > MAP.U0 + 4 && u < MAP.U1 - 4 && v > MAP.V0 + 4 && v < MAP.V1 - 4, lineOK = (u, v) => onCourse(u, v) && !wet(u, v) && lieAt(u, v) !== 'ob'; /* a real place to drop: dry, in bounds, on the course */
@@ -5579,8 +5583,8 @@ const DROP = (() => {
     const nu = -bv, nv = bu, seg = (d0, d1, ww) => { const a = [X.u + bu * d0, X.v + bv * d0], b = [X.u + bu * d1, X.v + bv * d1]; return [[a[0] + nu * ww, a[1] + nv * ww], [b[0] + nu * ww, b[1] + nv * ww], [b[0] - nu * ww, b[1] - nv * ww], [a[0] - nu * ww, a[1] - nv * ww]]; };
     const wetD = [];
     for (let d = 0; d < L; d += 2.2) { const d1 = Math.min(L, d + 1.4), m = d + .7; if (!lineOK(X.u + bu * m, X.v + bv * m)) { if (wet(X.u + bu * m, X.v + bv * m)) wetD.push(seg(d, d1, w * .55)); continue; } dash.push(seg(d, d1, w)); ink.push(seg(d - .15, d1 + .15, w + .18)); } // over water: faint, so you can see where the line goes
-    quads(ink, lineInk, .06, 7); quads(dash, lineMat, .07, 8);
-    quads(wetD, wetMat, .06, 7);
+    if (DROP_SLICE) yield; yield* quadsG(ink, lineInk, .06, 7); yield* quadsG(dash, lineMat, .07, 8); /* (DROP_SLICE) */
+    yield* quadsG(wetD, wetMat, .06, 7);
     st.cands = c; st.L = L; { let d1 = 1e9; for (const q of c) if (q.k === 'l' && q.d < d1) d1 = q.d; st.d1 = d1 < 1e9 ? d1 : null; } // nearest legal spot on the line (can be across the water)
     { let n = 0, su = 0, sv = 0; for (const q of c) if (q.k === 'z') { n++; su += q.u; sv += q.v; } st.zc = n ? { u: su / n, v: sv / n } : { ...X }; }
     xMk.position.set(X.u, gy(X.u, X.v) + .3, -X.v);
@@ -5588,6 +5592,11 @@ const DROP = (() => {
   function snap(u, v) { let best = null, bd = 1e9; for (const q of st.cands) { const d = (q.u - u) ** 2 + (q.v - v) ** 2; if (d < bd) { bd = d; best = q; } } return best; }
   function place(q) { if (!q) return; const same = st.P && st.P.u === q.u && st.P.v === q.v; st.P = q; G.ball = { u: q.u, v: q.v }; G.lie = lieAt(q.u, q.v); if (G.lie === 'water') G.lie = 'rough';
     if (!same) { G.curve = curveDefault(); G.spinX = 0; G.height = 0; const [m, ci] = autoMode(); G.mode = m; applyModeTempo(); setClub(ci); } placeBall(); updateHUD(); tracerDirty = true; const y = gy(q.u, q.v) + .05; pick.position.set(q.u, y, -q.v); pickInk.position.set(q.u, y, -q.v); dot.position.set(q.u, y, -q.v); }
+  let mv = null, heavy = false, idleT = 0; /* DROP_DRAG: the latest finger position not yet applied; a spot moved to whose set-up hasn't run; the rest timer */
+  function placeLight(q) { if (!q || !st) return; if (st.P && st.P.u === q.u && st.P.v === q.v) return; st.P = q; G.ball = { u: q.u, v: q.v }; G.lie = lieAt(q.u, q.v); if (G.lie === 'water') G.lie = 'rough'; placeBall(); const y = gy(q.u, q.v) + .05; pick.position.set(q.u, y, -q.v); pickInk.position.set(q.u, y, -q.v); dot.position.set(q.u, y, -q.v); heavy = true; clearTimeout(idleT); idleT = setTimeout(settle, DROP_DRAG.idle); } /* DROP_DRAG: the ball, its marker and its lie only */
+  function settle() { clearTimeout(idleT); idleT = 0; if (!heavy || !st || !st.P) { heavy = false; return; } heavy = false; const q = st.P; /* DROP_DRAG: place()'s set-up for a new spot, on the spot the drag rests on */
+    G.curve = curveDefault(); G.spinX = 0; G.height = 0; const [m, ci] = autoMode(); G.mode = m; applyModeTempo(); setClub(ci); placeBall(); updateHUD(); tracerDirty = true; const y = gy(q.u, q.v) + .05; pick.position.set(q.u, y, -q.v); pickInk.position.set(q.u, y, -q.v); dot.position.set(q.u, y, -q.v); }
+  function flush() { if (!mv || !st) { mv = null; return; } const { x, y } = mv; mv = null; const g = groundAt(x, y); if (g) placeLight(snap(g.u, g.v)); } /* DROP_DRAG: at the frame's start */
   let pre = null; /* DROP_PREP: { S: the shot, st, it: its build, done } */
   function prep() { /* DROP_PREP: the water card is up (Take a drop on offer): the drop's patch and line built now, a few ms a task, then drawn once into a 1x1 target of its own (its buffers up, nothing on screen); the tap then only shows them */
     if (!DROP_PREP) return; pre = null; const S = G.shot; if (!S) return; let P0;
@@ -5607,8 +5616,9 @@ const DROP = (() => {
     { const m = $('#mini'); miniHome = [m.parentNode, m.nextSibling]; $('#dropUI .dmini').appendChild(m); } tracerDirty = true;
     AV.say('Penalty drop. Pick your spot.');
   }
-  function close() { pre = null; if (miniHome) { miniHome[0].insertBefore($('#mini'), miniHome[1]); miniHome = null; } G.drop = null; st = null; drag = null; dp.clear(); dpinch = null; grp.visible = false; app.classList.remove('dropping'); $('#dropUI').hidden = true; ['#dLblZ', '#dLblL', '#dLblX'].forEach(q => $(q).hidden = true); }
+  function close() { pre = null; mv = null; heavy = false; clearTimeout(idleT); idleT = 0; if (miniHome) { miniHome[0].insertBefore($('#mini'), miniHome[1]); miniHome = null; } G.drop = null; st = null; drag = null; dp.clear(); dpinch = null; grp.visible = false; app.classList.remove('dropping'); $('#dropUI').hidden = true; ['#dLblZ', '#dLblL', '#dLblX'].forEach(q => $(q).hidden = true); }
   function finish(a) {
+    if (DROP_DRAG) { flush(); settle(); } /* DROP_DRAG: anything the drag left pending first */
     const P = st && st.P; close(); aimFrame = null; G.view = 'swing'; G.aimGoal = 0; rings.visible = true; tracer.visible = tracerInk.visible = true;
     if (a === 'drop' && P) { setupShotSliced(P.u, P.v, lieAt(P.u, P.v)); newWind(); setTimeout(() => sayPre(() => AV.say(preShotLine(), { pre: true })), 700); } /* (PRE_WAIT) */
     else { restorePrev(); AV.say(line('mulligan')); }
@@ -5642,15 +5652,15 @@ const DROP = (() => {
     if (dpinch && dp.size >= 2) { const [a, b] = [...dp.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
       panBy({ x: dpinch.mx, y: dpinch.my }, { x: mx, y: my }); zoomAim(dpinch.d / d, mx, my); dpinch = { d, mx, my }; return; }
     if (!drag || drag.id !== e.pointerId) return;
-    if (drag.mode === 'ball') { EDGE.kind = 'drop'; EDGE.x = e.clientX; EDGE.y = e.clientY; const g = groundAt(e.clientX, e.clientY); if (g) place(snap(g.u, g.v)); return; }
+    if (drag.mode === 'ball') { EDGE.kind = 'drop'; EDGE.x = e.clientX; EDGE.y = e.clientY; if (DROP_DRAG) { mv = { x: e.clientX, y: e.clientY }; return; } const g = groundAt(e.clientX, e.clientY); if (g) place(snap(g.u, g.v)); return; } /* (DROP_DRAG: at the next frame's start) */
     if (drag.mode === 'tap' && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 8) drag.mode = 'pan';
     if (drag.mode === 'pan') { panBy(drag.last, { x: e.clientX, y: e.clientY }); drag.last = { x: e.clientX, y: e.clientY }; } });
   const up = e => { if (!dp.has(e.pointerId)) return; dp.delete(e.pointerId); if (dp.size < 2) dpinch = null; if (EDGE.kind === 'drop') EDGE.kind = null;
-    if (drag && drag.id === e.pointerId) { if (drag.mode === 'tap' && G.drop) { const g = groundAt(e.clientX, e.clientY); if (g) place(snap(g.u, g.v)); } drag = null; } };
+    if (drag && drag.id === e.pointerId) { if (drag.mode === 'tap' && G.drop) { const g = groundAt(e.clientX, e.clientY); if (g) place(snap(g.u, g.v)); } if (DROP_DRAG && drag.mode === 'ball' && G.drop) { flush(); settle(); } drag = null; } }; /* DROP_DRAG: lifted: the last move, then the spot's set-up */
   window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   $('#dropUI').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !G.drop) return; sfx('pop'); finish(b.dataset.a); });
-  const dragTo = (x, y) => { const g = st && groundAt(x, y); if (g) place(snap(g.u, g.v)); };
-  return { open, prep, close, frame, update, finish, crossing, dragTo, get st() { return st; } };
+  const dragTo = (x, y) => { const g = st && groundAt(x, y); if (g) { if (DROP_DRAG && drag && drag.mode === 'ball') placeLight(snap(g.u, g.v)); else place(snap(g.u, g.v)); } }; /* (DROP_DRAG: the edge pan's, mid-drag: light too) */
+  return { open, prep, close, frame, update, finish, crossing, dragTo, flush, get st() { return st; } };
 })();
 
 /* ================= CAMERA ================= */
@@ -7384,6 +7394,7 @@ function glCovered() {
 function frame(now) {
   if (MPX && MP_BUBBLE_RECT) MPX.pre(); /* MP_BUBBLE_RECT: the chat bubbles' anchors read first, while the layout is clean */
   if (ANIM_PARK) try { animPark(); } catch (e) {} /* ANIM_PARK */
+  if (DROP_DRAG && G.drop) try { DROP.flush(); } catch (e) { console.error(e); } /* DROP_DRAG: the drag's latest move, before this frame's work */
   const rawDt = Math.max(0, (now - last) / 1000), dt = clamp(rawDt, 0, .05) || 0; last = now; HOLESYS.tick(now); if (TUT_ON && window.__TUTOR) __TUTOR.tick(now); /* TUT_PLAY */ if (CJ.g) caddieStep(CADDIE_BG_SLICE && FLY.on ? 2.5 : 6); /* CADDIE_SLICE (CADDIE_BG_SLICE: 2.5 ms a frame under the hole's fly-over) */ renderer.info.reset(); applyPendingPR(); /* a slice of any hole being built, first (before this frame's draw) */
   if (INTRO.on) { HOLESYS.fend(); requestAnimationFrame(frame); return; } // the titles cover the screen: draw nothing behind them
   if (!isFinite(SW.vis) || !isFinite(SW.visV)) { SW.vis = 0; SW.visV = 0; } if (!isFinite(camera.fov)) camera.fov = 52; if (!isFinite(G.aimT)) G.aimT = G.aimGoal; const t = now / 1000; FOUNT_T.value = t; /* the pond fountain's spray (one uniform) */ if (FESCUE && G.wind) { if (FESCUE_THICK && G.ball) FESCUE_U.b.value.set(G.ball.u, -G.ball.v, camera.position.x, camera.position.z); FESCUE_U.t.value = RM ? 0 : t; const fk = .06 + .012 * Math.min(25, G.wind.mph || 0); FESCUE_U.w.value.set(Math.cos(G.wind.ang || 0) * fk, -Math.sin(G.wind.ang || 0) * fk); } /* FESCUE: the tufts lean and sway downwind */
