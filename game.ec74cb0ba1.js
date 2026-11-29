@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v654'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v656'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -100,6 +100,7 @@ const TUT_END_CLEAN = true; /* Neil 11-29: behind the tutorial's closing card th
 const TUT_PITCH_CAM = true; /* Neil 11-29 ('after I pick Pitch the camera changes; just start with the camera there'): the tutorial's pitch opens in the short-game view, framed for the pitch, so picking Pitch moves nothing. false = as v652 */
 const TUT_HOST_CPS = 38; /* Neil 11-29: the golfer's opening line on the tutorial card types a little faster (38 letters a second, between 30 and v653's 45; everywhere else stays 30). null = as v652 */
 function tutFrameLock() { return !!(TUT_PITCH_CAM && typeof TUT_ON !== 'undefined' && TUT_ON && CID === 'tut' && G.stroke === 3 && G.view === 'aim' && aimFrame); } /* TUT_PITCH_CAM (Neil 11-29: 'the camera still adjusted when I pressed Pitch'): on the tutorial's pitch, picking a club or Pitch keeps the view it opened with */
+const TUT_SAY_FIT = true; /* Neil 11-29 ('Neil's speech bubble was covering the hole on the tutorial putt'): the pitch and putt views are framed under the bubble's real height (measured), not a guess at 34 letters a line (it wraps nearer 24, so long reads ran past the guess). false = as v654 */
 const TUT_SKIP_ONLY = true; /* Neil 11-22: no goal pill in the tutorial; Skip tutorial sits on its own at the left, in pink (false = goal pill + paper skip, as v503) */
 const TUT_TEE_LOADER = true; /* Neil 11-22: Tee off shows the hole-change loader (course crest, Hole 1, par and yards) before the page turns over (false = straight reload, as v503) */
 const TUT_ROUGH_CLOSER = true; /* Neil 11-22: the set rough spot for the 2nd shot 10 yd nearer the green (141 -> 131 yd); false = as v503 */
