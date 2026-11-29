@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v665'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v667'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -1130,7 +1130,7 @@ const TABLET_PX_CAP = true;
 const GL_PX_MAX = 520 * 1366 * 4;
 const glMax = () => { const a = (innerWidth || 1) * (innerHeight || 1); return !TABLET_PX_CAP || a * PR * PR <= GL_PX_MAX ? PR : Math.max(Math.min(PR, 1), Math.floor(Math.sqrt(GL_PX_MAX / a) * 100) / 100); };
 let GLMAX = glMax();
-const PR_FORCE = +((/[?&]pr=([\d.]+)/.exec(location.search) || [])[1] || 0); /* Neil 11-29: a test link, e.g. /?prof&pr=.75: the 3D view held at that resolution all session (no auto step up or down) */ let glPR = PR_FORCE ? Math.min(GLMAX, Math.max(.5, PR_FORCE)) : GLMAX; renderer.setPixelRatio(glPR); renderer.info.autoReset = false; renderer.debug.checkShaderErrors = /[?&]shaders\b/.test(location.search); /* (?shaders turns three's shader error logging back on, for debugging) */ /* SHADER_ASYNC: no info-log query right after each link, so the browser compiles shaders in the background until first use (the query made every compile synchronous) */
+const PR_FORCE = +((/[?&]pr=([\d.]+)/.exec(location.search) || [])[1] || 0); /* Neil 11-29: a test link, e.g. /?prof&pr=.75: the 3D view held at that resolution all session (no auto step up or down) */ const PR_REMEMBER = true; /* Neil 11-29: the play resolution the auto step-down settled on is saved, and the next visit starts there (it still steps up after ~8 s smooth). false = every visit starts at full, as v665 */ const PR_SAVED = (() => { try { return PR_REMEMBER ? +localStorage.getItem('tp_pr') || 0 : 0; } catch (e) { return 0; } })(); let glPR = PR_FORCE ? Math.min(GLMAX, Math.max(.5, PR_FORCE)) : PR_SAVED ? Math.min(GLMAX, Math.max(.75, PR_SAVED)) : GLMAX; renderer.setPixelRatio(glPR); renderer.info.autoReset = false; renderer.debug.checkShaderErrors = /[?&]shaders\b/.test(location.search); /* (?shaders turns three's shader error logging back on, for debugging) */ /* SHADER_ASYNC: no info-log query right after each link, so the browser compiles shaders in the background until first use (the query made every compile synchronous) */
 if (TABLET_PX_CAP) addEventListener('resize', () => { const o = GLMAX; GLMAX = glMax(); if (GLMAX === o) return; if (MENU.pr) MENU.pr = Math.min(GLMAX, MENU.pr >= o ? GLMAX : MENU.pr); if (MENU.on) { if (glPR > GLMAX) SC.pending = GLMAX; } else if (glPR > GLMAX || glPR >= o) SC.pending = GLMAX; }); /* a window resized across the line: the new ceiling at the next frame's start */
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(52, 1, 0.3, 2600);
@@ -5518,6 +5518,7 @@ $('#resBtns').addEventListener('click', e => {
    last crossed into the hazard (no nearer the hole), or anywhere back on the line from the hole through that point. You drag the ball; it
    snaps onto the nearest legal spot. */
 const DROP_PREP = true; /* sd626 (Neil's v637 iPhone ?prof log: '66 aim 1.0 card 299ms in | geo+5', then '65 aim 2.0 -'): tapping 'Take a drop' worked out the drop's pink patch and dashed line there and then (a fine grid of lie checks round where the ball went in, its outline traced, smoothed and filled, the line back from the hole: 200 ms at 4x CPU here, all inside the tap) and the 5 new meshes went to the GPU in the next frame. Now that work starts as soon as the water card is up, a few ms at a time between frames, and the result is drawn once into a 1x1 render target of its own (never the screen: the game view is live under the card), so its buffers are up; the tap takes it as it is (or finishes it, if it is tapped sooner). The same steps on the same numbers: the same patch, line and ball spot. false = as v637 */
+const DROP_DRAG = { idle: 200 }; /* sd626 (Neil's low tablet, v663 ?prof: dragging the ball during a penalty drop was the slowest thing in the game, 'aim' 40 of 696 frames over 50 ms, 72-90 ms of script in a frame): every move of the ball to a new spot ran the whole set-up there and then: the caddie's club pick (simulated flights and rolls), the aim, the tempo window, the HUD twice (and its layout) and the aim line's rebuild. Now a drag moves the ball, its marker and its lie, once a frame (the latest finger position, at the frame's start), and that set-up runs once the finger rests for idle ms or lifts: the very same steps on the spot it ends on, so the same spots, the same final placement, lie, club, mode and aim, the same HUD. null = as v663 */
 const DROP = (() => {
   const CL = 3.7; // "two club lengths", made generous (a strict two driver lengths is ~2.3 yds)
   const grp = new THREE.Group(); grp.visible = false; scene.add(grp);
@@ -5588,6 +5589,11 @@ const DROP = (() => {
   function snap(u, v) { let best = null, bd = 1e9; for (const q of st.cands) { const d = (q.u - u) ** 2 + (q.v - v) ** 2; if (d < bd) { bd = d; best = q; } } return best; }
   function place(q) { if (!q) return; const same = st.P && st.P.u === q.u && st.P.v === q.v; st.P = q; G.ball = { u: q.u, v: q.v }; G.lie = lieAt(q.u, q.v); if (G.lie === 'water') G.lie = 'rough';
     if (!same) { G.curve = curveDefault(); G.spinX = 0; G.height = 0; const [m, ci] = autoMode(); G.mode = m; applyModeTempo(); setClub(ci); } placeBall(); updateHUD(); tracerDirty = true; const y = gy(q.u, q.v) + .05; pick.position.set(q.u, y, -q.v); pickInk.position.set(q.u, y, -q.v); dot.position.set(q.u, y, -q.v); }
+  let mv = null, heavy = false, idleT = 0; /* DROP_DRAG: the latest finger position not yet applied; a spot moved to whose set-up hasn't run; the rest timer */
+  function placeLight(q) { if (!q || !st) return; if (st.P && st.P.u === q.u && st.P.v === q.v) return; st.P = q; G.ball = { u: q.u, v: q.v }; G.lie = lieAt(q.u, q.v); if (G.lie === 'water') G.lie = 'rough'; placeBall(); const y = gy(q.u, q.v) + .05; pick.position.set(q.u, y, -q.v); pickInk.position.set(q.u, y, -q.v); dot.position.set(q.u, y, -q.v); heavy = true; clearTimeout(idleT); idleT = setTimeout(settle, DROP_DRAG.idle); } /* DROP_DRAG: the ball, its marker and its lie only */
+  function settle() { clearTimeout(idleT); idleT = 0; if (!heavy || !st || !st.P) { heavy = false; return; } heavy = false; const q = st.P; /* DROP_DRAG: place()'s set-up for a new spot, on the spot the drag rests on */
+    G.curve = curveDefault(); G.spinX = 0; G.height = 0; const [m, ci] = autoMode(); G.mode = m; applyModeTempo(); setClub(ci); placeBall(); updateHUD(); tracerDirty = true; const y = gy(q.u, q.v) + .05; pick.position.set(q.u, y, -q.v); pickInk.position.set(q.u, y, -q.v); dot.position.set(q.u, y, -q.v); }
+  function flush() { if (!mv || !st) { mv = null; return; } const { x, y } = mv; mv = null; const g = groundAt(x, y); if (g) placeLight(snap(g.u, g.v)); } /* DROP_DRAG: at the frame's start */
   let pre = null; /* DROP_PREP: { S: the shot, st, it: its build, done } */
   function prep() { /* DROP_PREP: the water card is up (Take a drop on offer): the drop's patch and line built now, a few ms a task, then drawn once into a 1x1 target of its own (its buffers up, nothing on screen); the tap then only shows them */
     if (!DROP_PREP) return; pre = null; const S = G.shot; if (!S) return; let P0;
@@ -5607,8 +5613,9 @@ const DROP = (() => {
     { const m = $('#mini'); miniHome = [m.parentNode, m.nextSibling]; $('#dropUI .dmini').appendChild(m); } tracerDirty = true;
     AV.say('Penalty drop. Pick your spot.');
   }
-  function close() { pre = null; if (miniHome) { miniHome[0].insertBefore($('#mini'), miniHome[1]); miniHome = null; } G.drop = null; st = null; drag = null; dp.clear(); dpinch = null; grp.visible = false; app.classList.remove('dropping'); $('#dropUI').hidden = true; ['#dLblZ', '#dLblL', '#dLblX'].forEach(q => $(q).hidden = true); }
+  function close() { pre = null; mv = null; heavy = false; clearTimeout(idleT); idleT = 0; if (miniHome) { miniHome[0].insertBefore($('#mini'), miniHome[1]); miniHome = null; } G.drop = null; st = null; drag = null; dp.clear(); dpinch = null; grp.visible = false; app.classList.remove('dropping'); $('#dropUI').hidden = true; ['#dLblZ', '#dLblL', '#dLblX'].forEach(q => $(q).hidden = true); }
   function finish(a) {
+    if (DROP_DRAG) { flush(); settle(); } /* DROP_DRAG: anything the drag left pending first */
     const P = st && st.P; close(); aimFrame = null; G.view = 'swing'; G.aimGoal = 0; rings.visible = true; tracer.visible = tracerInk.visible = true;
     if (a === 'drop' && P) { setupShotSliced(P.u, P.v, lieAt(P.u, P.v)); newWind(); setTimeout(() => sayPre(() => AV.say(preShotLine(), { pre: true })), 700); } /* (PRE_WAIT) */
     else { restorePrev(); AV.say(line('mulligan')); }
@@ -5642,15 +5649,15 @@ const DROP = (() => {
     if (dpinch && dp.size >= 2) { const [a, b] = [...dp.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
       panBy({ x: dpinch.mx, y: dpinch.my }, { x: mx, y: my }); zoomAim(dpinch.d / d, mx, my); dpinch = { d, mx, my }; return; }
     if (!drag || drag.id !== e.pointerId) return;
-    if (drag.mode === 'ball') { EDGE.kind = 'drop'; EDGE.x = e.clientX; EDGE.y = e.clientY; const g = groundAt(e.clientX, e.clientY); if (g) place(snap(g.u, g.v)); return; }
+    if (drag.mode === 'ball') { EDGE.kind = 'drop'; EDGE.x = e.clientX; EDGE.y = e.clientY; if (DROP_DRAG) { mv = { x: e.clientX, y: e.clientY }; return; } const g = groundAt(e.clientX, e.clientY); if (g) place(snap(g.u, g.v)); return; } /* (DROP_DRAG: at the next frame's start) */
     if (drag.mode === 'tap' && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 8) drag.mode = 'pan';
     if (drag.mode === 'pan') { panBy(drag.last, { x: e.clientX, y: e.clientY }); drag.last = { x: e.clientX, y: e.clientY }; } });
   const up = e => { if (!dp.has(e.pointerId)) return; dp.delete(e.pointerId); if (dp.size < 2) dpinch = null; if (EDGE.kind === 'drop') EDGE.kind = null;
-    if (drag && drag.id === e.pointerId) { if (drag.mode === 'tap' && G.drop) { const g = groundAt(e.clientX, e.clientY); if (g) place(snap(g.u, g.v)); } drag = null; } };
+    if (drag && drag.id === e.pointerId) { if (drag.mode === 'tap' && G.drop) { const g = groundAt(e.clientX, e.clientY); if (g) place(snap(g.u, g.v)); } if (DROP_DRAG && drag.mode === 'ball' && G.drop) { flush(); settle(); } drag = null; } }; /* DROP_DRAG: lifted: the last move, then the spot's set-up */
   window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   $('#dropUI').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !G.drop) return; sfx('pop'); finish(b.dataset.a); });
-  const dragTo = (x, y) => { const g = st && groundAt(x, y); if (g) place(snap(g.u, g.v)); };
-  return { open, prep, close, frame, update, finish, crossing, dragTo, get st() { return st; } };
+  const dragTo = (x, y) => { const g = st && groundAt(x, y); if (g) { if (DROP_DRAG && drag && drag.mode === 'ball') placeLight(snap(g.u, g.v)); else place(snap(g.u, g.v)); } }; /* (DROP_DRAG: the edge pan's, mid-drag: light too) */
+  return { open, prep, close, frame, update, finish, crossing, dragTo, flush, get st() { return st; } };
 })();
 
 /* ================= CAMERA ================= */
@@ -7339,7 +7346,7 @@ function scaler(now) {
   else if (SC.smooth > 8000 && glPR < GLMAX && now - (SC.lastDrop || -1e9) > 30000) { SC.pending = Math.min(GLMAX, glPR + .25); SC.cool = 4000; SC.smooth = 0; }
 }
 // resolution changes resize the canvas, which wipes it: do it at the START of a frame (before drawing), never after, or you get a black frame
-function applyPendingPR() { if (PR_FORCE) { SC.pending = 0; return; } if (SC.pending && SC.pending !== glPR) { glPR = SC.pending; renderer.setPixelRatio(glPR); if (grain.size && RECT.app) grain.size(RECT.app.width, RECT.app.height); } SC.pending = 0; }
+function applyPendingPR() { if (PR_FORCE) { SC.pending = 0; return; } if (SC.pending && SC.pending !== glPR) { glPR = SC.pending; renderer.setPixelRatio(glPR); if (PR_REMEMBER && !MENU.on) try { localStorage.setItem('tp_pr', String(glPR)); } catch (e) {} /* PR_REMEMBER: the play level (not the home screen's) */ if (grain.size && RECT.app) grain.size(RECT.app.width, RECT.app.height); } SC.pending = 0; }
 const _sk = new THREE.Vector3(), _skO = new THREE.Vector3();
 function skyHidden() { /* every view ray lands on the outer ground plane before the far plane -> no sky pixel can show */
   const O = scene.userData.outer; if (!O || !O.visible || camera.far <= 0) return false;
@@ -7384,6 +7391,7 @@ function glCovered() {
 function frame(now) {
   if (MPX && MP_BUBBLE_RECT) MPX.pre(); /* MP_BUBBLE_RECT: the chat bubbles' anchors read first, while the layout is clean */
   if (ANIM_PARK) try { animPark(); } catch (e) {} /* ANIM_PARK */
+  if (DROP_DRAG && G.drop) try { DROP.flush(); } catch (e) { console.error(e); } /* DROP_DRAG: the drag's latest move, before this frame's work */
   const rawDt = Math.max(0, (now - last) / 1000), dt = clamp(rawDt, 0, .05) || 0; last = now; HOLESYS.tick(now); if (TUT_ON && window.__TUTOR) __TUTOR.tick(now); /* TUT_PLAY */ if (CJ.g) caddieStep(CADDIE_BG_SLICE && FLY.on ? 2.5 : 6); /* CADDIE_SLICE (CADDIE_BG_SLICE: 2.5 ms a frame under the hole's fly-over) */ renderer.info.reset(); applyPendingPR(); /* a slice of any hole being built, first (before this frame's draw) */
   if (INTRO.on) { HOLESYS.fend(); requestAnimationFrame(frame); return; } // the titles cover the screen: draw nothing behind them
   if (!isFinite(SW.vis) || !isFinite(SW.visV)) { SW.vis = 0; SW.visV = 0; } if (!isFinite(camera.fov)) camera.fov = 52; if (!isFinite(G.aimT)) G.aimT = G.aimGoal; const t = now / 1000; FOUNT_T.value = t; /* the pond fountain's spray (one uniform) */ if (FESCUE && G.wind) { if (FESCUE_THICK && G.ball) FESCUE_U.b.value.set(G.ball.u, -G.ball.v, camera.position.x, camera.position.z); FESCUE_U.t.value = RM ? 0 : t; const fk = .06 + .012 * Math.min(25, G.wind.mph || 0); FESCUE_U.w.value.set(Math.cos(G.wind.ang || 0) * fk, -Math.sin(G.wind.ang || 0) * fk); } /* FESCUE: the tufts lean and sway downwind */
