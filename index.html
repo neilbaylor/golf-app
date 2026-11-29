@@ -4,7 +4,7 @@
      the real decision is made at the scripts' place (the tail), on the hash AUG_M will read; the fresh load's 50% pick is made there too, at the same point of
      Math.random's sequence as AUG_M's (after three.js), so on a fresh Augusta pick its data starts at the tail rather than here */
   var guess = /^#augusta/.test(h || at);
-  var N = {"hunt": "hunt.881b0e3f33.js", "crew": "crew.dcc1d47ab5.js", "aug": "aug.b200abac93.js", "game": "game.f3188752a6.js", "tut": "tut.d58ec5de5a.js", "osler": "osler.9897fd9a9b.js"}, pre = function (n) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = n; document.head.appendChild(l); };
+  var N = {"hunt": "hunt.881b0e3f33.js", "crew": "crew.dcc1d47ab5.js", "aug": "aug.b200abac93.js", "game": "game.321cbf272d.js", "tut": "tut.d58ec5de5a.js", "osler": "osler.9897fd9a9b.js"}, pre = function (n) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = n; document.head.appendChild(l); };
   window.__splitN = N; if (guess) pre(N.aug); if (/^#(?:osler|ob-004b22b2)(?:-hole-\d+)?$/.test(h || at)) pre(N.osler); var so = null, to = -1e9; window.__oslLoad = function () { if (so || window.__oslBoot || Date.now() - to < 3000) return; to = Date.now(); so = document.createElement('script'); so.src = N.osler; so.async = true; so.onerror = function () { so.remove(); so = null; }; document.head.appendChild(so); }; addEventListener('pointerdown', function (e) { var t = e.target; if (t && t.closest && t.closest('.course[data-id=\"osler\"]')) window.__oslLoad(); }, true); if (h === '#tutorial-hole' && N.tut) pre(N.tut); var tso = null, tcb = []; window.__tutLoad = function (cb) { if (cb) tcb.push(cb); if (tso) return; tso = document.createElement('script'); tso.src = N.tut; tso.async = true; tso.onload = function () { var a = tcb; tcb = []; a.forEach(function (f) { try { f(); } catch (e) {} }); }; tso.onerror = function () { tso.remove(); tso = null; }; document.head.appendChild(tso); }; pre(N.hunt); pre(N.crew); pre(N.game);
   var s = null, t0 = -1e9; window.__augLoad = function () { if (s || window.__augBoot || Date.now() - t0 < 3000) return; t0 = Date.now(); s = document.createElement('script'); s.src = N.aug; s.async = true;
     s.onerror = function () { s.remove(); s = null; }; document.head.appendChild(s); }; /* a failed fetch is tried again (at most every 3 s) the next time it's wanted */
@@ -540,7 +540,7 @@ html.holeNext #holeLdr[hidden]{display:flex!important}
 @keyframes hlBounce{from{transform:translateY(0)}to{transform:translateY(-18px)}}
 #app #ver{z-index:999}#app.atHome #ver{pointer-events:auto;cursor:pointer}
 #app.atHome #ver{display:block}
-#app.atHome :is(#perf,#top,#say,#pinMk,#aimLbl,#mid,#aimTip,#ballView,#bottom,#coach,#stamp,#szStamp,#slopeKey,#ffTip,#ffwd,#trail,#trTop,#vig){visibility:hidden!important} /* !important: the tracer overlay sets its own inline visibility */
+#app.atHome :is(#perf,#top,#say,#pinMk,#aimLbl,#mid,#aimTip,#ballView,#bottom,#coach,#stamp,#szStamp,#slopeKey,#ffTip,#ffwd,#trail,#trTop,#vig,#pcBars,#pcBurst,#pcGlint,#pcStk){visibility:hidden!important} /* !important: the tracer overlay sets its own inline visibility */
 @media (prefers-reduced-motion:reduce){#boot.home .bt span,#boot.home .face.sel svg.avHeadL,#boot .bunch .face.lit{animation:none}}
 #boot.slow .ldr{opacity:1}
 #boot .ball{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--ink);animation:bootHop .5s cubic-bezier(.3,.05,.7,1) infinite alternate}
@@ -630,6 +630,19 @@ html.coachNote #coach::after{content:"\2193";background:none;border:0;width:auto
 #szStamp b{font:44px/1 var(--font-display);letter-spacing:.05em;color:#fff;white-space:nowrap;background:linear-gradient(180deg,#ffd23f 0%,#ffa22e 55%,#ff6a1f 100%);border:4px solid var(--ink);border-radius:18px 13px 20px 12px;padding:13px 22px 5px;box-shadow:4px 6px 0 var(--ink);text-shadow:2px 0 0 var(--ink),-2px 0 0 var(--ink),0 2px 0 var(--ink),0 -2px 0 var(--ink),2px 2px 0 var(--ink),-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),2px 4px 0 var(--ink)}
 #szStamp small{font:15px/1 var(--font-display);letter-spacing:.08em;color:var(--ink);white-space:nowrap;background:var(--paper);border:2.5px solid var(--ink);border-radius:999px;padding:4px 10px 2px;box-shadow:2px 3px 0 var(--ink);transform:rotate(6deg)}
 #szStamp small:empty{display:none}
+/* PIN_CAM (v670): cinema bars, the landing's ink burst, the sun glint on the ball and the close-shot sticker */
+#pcBars{position:absolute;inset:0;pointer-events:none;z-index:3}
+#pcBars:before,#pcBars:after{content:"";position:absolute;left:0;right:0;height:8.5%;background:#121b10;transform:scaleY(0);transition:transform .4s cubic-bezier(.3,1,.4,1)}
+#pcBars:before{top:0;transform-origin:50% 0}#pcBars:after{bottom:0;transform-origin:50% 100%}
+#pcBars.on:before,#pcBars.on:after{transform:scaleY(1)}
+#pcBurst{position:absolute;left:0;top:0;width:260px;height:260px;margin:-130px 0 0 -130px;pointer-events:none;z-index:4;visibility:hidden;will-change:transform,opacity}
+#pcBurst.go{visibility:visible;animation:pcBurst 1.1s cubic-bezier(.2,1.3,.4,1) forwards}
+@keyframes pcBurst{0%{opacity:0;scale:.15}12%{opacity:1;scale:1.08}24%{scale:.97}34%,62%{opacity:1;scale:1}100%{opacity:0;scale:1.12}}
+#pcGlint{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;pointer-events:none;z-index:4;visibility:hidden}
+#pcGlint.on{visibility:visible}#pcGlint svg{animation:pcTw .5s ease-in-out infinite alternate}
+@keyframes pcTw{0%{transform:rotate(0) scale(.7)}100%{transform:rotate(25deg) scale(1.15)}}
+#pcStk{position:absolute;left:50%;top:27%;z-index:9;pointer-events:none;visibility:hidden;opacity:0;will-change:transform,opacity;font:46px/1 var(--font-display);letter-spacing:.03em;color:var(--paper);white-space:nowrap;background:var(--pink);border:4px solid var(--ink);border-radius:22px 14px 26px 12px/14px 24px 12px 22px;box-shadow:5px 6px 0 var(--ink);padding:14px 22px 6px;text-shadow:3px 3px 0 var(--ink);transform:translate(-50%,-50%) rotate(-8deg) scale(0)}
+#pcStk.go{visibility:visible;animation:szSlap 1.5s linear forwards}
 #szStamp.go{visibility:visible;animation:szSlap .9s linear forwards}
 @keyframes szSlap{0%{opacity:0;transform:translate(-50%,-50%) rotate(-18deg) scale(2.1)}9%{opacity:1;transform:translate(-50%,-50%) rotate(-5deg) scale(.86)}18%{transform:translate(-50%,-50%) rotate(-10deg) scale(1.1)}28%{transform:translate(-50%,-50%) rotate(-7deg) scale(.96)}38%{transform:translate(-50%,-50%) rotate(-8.5deg) scale(1.03)}46%,80%{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}100%{opacity:0;transform:translate(-50%,-64%) rotate(-8deg) scale(.92)}}
 @keyframes szFade{0%,100%{opacity:0;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}12%,80%{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}}
@@ -1091,6 +1104,9 @@ html.mpSideUp #mpSide{left:auto;right:12px;top:var(--mpSideTop,calc(env(safe-are
     Promise.race([document.fonts.load('62px ' + f, 'Tee Party'), new Promise(function (r) { setTimeout(r, 3000); })]).then(ok, ok); })();</script>
   <canvas id="gl"></canvas>
   <div id="vig"></div>
+  <div id="pcBars"></div><div id="pcGlint"><svg viewBox="-15 -15 30 30" width="30" height="30"><path d="M0 -14 L3 -3 L14 0 L3 3 L0 14 L-3 3 L-14 0 L-3 -3Z" fill="#fff8d0" stroke="#1d2a1a" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+  <div id="pcBurst"><svg viewBox="-130 -130 260 260" width="260" height="260"><defs><pattern id="pcHt" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2.6" fill="#ffd23f"/></pattern><radialGradient id="pcFd"><stop offset=".3" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="pcMk"><circle r="120" fill="url(#pcFd)"/></mask></defs><circle r="120" fill="url(#pcHt)" mask="url(#pcMk)" opacity=".9"/><g stroke="#1d2a1a" stroke-width="4.5" stroke-linecap="round"><path d="M-30 -24 l-30 -24"/><path d="M0 -38 l0 -36"/><path d="M30 -24 l30 -24"/><path d="M42 4 l38 2"/><path d="M-42 4 l-38 2"/><path d="M-24 26 l-18 14"/><path d="M24 26 l18 14"/></g></svg></div>
+  <div id="pcStk"></div>
 
   <div id="top">
     <button id="player" aria-label="Player Neil. Tap to switch handedness">
@@ -1260,5 +1276,5 @@ if (true /* BOOT_ALL */) { window.__oslBoot = true; document.write('<script src=
 if (location.hash === '#tutorial-hole') document.write('<script src="' + __splitN.tut + '" onerror="__splitFail()"><\/script>'); /* the tutorial: only on its own boot */</script>
 <script src="hunt.881b0e3f33.js" onerror="__splitFail()"></script>
 <script src="crew.dcc1d47ab5.js" onerror="__splitFail()"></script>
-<script src="game.f3188752a6.js" onerror="__splitFail()"></script>
+<script src="game.321cbf272d.js" onerror="__splitFail()"></script>
 
