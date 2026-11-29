@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v647'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v649'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -92,6 +92,8 @@ const TUT_DIP_EARLY = true; /* Neil 11-29 ('the interstitial should come up befo
 const TUT_TEE_AIM = true; /* Neil 11-29 ('it aimed me in the rough'): the tutorial's tee shot is aimed straight down the middle of the fairway, with no curve. false = the caddie's own tee aim, as v640 */
 const TUT_OK_MATCH = true; /* Neil 11-29: the tutorial's GOT IT button is the same height as SKIP TUTORIAL (24 px; it was 30). false = as v641 */
 const TUT_HOST = true; /* Neil 11-29 (option G, skip as a real button): your golfer hosts the opening card: portrait, a speech bubble, SHOW ME / SKIP TUTORIAL. false = the v643 card (option A) */
+const TUT_CAM_HOLD = true; /* Neil 11-29 ('still a small jump of your next shot before the interstitial'): while the tutorial's dip comes in, the camera stays exactly where the shot ended (it was snapping back toward the old lie). false = as v648 */
+const TUT_SPOT_EASE = { first: .6, rest: .35 }; /* Neil 11-29 ('the first tee shot's spotlight comes in kind of abruptly'): the first spotlight comes up with the HUD as the camera lands and eases in over 0.6 s (later ones 0.35 s); the dimmed HUD pieces ease down with it instead of switching. null = as v648 */
 const TUT_SKIP_ONLY = true; /* Neil 11-22: no goal pill in the tutorial; Skip tutorial sits on its own at the left, in pink (false = goal pill + paper skip, as v503) */
 const TUT_TEE_LOADER = true; /* Neil 11-22: Tee off shows the hole-change loader (course crest, Hole 1, par and yards) before the page turns over (false = straight reload, as v503) */
 const TUT_ROUGH_CLOSER = true; /* Neil 11-22: the set rough spot for the 2nd shot 10 yd nearer the green (141 -> 131 yd); false = as v503 */
@@ -100,6 +102,7 @@ const TUT_PUTT_DODGE = true; /* Neil 11-21: on a long tutorial putt Neil's read 
 const TUT_FADE = true; /* Neil 11-21: back on, as a soft dip to sky in the home screen's colour and ease (false = the ball just jumps, as v493) */
 const TUT_PLAY = true; /* Neil 11-21: the tutorial itself, played on #tutorial-hole (TUTOR). false = just the hole */
 const TUT_M = TUT_HOLE ? /^#tutorial-hole$/.exec(location.hash) : null;
+const TUT_BOOT = true; /* sd626 (Neil 11-29: 'If the user is going to have the tutorial button, let's load that tutorial hole in the initial loading we do before Brady. That way it's ready to go right away. Make sure to only do this loading when the user has to do the tutorial'): a first-time player (tutWanted(): no tutorial done or skipped, not an MP room or invite link, not an OslerBrook link, not #tutorial-hole) whose visit opens on the home screen gets the tutorial's file (the split build's tut.js) fetched at the start of the boot, and its hole built straight through and drawn once under the opening cover, after the practice swing, before the intro board: Tutorial then swaps it in at once. Anyone else: nothing of this runs (no file, no build). false = as v643 (the hole built in the background on the home screen) */
 const TUT_INPLACE = true; /* Neil 11-22 (the tutorial took seconds to load: it reloaded the whole page and built its hole while you waited): the home screen builds the tutorial hole in the background for a first-time player, and Tutorial / Tee off swap holes in place like Play does, no reload (false = the #tutorial-hole page, v528) */ let TUT_ON = !!TUT_M; /* the tutorial is being played (its page, or in place) */
 const AUG_M = /^#augusta(?:-hole-(\d+))?$/.exec(location.hash) || (OPEN_PICK === 'augusta' ? ['#augusta', undefined] : null); /* a fresh load (no hash) picks its course at random (Neil): the intro's crest and "live from" line, the home fly-over and the picked tile all follow */
 const HUNT_CARD = {"1":{"par":4,"hcp":7},"2":{"par":4,"hcp":5},"3":{"par":3,"hcp":2},"4":{"hcp":4},"5":{"par":5,"hcp":1},"6":{"hcp":6},"7":{"hcp":9},"8":{"hcp":8},"9":{"hcp":3}}; /* the Hunt's scorecard (Neil): par and stroke index by hole number */
@@ -5439,7 +5442,7 @@ function finishShot() {
   if (holed) { G.ball = { u: PIN.u, v: PIN.v }; G.lie = 'green'; }
   else if (!water && !tdip) { const fd = cartDrop(endU, endV), f1 = CARD_FAST ? 0 : 6; if (fd) setupShotSliced(fd.u, fd.v, lieAt(fd.u, fd.v), f1); else setupShotSliced(endU, endV, S.lieLand === 'trees' ? lieAt(endU, endV) : lie, f1); } /* (CARD_FAST: the first slice to the caddie's first pause only) */
   else if (!tdip) { restorePrev(); } /* TUT_DIP_EARLY: the next shot isn't set up where the ball stopped (no flash of it before the dip): the tutorial sets it up at its spot under the dip */
-  if (!tdip) startCamTween(1.5); G.preview = null; if (!holed && G.mode === 'putt') { aimFrame = null; G.aimGoal = 1; G.aimT = 1; } /* straight to the overhead putt view, no detour via the swing view */ // next putt: stay overhead
+  if (!tdip) startCamTween(1.5); else if (TUT_CAM_HOLD) G.camHold = true; G.preview = null; if (!holed && G.mode === 'putt') { aimFrame = null; G.aimGoal = 1; G.aimT = 1; } /* straight to the overhead putt view, no detour via the swing view */ // next putt: stay overhead
   if (!water && !holed && !tdip) startPreview();
   if (!water && !holed && lie !== 'green' && !G.aimed) { G.coachAim = true; }
   // putts, and short-game shots (chip / pitch / flop / bunker) that FINISH on the green, don't stop for a result card: straight on to the next shot (holing out still shows the score)
@@ -5742,6 +5745,7 @@ function exitAim() { G.aimGoal = 0; G.view = 'swing'; sfx('pop'); }
 const _cp = new THREE.Vector3(), _cl = new THREE.Vector3(), _cc = new THREE.Vector3();
 const smoother = t => t * t * t * (t * (t * 6 - 15) + 10);
 function updateCamera(dt) {
+  if (TUT_CAM_HOLD && G.camHold) return; /* TUT_CAM_HOLD: the tutorial's dip is coming: the camera stays put */
   G.aimT = clamp(G.aimT + (G.aimGoal ? 1 : -1) * dt / 1.05, 0, 1);
   const e = smoother(G.aimT); SP.dt = dt; const s = swingPose(), a = aimPose();
   // quadratic Bézier: the control point sits above the ball camera, so it lifts straight up before gliding out over the hole
@@ -7208,6 +7212,8 @@ const HOLESYS = (() => {
     if (TUT_INPLACE && COURSE_DEF.tut) { if (home && !TUT_ON && tutWanted()) need.add(keyOf('tut', 1)); else if (!home && CID === 'tut') { const c = store.get('course', 'hunt'); if (COURSE_DEF[c]) need.add(keyOf(c, NINE.first(c))); } } /* TUT_INPLACE: a first-time player's tutorial hole behind the home screen; during the tutorial, the hole its Tee off goes to */
     if (want) need.add(want.HD.key); for (const HD of [...jobs.values()]) if (!need.has(HD.key)) drop(HD);
     for (const k of need) if (!jobs.has(k)) { const [c, i] = k.split(':'); start(c, +i); } }
+  function bootTut() { /* TUT_BOOT: the tutorial's hole built at once (as the boot builds the other courses' first holes) and drawn once into a 1-px corner, under the opening cover */
+    if (!COURSE_DEF.tut) return false; const k = keyOf('tut', 1); let J = jobs.get(k); if (!J || J.err) { if (J) drop(J); J = start('tut', 1); } const bs = BUILD_SYNC; if (ROUGH_WORKER) BUILD_SYNC = true; try { while (!J.ready && !J.err) step(J); } finally { BUILD_SYNC = bs; } if (J.ready && !J.err && !J.warmed) warmOne(J); return J.ready && !J.err; }
   function boot() { if (!ROUGH_WORKER) return boot0(); BUILD_SYNC = true; try { return boot0(); } finally { BUILD_SYNC = false; } } /* ROUGH_WORKER: BUILD_SYNC while the boot drives builds straight through */
   function boot0() { /* the page's first hole: built at once, under the boot cover (the warm-up draw compiles and uploads it) */
     const HD = { cid: CID, i: HOLE_N, key: keyOf(CID, HOLE_N), v: null, n: 0 }; const it = steps(HD, false); S4_BG = false; /* BUILD_SLICE4: built at once, no pauses */ try { while (!it.next().done) HD.n++; } finally { S4_BG = true; } HD.v = holeVars(); HD.ready = true; use(HD); if (AHEAD_DELAY) AHEAD_DELAY.at = performance.now(); /* AHEAD_DELAY: the page's first hole too (v464 log: a 600 ms freeze on a reloaded hole's first frames, with the next hole's build starting) */
@@ -7252,7 +7258,7 @@ const HOLESYS = (() => {
     if (want && want.HD.ready && now >= (want.at || 0)) { const w = want; want = null; PILL.hide(); if (w.HD.err) { console.error('hole build failed', w.HD.key); drop(w.HD); return; } w.done(); } }
   function homeReady() { /* INTRO_WAIT_ALL: every course's first hole the home screen holds built (as ahead()'s home set: not dev courses, not a lazy one) */ for (const id in COURSE_DEF) { const c = COURSE_DEF[id]; if (c.dev || (c.lazy && !OSL_HOME_PRE)) continue; if (!isReady(id, NINE.first(id))) return false; } return true; }
   function isReady(cid, i) { const k = keyOf(cid, i), j = jobs.get(k); return !!(cur && cur.key === k) || !!(j && j.ready && !j.err); } /* (HOMESNAP: is that hole up or prebuilt) */
-  return { boot, go, then, tick, fend, homeReady, get fb() { return { iv: FB.iv, own: ownMs(), scale: FB.scale, ...FB.st }; }, cancel, ahead, forget, isReady, get busy() { return !!want; }, get prog() { return want ? Math.min(1, want.HD.n / est) : 1; }, /* MP_LOAD_CARD: the hole being waited on, 0..1 */ get cur() { return cur; }, get jobs() { return [...jobs.values()].map(j => ({ key: j.key, ready: j.ready, n: j.n, ms: Math.round(j.ms || 0), max: +(j.max || 0).toFixed(1), slow: j.slow || 0 })); }, get last() { return last; }, get swapMs() { return swapMs; }, get homeSwapAt() { return homeSwapAt; }, settle() { if (HOME_SWAP_SETTLE) homeSwapAt = performance.now(); }, /* (QUIT_SETTLE) */ AHEAD,
+  return { boot, bootTut, go, then, tick, fend, homeReady, get fb() { return { iv: FB.iv, own: ownMs(), scale: FB.scale, ...FB.st }; }, cancel, ahead, forget, isReady, get busy() { return !!want; }, get prog() { return want ? Math.min(1, want.HD.n / est) : 1; }, /* MP_LOAD_CARD: the hole being waited on, 0..1 */ get cur() { return cur; }, get jobs() { return [...jobs.values()].map(j => ({ key: j.key, ready: j.ready, n: j.n, ms: Math.round(j.ms || 0), max: +(j.max || 0).toFixed(1), slow: j.slow || 0 })); }, get last() { return last; }, get swapMs() { return swapMs; }, get homeSwapAt() { return homeSwapAt; }, settle() { if (HOME_SWAP_SETTLE) homeSwapAt = performance.now(); }, /* (QUIT_SETTLE) */ AHEAD,
     get mem() { /* (test hook) bytes each held hole owns: geometry buffers and its own textures (mip chain counted), not the SHARED ones */
       const sz = grp => { const G0 = new Set(), T0 = new Set(); let g = 0, t = 0; const tx = x => { if (x && x.isTexture && !SHARED.has(x) && !T0.has(x)) { T0.add(x); const im = x.image; if (im && im.width) t += im.width * im.height * 4 * (x.generateMipmaps !== false ? 4 / 3 : 1); } };
         grp.traverse(o => { const q = o.geometry; if (q && !G0.has(q)) { G0.add(q); for (const k in q.attributes) g += q.attributes[k].array.byteLength; if (q.index) g += q.index.array.byteLength; } if (o.isInstancedMesh) g += o.instanceMatrix.array.byteLength; for (const m of [].concat(o.material || [])) { for (const k in m) tx(m[k]); if (m.uniforms) for (const k in m.uniforms) tx(m.uniforms[k].value); } }); return { geoMB: +(g / 1048576).toFixed(2), texMB: +(t / 1048576).toFixed(2) }; };
@@ -8139,6 +8145,7 @@ const BOARD = (() => {
     NINEUI.home = cid => { if (MENU.on && MENU.course === cid && (cid !== CID || HOLESYS.busy || !HOLESYS.cur || HOLESYS.cur.i !== NINE.first(cid))) homeTo(cid); }; /* NINES_PICK: the fly-over behind is the hole Play starts on */
     NINEUI.pickHome = (cid, v) => { NINE.set(cid, v); NINEUI.drawHome(); if (!NINE_BG_STAY) NINEUI.home(cid); }; NINEUI.drawHome(); }
   const slowT = setTimeout(() => el.classList.add('slow'), 350), cap = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+  const tutP = TUT_BOOT && TUT_INPLACE && !ROUND.auto && tutWanted() && !/^#[A-Za-z0-9]{1,10}$/.test(window.__mpHash || '') ? new Promise(r => { try { if (tutDefine()) r(true); else if (window.__tutLoad) window.__tutLoad(() => r(tutDefine())); else r(false); } catch (e) { r(false); } }) : null; /* TUT_BOOT: a first-time player's tutorial file, fetched now, alongside the boot's own work (an MP invite code in the address: not) */
   const frames = n => new Promise(r => { const f = () => (--n <= 0 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });
   try {
     await cap(document.fonts ? document.fonts.ready : Promise.resolve(), 1500);
@@ -8157,6 +8164,7 @@ const BOARD = (() => {
   if (HOME_CLOUDS_PRE) try { HCL.pre(); } catch (e) { console.error(e); } /* HOME_CLOUDS_PRE: made under the cover now (a round in progress would meet them only when it quits home; a visit to the home screen, in the intro's first frame) */
   if (ROUND.auto) { INTRO.on = false; const ie = $('#intro'); if (ie) ie.remove(); INTRO.onExit = () => {}; setTimeout(shaderWarm, 0); } /* SHADER_WARM: no titles to hide behind */ /* a new hole of a round in progress: no titles, no home screen */
   else if (!MENU.on) setHome(true); // switch the 3D to the home fly-over (and its render scale) now, hidden behind the cover, so the intro's exit only has the tiles to move
+  if (tutP) { try { if (await cap(tutP, 2500) && !ROUND.auto && tutWanted()) { const t0 = performance.now(); HOLESYS.bootTut(); window.__tutBootMs = Math.round(performance.now() - t0); } } catch (e) { console.error(e); } } /* TUT_BOOT: the tutorial's hole, still under the cover (its file waited for 2.5 s at most: else it builds behind the home screen, as before) */
   if (BOOT_REHEARSE && !ROUND.auto) { const t0 = performance.now(); try { bootRehearse(); } catch (e) { console.error(e); } window.__rehMs = Math.round(performance.now() - t0); } /* BOOT_REHEARSE: every course's home view shown once, out of sight */
   INTRO.onExit = () => { if (!MENU.on) setHome(true); el.classList.add('home'); };
   if (!ROUND.auto && TO_HOME) { setTimeout(shaderWarm, 0); INTRO.on = false; const ie = $('#intro'); if (ie) ie.remove(); INTRO.onExit(); HOLELOAD.hide(); BOARD.home(); } /* switched course on the home screen: no titles again, straight back to it */
