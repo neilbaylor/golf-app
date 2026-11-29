@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v635'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v637'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -1363,7 +1363,8 @@ function mapwWorker() { /* MAP_WORKER: the worker's side: replays a recorded pai
     if (d.t === 'open') { const cv = new OffscreenCanvas(d.w, d.h), g = cv.getContext('2d', { willReadFrequently: true }); if (!g) throw new Error('no 2d'); J.set(d.id, { cv, g, S: [], O: new Map() }); return; }
     const j = J.get(d.id); if (!j) return;
     if (d.t === 'ops') { for (const x of d.s) j.S.push(x); run(j, d.n); return; }
-    if (d.t === 'end') { const im = j.g.getImageData(0, 0, j.cv.width, j.cv.height); j.cv.width = j.cv.height = 1; J.delete(d.id); postMessage({ id: d.id, buf: im.data.buffer }, [im.data.buffer]); return; }
+    if (d.t === 'end') { const im = j.g.getImageData(0, 0, j.cv.width, j.cv.height); let mini = null; if (d.mini) { const M = d.mini, mb = new OffscreenCanvas(M.w, M.h), mg = mb.getContext('2d', { willReadFrequently: true }); for (let k = 0; k < M.nb; k++) { const y0 = Math.floor(M.h * k / M.nb), y1 = Math.floor(M.h * (k + 1) / M.nb); mg.save(); mg.beginPath(); mg.rect(0, y0, M.w, y1 - y0); mg.clip(); mg.drawImage(j.cv, 0, 0, M.w, M.h); mg.restore(); } mini = mg.getImageData(0, 0, M.w, M.h).data.buffer; mb.width = mb.height = 1; } /* (MAP_DIRECT: the mini map's shrunk base, as MINI.makeG draws it) */
+      j.cv.width = j.cv.height = 1; J.delete(d.id); postMessage({ id: d.id, buf: im.data.buffer, mini }, mini ? [im.data.buffer, mini] : [im.data.buffer]); return; }
     if (d.t === 'drop') { if (j.cv) j.cv.width = j.cv.height = 1; J.delete(d.id); return; }
   } catch (err) { postMessage({ id: d.id, err: String(err && err.message || err) }); J.delete(d.id); } };
   function run(j, n) { const g = j.g, S = j.S, O = j.O, L = n.length; let i = 0;
@@ -1439,7 +1440,7 @@ const MAPW = (() => { /* MAP_WORKER: the worker and its jobs */
   function get() { if (bad) return null; if (w) return w;
     try { if (typeof OffscreenCanvas === 'undefined' || typeof Worker === 'undefined' || typeof createImageBitmap !== 'function' || typeof OffscreenCanvas.prototype.getContext !== 'function') throw 0;
       w = new Worker(URL.createObjectURL(new Blob([`(${mapwWorker})();`], { type: 'text/javascript' })));
-      w.onmessage = e => { const d = e.data, j = jobs.get(d.id); if (d.err) { if (j) j.state = 2; fail(d.err); return; } if (!j) return; jobs.delete(d.id); j.buf = d.buf; j.state = 1; };
+      w.onmessage = e => { const d = e.data, j = jobs.get(d.id); if (d.err) { if (j) j.state = 2; fail(d.err); return; } if (!j) return; jobs.delete(d.id); j.buf = d.buf; j.mini = d.mini || null; j.state = 1; };
       w.onerror = e => fail('error ' + (e && e.message)); } catch (e) { bad = true; w = null; } return w; }
   function open(W, H) { const wk = get(); if (!wk) return null; const id = ++seq;
     const j = { id, state: 0, buf: null, pending: 0, ended: false };
@@ -1450,18 +1451,21 @@ const MAPW = (() => { /* MAP_WORKER: the worker and its jobs */
     j.drop = () => { if (j.state === 0) { j.state = 2; jobs.delete(id); try { if (w) w.postMessage({ t: 'drop', id }); } catch (e) {} } j.buf = null; };
     jobs.set(id, j); try { wk.postMessage({ t: 'open', id, w: W, h: H }); } catch (e) { fail('open'); return null; } return j; }
   const ST = { done: 0, fell: 0, why: '' }; /* (counts: test hook) */
-  function* paint(make, W, H, chunk) { /* make(chunk, cv, g): the painting generator, drawn by the worker. The finished map canvas, or null (draw it here instead) */
+  function* paint(make, W, H, chunk) { /* make(chunk, cv, g): the painting generator, drawn by the worker. The finished map canvas, or null (draw it here instead) */ W = Math.floor(W); H = Math.floor(H); /* (whole pixels, as a canvas takes them) */
     const j = open(W, H); if (!j) return null; let done = false;
     try { const it = make(chunk, j.cv, j.rc);
       for (;;) { let r; try { r = it.next(); } catch (e) { j.rc.fail('throw ' + e); break; } if (j.rc.bad || j.state === 2) break; while (j.pending) yield HATCH_WAIT; j.ship(); if (r.done) break; yield r.value; }
       if (j.rc.bad || j.state === 2) { if (j.rc.bad) console.warn('MAP_WORKER: painted here (' + j.rc.bad + ')'); return null; }
-      while (j.pending) yield HATCH_WAIT; j.ship(); try { w.postMessage({ t: 'end', id: j.id }); } catch (e) { fail('end'); return null; }
+      const direct = MAP_DIRECT && renderer.capabilities.isWebGL2 && !!MAP_STRIPS, mw = 384, mh = Math.round(H * (384 / W)); /* MAP_DIRECT (MINI.makeG's base: 384 wide, its 4 bands) */
+      while (j.pending) yield HATCH_WAIT; j.ship(); try { w.postMessage({ t: 'end', id: j.id, mini: direct ? { w: mw, h: mh, nb: 4 } : null }); } catch (e) { fail('end'); return null; }
       const t0 = performance.now(); while (j.state === 0) { yield HATCH_WAIT; if (j.state === 0 && performance.now() - t0 > 20000) { fail('timeout'); return null; } } if (j.state !== 1) return null;
+      if (direct) { const ph = { width: W, height: H, __direct: { buf: new Uint8ClampedArray(j.buf), mini: j.mini ? { buf: new Uint8ClampedArray(j.mini), w: mw, h: mh } : null } }; j.buf = j.mini = null; done = true; ST.done++; ST.direct = (ST.direct || 0) + 1; return ph; } /* MAP_DIRECT: no canvas here; the texture's rows go up straight from the worker's pixels (mapStripsD) */
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true }), im = new ImageData(new Uint8ClampedArray(j.buf), W, H); j.buf = null; CPU_CV.add(cv); /* (CANVAS_WRF: a CPU canvas, MAP_STRIPS may read it) */
       const B = Math.max(16, Math.floor(131072 / W)); for (let y = 0; y < H; y += B) { g.putImageData(im, 0, 0, 0, y, W, Math.min(B, H - y)); if (y + B < H) yield flushCv(cv); } /* a band of rows a slice (opaque pixels: put back exactly as the worker drew them) */
       done = true; ST.done++; return cv; }
     finally { if (!done) { j.drop(); ST.fell++; ST.why = j.rc.bad || (bad ? 'worker off' : 'dropped'); } } }
   return { paint, ok: () => !!get(), get bad() { return bad; }, st: ST }; })(); try { window.__MAPW = MAPW; } catch (e) {} /* (test hook) */
+const MAP_DIRECT = true; /* sd626 phase 2 v2 (Neil 11-28: 'go on v2'): with MAP_WORKER, the worker's finished pixels were put into a new main-thread map canvas (25 MB, a band of rows a slice; its first band paid for the new canvas: 47-64 ms at 4x CPU) and MAP_STRIPS then read that canvas back in bands to upload it. Now (WebGL2) the map texture is made from a placeholder holding the worker's pixel buffer, upload() sends its rows straight from that buffer (mapStripsD: the same rows, bands and flip as MAP_STRIPS) and drops it, and the worker also draws the mini map's shrunk base (MINI.makeG's own banded draw) and sends it back, so no main-thread map canvas exists at all. The same texture bytes and the same mini map. WebGL1, no worker or any fallback: as MAP_WORKER (v1). false = as v635 */
 const MAP_OFFSCREEN = true; /* sd626 phase 2 (Neil 11-28, option (a)): an OffscreenCanvas anti-aliases the edges of clipped draws a little differently from a page canvas (fills, strokes, arcs are identical; measured), so the map painted here (the boot's first hole, or any fallback from the worker) is painted on a main-thread OffscreenCanvas too, where there is one: every way of painting a map gives the same pixels as the worker's. Old Safari (no OffscreenCanvas 2D) keeps the page canvas. false = a page canvas here, as v634 */
 const offMapOK = (() => { let ok = null; return () => { if (ok === null) { ok = false; try { ok = MAP_OFFSCREEN && typeof OffscreenCanvas === 'function' && !!new OffscreenCanvas(1, 1).getContext('2d'); } catch (e) { ok = false; } } return ok; }; })(); /* MAP_OFFSCREEN: (asked once) */
 const mapwOn = () => MAP_WORKER && S4_BG && !BUILD_SYNC && MAPW.ok(); /* MAP_WORKER: this build's map goes to the worker (a sliced build; not the boot's straight-through one) */
@@ -6134,12 +6138,13 @@ const MINI = (() => {
   const g = el.getContext('2d'); let bs = 1, base = null; /* the hole's base map: make() paints one for the hole being built, use() switches to it */
   const px = u => (u - MAP.U0) * MAP.ppy * bs, py = v => (MAP.V1 - v) * MAP.ppy * bs;
   function make() { const keep = bs; bs = 384 / MAP.W; const base = document.createElement('canvas'); base.width = 384; base.height = Math.round(MAP.H * bs);
-  const bg = base.getContext('2d'); bg.drawImage(courseTex.image, 0, 0, base.width, base.height);
+  const bg = base.getContext('2d'); bg.drawImage(mapSrc(), 0, 0, base.width, base.height); /* (MAP_DIRECT: mapSrc) */
   TREES.forEach(t => { bg.beginPath(); bg.arc(px(t.u), py(t.v), Math.max(1.6, t.r * MAP.ppy * bs * .95), 0, 7); bg.fillStyle = t.pine ? '#2f6b30' : '#3f8a35'; bg.fill(); bg.lineWidth = 1; bg.strokeStyle = INK; bg.stroke(); });
   const o = { base, bs }; bs = keep; return o; }
   function* makeG(nb) { /* BUILD_CHUNK3: the same mini map in slices: the course map shrunk in nb horizontal bands (each pixel drawn once, by the same draw clipped to its band), then the trees a few hundred at a time; bs isn't touched meanwhile (the hole on screen keeps drawing its own) */
     const B = 384 / MAP.W, base = document.createElement('canvas'); base.width = 384; base.height = Math.round(MAP.H * B); const bg = base.getContext('2d', { willReadFrequently: true }), qx = u => (u - MAP.U0) * MAP.ppy * B, qy = v => (MAP.V1 - v) * MAP.ppy * B;
-    for (let k = 0; k < nb; k++) { const y0 = Math.floor(base.height * k / nb), y1 = Math.floor(base.height * (k + 1) / nb); bg.save(); bg.beginPath(); bg.rect(0, y0, base.width, y1 - y0); bg.clip(); bg.drawImage(courseTex.image, 0, 0, base.width, base.height); bg.restore(); flushCv(base); yield; }
+    const MD = MAP_DIRECT && courseTex.image && courseTex.image.__direct; if (MD && MD.mini && MD.mini.w === base.width && MD.mini.h === base.height) { bg.putImageData(new ImageData(MD.mini.buf, MD.mini.w, MD.mini.h), 0, 0); MD.mini = null; flushCv(base); yield; } /* MAP_DIRECT: the worker's own shrink (opaque: exact) */
+    else for (let k = 0; k < nb; k++) { const y0 = Math.floor(base.height * k / nb), y1 = Math.floor(base.height * (k + 1) / nb); bg.save(); bg.beginPath(); bg.rect(0, y0, base.width, y1 - y0); bg.clip(); bg.drawImage(mapSrc(), 0, 0, base.width, base.height); bg.restore(); flushCv(base); yield; }
     for (let i = 0; i < TREES.length; i++) { const t = TREES[i]; bg.beginPath(); bg.arc(qx(t.u), qy(t.v), Math.max(1.6, t.r * MAP.ppy * B * .95), 0, 7); bg.fillStyle = t.pine ? '#2f6b30' : '#3f8a35'; bg.fill(); bg.lineWidth = 1; bg.strokeStyle = INK; bg.stroke(); if (i % 300 === 299) { flushCv(base); yield; } }
     return { base, bs: B }; }
   function use(o) { ({ base, bs } = o); key = ''; }
@@ -6470,6 +6475,7 @@ const SND_BIRDS_MORE = true; /* undo switch (Neil 16 Nov: "a few more bird sound
 const SND_NATURE = true; /* undo switch (Neil 16 Nov: "naturey sounds that come in at random"): rare, quiet layers under the birds, each with its own switch below. false = birds only */
 const SND_WIND = true, SND_LEAVES = true, SND_WOODPECKER = true, SND_CROW = true, SND_INSECTS = true; /* wind through the pines (on most of the game's wind gusts, plus now and then on its own), a rustle of leaves, a distant woodpecker, a far-off crow, faint cicadas or crickets */
 const SND_PERFECT = true; /* undo switch (Neil 16 Nov): a PERFECT strike (the flame trail) gets a soft "fwoomp" and sparkle, and a fiery sizzle/crackle that follows the ball in the air, fading with the comet and cut at landing */
+const BIRD_POOL = { n: 4, warm: true }; /* sd626 (Neil's 6x tablet profile: birdTick/natTick 1-17 ms): warm: a context's first sine oscillator (the first bird, or the first strike's tone) and its first sawtooth (the first crow) each build that wave's tables there and then, 7-9 ms at 6x CPU apiece; one of each is now made (never started) in idle time after the sound starts, so the tables are ready (the very same tables: the context keeps one per wave). n: the birds' and the quiet nature layers' stateless nodes (each sound's level gain and panner, and the gain its envelope is drawn on) are made once, n chains, in idle time after the sound starts, and reused once a chain has gone silent; only the oscillators and noise sources (one-shot by the spec) and the filters and delay (they hold state) are still made per call. Same nodes in the same order, the same values and the same automation: the same samples (an OfflineAudioContext render, pool vs none). No chain free (or no StereoPanner, or a sound with no pan): made fresh as before. null = as v636 */
 const SND_TOGGLE = true; /* undo switch: the speaker buttons (home screen top-right, beside full screen; and in the in-game Home dialog). Remembered; default on */
 const SND = (() => {
   const K = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -6517,6 +6523,11 @@ const SND = (() => {
     if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = K(pan, -1, 1); tail.connect(p); tail = p; }
     tail.connect(o); return g;
   }
+  const PLS = new WeakMap(); /* BIRD_POOL: per context, its chains { g: the envelope's gain -> x: the level (vox's gain) -> p: the panner -> o, free: the context time it's silent from } */
+  function plFill(c, o, n) { if (!BIRD_POOL || !c.createStereoPanner || PLS.has(c)) return; const L = []; for (let i = 0; i < n; i++) { const g = c.createGain(), x = c.createGain(), p = c.createStereoPanner(); g.connect(x); x.connect(p); p.connect(o); L.push({ g, x, p, o, free: 0 }); } PLS.set(c, L); }
+  function plGet(c, o, gain, pan) { /* a silent chain set up as vox(c, o, gain, 0, pan) would make it, or null (make it fresh) */
+    const L = BIRD_POOL && pan ? PLS.get(c) : null; if (!L) return null; const now = c.currentTime;
+    for (const q of L) if (q.o === o && q.free <= now) { const A = q.g.gain; A.cancelScheduledValues(0); A.value = 1; q.x.gain.value = gain; q.p.pan.value = K(pan, -1, 1); q.free = Infinity; return q; } return null; } /* (the envelope's gain back at a new gain's 1 before its first event: a noise source's first, part sample lands just before it) */
 
   const WS = new WeakMap();
   function shape(c, o) { /* a soft clipper (tanh) after the strike's own bus: the peaks squash, the body comes up: the dense, compressed "thwack" */
@@ -6688,7 +6699,8 @@ const SND = (() => {
 
   /* ---------- birds: one oscillator + one gain per call (two with a vibrato), every note drawn on the same two automation lanes ---------- */
   function bird(c, o, t, kind, pan, vol) {
-    const x = vox(c, o, vol, 0, pan), s = c.createOscillator(), g = c.createGain(), F = s.frequency, A = g.gain; s.type = 'sine'; s.connect(g); g.connect(x);
+    const P = kind !== 'thrush' ? plGet(c, o, vol, pan) : null; /* BIRD_POOL (the thrush's echo hangs off its gain: made fresh) */
+    const x = P ? P.x : vox(c, o, vol, 0, pan), s = c.createOscillator(), g = P ? P.g : c.createGain(), F = s.frequency, A = g.gain; s.type = 'sine'; s.connect(g); if (!P) g.connect(x);
     A.setValueAtTime(0, t); F.setValueAtTime(3000, t); let te = t;
     const note = (t0, f0, f1, dur, a, at, rel, lin) => { F.setValueAtTime(f0, t0); if (lin) F.linearRampToValueAtTime(f1, t0 + dur); else F.exponentialRampToValueAtTime(f1, t0 + dur); A.setValueAtTime(0, t0); A.linearRampToValueAtTime(a, t0 + at); A.setValueAtTime(a, t0 + dur - rel); A.linearRampToValueAtTime(0, t0 + dur); te = Math.max(te, t0 + dur); };
     if (kind === 'chick') { /* chickadee "fee-bee": two pure whistles, the second a step lower (sometimes "fee-bee-ee") */
@@ -6715,7 +6727,7 @@ const SND = (() => {
       const n = 3 + (R() * 4 | 0); let t0 = t; for (let i = 0; i < n; i++) { const f = rr(2200, 3300), d = rr(.1, .16); note(t0, f, f * rr(.85, 1.18), d, rr(.5, .9), .015, .03); t0 += d + rr(.05, .13); }
       v.start(t); v.stop(te + .05);
     }
-    s.start(t); s.stop(te + .05);
+    s.start(t); s.stop(te + .05); if (P) P.free = te + .25; /* BIRD_POOL: silent (and its oscillator stopped) well before then */
     return te - t;
   }
 
@@ -6723,18 +6735,18 @@ const SND = (() => {
   function loopNoise(c, t, end) { const s = c.createBufferSource(); s.buffer = noise(c); s.loop = true; s.start(t, R() * 1.5); s.stop(end + .05); return s; }
   function nature(c, o, t, kind, pan, p) { /* returns its length (s) */
     if (kind === 'wind') { /* a gust through the pines: a slow low whoosh with a needle hiss on top, swelling and easing; p = { dur (the game gust's hold), mph } */
-      const dur = p && p.dur || rr(1.5, 4), L = 1.2 + dur + 2.4, lvl = K(.03 + (p && p.mph || 10) * .0018, .03, .055), x = vox(c, o, lvl, 0, pan), src = loopNoise(c, t, t + L);
-      const b1 = c.createBiquadFilter(), m1 = c.createGain(), b2 = c.createBiquadFilter(), m2 = c.createGain(), E = c.createGain();
+      const dur = p && p.dur || rr(1.5, 4), L = 1.2 + dur + 2.4, lvl = K(.03 + (p && p.mph || 10) * .0018, .03, .055), P = plGet(c, o, lvl, pan), x = P ? P.x : vox(c, o, lvl, 0, pan), src = loopNoise(c, t, t + L); /* BIRD_POOL: x and E */
+      const b1 = c.createBiquadFilter(), m1 = c.createGain(), b2 = c.createBiquadFilter(), m2 = c.createGain(), E = P ? P.g : c.createGain();
       b1.type = 'bandpass'; b1.Q.value = .6; b1.frequency.setValueAtTime(260, t); b1.frequency.linearRampToValueAtTime(rr(500, 800), t + 1.2 + dur * .5); b1.frequency.linearRampToValueAtTime(280, t + L); m1.gain.value = 1;
       b2.type = 'bandpass'; b2.Q.value = .9; b2.frequency.setValueAtTime(rr(2200, 3000), t); m2.gain.value = .22;
-      src.connect(b1); b1.connect(m1); m1.connect(E); src.connect(b2); b2.connect(m2); m2.connect(E); E.connect(x);
-      const A = E.gain; A.setValueAtTime(0, t); A.linearRampToValueAtTime(.8, t + 1.2); for (let k = t + 1.6; k < t + 1.2 + dur; k += .4) A.linearRampToValueAtTime(rr(.6, 1), k); A.linearRampToValueAtTime(0, t + L);
+      src.connect(b1); b1.connect(m1); m1.connect(E); src.connect(b2); b2.connect(m2); m2.connect(E); if (!P) E.connect(x);
+      const A = E.gain; A.setValueAtTime(0, t); A.linearRampToValueAtTime(.8, t + 1.2); for (let k = t + 1.6; k < t + 1.2 + dur; k += .4) A.linearRampToValueAtTime(rr(.6, 1), k); A.linearRampToValueAtTime(0, t + L); if (P) P.free = t + L + .3;
       return L;
     }
     if (kind === 'leaves') { /* a breath of air through leaves: a crackly rustle that swells and fades */
-      const d = rr(1.6, 3), n = d * 80 | 0, cv = new Float32Array(n), x = vox(c, o, rr(.05, .08), 0, pan), src = loopNoise(c, t, t + d), b = c.createBiquadFilter(), A = c.createGain();
+      const d = rr(1.6, 3), n = d * 80 | 0, cv = new Float32Array(n), lv = rr(.05, .08), P = plGet(c, o, lv, pan), x = P ? P.x : vox(c, o, lv, 0, pan), src = loopNoise(c, t, t + d), b = c.createBiquadFilter(), A = P ? P.g : c.createGain(); /* BIRD_POOL: x and A */
       for (let i = 0; i < n; i++) cv[i] = Math.pow(Math.abs(Math.sin(Math.PI * i / (n - 1))), 1.5) * (R() < .35 ? rr(.4, 1) : rr(0, .15));
-      b.type = 'bandpass'; b.frequency.value = rr(3500, 5000); b.Q.value = .5; A.gain.setValueCurveAtTime(cv, t, d); src.connect(b); b.connect(A); A.connect(x);
+      b.type = 'bandpass'; b.frequency.value = rr(3500, 5000); b.Q.value = .5; A.gain.setValueCurveAtTime(cv, t, d); src.connect(b); b.connect(A); if (!P) A.connect(x); else P.free = t + d + .3;
       return d;
     }
     if (kind === 'woodpecker') { /* distant: a fast drum roll, or a few slow foraging taps */
@@ -6753,12 +6765,12 @@ const SND = (() => {
     }
     /* insects: a faint cicada buzz swelling and fading, or a cricket's chirps */
     if (kind === 'cicada' || (kind !== 'cricket' && R() < .5)) {
-      const L = rr(7, 11), x = vox(c, o, rr(.025, .04), 0, pan), src = loopNoise(c, t, t + L), b = c.createBiquadFilter(), am = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(), E = c.createGain();
+      const L = rr(7, 11), lv = rr(.025, .04), P = plGet(c, o, lv, pan), x = P ? P.x : vox(c, o, lv, 0, pan), src = loopNoise(c, t, t + L), b = c.createBiquadFilter(), am = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(), E = P ? P.g : c.createGain(); /* BIRD_POOL: x and E */
       b.type = 'bandpass'; b.frequency.value = rr(4500, 6000); b.Q.value = 5; am.gain.value = .5; lfo.frequency.value = rr(90, 160); lg.gain.value = .5; lfo.connect(lg); lg.connect(am.gain);
-      src.connect(b); b.connect(am); am.connect(E); E.connect(x); const A = E.gain; A.setValueAtTime(0, t); A.linearRampToValueAtTime(1, t + L * .35); A.setValueAtTime(1, t + L * .6); A.linearRampToValueAtTime(0, t + L);
+      src.connect(b); b.connect(am); am.connect(E); if (!P) E.connect(x); else P.free = t + L + .3; const A = E.gain; A.setValueAtTime(0, t); A.linearRampToValueAtTime(1, t + L * .35); A.setValueAtTime(1, t + L * .6); A.linearRampToValueAtTime(0, t + L);
       lfo.start(t); lfo.stop(t + L + .05); return L;
     }
-    const L = rr(5, 8), x = vox(c, o, rr(.012, .018), 0, pan), s = c.createOscillator(), A = c.createGain(), per = rr(.5, .7); s.frequency.value = rr(4200, 4800); s.connect(A); A.connect(x); A.gain.setValueAtTime(0, t);
+    const L = rr(5, 8), lv = rr(.012, .018), P = plGet(c, o, lv, pan), x = P ? P.x : vox(c, o, lv, 0, pan), s = c.createOscillator(), A = P ? P.g : c.createGain(), per = rr(.5, .7); s.frequency.value = rr(4200, 4800); s.connect(A); if (!P) A.connect(x); else P.free = t + L + .4; A.gain.setValueAtTime(0, t); /* BIRD_POOL: x and A */
     for (let tc = t; tc < t + L; tc += per) { const sw = Math.sin(Math.PI * (tc - t) / L); for (let k = 0; k < 3; k++) { const tp = tc + k * .03; A.gain.setValueAtTime(0, tp); A.gain.linearRampToValueAtTime(sw, tp + .004); A.gain.setValueAtTime(sw, tp + .014); A.gain.linearRampToValueAtTime(0, tp + .018); } }
     s.start(t); s.stop(t + L + .1); return L;
   }
@@ -6773,6 +6785,8 @@ const SND = (() => {
         try { ac = new C({ latencyHint: 'interactive' }); } catch (e) { ac = new C(); }
         bus = ac.createGain(); bus.gain.value = .9; bus.connect(ac.destination); noise(ac);
         const b = ac.createBufferSource(); b.buffer = ac.createBuffer(1, 1, 22050); b.connect(bus); b.start(0); /* the old iOS unlock: one silent sample from inside the gesture */
+        if (BIRD_POOL) { const c0 = ac, b0 = bus, idle = f => { if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 600 }); else setTimeout(f, 50); }, run = (f, k) => idle(() => { try { if (ac === c0) f(); } catch (e) {} if (k) k(); }); /* BIRD_POOL: out of the tap, one piece an idle moment (the first bird is 2.5 s off) */
+          setTimeout(() => run(() => { if (BIRD_POOL.warm) c0.createOscillator(); }, () => run(() => { if (BIRD_POOL.warm) c0.createOscillator().type = 'sawtooth'; }, () => run(() => plFill(c0, b0, BIRD_POOL.n)))), 700); }
         if (SND_BIRDS) birdTO = setTimeout(birdTick, 2500);
         if (SND_NATURE) setTimeout(natTick, rr(12000, 22000));
       }
@@ -7077,6 +7091,18 @@ function* mapStrips(t) { /* MAP_STRIPS: one big canvas texture onto the GPU a ba
     for (let y = 0; y < h; y += SR) { yield; const n = Math.min(SR, h - y), d = cx.getImageData(0, y, w, n).data; bind(); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, h - y - n, w, n, gl.RGBA, gl.UNSIGNED_BYTE, d); if (MAP_TRANSFER && d.buffer.transfer) try { d.buffer.transfer(0); } catch (e) {} } /* canvas row y is GL row h-1-y, as three's flipped upload */
     yield; bind(); gl.generateMipmap(gl.TEXTURE_2D); P.__maxMipLevel = Math.log2(Math.max(w, h)); if (t.onUpdate) t.onUpdate(t); /* (TEX_FREE: the canvas goes, as after three's upload) */
   } catch (e) { console.error(e); t.needsUpdate = true; } } /* anything odd: three uploads it whole at its first use, as before */
+const mapSrc = () => { const im = courseTex.image, D = im && im.__direct; if (!D) return im; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').putImageData(new ImageData(D.buf, im.width, im.height), 0, 0); return c; }; /* MAP_DIRECT: the map as a drawable (only if the mini map's base didn't come with it: a canvas made from the pixels) */
+function* mapStripsD(t) { /* MAP_DIRECT: MAP_STRIPS' upload with the rows read from the worker's pixel buffer (getImageData's bytes, as MAP_STRIPS reads them from a canvas) */
+  const D = t.image.__direct, gl = renderer.getContext(), w = t.image.width, h = t.image.height, ph = document.createElement('canvas'); ph.width = ph.height = 1; const img = t.image;
+  yield; t.image = ph; const onU = t.onUpdate; t.onUpdate = null; try { renderer.initTexture(t); } catch (e) {} finally { t.image = img; t.onUpdate = onU; } /* three makes the GL texture and its sampling state (a 1-px stand-in marks it uploaded) */
+  const P = renderer.properties.get(t), tex = P.__webglTexture; const toCanvas = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(D.buf, w, h), 0, 0); t.image = c; t.needsUpdate = true; }; /* (anything odd: a canvas from the pixels, three uploads it at its first use) */
+  if (!tex) { toCanvas(); return; }
+  const bind = () => { renderer.state.activeTexture(gl.TEXTURE0); renderer.state.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); };
+  try { bind(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const SR = BUILD_SLICE4 && S4_BG ? Math.max(32, Math.min(MAP_STRIPS, Math.floor(131072 / w))) : MAP_STRIPS; /* (MAP_STRIPS' bands) */
+    for (let y = 0; y < h; y += SR) { yield; const n = Math.min(SR, h - y), d = D.buf.subarray(y * w * 4, (y + n) * w * 4); bind(); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, h - y - n, w, n, gl.RGBA, gl.UNSIGNED_BYTE, d); } /* canvas row y is GL row h-1-y, as three's flipped upload */
+    yield; bind(); gl.generateMipmap(gl.TEXTURE_2D); P.__maxMipLevel = Math.log2(Math.max(w, h)); t.image.__direct = null; /* the pixels go: only the GPU has them now (as TEX_FREE) */
+  } catch (e) { console.error(e); toCanvas(); } }
 const PROG_PIN = true; /* perf508: three frees a shader as soon as no material uses it, so a hole that drops the last user of one (13 dropping the bridge reflection, OslerBrook 5 its reeds) made the next hole that needs it set it up again mid-round (census: Augusta 15, OslerBrook 6). Every shader the game has set up is now held for the session (a few dozen small GPU programs), so each is set up at most once. Nothing drawn differs. false = as v508 */
 function pinProgs() { for (const p of renderer.info.programs) if (!p.pin508) { p.pin508 = 1; p.usedTimes++; } } /* PROG_PIN: one extra use each: never back to 0, never destroyed */
 const PREWARM_CALM = true; /* perf548 (Neil 11-22: the golfer board's first hydration still stuttered sometimes): HOLE_PREWARM's off-screen draw of a prebuilt hole not yet drawn (a first-time player's tutorial hole, or another course's first hole that finished building after the boot rehearsal) ran on the very first frame after the intro (INTRO.on off), the frame the faces set off for the board. It now also waits out the intro's hand-off quiet time (INTRO.calm, as the background builds and the golfer's chat do); the same draw, ~1.7 s later. false = as v548 */
@@ -7118,7 +7144,7 @@ const HOLESYS = (() => {
   function* upload() { /* a prebuilt hole onto the GPU before it's shown: textures one at a time, then programs, then buffers (one 1-px draw) */
     const T = new Set(), add = t => { if (t && t.isTexture && !SHARED.has(t)) T.add(t); };
     HS.group.traverse(o => { for (const m of [].concat(o.material || [])) { for (const k in m) add(m[k]); if (m.uniforms) for (const k in m.uniforms) add(m.uniforms[k].value); } });
-    for (const t of T) { if (MAP_STRIPS && stripsOK(t)) { yield* mapStrips(t); continue; } /* MAP_STRIPS */ yield; try { renderer.initTexture(t); } catch (e) {} }
+    for (const t of T) { if (MAP_DIRECT && t.image && t.image.__direct) { yield* mapStripsD(t); continue; } /* MAP_DIRECT */ if (MAP_STRIPS && stripsOK(t)) { yield* mapStrips(t); continue; } /* MAP_STRIPS */ yield; try { renderer.initTexture(t); } catch (e) {} }
     yield; scene.add(HS.group); try { renderer.compile(scene, camera); } catch (e) {} finally { scene.remove(HS.group); }
     yield; if (WARM_SPLIT) yield* warmG(HS.group); else warm(HS.group); if (PROG_PIN) pinProgs(); }
   function* warmG(grp) { /* WARM_SPLIT: the same warm-up draw in pieces of about WARM_SPLIT bytes of mesh data, one piece a frame */
