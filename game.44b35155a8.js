@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v661'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v663'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -86,7 +86,7 @@ const TUT_PITCH_DODGE = true; /* Neil 11-22: the tutorial pitch keeps its target
 const TUT_SHEET_FREE = true; /* Neil 11-22: opening the club picker in a free (no spotlight) moment no longer brings the spotlight back over it; and while "tap anywhere to aim" is spotlit, only the course takes the tap (the club button etc. wait until the spotlight's gone). false = as v503 */
 const TUT_WELCOME = true; /* Neil 11-29 (picked option A, 'Classic modal'): the tutorial opens with a card: 30 sec, the four shots, LET'S GO or Skip (skipping leaves at once, like 'Skip it'). false = as v638 */
 const TUT_HOLD = true; /* Neil 11-29: while the tutorial's opening card is up, the HUD and swing controls are hidden (as in a fly-over) and the camera waits high behind the tee; LET'S GO drops it to the tee on the fly-over's own trip home, the controls fading in as it lands. false = the card over the tee view, as v639 */
-const TUT_CAPS = { t: ['From the Rough', 'Chipping', 'Putting'], hold: 180, min: 2000 }; /* min (Neil 11-29 'the putting one fades too quickly'): each card stays up at least 2 s from the moment it starts to come in, before it fades out */ /* Neil 11-29: the tutorial's blue in-between cards read From the Rough / Chipping / Putting and stay up 50 ms less (230 -> 180). null = as v639 */
+const TUT_CAPS = { t: ['From the Rough', 'Chipping', 'Putting'], hold: 180, min: 1700, txt: 220 }; /* min (Neil 11-29: 'the putting one fades too quickly', then 1.7 s): each card stays up at least 1.7 s from the moment it starts to come in, before it fades out; txt: the words fade first, the blue follows this many ms later */ /* Neil 11-29: the tutorial's blue in-between cards read From the Rough / Chipping / Putting and stay up 50 ms less (230 -> 180). null = as v639 */
 const TUT_CALM = true; /* Neil 11-29: no wind at all in the tutorial (0 mph, no gusts). false = the light 3 mph breeze, as v640 */
 const TUT_DIP_EARLY = true; /* Neil 11-29 ('the interstitial should come up before the camera starts to pull away'): when the tutorial moves the ball to its set spot, the blue card dips in as the ball stops, before any camera move; the shot card is passed under it. false = as v640 */
 const TUT_TEE_AIM = true; /* Neil 11-29 ('it aimed me in the rough'): the tutorial's tee shot is aimed straight down the middle of the fairway, with no curve. false = the caddie's own tee aim, as v640 */
@@ -106,6 +106,7 @@ const TUT_PITCH_ZOOM = { back: .72, up: .8, fov: 9, aimFov: 13 }; /* Neil 11-29 
 function tutZoomOn() { return !!(TUT_PITCH_ZOOM && typeof TUT_ON !== 'undefined' && TUT_ON && CID === 'tut' && G.stroke === 3 && G.mode !== 'putt' && G.lie !== 'green' && window.__TUTOR && __TUTOR.done && !__TUTOR.done.has('pitch')); } /* (until Pitch is picked and its step comes up) */
 const TUT_DROP_K = .8; /* Neil 11-29: the tutorial's opening drop to the tee is a touch faster (80% of the fly-over's trip home: ~1.8 s, was ~2.2). null = as v658 */
 const TUT_HOLE_POP = true; /* Neil 11-29 ('if they make the putt in the tutorial, don't say in the hole, just pop the modal'): holing out in the tutorial shows no score card at all; the closing card comes straight up. false = as v659 */
+const TUT_HOLE_ON = true; /* see finishShot (Neil 11-29). false = as v662 */
 const TUT_SKIP_ONLY = true; /* Neil 11-22: no goal pill in the tutorial; Skip tutorial sits on its own at the left, in pink (false = goal pill + paper skip, as v503) */
 const TUT_TEE_LOADER = true; /* Neil 11-22: Tee off shows the hole-change loader (course crest, Hole 1, par and yards) before the page turns over (false = straight reload, as v503) */
 const TUT_ROUGH_CLOSER = true; /* Neil 11-22: the set rough spot for the 2nd shot 10 yd nearer the green (141 -> 131 yd); false = as v503 */
@@ -5428,6 +5429,7 @@ function finishShot() {
   const total = Math.hypot(endU - S.B.u, endV - S.B.v);
   const lie = water ? 'water' : S.endLie, rav = water && !ob && ravAt(endU, endV); /* Hunt 9's ravine / bluff (H9_HAZARD): its own word */
   let holed = !!S.holed || (lie === 'green' && toPin < .06); const gimme = !holed && !water && lie === 'green' && toPin * 3 < 4.5 && !(TUT_PLAY && CID === 'tut' && G.stroke < 4); /* TUT_PLAY: no gimme before the tutorial's putt (it'd skip the chip and the putt) */ /* anything that reads "4 ft" or less is good */ G.gimmeAdd = gimme ? 1 : 0; if (gimme) { G.stroke++; holed = true; AV.say(line('gimme'), { mood: 'happy', force: true }); }
+  if (TUT_HOLE_ON && TUT_ON && CID === 'tut' && holed && !S.putt && !G.gimmeAdd && window.__TUTOR && __TUTOR.needPutt && __TUTOR.needPutt()) { holed = false; S.holed = false; } /* TUT_HOLE_ON (Neil 11-29: 'I holed my pitch in the tutorial and then didn't get to putt'): holing out before the putt lesson doesn't end it: the blue card takes you on to the putt */
   const n0 = G.stroke, pickup = MAX_TRIPLE && !(TUT_PLAY && CID === 'tut') && !holed && G.stroke + (water ? 1 : 0) >= HOLE.par + 2; /* MAX_TRIPLE: par+2 played (a ball in the water/OB costs one more) and not in: pick it up, a triple */
   if (pickup) { G.stroke = HOLE.par + 3; holed = true; AV.say(line('pickup'), { mood: 'sad', force: true }); }
   const ACE = ACE_WORD && holed && G.stroke === 1; /* ACE_WORD */
