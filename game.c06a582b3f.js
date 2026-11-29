@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v664'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v666'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -1130,7 +1130,7 @@ const TABLET_PX_CAP = true;
 const GL_PX_MAX = 520 * 1366 * 4;
 const glMax = () => { const a = (innerWidth || 1) * (innerHeight || 1); return !TABLET_PX_CAP || a * PR * PR <= GL_PX_MAX ? PR : Math.max(Math.min(PR, 1), Math.floor(Math.sqrt(GL_PX_MAX / a) * 100) / 100); };
 let GLMAX = glMax();
-let glPR = GLMAX; renderer.setPixelRatio(glPR); renderer.info.autoReset = false; renderer.debug.checkShaderErrors = /[?&]shaders\b/.test(location.search); /* (?shaders turns three's shader error logging back on, for debugging) */ /* SHADER_ASYNC: no info-log query right after each link, so the browser compiles shaders in the background until first use (the query made every compile synchronous) */
+const PR_FORCE = +((/[?&]pr=([\d.]+)/.exec(location.search) || [])[1] || 0); /* Neil 11-29: a test link, e.g. /?prof&pr=.75: the 3D view held at that resolution all session (no auto step up or down) */ const PR_REMEMBER = true; /* Neil 11-29: the play resolution the auto step-down settled on is saved, and the next visit starts there (it still steps up after ~8 s smooth). false = every visit starts at full, as v665 */ const PR_SAVED = (() => { try { return PR_REMEMBER ? +localStorage.getItem('tp_pr') || 0 : 0; } catch (e) { return 0; } })(); let glPR = PR_FORCE ? Math.min(GLMAX, Math.max(.5, PR_FORCE)) : PR_SAVED ? Math.min(GLMAX, Math.max(.75, PR_SAVED)) : GLMAX; renderer.setPixelRatio(glPR); renderer.info.autoReset = false; renderer.debug.checkShaderErrors = /[?&]shaders\b/.test(location.search); /* (?shaders turns three's shader error logging back on, for debugging) */ /* SHADER_ASYNC: no info-log query right after each link, so the browser compiles shaders in the background until first use (the query made every compile synchronous) */
 if (TABLET_PX_CAP) addEventListener('resize', () => { const o = GLMAX; GLMAX = glMax(); if (GLMAX === o) return; if (MENU.pr) MENU.pr = Math.min(GLMAX, MENU.pr >= o ? GLMAX : MENU.pr); if (MENU.on) { if (glPR > GLMAX) SC.pending = GLMAX; } else if (glPR > GLMAX || glPR >= o) SC.pending = GLMAX; }); /* a window resized across the line: the new ceiling at the next frame's start */
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(52, 1, 0.3, 2600);
@@ -7322,8 +7322,10 @@ let last = performance.now(), fpsAcc = 0, fpsN = 0, perfT = 0;
 // frame-time watcher: drops render resolution in small steps only while frames are slow, climbs back when there's room
 // frame-time watcher. Learns the screen's real refresh (60 / 90 / 120 Hz) from the fastest steady frames,
 // then judges "slow" against THAT budget, so a 120 Hz phone is kept at 120 rather than allowed to sag to 70.
+const PR_FLOOR = .75; /* Neil 11-29: the auto resolution step-down may go below 1x, to 0.75x, on a device still slow at 1x (most of the last ~1.5 s late); it comes back up the same way. 1 = as v664 */
 const SC = { prev: 0, slow: 0, fast: 0, cool: 0, hist: [], budget: 16.7 };
 function scaler(now) {
+  if (PR_FORCE) return; /* PR_FORCE: held */
   const ft = SC.prev ? now - SC.prev : 16.7; SC.prev = now; if (document.hidden || ft > 200) return;
   SC.hist.push(ft); if (SC.hist.length > 90) SC.hist.shift();
   if (SC.hist.length >= 60 && (SC.n = (SC.n || 0) + 1) % 30 === 0) { const sorted = SC.hist.slice().sort((a, b) => a - b), best = sorted[Math.floor(sorted.length * .1)]; SC.budget = best < 9.5 ? 8.33 : best < 12.5 ? 11.1 : 16.7; }
@@ -7333,11 +7335,11 @@ function scaler(now) {
   const slowFrac = nS / Math.max(1, nL);
   SC.smooth = slowFrac < .04 ? (SC.smooth || 0) + ft : 0;
   if (SC.cool > 0 || nL < 60) return;
-  if (slowFrac > .5 && glPR > 1) { SC.pending = Math.max(1, glPR - .25); SC.cool = 2500; SC.lastDrop = now; }
+  if (slowFrac > .5 && glPR > PR_FLOOR) { SC.pending = Math.max(PR_FLOOR, glPR - .25); /* PR_FLOOR */ SC.cool = 2500; SC.lastDrop = now; }
   else if (SC.smooth > 8000 && glPR < GLMAX && now - (SC.lastDrop || -1e9) > 30000) { SC.pending = Math.min(GLMAX, glPR + .25); SC.cool = 4000; SC.smooth = 0; }
 }
 // resolution changes resize the canvas, which wipes it: do it at the START of a frame (before drawing), never after, or you get a black frame
-function applyPendingPR() { if (SC.pending && SC.pending !== glPR) { glPR = SC.pending; renderer.setPixelRatio(glPR); if (grain.size && RECT.app) grain.size(RECT.app.width, RECT.app.height); } SC.pending = 0; }
+function applyPendingPR() { if (PR_FORCE) { SC.pending = 0; return; } if (SC.pending && SC.pending !== glPR) { glPR = SC.pending; renderer.setPixelRatio(glPR); if (PR_REMEMBER && !MENU.on) try { localStorage.setItem('tp_pr', String(glPR)); } catch (e) {} /* PR_REMEMBER: the play level (not the home screen's) */ if (grain.size && RECT.app) grain.size(RECT.app.width, RECT.app.height); } SC.pending = 0; }
 const _sk = new THREE.Vector3(), _skO = new THREE.Vector3();
 function skyHidden() { /* every view ray lands on the outer ground plane before the far plane -> no sky pixel can show */
   const O = scene.userData.outer; if (!O || !O.visible || camera.far <= 0) return false;
@@ -7732,7 +7734,7 @@ function setHome(on) {
   if (!on && BOARD_LAZYPICK) PICKQ.flush(); /* BOARD_LAZYPICK: a golfer picked on the home board is set up for play as the round starts (Play, MP tee-off) */
   MENU.on = on; app.classList.toggle('atHome', on); if (!on) animWakeHud(); /* ANIM_PARK */ try { HOLESYS.ahead(); } catch (e) {} /* home: other courses' first holes; playing: the next hole */
   tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = !on; if (on) { straightRef.visible = false; treeMk.visible = false; try { ttx.setTransform(1, 0, 0, 1, 0, 0); ttx.clearRect(0, 0, trTop.width, trTop.height); TT.drawn = false; trTop.style.visibility = 'hidden'; } catch (e) {} } // wipe any tracer left on the overlay from the warm-up swing
-  if (on) { MENU.pr = glPR; SC.pending = Math.min(glPR, HOME_PR); } else { SC.pending = MENU.pr || GLMAX; SC.hist.length = 0; tracerDirty = true; } // softer, cheaper background behind the crisp menu
+  if (PR_FORCE) {} else if (on) { MENU.pr = glPR; SC.pending = Math.min(glPR, HOME_PR); } else { SC.pending = MENU.pr || GLMAX; SC.hist.length = 0; tracerDirty = true; } // softer, cheaper background behind the crisp menu
   if (DESK_FULL && DESK_FULL.play !== !on) { DESK_FULL.play = !on; try { dispatchEvent(new Event('resize')); } catch (e) {} } /* DESK_FULL: a round fills a desktop window, home goes back in its box (every resize handler re-lays out: the class flip, the canvas, the HUD rects, the pixel cap) */
 }
 // the picked golfer on the home screen blinks, glances about and chats now and then (their own lines, their own mouth shapes)
