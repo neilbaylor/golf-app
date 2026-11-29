@@ -41,7 +41,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v650'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v652'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -95,6 +95,8 @@ const TUT_HOST = true; /* Neil 11-29 (option G, skip as a real button): your gol
 const TUT_CAM_HOLD = true; /* Neil 11-29 ('still a small jump of your next shot before the interstitial'): while the tutorial's dip comes in, the camera stays exactly where the shot ended (it was snapping back toward the old lie). false = as v648 */
 const TUT_SPOT_EASE = { first: .6, rest: .35 }; /* Neil 11-29 ('the first tee shot's spotlight comes in kind of abruptly'): the first spotlight comes up with the HUD as the camera lands and eases in over 0.6 s (later ones 0.35 s); the dimmed HUD pieces ease down with it instead of switching. null = as v648 */
 const TUT_DIP_HUD = true; /* Neil 11-29 ('the HUD and other things fade in for my next shot just as the blue comes up'): when the dip is coming, the HUD stays hidden as in flight until the blue covers the screen. false = as v649 */
+const TUT_HOST_LIVE = true; /* Neil 11-29 ('have Neil and the controls fade in a bit; should it be a live Neil, the face and mouth moving'): the opening card eases in (portrait, then the bubble, then the buttons) and the portrait is your golfer live: he says the line, typed out as he talks, blinking and moving as in the HUD. false = a still card, as v650 */
+const TUT_END_CLEAN = true; /* Neil 11-29: behind the tutorial's closing card the shot controls, the green's slope legend and the aim marks stay hidden (they came back after the holed putt). false = as v651 */
 const TUT_SKIP_ONLY = true; /* Neil 11-22: no goal pill in the tutorial; Skip tutorial sits on its own at the left, in pink (false = goal pill + paper skip, as v503) */
 const TUT_TEE_LOADER = true; /* Neil 11-22: Tee off shows the hole-change loader (course crest, Hole 1, par and yards) before the page turns over (false = straight reload, as v503) */
 const TUT_ROUGH_CLOSER = true; /* Neil 11-22: the set rough spot for the 2nd shot 10 yd nearer the green (141 -> 131 yd); false = as v503 */
