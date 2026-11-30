@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v681'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v683'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -1150,6 +1150,9 @@ const toon = (c, o = {}) => new THREE.MeshToonMaterial(Object.assign({ color: c,
 const inkMat = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide }); SHARED.add(inkMat);
 const INK_INST = true; /* pf591 (Neil: "let's look into" the material re-keyed every frame): the one ink material was drawn both by instanced meshes (tree, bush and hill hulls) and by plain meshes (the ball, the flagpole, bridges), and three r128 keeps one current shader per material, so every frame it switched twice (instanced <-> plain), each time rebuilding the shader's parameter list and cache key (getParameters + getProgramCacheKey) and a fresh uniform list. The instanced hulls now get their own twin of it (same colour, same side, same everything), so each material keeps one shader: the same two shaders as before, no new shader, same draw order, same pixels. false = as v591 */
 const inkMatI = INK_INST ? new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide }) : inkMat; SHARED.add(inkMatI); const inkFor = (mat, inst) => inst && mat === inkMat ? inkMatI : mat; /* INK_INST: the instanced twin */
+const INK_MIN = { px: 1.6 }; /* Neil 11-29 22:45 ("just the ink looks bad on homescreen flyover"): the ink outlines are back-face shells a fixed size in the world, so from the home fly-over's high, distant camera they thin to a pixel or less and break up and shimmer at 1x. On the home screen the shells are pushed out by px more screen pixels (in the vertex shader, along the shell's normals, scaled by distance), so the lines stay solid at any range. In play nothing changes (0). Costs a few vertex-shader operations. null = as v682 */
+const INKU = { uInkMin: { value: 0 }, uPxView: { value: 0 } };
+if (INK_MIN) for (const m of [inkMat, inkMatI]) { m.onBeforeCompile = sh => { sh.uniforms.uInkMin = INKU.uInkMin; sh.uniforms.uPxView = INKU.uPxView; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uInkMin; uniform float uPxView;').replace('#include <project_vertex>', '#include <project_vertex>\n  if (uInkMin > 0.0) { vec3 nO = normal;\n  #ifdef USE_INSTANCING\n  nO = mat3(instanceMatrix) * nO;\n  #endif\n  vec3 nV = normalize(normalMatrix * nO); mvPosition.xyz += nV * (uInkMin * uPxView * -mvPosition.z); gl_Position = projectionMatrix * mvPosition; }'); }; m.customProgramCacheKey = () => 'inkMin'; }
 // grass tufts: anti-aliased cut-out edges and a fade with distance, so far-off ink strokes don't sparkle
 function tuftMat(map) {
   const m = new THREE.MeshBasicMaterial({ map, alphaTest: .5, side: THREE.DoubleSide, alphaToCoverage: true });
@@ -2671,7 +2674,7 @@ function* buildSceneryG() { /* BUILD_CHUNK2: yields between its parts and throug
   if (PARTS_ONE) { partsOne(P1.tm); partsOne(P1.ti); partsOne(P1.pp); partsOne(P1.pf); } /* PARTS_ONE: the tee markers, their ink, the practice-green poles and flags */
   if (TEE_SIGN) try { teeSign(); } catch (e) { console.error(e); } /* TEE_SIGN */
 }
-const TEE_SIGN = { w: 1.9, post: 1, col: { hunt: '#b7312f', augusta: '#1f6b3a', osler: '#2b4f7a', tut: '#ff4f9a' } }; /* Neil 11-29 22:33 (tee signs: "Enamel plate looks good", "Do one for practice too"): every hole's tee has a round enamel sign on a pole in the course's colour (the Hunt red, Augusta green, OslerBrook navy): HOLE, the number, par and yards; the practice hole's is pink: PRACTICE, a star, par and yards. It stands just outside the tee box, front-left (else front-right, then level with the ball, then further up), angled to face the golfer behind the ball, never in water, sand or a tree. w: its width in yards; post: the pole's height under it. Built with the hole (its texture goes up with the hole's). null = no sign, as v679 */
+const TEE_SIGN = { w: 1.9, post: 1, col: { hunt: '#b7312f', augusta: '#1f6b3a', osler: '#2b4f7a', tut: '#ff4f9a' } }; /* Neil 11-29 22:33 (tee signs: "Enamel plate looks good", "Do one for practice too"): every hole's tee has a round enamel sign on a pole in the course's colour (the Hunt red, Augusta green, OslerBrook navy): HOLE, the number, par and yards; the practice hole's is pink: PRACTICE, its number, par and yards. It stands just outside the tee box, front-left (else front-right, then level with the ball, then further up), angled to face the golfer behind the ball, never in water, sand or a tree. w: its width in yards; post: the pole's height under it. Built with the hole (its texture goes up with the hole's). null = no sign, as v679 */
 let TS_SHADOW = null;
 function teeSign() { /* TEE_SIGN */
   const C = TEE_SIGN, f = AUGD ? AUGD.f0 : { u: 0, v: 1 }, rt = { u: f.v, v: -f.u }, P = AUGD ? (AUGD.tees.find(q => q.used) || AUGD.tees[0]).P : [[-5, -7], [5, -7], [5, 7], [-5, 7]];
@@ -2684,7 +2687,7 @@ function teeSign() { /* TEE_SIGN */
     g.beginPath(); g.arc(X, X, R - 30, 0, 7); g.lineWidth = 9; g.strokeStyle = '#fffaf0'; g.stroke();
     g.save(); g.beginPath(); g.arc(X, X, R, 0, 7); g.clip(); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.ellipse(X - 76, X - 132, 206, 76, -.5, 0, 7); g.fill(); g.restore();
     txt(prac ? 'PRACTICE' : 'HOLE', X - 96, prac ? 42 : 48, '#fffaf0');
-    txt(prac ? '★' : String(HOLE.n), X + 66, prac ? 170 : HOLE.n > 9 ? 168 : 186, '#ffd23f', INK, 18);
+    txt(String(HOLE.n), X + 66, HOLE.n > 9 ? 168 : 186, '#ffd23f', INK, 18); /* (Neil 11-29 22:45: the practice sign carries a 1 too, no star) */
     txt(`PAR ${HOLE.par} · ${HOLE.yds}`, X + 138, 44, '#fffaf0', INK, 9); };
   paint(); const tex = new THREE.CanvasTexture(cvs); tex.anisotropy = Math.min(4, maxAniso || 1);
   if (document.fonts && !document.fonts.check('96px "Luckiest Guy"')) document.fonts.ready.then(() => { paint(); tex.needsUpdate = true; }).catch(() => {});
@@ -7483,6 +7486,7 @@ function glCovered() {
   const sb = getComputedStyle(B), sc = getComputedStyle(c); if (sb.opacity !== '1' || sb.visibility !== 'visible' || sc.opacity !== '1' || sc.visibility !== 'visible' || sc.display === 'none' || (c === F && !/^rgb\(/.test(sc.backgroundColor))) return false; /* (the dip: its own solid sky colour under any still) */
   const r = c.getBoundingClientRect(), q = canvas.getBoundingClientRect(); return r.width > 0 && r.left <= q.left && r.top <= q.top && r.right >= q.right && r.bottom >= q.bottom; }
 function frame(now) {
+  if (INK_MIN) { INKU.uInkMin.value = MENU.on ? INK_MIN.px : 0; INKU.uPxView.value = RECT.canvas ? 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, RECT.canvas.height * glPR) : 0; } /* INK_MIN (the camera's fov from last frame: close enough) */
   if (MPX && MP_BUBBLE_RECT) MPX.pre(); /* MP_BUBBLE_RECT: the chat bubbles' anchors read first, while the layout is clean */
   if (ANIM_PARK) try { animPark(); } catch (e) {} /* ANIM_PARK */
   if (DROP_DRAG && G.drop) try { DROP.flush(); } catch (e) { console.error(e); } /* DROP_DRAG: the drag's latest move, before this frame's work */
