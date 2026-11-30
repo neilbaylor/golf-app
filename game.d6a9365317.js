@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v691'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v693'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -1791,7 +1791,7 @@ const COURSE_TINT = { /* (Neil 11-28 03:11: 'course colors fine; fix the hunt sk
    warmer late-afternoon light, and a light vignette (#hvig, a static CSS gradient over the canvas). Light/fog colours are uniforms: no shader recompiles, no extra draws.
    Home only: back to each course's own fog and the normal light the moment the menu closes. fog/fk: haze colour and distance scale; hemi/sun/si: light colours and sun strength;
    the vignette's strength is in the #hvig CSS (.26 at the edge; the sheet's was .38). false = the old look. */
-const HOME_LOOK = { fog: 0xd9dfe0, fk: .65, hemi: 0xffecd0, sun: 0xffd49c, si: 1.08 };
+const HOME_LOOK = false; /* Neil 30 Nov 00:46: "It's not better. Let's roll these back" (was { fog: 0xd9dfe0, fk: .65, hemi: 0xffecd0, sun: 0xffd49c, si: 1.08 } in v689-v691) */
 const HLOOK = { on: null, set(on) { if (!HOME_LOOK) return; if (on) { scene.fog.near *= HOME_LOOK.fk; scene.fog.far *= HOME_LOOK.fk; } if (on === this.on) return; this.on = on;
   const t = COURSE_TINT && COURSE_TINT[TINT.cid]; scene.fog.color.set(on ? HOME_LOOK.fog : (t ? t.fog : 0xece9dc)); hemiL.color.set(on ? HOME_LOOK.hemi : 0xfff3dc); sun.color.set(on ? HOME_LOOK.sun : 0xffe4b8); sun.intensity = on ? HOME_LOOK.si : 1;
   try { document.documentElement.classList.toggle('hlook', on); } catch (e) {} } };
@@ -3192,7 +3192,7 @@ const G = { mode: 'full', puttMax: 10,
 /* ---- the crew: who's playing, their handedness, and how each one talks ({club} {D} {name} are filled in) ---- */
 const GAME_NAME = 'Tee Party';
 /* MAE_LIVE (Neil 29-30 Nov): Mae (Henry's little sister, 6) joins the crew. Her art, lines and stats ship with the game; false keeps her off the roster while her likeness is still being worked on (every golfer list is built from CHARS). */
-const MAE_LIVE = false;
+const MAE_LIVE = true; /* Neil 30 Nov 00:45: "Put Mae in the game" */
 const CHARS = { // attributes: 0 average · 1 good · 2 great; shape = the shot they hit by default
   neil:   { name: 'Neil',   lefty: true,  pow: 1, acc: 1, sg: 2, putt: 0, shape: 'draw' },
   hunter: { name: 'Hunter', lefty: false, pow: 0, acc: 2, sg: 1, putt: 1, shape: 'straight' },
@@ -3328,7 +3328,7 @@ const VOICE = {
     gimme: ['That\'s in! Your disgusting playing partners said so.', 'Pick it up! Your disgusting playing partners said.'], mulligan: ['Do-over!', 'That one was practice.'], restart: ['Again!'],
     preSand: ['Out of the sandbox. {D} to go.', 'Splash it out!'], preDeep: ['It\'s really stuck. {club}.', 'Hit it hard, {name}!'], preRough: ['Tall grass. {club}, {D} yards.', 'Swing big!'],
     preGreen: ['Putting! My favourite!', 'I\'m good at putting.'], pre: ['{D} yards. {club}. Straight!', 'Eye on the ball.', '{club}. Here I go!', 'Nice and straight, {name}.'],
-    home: ['I hit a-booms!', 'Pick me! I\'m good at putting.', 'Can I play with Henry?', 'I hit it straight!', 'Me! Me! Me!'] /* "I hit a-booms" (Neil 30 Nov) */, picked: ['Yay!', 'Thank you!'],
+    home1: 'I hit a-booms!', home: ['I hit a-booms!', 'Pick me! I\'m good at putting.', 'Can I play with Henry?', 'I hit it straight!', 'Me! Me! Me!'] /* "I hit a-booms" (Neil 30 Nov) */, picked: ['Yay!', 'Thank you!'],
   },
 };
 /* end of round: something to say however it went (good: under/level par, ok: within about a bogey a hole, bad: worse) */
@@ -7895,7 +7895,9 @@ function setHome(on) {
 const HOMEAV = (() => {
   let f = null, who = null, T = null, blinkT = -1, nextBlink = 1.2, look = { x: 0, y: 0 }, lookT = { x: 0, y: 0 }, nextLook = .8, talk = null, nextTalk = 1.1, lastM = '', idleM = 'rest', idleT = 3;
   const vis = c => /[ae]/i.test(c) ? 'wide' : /[ou]/i.test(c) ? 'o' : /[iy]/i.test(c) ? 'ee' : /[mbp\s.,!?…'’-]/i.test(c) ? 'closed' : 'small';
-  const homeLine = (w, k) => { const set = (VOICE[w] && VOICE[w][k]) || VOICE.neil[k]; return set[Math.floor(Math.random() * set.length)].replace(/\{name\}/g, CHARS[w].name); };
+  /* HOME_FIRST (Neil 30 Nov: "I didn't ever see her say I hit a-booms"): a golfer with a home1 line (Mae: "I hit a-booms!") says it first on the home screen, once a visit, then their usual random lines. false = random only */
+  const HOME_FIRST = true;
+  const homeLine = (w, k) => { const set = (VOICE[w] && VOICE[w][k]) || VOICE.neil[k]; return set[Math.floor(Math.random() * set.length)].replace(/\{name\}/g, CHARS[w].name); }; homeLine.said = {};
   function lookAtPick(tile) { const b = $('#bunch'); if (!b) return; const ctr = t => BOARD_SLC ? BOARD.cOf(t) : t.offsetLeft + t.offsetWidth / 2; /* BOARD_SLC: the board's own note of where each tile sits (no layout read after the pick's class changes) */ const fs = [...b.querySelectorAll('.face')], sc = fs.filter(t => t.classList.contains('sel')).map(ctr); if (!sc.length) sc.push(ctr(tile)); /* one looping row: everyone glances along it at the nearest copy of the picked golfer (layout positions, so a slide in progress doesn't skew it) */
     fs.forEach(t => { const i = t.dataset.i, eL = t.querySelector('#b' + i + 'avEyeL'), eR = t.querySelector('#b' + i + 'avEyeR'); if (!eL || !eR) return; let ex = 0, ey = 0;
       if (!t.classList.contains('sel')) { const c = ctr(t); let dx = Infinity; sc.forEach(x => { if (Math.abs(x - c) < Math.abs(dx)) dx = x - c; }); ex = Math.sign(dx) * 2.2; }
@@ -7925,7 +7927,7 @@ const HOMEAV = (() => {
     let mKey = 'rest';
     if (talk) { if (talk.n < talk.text.length) { talk.acc += dt * 28; while (talk.acc >= 1 && talk.n < talk.text.length) { talk.acc--; talk.n++; } const hb = $('#hbub'); if (talk.n !== talk.w) { talk.w = talk.n; if (hb.childNodes.length === 2) { hb.firstChild.textContent = talk.text.slice(0, talk.n); hb.lastChild.textContent = talk.text.slice(talk.n); } else hb.textContent = talk.text.slice(0, talk.n); } place(hb, hb.childNodes.length === 2); /* text rewritten only when a letter appears, so place() reads a clean layout */ talk.vt -= dt; if (talk.vt <= 0) { talk.vis = vis(talk.text[talk.n - 1] || ' '); talk.vt = .06 + Math.random() * .05; } mKey = talk.vis; }
       else { talk.hold += dt; if (talk.hold > 2.8 + talk.text.length * .06) { talk = null; hideBub(); nextTalk = 5 + Math.random() * 5; } /* longer lines stay up longer; never under ~3 s */ } }
-    else { nextTalk -= dt; if (nextTalk <= 0) say(homeLine(who, 'home'));
+    else { nextTalk -= dt; if (nextTalk <= 0) say(HOME_FIRST && VOICE[who] && VOICE[who].home1 && !homeLine.said[who] ? (homeLine.said[who] = 1, VOICE[who].home1) : homeLine(who, 'home'));
       idleT -= dt; if (idleT <= 0) { const P = ['rest', 'rest', 'closed', 'grin', 'small']; idleM = P[Math.floor(Math.random() * P.length)]; idleT = idleM === 'rest' ? 3 + Math.random() * 3 : 1.4 + Math.random() * 1.6; } mKey = idleM; } // between lines the face changes a little (never the oo/ee shapes)
     nextBlink -= dt; if (nextBlink <= 0 && blinkT < 0) { blinkT = 0; nextBlink = 2 + Math.random() * 3; }
     let lid = 1; if (blinkT >= 0) { blinkT += dt; const d = .16; lid = Math.abs(Math.cos(Math.min(1, blinkT / d) * Math.PI)); if (blinkT > d) blinkT = -1; }
