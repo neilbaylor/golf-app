@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v723'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v725'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -867,6 +867,7 @@ const CLUBS = [
   { id: '9i', name: '9 Iron', full: 144, loft: 42 }, { id: 'PW', name: 'Pitching W', full: 130, loft: 46 },
   { id: 'GW', name: 'Gap Wedge', full: 115, loft: 50 }, { id: 'SW', name: 'Sand Wedge', full: 95, loft: 56 },
   { id: 'LW', name: 'Lob Wedge', full: 75, loft: 60, min: 65 }]; /* min: shortest full swing, where .88 of full would leave a gap under the pitch range */
+const CARRY_K = 246 / 250; if (CARRY_K) for (const c of CLUBS) { c.full = Math.round(c.full * CARRY_K); if (c.min) c.min = Math.round(c.min * CARRY_K); } /* CARRY_K (Neil 30 Nov 15:55, "actually make it 256/246/236"): every club's full carry (a Good-power golfer's) x 246/250, so the driver is 246 and the rest move in step (3W 226, 7i 162, PW 128, LW 74); the caddie's listed carries move with them. null = the table above, as v724 */
 
 /* ===== BALL PHYSICS (SI units inside; yards outside) =====
    Flight: gravity + drag + Magnus lift from a tilted spin axis, spin decays slowly.
@@ -3224,8 +3225,9 @@ const CHARS = { // attributes: 0 average · 1 good · 2 great; shape = the shot 
   piggy:  { name: 'Piggy',  lefty: false, pow: 1, acc: 0, sg: 2, putt: 1, shape: 'draw' }, /* PIGGY (Neil 16 Nov): his stats line. Cocky grinder: draws it, great short game, good putter */
   ...(MAE_LIVE ? { mae: { name: 'Mae', lefty: false, pow: 0, acc: 1, sg: 1, putt: 2, shape: 'straight' } } : {}) }; /* MAE (Neil 29 Nov): Henry's little sister, 6. Right-handed, straight, great putter, average power, good on the rest */
 const ME = () => CHARS[G.who] || CHARS.neil;
+const POW_LV = [236 / 246, 1, 256 / 246]; /* (15:55: 236 / 246 / 256, with CARRY_K) */ /* POW_LV (Neil 30 Nov 15:53, "make it 260/250/238, move the other clubs linearly"): a full driver carries 238 / 250 / 260 for Average / Good / Great power (was 235 / 250 / 265); every club scales by the same factor (x0.952 / x1 / x1.04, was x0.94 / x1 / x1.06), power swings 5% on top as before. null = as v723 */
 const ATTR = { // what each level does
-  pow:  [.94, 1, DRIVE_250 ? 1.06 : 1.055], /* DRIVE_250: great 1.06 (driver 265) */  // full-swing distance (club carries scale with it)
+  pow:  POW_LV || [.94, 1, DRIVE_250 ? 1.06 : 1.055], /* DRIVE_250: great 1.06 (driver 265) */ /* POW_LV */  // full-swing distance (club carries scale with it)
   acc:  [.88, 1, 1.12],   // full-swing tempo window
   aim:  [.85, 1, 1.15],   // full-swing "dead straight" path window; misses scale the other way
   sg:   [.88, 1, 1.14],   // pitch / flop / bunker tempo window
