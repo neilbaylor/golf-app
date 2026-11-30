@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v692'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v694'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -3328,7 +3328,7 @@ const VOICE = {
     gimme: ['That\'s in! Your disgusting playing partners said so.', 'Pick it up! Your disgusting playing partners said.'], mulligan: ['Do-over!', 'That one was practice.'], restart: ['Again!'],
     preSand: ['Out of the sandbox. {D} to go.', 'Splash it out!'], preDeep: ['It\'s really stuck. {club}.', 'Hit it hard, {name}!'], preRough: ['Tall grass. {club}, {D} yards.', 'Swing big!'],
     preGreen: ['Putting! My favourite!', 'I\'m good at putting.'], pre: ['{D} yards. {club}. Straight!', 'Eye on the ball.', '{club}. Here I go!', 'Nice and straight, {name}.'],
-    home: ['I hit a-booms!', 'Pick me! I\'m good at putting.', 'Can I play with Henry?', 'I hit it straight!', 'Me! Me! Me!'] /* "I hit a-booms" (Neil 30 Nov) */, picked: ['Yay!', 'Thank you!'],
+    home1: 'I hit a-booms!', home: ['I hit a-booms!', 'Pick me! I\'m good at putting.', 'Can I play with Henry?', 'I hit it straight!', 'Me! Me! Me!'] /* "I hit a-booms" (Neil 30 Nov) */, picked: ['Yay!', 'Thank you!'],
   },
 };
 /* end of round: something to say however it went (good: under/level par, ok: within about a bogey a hole, bad: worse) */
@@ -5371,12 +5371,34 @@ function pickCam(S, fd) { /* once per shot, at the strike (S.land / S.end / S.gn
   return null; /* nowhere clean to stand: v339's angle */
 }
 const PIN_CAM = { ft: 7, end: 10, near: 9, nearLand: 20, hs: [1.1, 1.8, 2.6, 3.6], lead: 1, slow: .4, ease: .35, back: [7, 10, 13], side: [1.2, -1.2, 3, -3], h: 1.1, fov: 50, top: .3, fx: true }; /* Neil 11-29 ("if you hit a full shot that is going to land within 7 feet of the pin could we have a different camera angle take over and maybe some other kind of effect"; picked A, the pin cam, "also with E"): a full swing (full, power, punch) whose landing spot is within ft feet of the pin (known at the strike) cuts, lead s of flight before it lands, to a low camera (h yd up) back yd past the pin and side yd off the line, looking back up the shot (fov), level with a spot 40 yd back and 9 up, the flag a third in from the side, turning and tilting up only to keep the ball top of the frame out of the screen's top edge (top: margin, as a share of the half-height) and back down as it drops. The flight eases to slow x speed over ease s and stays slow to the touch-down, then speeds back up for the roll; cinema bars slide in. fx (E): an ink burst with yellow halftone where it lands, a sun glint on the ball in the air, and a sticker from where it finishes ("Kick in!" to 3 ft, "Stuffed!" to 6 ft, else "Dart!"; none when it goes in: that has its own stamp). Holding to fast-forward drops the slow-mo. Not in the tutorial, not off a tree or into water. The camera spot must clear the ball's roll, trees and the bluff and see the landing over the green's slopes, or there's no pin cam. null = as v669 */
+/* PIN_CAM2 (Neil 30 Nov 00:51, "happens a bit quick and the camera seems a bit static"; picked 1-6 of the brainstorm, "make sure sound matches"):
+   longer: it cuts in lead s of flight before the touch-down (was PIN_CAM.lead, 1); the slow-mo starts slowAt s out (ease s to PIN_CAM.slow) and sinks further to deep right at the
+   touch-down (from deepAt s out, over deepEase s), holds deep for rollHold s of the roll and comes back to speed over rollUp s; at rest it holds hold ms more before the card.
+   moving: through the descent the camera pushes in (push: share of its distance to the pin) and arcs arc degrees round the flag, away from the line, so the flag, trees and green
+   slide past each other; every spot on the way is checked like the first one (bluff, trees, the roll, a slope hiding the landing) and it takes a smaller or no arc where it must.
+   After the touch-down it follows the roll down to grass level: folH yd up, folD yd behind where the ball stops (the cup when it's holed), looking at the ball and the cup.
+   sound: the touch-down's pitch follows the deeper slow-mo down to sndFloor (so it stays a knock on a phone speaker), and the breath in (pre s) ends on the touch-down at the new
+   pace. null = the pin cam as v693. */
+const PIN_CAM2 = { lead: 2, slowAt: 1, deep: .25, deepAt: .35, deepEase: .3, rollHold: .25, rollUp: .9, hold: 1100, push: .22, arc: 16, folD: 3.2, folH: .5, sndFloor: .4, pre: .65 };
 const PIN_CAM_SND = { k: .75, sub: .42, air: .22, mid: .16, swell: .07, pre: .5, echo: [[.13, .3, 1400], [.29, .14, 900]] }; /* Neil 11-29 ("Do 2 for pin cam. Make it really nice"): the pin cam's landing in slow motion, landing sounds only. The touch-down plays slowed down: every part of it (pitch, filters, the noise itself) at r^k of its pitch (.4x -> about half) and stretched to match, with a sub drop under it (sub), a push of low air (air) and two darker, quieter repeats of the knock (echo: [delay s, level, low-pass Hz]) for room. pre s before it lands, a rising breath of air (swell) leads into it. The bounces after it come back up to pitch as the roll speeds back up. null = the normal landing sounds, as v673 */
 const WHY = { last: null, log: (() => { try { return JSON.parse(localStorage.getItem('tp_pcwhy') || '[]'); } catch (e) { return []; } })() }; /* (kept on the phone across visits: the last 20) */ /* PC_WHY (Neil 11-29 23:37: 5 ft on Augusta 1, no pin cam): each shot landing within 30 ft that got no pin cam notes why (not a full swing, the distances, or every camera spot blocked, by what); window.__PC.why and the ?prof report */
 const PC = (() => {
   const bars = $('#pcBars'), burst = $('#pcBurst'), stk = $('#pcStk'), glint = $('#pcGlint'), _v = new THREE.Vector3(), _t = new THREE.Vector3(); let shown = false;
   const scr = (x, y, z) => { _v.set(x, y, z).project(camera); const R = RECT.canvas, A = RECT.app; return [(_v.x + 1) / 2 * R.width + R.left - A.left, (1 - _v.y) / 2 * R.height + R.top - A.top, _v.z < 1 && Math.abs(_v.x) < 1.3 && Math.abs(_v.y) < 1.3]; };
   const at = (el, p) => { el.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; };
+  const C2s = (rem) => { const C = PIN_CAM, D = PIN_CAM2; return lerp(1, C.slow, smoother(clamp((D.slowAt - rem) / C.ease, 0, 1))) * lerp(1, D.deep / C.slow, smoother(clamp((D.deepAt - rem) / D.deepEase, 0, 1))); }; /* PIN_CAM2: the rate rem s (of flight) out */
+  const C2left = rem => { let t = 0; const n = 12; for (let i = 0; i < n; i++) t += rem / n / C2s(rem * (i + .5) / n); return t; }; /* real s to the touch-down */
+  function path2(S, cu, cv, hh) { const D = PIN_CAM2, P = S.pc, gp = S.gnd.pts, pu = PIN.u, pv = PIN.v; /* PIN_CAM2: the push-in and arc through the descent, and the grass-level spot it follows the roll to */
+    const fit = (u, v, y, tu, tv, ty, near) => { if (u > bluffU(v) - 3) return false; if (TREES.some(t => !t.face && Math.hypot(t.u - u, t.v - v) < (t.r || 1) + 1.5)) return false; for (const q of gp) if (Math.hypot(q.x - u, -q.z - v) < near) return false;
+      for (let i = 1; i < 8; i++) { const k = i / 8, x = u + (tu - u) * k, w = v + (tv - v) * k; if (groundHW(x, -w) + .25 > y + (ty - y) * k) return false; } return true; };
+    const a0 = Math.atan2(cv - pv, cu - pu), R0 = Math.hypot(cu - pu, cv - pv), d = S.rd, sg = Math.sign(d.u * (cv - pv) - d.v * (cu - pu)) || 1, lu = S.land.u, lv = S.land.v, ly = groundHW(lu, -lv) + .3;
+    const spot = (a, R) => { const u = pu + Math.cos(a) * R, v = pv + Math.sin(a) * R; return { u, v, y: groundHW(u, -v) + hh }; };
+    P.a0 = a0; P.R0 = R0; P.hh = hh; P.da = 0; P.pk = 0;
+    for (const [ar, pk] of [[1, 1], [.5, 1], [-.5, 1], [0, 1], [0, .5]]) { const da = sg * ar * D.arc * Math.PI / 180, R1 = Math.max(4, R0 * (1 - D.push * pk)); let ok = true;
+      for (const k of [.35, .7, 1]) { const q = spot(a0 + da * k, R0 + (R1 - R0) * k); if (!fit(q.u, q.v, q.y, lu, lv, ly, 2.5)) { ok = false; break; } } if (ok) { P.da = da; P.R1 = R1; break; } }
+    if (P.R1 == null) P.R1 = R0;
+    const c1 = spot(a0 + P.da, P.R1), E = S.holed ? { u: pu, v: pv } : S.end, ey = groundHW(E.u, -E.v) + .15, b = Math.atan2(c1.v - E.v, c1.u - E.u); P.g = null; P.E = E;
+    for (const o of [0, 25, -25, 50, -50]) { const a = b + o * Math.PI / 180, u = E.u + Math.cos(a) * D.folD, v = E.v + Math.sin(a) * D.folD, y = groundHW(u, -v) + D.folH; if (fit(u, v, y, E.u, E.v, ey, 1)) { P.g = new THREE.Vector3(u, y, -v); break; } } }
   function arm(S, full) { off(); if (burst.classList.contains('go')) burst.classList.remove('go'); if (stk.classList.contains('go')) stk.classList.remove('go'); S.pc = null; const C = PIN_CAM;
     const lf0 = Math.hypot(S.land.u - PIN.u, S.land.v - PIN.v) * 3; WHY.last = null; const why = r => { if (lf0 < 30) { WHY.last = { at: new Date().toISOString().slice(11, 19), hole: CID + ' ' + HOLE.n, mode: G.mode, landFt: Math.round(lf0), r }; WHY.log.push(WHY.last); if (WHY.log.length > 20) WHY.log.shift(); try { localStorage.setItem('tp_pcwhy', JSON.stringify(WHY.log)); } catch (e) {} } }; /* PC_WHY: why a close one got no pin cam */
     if (!C || !full || S.putt || (typeof TUT_PLAY !== 'undefined' && TUT_PLAY && CID === 'tut') || S.lieLand === 'water' || S.lieLand === 'trees' || S.lieLand === 'ob' || !(S.carry >= 40)) { why(!full ? 'not a full swing (' + G.mode + ')' : S.putt ? 'putt' : CID === 'tut' ? 'tutorial' : !(S.carry >= 40) ? 'short carry' : 'lie ' + S.lieLand); return; }
@@ -5388,13 +5410,23 @@ const PC = (() => {
       let ok = true; for (const q of gp) if (Math.hypot(q.x - cu, -q.z - cv) < 2.5) { ok = false; break; } if (!ok) { rj.roll++; continue; } /* the roll comes past the camera */
       for (let i = 1; i < 8 && ok; i++) { const k = i / 8, x = cu + (S.land.u - cu) * k, v = cv + (S.land.v - cv) * k; if (groundHW(x, -v) + .25 > cy + (lgy + .3 - cy) * k) ok = false; } if (!ok) { rj.slope++; continue; } /* a slope hides the landing */
       const lu = PIN.u - d.u * 40, lv = PIN.v - d.v * 40; S.pc = { on: false, r: 1, landed: false, skip: false, pos: new THREE.Vector3(cu, cy, -cv), fix: new THREE.Vector3(lu, gyP + 9, -lv), fixG: new THREE.Vector3(lu, gyP + 1.5, -lv), look: new THREE.Vector3(), lt: 0,
-        word: S.holed ? '' : (() => { const f = Math.hypot(S.end.u - PIN.u, S.end.v - PIN.v) * 3; return f <= 3 ? 'Kick in!' : f <= 6 ? 'Stuffed!' : 'Dart!'; })() }; return; } why('no camera spot (blocked: ' + Object.entries(rj).filter(e => e[1]).map(e => e[0] + ' ' + e[1]).join(', ') + ')'); }
+        word: S.holed ? '' : (() => { const f = Math.hypot(S.end.u - PIN.u, S.end.v - PIN.v) * 3; return f <= 3 ? 'Kick in!' : f <= 6 ? 'Stuffed!' : 'Dart!'; })() }; if (PIN_CAM2) path2(S, cu, cv, hh); return; } why('no camera spot (blocked: ' + Object.entries(rj).filter(e => e[1]).map(e => e[0] + ' ' + e[1]).join(', ') + ')'); }
   function rate(S, dt) { const P = S.pc, C = PIN_CAM; if (G.ff || G.ffR) P.skip = true; if (P.skip) return dt;
+    if (S.phase === 'air' && PIN_CAM2) { const rem = (1 - S.t) * S.dur; if (rem > PIN_CAM2.lead) return dt; P.r = C2s(rem); /* PIN_CAM2 */
+      if (PIN_CAM_SND && P.on && !P.sw) { const w = C2left(rem); if (w <= PIN_CAM2.pre) { P.sw = true; if (SOUND) SND.pcPre(ball.position, w); } } return dt * P.r; }
+    if (PIN_CAM2 && S.phase !== 'air') { const D = PIN_CAM2; P.lt += dt; P.r = P.lt < D.rollHold ? D.deep : lerp(D.deep, 1, smoother(clamp((P.lt - D.rollHold) / D.rollUp, 0, 1))); return dt * P.r; }
     if (S.phase === 'air') { const rem = (1 - S.t) * S.dur; if (rem > C.lead) return dt; P.r = lerp(1, C.slow, smoother(clamp((C.lead - rem) / C.ease, 0, 1)));
       if (PIN_CAM_SND && P.on && !P.sw) { const w = rem / (1.15 * P.r); if (w <= PIN_CAM_SND.pre) { P.sw = true; if (SOUND) SND.pcPre(ball.position, w); } } /* PIN_CAM_SND: the breath in, ending on the touch-down */
       return dt * P.r; }
     P.lt += dt; P.r = lerp(C.slow, 1, smoother(clamp(P.lt / .6, 0, 1))); return dt * P.r; } /* back up to speed over .6 s of the roll */
-  function cam(S, pos, dt) { const P = S.pc, C = PIN_CAM; if (!P.on) { if (S.phase === 'air' && (1 - S.t) * S.dur > C.lead) return; P.on = true; shown = true; bars.classList.add('on'); }
+  function cam(S, pos, dt) { const P = S.pc, C = PIN_CAM, D = PIN_CAM2; if (!P.on) { if (S.phase === 'air' && (1 - S.t) * S.dur > (D ? D.lead : C.lead)) return; P.on = true; shown = true; bars.classList.add('on'); }
+    if (D && P.R1 != null) { if (S.phase === 'air') { const k = smoother(clamp(1 - (1 - S.t) * S.dur / D.lead, 0, 1)), a = P.a0 + P.da * k, R = P.R0 + (P.R1 - P.R0) * k, u = PIN.u + Math.cos(a) * R, v = PIN.v + Math.sin(a) * R; P.pos.set(u, groundHW(u, -v) + P.hh, -v); P.c1 = P.pos.clone(); } /* PIN_CAM2: push in and arc */
+      else if (P.g && P.c1) { const gp = S.gnd.pts, T = gp[gp.length - 1].t, k = smoother(clamp(S.rollT / Math.max(.01, T), 0, 1)); P.pos.lerpVectors(P.c1, P.g, k); const gy = groundHW(P.pos.x, P.pos.z) + .3; if (P.pos.y < gy) P.pos.y = gy; /* follow the roll down to the grass */
+        if (S.phase === 'done') { P.ht = (P.ht || 0) + dt; const e = smoother(clamp(P.ht / 1.6, 0, 1)) * .1; P.pos.x += (pos.x - P.pos.x) * e; P.pos.z += (pos.z - P.pos.z) * e; } /* the hold: a last little creep in */
+        const pb = Math.hypot(pos.x - PIN.u, -pos.z - PIN.v), m = pb < 8 ? .4 : 0; _t.set(pos.x + (PIN.u - pos.x) * m, pos.y + (groundHW(PIN.u, -PIN.v) + .1 - pos.y) * m, pos.z + (-PIN.v - pos.z) * m); /* the ball, and the cup when it's close */
+        if (!P.lk) { P.lk = true; P.look.copy(_t); } else P.look.lerp(_t, 1 - Math.exp(-dt * 7)); camFollow.copy(P.pos); lookFollow.copy(P.look); camera.fov = C.fov; camera.updateProjectionMatrix(); camera.position.copy(P.pos); camera.lookAt(P.look); camera.updateMatrixWorld();
+        if (C.fx) { glint.classList.remove('on'); if (!P.landed) { P.landed = true; burst.classList.add('go'); if (P.word) { stk.textContent = P.word; stk.classList.add('go'); } } if (P.landed) { const L = scr(S.land.u, groundHW(S.land.u, -S.land.v), -S.land.v); at(burst, L); } }
+        return; } }
     const air = S.phase === 'air', F = air ? P.fix : P.fixG, c = P.pos, hv = C.fov * Math.PI / 360, ar = RECT.canvas.width / Math.max(1, RECT.canvas.height), hh = Math.atan(Math.tan(hv) * ar);
     const yP = Math.atan2(PIN.u - c.x, -PIN.v - c.z); let yL = Math.atan2(F.x - c.x, F.z - c.z) - yP; yL -= Math.round(yL / (2 * Math.PI)) * 2 * Math.PI; const yF = yP + Math.sign(yL || 1) * hh * .55, yB = Math.atan2(pos.x - c.x, pos.z - c.z), eF = Math.atan2(F.y - c.y, Math.hypot(F.x - c.x, F.z - c.z)), eB = Math.atan2(pos.y - c.y, Math.hypot(pos.x - c.x, pos.z - c.z));
     let dy = yB - yF; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI; const yaw = yF + Math.sign(dy) * Math.max(0, Math.abs(dy) - hh * .8), el = Math.max(eF, eB - hv * (1 - C.top)); /* the level view unless the ball would leave it: then just enough to keep it in */
@@ -5404,7 +5436,7 @@ const PC = (() => {
     const g = air ? scr(pos.x, pos.y, pos.z) : null; if (g && g[2]) { glint.classList.add('on'); at(glint, [g[0] - 9, g[1] - 9]); } else glint.classList.remove('on');
     if (!air && !P.landed) { P.landed = true; burst.classList.add('go'); if (P.word) { stk.textContent = P.word; stk.classList.add('go'); } } /* (cleared at the strike: a fresh start with no forced layout) */
     if (P.landed) { const L = scr(S.land.u, groundHW(S.land.u, -S.land.v), -S.land.v); at(burst, L); }
-    if (S.phase === 'done' && bars.classList.contains('on')) bars.classList.remove('on'); }
+    if (S.phase === 'done' && !PIN_CAM2 && bars.classList.contains('on')) bars.classList.remove('on'); } /* (PIN_CAM2: the bars stay through the hold) */
   function off() { if (!shown) return; shown = false; bars.classList.remove('on'); glint.classList.remove('on'); }
   return { arm, rate, cam, off };
 })(); window.__PC = { cfg: PIN_CAM, why: WHY }; /* PIN_CAM test hook */
@@ -5436,7 +5468,7 @@ function updateFlight(dt) {
     if (sp > 1e-5) { mv.divideScalar(sp); ball.rotateOnWorldAxis(_fwd.crossVectors(_UP, mv).normalize(), sp / BALL_R * (S.putt ? 3.6 : 1.8)); } // the big cartoon ball turns quicker than true rolling so the roll reads as fast
     setDist(HUD_PIN_DIST ? Math.hypot(pos.x - PIN.u, -pos.z - PIN.v) : Math.hypot(pos.x - S.B.u, -pos.z - S.B.v), _bic);
     if (S.callPending && S.rollT >= T - 1 * 1.25) { S.callPending = false; if (!S.holed) callLie(S, S.endLie, S.end); } /* just before it stops: where it ended up, not where it landed */
-    if (S.rollT >= T && S.phase !== 'done') { S.phase = 'done'; setTimeout(finishShot, 650); }
+    if (S.rollT >= T && S.phase !== 'done') { S.phase = 'done'; setTimeout(finishShot, 650 + (PIN_CAM && PIN_CAM2 && S.pc && S.pc.on && !S.pc.skip ? PIN_CAM2.hold : 0)); } /* PIN_CAM2: the hold on the close one */
     if (CARD_PREBUILD && S.holed && S.phase === 'done') cardPreStep(S); else if (CARD_SHOT && !S.holed && S.phase === 'done') cardShotStep(S); /* CARD_SHOT: the shot card, the same way */ /* CARD_PREBUILD: the hole card, a piece a frame, while finishShot's 650 ms run */
   }
   if (S.phase !== 'air') { const cm = comet.material, ci = cometInk.material; cm.opacity = ci.opacity = Math.max(0, (cm.opacity ?? 1) - dt * 2.2); cm.transparent = ci.transparent = true; if (cm.opacity <= 0) comet.visible = cometInk.visible = false; }
@@ -6859,7 +6891,7 @@ const SND = (() => {
   function swell(c, o, t, len) { /* a rising breath of air that ends on the touch-down */
     const A = PIN_CAM_SND; nz(c, o, t, 'bandpass', 240, 1700, .8, A.swell, len, .05); nz(c, o, t + len * .3, 'highpass', 2400, 5200, .5, A.swell * .35, len * .7, .04);
   }
-  const pcP = S => PIN_CAM_SND && S && S.pc && S.pc.on && !S.pc.skip && S.pc.r < .98 ? Math.pow(S.pc.r, PIN_CAM_SND.k) : 0; /* the slow-motion pitch now, or 0 */
+  const pcP = S => PIN_CAM_SND && S && S.pc && S.pc.on && !S.pc.skip && S.pc.r < .98 ? Math.max(PIN_CAM2 ? PIN_CAM2.sndFloor : 0, Math.pow(S.pc.r, PIN_CAM_SND.k)) : 0; /* (PIN_CAM2: no lower than sndFloor) */ /* the slow-motion pitch now, or 0 */
   /* ---------- the cup: a hollow plastic knock as it drops, then a quick rattle settling ---------- */
   function cup(c, o, t, s) {
     const hit = (tt, g) => { nz(c, o, tt, 'bandpass', 1500 * rr(.93, 1.07), 0, 3, .55 * g, .0004, .045); tone(c, o, tt, 820 * rr(.97, 1.03), 0, .16 * g, .0005, .055); tone(c, o, tt, 1710, 0, .05 * g, .0005, .03); tone(c, o, tt, 235, 165, .2 * g, .001, .05); };
@@ -7895,7 +7927,9 @@ function setHome(on) {
 const HOMEAV = (() => {
   let f = null, who = null, T = null, blinkT = -1, nextBlink = 1.2, look = { x: 0, y: 0 }, lookT = { x: 0, y: 0 }, nextLook = .8, talk = null, nextTalk = 1.1, lastM = '', idleM = 'rest', idleT = 3;
   const vis = c => /[ae]/i.test(c) ? 'wide' : /[ou]/i.test(c) ? 'o' : /[iy]/i.test(c) ? 'ee' : /[mbp\s.,!?…'’-]/i.test(c) ? 'closed' : 'small';
-  const homeLine = (w, k) => { const set = (VOICE[w] && VOICE[w][k]) || VOICE.neil[k]; return set[Math.floor(Math.random() * set.length)].replace(/\{name\}/g, CHARS[w].name); };
+  /* HOME_FIRST (Neil 30 Nov: "I didn't ever see her say I hit a-booms"): a golfer with a home1 line (Mae: "I hit a-booms!") says it first on the home screen, once a visit, then their usual random lines. false = random only */
+  const HOME_FIRST = true;
+  const homeLine = (w, k) => { const set = (VOICE[w] && VOICE[w][k]) || VOICE.neil[k]; return set[Math.floor(Math.random() * set.length)].replace(/\{name\}/g, CHARS[w].name); }; homeLine.said = {};
   function lookAtPick(tile) { const b = $('#bunch'); if (!b) return; const ctr = t => BOARD_SLC ? BOARD.cOf(t) : t.offsetLeft + t.offsetWidth / 2; /* BOARD_SLC: the board's own note of where each tile sits (no layout read after the pick's class changes) */ const fs = [...b.querySelectorAll('.face')], sc = fs.filter(t => t.classList.contains('sel')).map(ctr); if (!sc.length) sc.push(ctr(tile)); /* one looping row: everyone glances along it at the nearest copy of the picked golfer (layout positions, so a slide in progress doesn't skew it) */
     fs.forEach(t => { const i = t.dataset.i, eL = t.querySelector('#b' + i + 'avEyeL'), eR = t.querySelector('#b' + i + 'avEyeR'); if (!eL || !eR) return; let ex = 0, ey = 0;
       if (!t.classList.contains('sel')) { const c = ctr(t); let dx = Infinity; sc.forEach(x => { if (Math.abs(x - c) < Math.abs(dx)) dx = x - c; }); ex = Math.sign(dx) * 2.2; }
@@ -7925,7 +7959,7 @@ const HOMEAV = (() => {
     let mKey = 'rest';
     if (talk) { if (talk.n < talk.text.length) { talk.acc += dt * 28; while (talk.acc >= 1 && talk.n < talk.text.length) { talk.acc--; talk.n++; } const hb = $('#hbub'); if (talk.n !== talk.w) { talk.w = talk.n; if (hb.childNodes.length === 2) { hb.firstChild.textContent = talk.text.slice(0, talk.n); hb.lastChild.textContent = talk.text.slice(talk.n); } else hb.textContent = talk.text.slice(0, talk.n); } place(hb, hb.childNodes.length === 2); /* text rewritten only when a letter appears, so place() reads a clean layout */ talk.vt -= dt; if (talk.vt <= 0) { talk.vis = vis(talk.text[talk.n - 1] || ' '); talk.vt = .06 + Math.random() * .05; } mKey = talk.vis; }
       else { talk.hold += dt; if (talk.hold > 2.8 + talk.text.length * .06) { talk = null; hideBub(); nextTalk = 5 + Math.random() * 5; } /* longer lines stay up longer; never under ~3 s */ } }
-    else { nextTalk -= dt; if (nextTalk <= 0) say(homeLine(who, 'home'));
+    else { nextTalk -= dt; if (nextTalk <= 0) say(HOME_FIRST && VOICE[who] && VOICE[who].home1 && !homeLine.said[who] ? (homeLine.said[who] = 1, VOICE[who].home1) : homeLine(who, 'home'));
       idleT -= dt; if (idleT <= 0) { const P = ['rest', 'rest', 'closed', 'grin', 'small']; idleM = P[Math.floor(Math.random() * P.length)]; idleT = idleM === 'rest' ? 3 + Math.random() * 3 : 1.4 + Math.random() * 1.6; } mKey = idleM; } // between lines the face changes a little (never the oo/ee shapes)
     nextBlink -= dt; if (nextBlink <= 0 && blinkT < 0) { blinkT = 0; nextBlink = 2 + Math.random() * 3; }
     let lid = 1; if (blinkT >= 0) { blinkT += dt; const d = .16; lid = Math.abs(Math.cos(Math.min(1, blinkT / d) * Math.PI)); if (blinkT > d) blinkT = -1; }
