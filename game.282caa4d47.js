@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v698'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v700'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -5948,8 +5948,14 @@ function lieLaunch(loft, lie = G.lie) {
   const m = 1 - Math.pow(1 - clamp((loft - 10.5) / 31.5, 0, 1), 1.8); // rises fast through the mid irons, woods stay low
   return lie === 'rough' ? (ROUGH_LIFT ? ROUGH_LIFT.l + (1 - ROUGH_LIFT.l) * m : .75 + .25 * m) : lie === 'pine' ? .8 + .2 * m : lie === 'deep' ? .52 + .44 * m : lie === 'fescue' ? .44 + .44 * m : 1; /* (fescue: FESCUE) */ // softer: driver out of rough ~70% launch, deep ~52%
 }
+/* APEX_UP (Neil 30 Nov 09:01, "move peak heights up 5% but not punch"): full and power swings launch a touch higher, so they peak ~5% higher off every lie (driver 84 -> 89 ft,
+   7 iron 92 -> 96, PW 88 -> 92 on a calm fairway). The carry tables are flown with the same launch, so carries stay as they were; they land ~1 degree steeper, so roll a little less.
+   The launch factor falls with loft (1.06 for the driver, 1.024 for the lob wedge) because a higher launch already climbs more for each degree. Punch, pitch, chip, flop, splash: as before.
+   null = as v699. */
+const APEX_UP = { a: 1.073, b: .0011 };
 function shotSpec(cl, m, h, q, D, F) { const o = shotSpec0(cl, m, h, q, D, F); if (m !== 'putt' && m !== 'sand') { o.launch *= lieLaunch(cl.loft); o.spin *= G.lie === 'rough' ? (ROUGH_LIFT ? ROUGH_LIFT.s : .7) : G.lie === 'pine' ? .62 : G.lie === 'deep' ? .55 : G.lie === 'fescue' ? .45 : G.lie === 'sand' && cl.wood ? .45 : 1; /* clean contact off sand: irons and wedges spin like off the fairway; woods stay thin so they barely climb */ }
-  if (m !== 'putt') { const fade = clamp(-totalCurve() * drawSign(), -1, 1); o.spin *= 1 + .08 * fade; o.launch += .5 * fade; } /* a fade spins 8% more and launches a touch higher (lands softer, stops quicker); a draw spins less and flies flatter (runs out). Scales with the curve dialled in, follows handedness */
+  if (m !== 'putt') { const fade = clamp(-totalCurve() * drawSign(), -1, 1); o.spin *= 1 + .08 * fade; o.launch += .5 * fade; }
+  if (APEX_UP && (m === 'full' || m === 'power')) o.launch *= APEX_UP.a - APEX_UP.b * o.launch; /* APEX_UP */ /* a fade spins 8% more and launches a touch higher (lands softer, stops quicker); a draw spins less and flies flatter (runs out). Scales with the curve dialled in, follows handedness */
   return o; }
 function shotSpec0(cl, m, h, q, D, F) {
   const L = cl.loft, part = clamp(D / Math.max(1, F * (isChip(m) ? CHIP_AT : 1)), .3, 1);
@@ -7742,8 +7748,36 @@ const HCL = (() => { let m = null; const build = () => { const c = document.crea
   function pre() { if (!HOME_CLOUDS || !HOME_CLOUDS_PRE || m) return; build(); const top = scene.children.map(o => [o, o.visible]); for (const o of scene.children) if (!o.isLight) o.visible = false; m.visible = true; m.position.copy(camera.position); /* HOME_CLOUDS_PRE: made now, drawn once into a 1-px corner (canvas, mesh, texture and shader set up) */
     try { renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); } catch (e) {} finally { renderer.setScissorTest(false); for (const [o, v] of top) o.visible = v; m.visible = false; } }
   return { pre, update(on, t) { if (!HOME_CLOUDS) return; if (!on) { if (m) m.visible = false; return; } if (!m) build(); m.visible = true; m.position.copy(camera.position); m.rotation.y = RM ? 0 : t * .004; } }; })(); /* (at the camera, so they sit at the horizon like the sky itself; a slow drift round) */
+/* HOME_CAM (Neil 30 Nov 08:57, "build all 4 and I can try them"): four other home fly-over framings to try on a phone, picked with the page address:
+   teeparty.fun/?hc=a  A green view: the last ~60 yd and the green from 16 yd up, drifting slowly side to side (the whole hole isn't drawn: ~40% fewer triangles on the Hunt)
+                ?hc=b  B long lens: today's path, zoomed in (fov 30) on the green
+                ?hc=c  C drone: high over the green looking down, turning slowly
+                ?hc=d  D low and close: 5 yd up, ~35 yd short of the flag, easing in
+                ?hc=off back to today's fly-over. The pick is remembered on that phone (localStorage) until changed. Nothing changes for anyone who doesn't ask for one.
+   A, C and D swing back and forth (no jump, so no sky dip); B keeps today's loop. false = the address is ignored. */
+const HOME_CAM = true;
+const HCAM = { m: (() => { if (!HOME_CAM) return ''; try { const q = new URLSearchParams(location.search).get('hc'); if (q != null) { if (/^[abcd]$/.test(q)) localStorage.setItem('tp_hc', q); else localStorage.removeItem('tp_hc'); } return localStorage.getItem('tp_hc') || ''; } catch (e) { return ''; } })(),
+  p: new THREE.Vector3(), t: new THREE.Vector3(), d: new THREE.Vector3(), o: 0, key: '' };
+const HC_SPEC = { a: { R: 66, h: 16, sw: 14, fix: true }, c: { R: 40, h: 52, sw: 25, fix: true }, d: { R: 38, h: 5, sw: 10, fix: false } };
+function hcPick(H, pin, gy) { /* once per hole: the approach line (the fly-over path's last point 55+ yd short of the pin) and a swing around it that keeps trees out of the camera and out of its view of the flag */
+  const key = PIN.u + ',' + PIN.v + ',' + (homePath && homePath.dur); if (H.key === key) return; H.key = key; H.o = 0; const q = new THREE.Vector3(); let ok = false;
+  for (let e = .95; e >= .2; e -= .05) { homePath.pos.getPointAt(e, q); if (Math.hypot(q.x - pin.x, q.z - pin.z) >= 55) { ok = true; break; } } if (!ok) homePath.pos.getPointAt(0, q);
+  H.d.set(pin.x - q.x, 0, pin.z - q.z); if (H.d.lengthSq() < 1) H.d.set(0, 0, -1); H.d.normalize(); const S = HC_SPEC[H.m]; if (!S) return;
+  const clear = (x, z, y) => { for (const t of TREES) { const tx = t.u, tz = -t.v, dd = Math.hypot(tx - x, tz - z); if (dd < (t.r || 3) + 2.5 && groundHW(tx, tz) + (t.h || 10) > y - 1) return false; } return true; };
+  const sees = (x, y, z) => { for (let i = 1; i < 12; i++) { const f = i / 12, px = x + (pin.x - x) * f, pz = z + (pin.z - z) * f, py = y + (gy + 2 - y) * f; for (const t of TREES) { if (Math.abs(t.u - px) > 8 || Math.abs(-t.v - pz) > 8) continue; if (Math.hypot(t.u - px, -t.v - pz) < (t.r || 3) * .85 && groundHW(t.u, -t.v) + (t.h || 10) > py) return false; } } return true; };
+  for (const od of [0, 12, -12, 24, -24, 36, -36, 50, -50, 65, -65]) { let good = true; for (const sv of [-1, -.5, 0, .5, 1]) { const th = (od + sv * S.sw) * Math.PI / 180, ca = Math.cos(th), sa = Math.sin(th), x = pin.x - (H.d.x * ca - H.d.z * sa) * S.R, z = pin.z - (H.d.x * sa + H.d.z * ca) * S.R, y = (S.fix ? Math.max(gy, groundHW(x, z)) : groundHW(x, z)) + S.h; if (!clear(x, z, y) || !sees(x, y, z)) { good = false; break; } } if (good) { H.o = od * Math.PI / 180; return; } } }
+function homeCamV(k, e) { const H = HCAM, m = H.m, gy = groundHW(PIN.u, -PIN.v), pin = H.t.set(PIN.u, gy, -PIN.v); hcPick(H, pin, gy); const d = H.d;
+  const s = Math.sin(2 * Math.PI * k), c = .5 - .5 * Math.cos(2 * Math.PI * k), at = (th, R, h, fixY) => { th += H.o; const ca = Math.cos(th), sa = Math.sin(th), x = pin.x - (d.x * ca - d.z * sa) * R, z = pin.z - (d.x * sa + d.z * ca) * R; camera.position.set(x, (fixY ? Math.max(gy, groundHW(x, z)) : groundHW(x, z)) + h, z); };
+  let fov = 50;
+  if (m === 'a') { at(s * 14 * Math.PI / 180, 66 - 10 * c, 16 - 2 * c, true); camLook.set(pin.x + d.x * 4, gy + 1, pin.z + d.z * 4); }
+  else if (m === 'b') { homePath.pos.getPointAt(e, _hp0); camera.position.copy(_hp0); if (HOME_RAISE) camera.position.y += HOME_RAISE; camLook.set(pin.x, gy + 2, pin.z); fov = 30; }
+  else if (m === 'c') { const th = s * 25 * Math.PI / 180; at(th, 40, 52, true); const tho = th + H.o; const ca = Math.cos(tho), sa = Math.sin(tho); camLook.set(pin.x - (d.x * ca - d.z * sa) * 12, gy, pin.z - (d.x * sa + d.z * ca) * 12); }
+  else { at(s * 10 * Math.PI / 180, 38 - 6 * c, 5, false); camLook.set(pin.x, gy + 2, pin.z); }
+  const gc = groundHW(camera.position.x, camera.position.z) + 2; if (camera.position.y < gc) camera.position.y = gc;
+  if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); } camera.lookAt(camLook); }
 function homeCam(dt) {
   MENU.t += dt * (RM ? .5 : 1); const D = homePath.dur, k = (MENU.t % D) / D, e = k * k * (3 - 2 * k) * .25 + k * .75; // gentle ease at the ends
+  if (HCAM.m) { homeCamV(k, e); const fade = !!MENU.hold || (HCAM.m === 'b' && (k > .986 || k < .008)); if (fade !== MENU.fade) { $('#homeFade').classList.toggle('on', fade); MENU.fade = fade; } return; } /* HOME_CAM */
   homePath.pos.getPointAt(e, _hp0); homePath.look.getPointAt(e, _hl0);
   camera.position.copy(_hp0); if (HOME_RAISE) camera.position.y += HOME_RAISE; camLook.copy(_hl0); if (Math.abs(camera.fov - 50) > .01) { camera.fov = 50; camera.updateProjectionMatrix(); } camera.lookAt(camLook); if (HOME_TILT) camera.rotateX(-HOME_TILT * Math.PI / 180); /* HOME_TILT */
   const fade = MENU.hold || k > .986 || k < .008; /* ~1 s of sky at the seam (was ~3 s): it only hides the camera jumping back to the tee, no perf reason */ if (fade !== MENU.fade) { $('#homeFade').classList.toggle('on', fade); MENU.fade = fade; } // dip to sky at the loop seam
