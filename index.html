@@ -4,7 +4,7 @@
      the real decision is made at the scripts' place (the tail), on the hash AUG_M will read; the fresh load's 50% pick is made there too, at the same point of
      Math.random's sequence as AUG_M's (after three.js), so on a fresh Augusta pick its data starts at the tail rather than here */
   var guess = /^#augusta/.test(h || at);
-  var N = {"hunt": "hunt.881b0e3f33.js", "crew": "crew.05309db524.js", "aug": "aug.b200abac93.js", "game": "game.5ca903a527.js", "tut": "tut.5273ebf625.js", "osler": "osler.9897fd9a9b.js"}, pre = function (n) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = n; document.head.appendChild(l); };
+  var N = {"hunt": "hunt.881b0e3f33.js", "crew": "crew.05309db524.js", "aug": "aug.b200abac93.js", "game": "game.6a8db45304.js", "tut": "tut.5273ebf625.js", "osler": "osler.9897fd9a9b.js"}, pre = function (n) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = n; document.head.appendChild(l); };
   window.__splitN = N; if (guess) pre(N.aug); if (/^#(?:osler|ob-004b22b2)(?:-hole-\d+)?$/.test(h || at)) pre(N.osler); var so = null, to = -1e9; window.__oslLoad = function () { if (so || window.__oslBoot || Date.now() - to < 3000) return; to = Date.now(); so = document.createElement('script'); so.src = N.osler; so.async = true; so.onerror = function () { so.remove(); so = null; }; document.head.appendChild(so); }; addEventListener('pointerdown', function (e) { var t = e.target; if (t && t.closest && t.closest('.course[data-id=\"osler\"]')) window.__oslLoad(); }, true); if (h === '#tutorial-hole' && N.tut) pre(N.tut); var tso = null, tcb = []; window.__tutLoad = function (cb) { if (cb) tcb.push(cb); if (tso) return; tso = document.createElement('script'); tso.src = N.tut; tso.async = true; tso.onload = function () { var a = tcb; tcb = []; a.forEach(function (f) { try { f(); } catch (e) {} }); }; tso.onerror = function () { tso.remove(); tso = null; }; document.head.appendChild(tso); }; pre(N.hunt); pre(N.crew); pre(N.game);
   var s = null, t0 = -1e9; window.__augLoad = function () { if (s || window.__augBoot || Date.now() - t0 < 3000) return; t0 = Date.now(); s = document.createElement('script'); s.src = N.aug; s.async = true;
     s.onerror = function () { s.remove(); s = null; }; document.head.appendChild(s); }; /* a failed fetch is tried again (at most every 3 s) the next time it's wanted */
@@ -58,6 +58,11 @@ try { if (MP_SHARE) { const q = new URLSearchParams(location.search), hm = /^#ro
    false = the old layout. */
 const HOME_SHORT = true;
 try { if (HOME_SHORT) document.documentElement.classList.add('hshort'); } catch (e) {}
+/* BAND_TRY (Neil 30 Nov 10:29, the golfer band's colour: "let's add them all with params again so I can look at them on my phone"): teeparty.fun/?band=green (or navy, pink,
+   yellow, mint, coral, purple, cream, stripes, gingham, sky; blue = today's). The address only: nothing is remembered and nobody else sees it. false = ignored. */
+const BAND_TRY = true;
+try { const q = BAND_TRY && new URLSearchParams(location.search).get('band'), B = { blue: 'background:#2f6fd0', green: 'background:#2e7d3c', pink: 'background:#ff4f9a', yellow: 'background:#ffd23f', mint: 'background:#3fc79a', navy: 'background:#1f3d73', coral: 'background:#ff7043', purple: 'background:#7b4fd6', cream: 'background:#fffaf0', stripes: 'background:repeating-linear-gradient(90deg,#3e9a46 0 22px,#4fae55 22px 44px)', gingham: 'background-color:#ff4f9a;background-image:linear-gradient(90deg,rgba(255,255,255,.35) 50%,transparent 50%),linear-gradient(rgba(255,255,255,.35) 50%,transparent 50%);background-size:24px 24px', sky: 'background:linear-gradient(#8fd3ff,#5fb0f0)' };
+  if (q && B[q]) { const st = document.createElement('style'); st.textContent = '#boot .bunchW::before{' + B[q].split(';').map(d => d + '!important').join(';') + '}'; document.head.appendChild(st); } } catch (e) {}
 /* coming in from "Next hole" / "Play again": the hole loader covers the very first paint */
 /* RESUME_SPLASH (Neil 17 Nov, v413): a refresh that lands back on a hole shows the regular Tee Party splash (not the blue hole card) and goes straight onto the hole. false = the blue card, as v412 */
 const RESUME_SPLASH = true, QUIT_HOME_FIX = true;
@@ -1286,5 +1291,5 @@ if (true /* BOOT_ALL */) { window.__oslBoot = true; document.write('<script src=
 if (location.hash === '#tutorial-hole') document.write('<script src="' + __splitN.tut + '" onerror="__splitFail()"><\/script>'); /* the tutorial: only on its own boot */</script>
 <script src="hunt.881b0e3f33.js" onerror="__splitFail()"></script>
 <script src="crew.05309db524.js" onerror="__splitFail()"></script>
-<script src="game.5ca903a527.js" onerror="__splitFail()"></script>
+<script src="game.6a8db45304.js" onerror="__splitFail()"></script>
 
