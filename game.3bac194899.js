@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v678'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v680'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -2669,7 +2669,33 @@ function* buildSceneryG() { /* BUILD_CHUNK2: yields between its parts and throug
   (TEE_MARK_IN ? teeMarks() : AUGD ? (() => { const f = AUGD.f0, rt = { u: f.v, v: -f.u }, T = AUGD.tees.find(q => q.used) || AUGD.tees[0], ws = T.P.map(([u, v]) => u * rt.u + v * rt.v), hw = clamp(Math.min(-Math.min(...ws), Math.max(...ws)) - .6, 2.4, 4.2);
     return [-1, 1].map(k => [f.u * 3 + rt.u * hw * k, f.v * 3 + rt.v * hw * k]); })() : [[-4.2, 3], [4.2, 3]]).forEach(([u, v]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(.22, 14, 10), toon(PINK)); m.position.copy(W(u, v, groundHeight(u, v) + .18)); HS.add(m); const o = new THREE.Mesh(m.geometry, inkMat); o.position.copy(m.position); o.scale.setScalar(1.25); HS.add(o); P1.tm.push(m); P1.ti.push(o); });
   if (PARTS_ONE) { partsOne(P1.tm); partsOne(P1.ti); partsOne(P1.pp); partsOne(P1.pf); } /* PARTS_ONE: the tee markers, their ink, the practice-green poles and flags */
+  if (TEE_SIGN) try { teeSign(); } catch (e) { console.error(e); } /* TEE_SIGN */
 }
+const TEE_SIGN = { w: 1.9, post: 1, col: { hunt: '#b7312f', augusta: '#1f6b3a', osler: '#2b4f7a', tut: '#ff4f9a' } }; /* Neil 11-29 22:33 (tee signs: "Enamel plate looks good", "Do one for practice too"): every hole's tee has a round enamel sign on a pole in the course's colour (the Hunt red, Augusta green, OslerBrook navy): HOLE, the number, par and yards; the practice hole's is pink: PRACTICE, a star, par and yards. It stands just outside the tee box, front-left (else front-right, then level with the ball, then further up), angled to face the golfer behind the ball, never in water, sand or a tree. w: its width in yards; post: the pole's height under it. Built with the hole (its texture goes up with the hole's). null = no sign, as v679 */
+let TS_SHADOW = null;
+function teeSign() { /* TEE_SIGN */
+  const C = TEE_SIGN, f = AUGD ? AUGD.f0 : { u: 0, v: 1 }, rt = { u: f.v, v: -f.u }, P = AUGD ? (AUGD.tees.find(q => q.used) || AUGD.tees[0]).P : [[-5, -7], [5, -7], [5, 7], [-5, 7]];
+  const at = (a, w, k) => [f.u * a + rt.u * w * k, f.v * a + rt.v * w * k]; let pos = null;
+  for (const a of [2.4, 0, 4.5, -2]) { for (const k of [-1, 1]) { let e = 0; while (e < 15 && inPoly(...at(a, e, k), P)) e += .25; const [u, v] = at(a, e + 1.3, k); let l = ''; try { l = lieAt(u, v); } catch (x) {} if (/water|sand|ob|trees/.test(l)) continue; if (TREES.some(t => Math.hypot(t.u - u, t.v - v) < (t.r || 1) + 1.2)) continue; pos = [u, v]; break; } if (pos) break; }
+  if (!pos) return; const [cu, cv] = pos, prac = CID === 'tut', col = C.col[CID] || C.col.augusta;
+  const cvs = document.createElement('canvas'); cvs.width = cvs.height = 512; const g = cvs.getContext('2d'), R = 236, X = 256;
+  const txt = (t, y, px, fill, stroke, lw) => { g.font = `${px}px "Luckiest Guy", sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; if (stroke) { g.lineWidth = lw; g.strokeStyle = stroke; g.strokeText(t, X, y); } g.fillStyle = fill; g.fillText(t, X, y); };
+  const paint = () => { g.clearRect(0, 0, 512, 512); g.beginPath(); g.arc(X, X, R, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 16; g.strokeStyle = INK; g.stroke();
+    g.beginPath(); g.arc(X, X, R - 30, 0, 7); g.lineWidth = 9; g.strokeStyle = '#fffaf0'; g.stroke();
+    g.save(); g.beginPath(); g.arc(X, X, R, 0, 7); g.clip(); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.ellipse(X - 76, X - 132, 206, 76, -.5, 0, 7); g.fill(); g.restore();
+    txt(prac ? 'PRACTICE' : 'HOLE', X - 96, prac ? 42 : 48, '#fffaf0');
+    txt(prac ? '★' : String(HOLE.n), X + 66, prac ? 170 : HOLE.n > 9 ? 168 : 186, '#ffd23f', INK, 18);
+    txt(`PAR ${HOLE.par} · ${HOLE.yds}`, X + 138, 44, '#fffaf0', INK, 9); };
+  paint(); const tex = new THREE.CanvasTexture(cvs); tex.anisotropy = Math.min(4, maxAniso || 1);
+  if (document.fonts && !document.fonts.check('96px "Luckiest Guy"')) document.fonts.ready.then(() => { paint(); tex.needsUpdate = true; }).catch(() => {});
+  const grp = new THREE.Group(); grp.position.copy(W(cu, cv, groundHeight(cu, cv))); const lu = -f.u * 7 - cu, lv = -f.v * 7 - cv; grp.rotation.y = Math.atan2(lu, -lv); /* faces the golfer behind the ball */
+  const bw = C.w, face = new THREE.Mesh(new THREE.PlaneGeometry(bw, bw), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .4 })); face.position.y = C.post + bw / 2; grp.add(face);
+  const back = new THREE.Mesh(new THREE.CircleGeometry(bw * .46, 24), new THREE.MeshBasicMaterial({ color: 0x8a9296 })); back.rotation.y = Math.PI; back.position.copy(face.position); back.position.z -= .012; grp.add(back);
+  const pg = new THREE.CylinderGeometry(.045, .045, C.post + bw * .5, 8), pole = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0xc9ced1 })); pole.position.set(0, (C.post + bw * .5) / 2, -.06); grp.add(pole);
+  const ink = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide })); ink.position.copy(pole.position); ink.scale.set(1.4, 1.01, 1.4); grp.add(ink);
+  if (!TS_SHADOW) { const sc = document.createElement('canvas'); sc.width = sc.height = 64; const sg = sc.getContext('2d'), gr = sg.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(20,32,16,.4)'); gr.addColorStop(1, 'rgba(20,32,16,0)'); sg.fillStyle = gr; sg.fillRect(0, 0, 64, 64); TS_SHADOW = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }); }
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(bw * .7, bw * .35), TS_SHADOW); sh.rotation.x = -Math.PI / 2; sh.position.set(0, .03, .1); grp.add(sh);
+  grp.name = 'teeSign'; HS.add(grp); }
 function teeMarks() { /* TEE_MARK_IN: the two tee markers on the tee box (Neil, 11-16: one sat off Augusta 2's): square to the line off the tee, symmetric about the ball's line, 3 yds ahead of the ball
      at the usual width where they fit (kept as before if both are already .7 yd on), else narrower, then nearer or behind the ball, else centred on the box; each at least IN yds in from the box's edge. Hunt 1: its hand-drawn 10 x 14 box */
   const f = AUGD ? AUGD.f0 : { u: 0, v: 1 }, rt = { u: f.v, v: -f.u }, P = AUGD ? (AUGD.tees.find(q => q.used) || AUGD.tees[0]).P : [[-5, -7], [5, -7], [5, 7], [-5, 7]], IN = 1;
@@ -7398,6 +7424,7 @@ let last = performance.now(), fpsAcc = 0, fpsN = 0, perfT = 0;
 // then judges "slow" against THAT budget, so a 120 Hz phone is kept at 120 rather than allowed to sag to 70.
 const PR_FLOOR = .75; /* Neil 11-29: the auto resolution step-down may go below 1x, to 0.75x, on a device still slow at 1x (most of the last ~1.5 s late); it comes back up the same way. 1 = as v664 */
 const SC = { prev: 0, slow: 0, fast: 0, cool: 0, hist: [], budget: 16.7 };
+const HOME_PR_CAP = true; /* Neil 11-29 21:35 ("The first course change is very bad"): on the home screen the auto-scaler stepped the resolution back UP after 8 s smooth (+.25 at a time, up to the play cap of 2x), so a fast phone sitting on the home screen climbed from HOME_PR 1x to 2x in four steps, each a full resize of the drawing surface (a visible hitch), and the home fly-over ran at up to 4x the pixels HOME_PR meant. On the home screen it now never steps above HOME_PR (it can still step down on a struggling device). false = as v678 */
 function scaler(now) {
   if (PR_FORCE) return; /* PR_FORCE: held */
   const ft = SC.prev ? now - SC.prev : 16.7; SC.prev = now; if (document.hidden || ft > 200) return;
@@ -7410,7 +7437,7 @@ function scaler(now) {
   SC.smooth = slowFrac < .04 ? (SC.smooth || 0) + ft : 0;
   if (SC.cool > 0 || nL < 60) return;
   if (slowFrac > .5 && glPR > PR_FLOOR) { SC.pending = Math.max(PR_FLOOR, glPR - .25); /* PR_FLOOR */ SC.cool = 2500; SC.lastDrop = now; }
-  else if (SC.smooth > 8000 && glPR < GLMAX && now - (SC.lastDrop || -1e9) > 30000) { SC.pending = Math.min(GLMAX, glPR + .25); SC.cool = 4000; SC.smooth = 0; }
+  else if (SC.smooth > 8000 && glPR < (HOME_PR_CAP && MENU.on ? Math.min(GLMAX, HOME_PR) : GLMAX) && now - (SC.lastDrop || -1e9) > 30000) { SC.pending = Math.min(HOME_PR_CAP && MENU.on ? Math.min(GLMAX, HOME_PR) : GLMAX, glPR + .25); /* HOME_PR_CAP */ SC.cool = 4000; SC.smooth = 0; }
 }
 // resolution changes resize the canvas, which wipes it: do it at the START of a frame (before drawing), never after, or you get a black frame
 function applyPendingPR() { if (PR_FORCE) { SC.pending = 0; return; } if (SC.pending && SC.pending !== glPR) { glPR = SC.pending; renderer.setPixelRatio(glPR); if (PR_REMEMBER && !MENU.on) try { localStorage.setItem('tp_pr', String(glPR)); } catch (e) {} /* PR_REMEMBER: the play level (not the home screen's) */ if (grain.size && RECT.app) grain.size(RECT.app.width, RECT.app.height); } SC.pending = 0; }
@@ -7653,6 +7680,7 @@ function bootRehearse() { const H = HOLESYS.cur; if (!H || !MENU.on || H.i !== N
   const pose = () => { if (HOLESYS.cur) HOLESYS.cur.warmed = true; WIND.hole(HOLE_N); if (HOME_CADDIE_SLICE) { setupShotSliced(0, 0, 'tee', 2); caddieSync(); } else setupShot(0, 0, 'tee'); updateHUD(); const D = homePath.dur; for (const k of ks) { MENU.t = k * D; homeCam(0); updateCull(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); try { renderer.render(scene, camera); } finally { renderer.setScissorTest(false); } } };
   for (const id in COURSE_DEF) { if (COURSE_DEF[id].dev || id === home || !HOLESYS.isReady(id, NINE.first(id))) continue; HOLESYS.go(id, NINE.first(id), [], pose, { pill: false }); }
   HOLESYS.go(home, NINE.first(home), [], () => { pose(); MENU.t = t0; homeCam(0); updateCull(); }, { pill: false }); MENU.course = home; }
+const SNAP_KEEP = true; /* Neil 11-29 21:35 (first course change rough): every visit re-took each course's home still the first time its fly-over looped (an extra full draw, a read-back of the canvas from the GPU, a JPEG encode and a localStorage write), even with a still saved from an earlier visit. A saved still is now kept (it's only the cover shown if a course isn't built yet); one is taken only when there's none. false = as v678 */
 const HOMESNAP = (() => {
   const T0 = .35, SCALE = .5, LS = 'tp_hsnap:', mem = {}, cv = document.createElement('canvas'), _p = new THREE.Vector3(), _l = new THREE.Vector3(), _q = new THREE.Quaternion();
   let seen = null, at = 0, busy = false, shown = false, offAt = 0, seamAt = 0;
@@ -7679,7 +7707,7 @@ const HOMESNAP = (() => {
     const k = key(CID, H.i); if (k !== seen) { seen = k; at = now + 1500; return; } if (now < at || (mem[k] && !mem[k].old)) return;
     take(k); }
   function hidden() { /* HOMESNAP_HIDDEN (Neil 11-22: a tiny stutter the first time a course's home view shows): its extra draw and read-back now happen under a cover (the intro board, or the sky dip of a course switch), never in a frame you see */
-    if (!HOME_BG_WARM || busy) return; const H = HOLESYS.cur; if (!H || H.cid !== CID || H.i !== NINE.first(CID)) return; const k = key(CID, H.i); if (mem[k] && !mem[k].old) return; seen = k; take(k); }
+    if (!HOME_BG_WARM || busy) return; const H = HOLESYS.cur; if (!H || H.cid !== CID || H.i !== NINE.first(CID)) return; const k = key(CID, H.i); if (mem[k] && (!mem[k].old || SNAP_KEEP)) return; if (SNAP_KEEP && get(CID, H.i)) return; seen = k; take(k); } /* SNAP_KEEP */
   function cover(cid) { /* about to dip to sky for (cid)'s first hole: if it still has to build, its still instead of the blank sky */
     if (!HOME_BG_WARM) return; const i = NINE.first(cid), el = renderer.domElement, ar = el.clientWidth / Math.max(1, el.clientHeight), s = !HOLESYS.isReady(cid, i) && get(cid, i);
     if (s && Math.abs(s.ar / ar - 1) < .15) { $('#homeFade').style.background = `#d6f0ff url("${s.url}") center / cover no-repeat`; shown = true; offAt = performance.now(); } else clear(); }
@@ -7910,7 +7938,7 @@ const MP_BANNER_LOW = true; /* Neil 11-24: the pink "HENRY IS AIMING" / "HENRY'S
 const ACE_WORD = true; /* Neil 11-24: a hole-in-one said just 'EAGLE!' (or 'ALBATROSS!' on a par 4). Now the hole-out banner says HOLE IN ONE! and the score name leads the small line under it ('Eagle · Toronto Hunt · Hole 4 · Par 3'). The scorecard is unchanged. false = as v586 */
 const HANDOFF_LAND = false; /* OFF (Neil 11-24 16:51: 'not better... now i see a small bug sometimes where the faces disappear for a moment'). Neil 11-24 (a 'hitch' as the intro's faces hand over to the home tiles, even on a fast laptop: 'maybe the cards dont quite reach the destination'). Right: a face flies for .75 s (cubic-bezier(.6,0,.2,1)), but its live home tile was shown under it at 560 ms + 2 frames, when the face had only covered ~96% of the way (up to ~20 px short and a touch big on the far tiles), and then it faded out over 200 ms while still sliding in: a double image that snaps. Now the hand-off waits for the faces to land (760 ms), so the cross-fade is a pure dissolve in place. The intro ends ~0.2 s later. false = as v585 */
 const INTRO_PRE = true; /* Neil 11-21: see #intro.pre and INTRO.fill. false = as v488 */
-const INTRO_WAIT_ALL = { ms: 4000 }; /* hb618 (Neil 11-28, his 120 Hz home log: the courses swiped to right after the intro were 0.3-0.6 s short of built, and waited for): the intro's natural end (after its last card) waits until every course's home-screen first hole is built (HOLESYS.homeReady), at most this long, with the board still animating and the builds at a frame-sized budget (WAIT_SLICE's) meanwhile. No wait at all when they're done; Skip still ends it at once; no intro (a deep link to a hole, an MP invite, a course switch) never waits. null = as v618 */
+const INTRO_WAIT_ALL = { ms: 30000 }; /* Neil 11-29 21:34 ("Why? Just finish the load no matter what"): no 4 s cap any more; 30 s is only a safety so a failed build can't hang the intro */ /* hb618 (Neil 11-28, his 120 Hz home log: the courses swiped to right after the intro were 0.3-0.6 s short of built, and waited for): the intro's natural end (after its last card) waits until every course's home-screen first hole is built (HOLESYS.homeReady), at most this long, with the board still animating and the builds at a frame-sized budget (WAIT_SLICE's) meanwhile. No wait at all when they're done; Skip still ends it at once; no intro (a deep link to a hole, an MP invite, a course switch) never waits. null = as v618 */
 async function runIntro() {
   const el = $('#intro'), grid = $('#introGrid'); if (!el || !grid) return;
   if (RM) { el.remove(); return; }
