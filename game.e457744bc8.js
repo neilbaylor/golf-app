@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v673'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v675'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -87,6 +87,7 @@ const TUT_PITCH_DODGE = true; /* Neil 11-22: the tutorial pitch keeps its target
 const TUT_SHEET_FREE = true; /* Neil 11-22: opening the club picker in a free (no spotlight) moment no longer brings the spotlight back over it; and while "tap anywhere to aim" is spotlit, only the course takes the tap (the club button etc. wait until the spotlight's gone). false = as v503 */
 const TUT_WELCOME = true; /* Neil 11-29 (picked option A, 'Classic modal'): the tutorial opens with a card: 30 sec, the four shots, LET'S GO or Skip (skipping leaves at once, like 'Skip it'). false = as v638 */
 const TUT_HOLD = true; /* Neil 11-29: while the tutorial's opening card is up, the HUD and swing controls are hidden (as in a fly-over) and the camera waits high behind the tee; LET'S GO drops it to the tee on the fly-over's own trip home, the controls fading in as it lands. false = the card over the tee view, as v639 */
+const TUT_REFRESH = { pips: true, finger: true, short: true, chalk: true, title: true, end: true, lieAuto: 3200 }; /* Neil 11-29 (the tutorial mocks: "Do them all except the nice one. Let's also keep existing skip button on the left under the step indicator"): pips: four pips (done ticked, this one yellow) over the Skip button, left, under Neil's bubble. finger: on the tee a ghost finger loops pull-down, flick-up on the dial (its ring and the "pull, then flick" note go). short: one short line a step (and at most one note). chalk: the spotlight rings drawn in the notes' chalk white with an ink shadow, not yellow dashes. title: the in-between cards are a dark wash over the hole with "n of 4" and the title, not the blue screen. end: "You're ready!" with the four things learned ticked, and Play a real course. lieAuto: the rough step has no Got it: it moves on by itself after this many ms (or when you swing). Each null/false = as v674 */
 const TUT_CAPS = { t: ['From the Rough', 'Chipping', 'Putting'], hold: 180, min: 1700, txt: 220 }; /* min (Neil 11-29: 'the putting one fades too quickly', then 1.7 s): each card stays up at least 1.7 s from the moment it starts to come in, before it fades out; txt: the words fade first, the blue follows this many ms later */ /* Neil 11-29: the tutorial's blue in-between cards read From the Rough / Chipping / Putting and stay up 50 ms less (230 -> 180). null = as v639 */
 const TUT_CALM = true; /* Neil 11-29: no wind at all in the tutorial (0 mph, no gusts). false = the light 3 mph breeze, as v640 */
 const TUT_DIP_EARLY = true; /* Neil 11-29 ('the interstitial should come up before the camera starts to pull away'): when the tutorial moves the ball to its set spot, the blue card dips in as the ball stops, before any camera move; the shot card is passed under it. false = as v640 */
@@ -5311,11 +5312,12 @@ function pickCam(S, fd) { /* once per shot, at the strike (S.land / S.end / S.gn
   return null; /* nowhere clean to stand: v339's angle */
 }
 const PIN_CAM = { ft: 7, end: 10, lead: 1, slow: .4, ease: .35, back: [7, 10, 13], side: [1.2, -1.2, 3, -3], h: 1.1, fov: 50, top: .3, fx: true }; /* Neil 11-29 ("if you hit a full shot that is going to land within 7 feet of the pin could we have a different camera angle take over and maybe some other kind of effect"; picked A, the pin cam, "also with E"): a full swing (full, power, punch) whose landing spot is within ft feet of the pin (known at the strike) cuts, lead s of flight before it lands, to a low camera (h yd up) back yd past the pin and side yd off the line, looking back up the shot (fov), level with a spot 40 yd back and 9 up, the flag a third in from the side, turning and tilting up only to keep the ball top of the frame out of the screen's top edge (top: margin, as a share of the half-height) and back down as it drops. The flight eases to slow x speed over ease s and stays slow to the touch-down, then speeds back up for the roll; cinema bars slide in. fx (E): an ink burst with yellow halftone where it lands, a sun glint on the ball in the air, and a sticker from where it finishes ("Kick in!" to 3 ft, "Stuffed!" to 6 ft, else "Dart!"; none when it goes in: that has its own stamp). Holding to fast-forward drops the slow-mo. Not in the tutorial, not off a tree or into water. The camera spot must clear the ball's roll, trees and the bluff and see the landing over the green's slopes, or there's no pin cam. null = as v669 */
+const PIN_CAM_SND = { k: .75, sub: .42, air: .22, mid: .16, swell: .07, pre: .5, echo: [[.13, .3, 1400], [.29, .14, 900]] }; /* Neil 11-29 ("Do 2 for pin cam. Make it really nice"): the pin cam's landing in slow motion, landing sounds only. The touch-down plays slowed down: every part of it (pitch, filters, the noise itself) at r^k of its pitch (.4x -> about half) and stretched to match, with a sub drop under it (sub), a push of low air (air) and two darker, quieter repeats of the knock (echo: [delay s, level, low-pass Hz]) for room. pre s before it lands, a rising breath of air (swell) leads into it. The bounces after it come back up to pitch as the roll speeds back up. null = the normal landing sounds, as v673 */
 const PC = (() => {
   const bars = $('#pcBars'), burst = $('#pcBurst'), stk = $('#pcStk'), glint = $('#pcGlint'), _v = new THREE.Vector3(), _t = new THREE.Vector3(); let shown = false;
   const scr = (x, y, z) => { _v.set(x, y, z).project(camera); const R = RECT.canvas, A = RECT.app; return [(_v.x + 1) / 2 * R.width + R.left - A.left, (1 - _v.y) / 2 * R.height + R.top - A.top, _v.z < 1 && Math.abs(_v.x) < 1.3 && Math.abs(_v.y) < 1.3]; };
   const at = (el, p) => { el.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; };
-  function arm(S, full) { off(); S.pc = null; const C = PIN_CAM;
+  function arm(S, full) { off(); if (burst.classList.contains('go')) burst.classList.remove('go'); if (stk.classList.contains('go')) stk.classList.remove('go'); S.pc = null; const C = PIN_CAM;
     if (!C || !full || S.putt || (typeof TUT_PLAY !== 'undefined' && TUT_PLAY && CID === 'tut') || S.lieLand === 'water' || S.lieLand === 'trees' || S.lieLand === 'ob' || !(S.carry >= 40)) return;
     if (Math.hypot(S.land.u - PIN.u, S.land.v - PIN.v) * 3 > C.ft) return;
     if (C.end != null && !S.holed && Math.hypot(S.end.u - PIN.u, S.end.v - PIN.v) * 3 > C.end) return; /* Neil 11-29: "it should stay close to get pin cam": "within 10ft for finish": it has to finish within end ft too (a holed one always counts). null = lands close is enough, as v670 */
@@ -5328,7 +5330,9 @@ const PC = (() => {
       const lu = PIN.u - d.u * 40, lv = PIN.v - d.v * 40; S.pc = { on: false, r: 1, landed: false, skip: false, pos: new THREE.Vector3(cu, cy, -cv), fix: new THREE.Vector3(lu, gyP + 9, -lv), fixG: new THREE.Vector3(lu, gyP + 1.5, -lv), look: new THREE.Vector3(), lt: 0,
         word: S.holed ? '' : (() => { const f = Math.hypot(S.end.u - PIN.u, S.end.v - PIN.v) * 3; return f <= 3 ? 'Kick in!' : f <= 6 ? 'Stuffed!' : 'Dart!'; })() }; return; } }
   function rate(S, dt) { const P = S.pc, C = PIN_CAM; if (G.ff || G.ffR) P.skip = true; if (P.skip) return dt;
-    if (S.phase === 'air') { const rem = (1 - S.t) * S.dur; if (rem > C.lead) return dt; P.r = lerp(1, C.slow, smoother(clamp((C.lead - rem) / C.ease, 0, 1))); return dt * P.r; }
+    if (S.phase === 'air') { const rem = (1 - S.t) * S.dur; if (rem > C.lead) return dt; P.r = lerp(1, C.slow, smoother(clamp((C.lead - rem) / C.ease, 0, 1)));
+      if (PIN_CAM_SND && P.on && !P.sw) { const w = rem / (1.15 * P.r); if (w <= PIN_CAM_SND.pre) { P.sw = true; if (SOUND) SND.pcPre(ball.position, w); } } /* PIN_CAM_SND: the breath in, ending on the touch-down */
+      return dt * P.r; }
     P.lt += dt; P.r = lerp(C.slow, 1, smoother(clamp(P.lt / .6, 0, 1))); return dt * P.r; } /* back up to speed over .6 s of the roll */
   function cam(S, pos, dt) { const P = S.pc, C = PIN_CAM; if (!P.on) { if (S.phase === 'air' && (1 - S.t) * S.dur > C.lead) return; P.on = true; shown = true; bars.classList.add('on'); }
     const air = S.phase === 'air', F = air ? P.fix : P.fixG, c = P.pos, hv = C.fov * Math.PI / 360, ar = RECT.canvas.width / Math.max(1, RECT.canvas.height), hh = Math.atan(Math.tan(hv) * ar);
@@ -5338,7 +5342,7 @@ const PC = (() => {
     camFollow.copy(P.pos); lookFollow.copy(P.look); camera.fov = C.fov; camera.updateProjectionMatrix(); camera.position.copy(P.pos); camera.lookAt(P.look); camera.updateMatrixWorld();
     if (!C.fx) return;
     const g = air ? scr(pos.x, pos.y, pos.z) : null; if (g && g[2]) { glint.classList.add('on'); at(glint, [g[0] - 9, g[1] - 9]); } else glint.classList.remove('on');
-    if (!air && !P.landed) { P.landed = true; burst.classList.remove('go'); void burst.offsetWidth; burst.classList.add('go'); if (P.word) { stk.textContent = P.word; stk.classList.remove('go'); void stk.offsetWidth; stk.classList.add('go'); } }
+    if (!air && !P.landed) { P.landed = true; burst.classList.add('go'); if (P.word) { stk.textContent = P.word; stk.classList.add('go'); } } /* (cleared at the strike: a fresh start with no forced layout) */
     if (P.landed) { const L = scr(S.land.u, groundHW(S.land.u, -S.land.v), -S.land.v); at(burst, L); }
     if (S.phase === 'done' && bars.classList.contains('on')) bars.classList.remove('on'); }
   function off() { if (!shown) return; shown = false; bars.classList.remove('on'); glint.classList.remove('on'); }
@@ -6595,7 +6599,9 @@ const SND = (() => {
   if (SND_NOISE_EARLY) setTimeout(nzIdle, 3000); /* (after the boot's own work) */
   function env(p, t, a, at, dec) { a = Math.max(a, 2e-4); p.setValueAtTime(0, t); p.linearRampToValueAtTime(a, t + at); p.exponentialRampToValueAtTime(1e-4, t + at + dec); }
   /* a sine (or other) partial: f -> f1 over its life, attack at, decay dec (to -80 dB) */
+  const TS = { f: 1, d: 1 }; /* PIN_CAM_SND: slow motion: pitch x f, times x d (1 = as recorded) */
   function tone(c, o, t, f, f1, a, at, dec, type) {
+    if (TS.f !== 1) { f *= TS.f; if (f1) f1 *= TS.f; at *= TS.d; dec *= TS.d; }
     const s = c.createOscillator(), g = c.createGain(); s.type = type || 'sine';
     s.frequency.setValueAtTime(f, t); if (f1 && f1 !== f) s.frequency.exponentialRampToValueAtTime(f1, t + at + dec);
     env(g.gain, t, a, at, dec); s.connect(g); g.connect(o); s.start(t); s.stop(t + at + dec + .02);
@@ -6603,6 +6609,7 @@ const SND = (() => {
   /* a filtered noise burst: filter type ft at f -> f1, resonance q */
   function nz(c, o, t, ft, f, f1, q, a, at, dec) {
     const s = c.createBufferSource(), bq = c.createBiquadFilter(), g = c.createGain(); s.buffer = noise(c);
+    if (TS.f !== 1) { f *= TS.f; if (f1) f1 *= TS.f; at *= TS.d; dec *= TS.d; s.playbackRate.value = TS.f; } /* (the noise itself slowed: grainier, darker) */
     bq.type = ft; bq.frequency.setValueAtTime(f, t); if (f1 && f1 !== f) bq.frequency.exponentialRampToValueAtTime(f1, t + at + dec); bq.Q.value = q;
     env(g.gain, t, a, at, dec); s.connect(bq); bq.connect(g); g.connect(o); s.start(t, R() * 1.5); s.stop(t + at + dec + .02);
   }
@@ -6778,6 +6785,21 @@ const SND = (() => {
     if (!rough) nz(c, o, t, 'bandpass', 1600, 0, 1, .06 * s, .0004, .016);
     else nz(c, o, t + .004, 'bandpass', [0, 3000, 2600][rough], 1900, .6, [0, .07, .08][rough] * s, .012, [0, .14, .2][rough]);
   }
+  /* ---------- PIN_CAM_SND: the pin cam's slow-motion landing ---------- */
+  function slowed(p, fn) { TS.f = p; TS.d = Math.pow(p, -.85); try { fn(); } finally { TS.f = TS.d = 1; } }
+  function slowLand(c, o, t, L, s, p) {
+    const A = PIN_CAM_SND; slowed(p, () => land(c, o, t, L, s));
+    if (L === 'water' || L === 'trees' || L === 'scrub') return;
+    tone(c, o, t, 64, 32, A.sub * s, .004, 1.05); /* the weight: a sub drop under the knock */
+    nz(c, o, t, 'lowpass', 340, 70, .7, A.air * s, .01, .75); /* the air it pushes out */
+    nz(c, o, t, 'bandpass', 760, 380, 1.2, A.mid * s, .003, .24); /* a mid-range body, so a phone speaker (nothing much under 200 Hz) still hears a big knock */
+    const echo = () => { for (const [dt, g, lp] of A.echo) { const y = vox(c, o, g, lp, 0); slowed(p, () => land(c, y, t + dt, L, s)); } }; /* room: softer, darker repeats */
+    if (c === ac) setTimeout(() => { try { if (on && ac === c) echo(); } catch (e) {} }, 0); else echo(); /* (built a task later, like the flame: the touch-down frame only pays for the knock; the first repeat is 130 ms off) */
+  }
+  function swell(c, o, t, len) { /* a rising breath of air that ends on the touch-down */
+    const A = PIN_CAM_SND; nz(c, o, t, 'bandpass', 240, 1700, .8, A.swell, len, .05); nz(c, o, t + len * .3, 'highpass', 2400, 5200, .5, A.swell * .35, len * .7, .04);
+  }
+  const pcP = S => PIN_CAM_SND && S && S.pc && S.pc.on && !S.pc.skip && S.pc.r < .98 ? Math.pow(S.pc.r, PIN_CAM_SND.k) : 0; /* the slow-motion pitch now, or 0 */
   /* ---------- the cup: a hollow plastic knock as it drops, then a quick rattle settling ---------- */
   function cup(c, o, t, s) {
     const hit = (tt, g) => { nz(c, o, tt, 'bandpass', 1500 * rr(.93, 1.07), 0, 3, .55 * g, .0004, .045); tone(c, o, tt, 820 * rr(.97, 1.03), 0, .16 * g, .0005, .055); tone(c, o, tt, 1710, 0, .05 * g, .0005, .03); tone(c, o, tt, 235, 165, .2 * g, .001, .05); };
@@ -6933,15 +6955,16 @@ const SND = (() => {
       if (!SND_LAND || !ac || !on) return; const A = S.air, w = where(pos);
       let vy = 18; if (A && A.length > 1) { const a = A[A.length - 2], b = A[A.length - 1]; vy = Math.abs(b.y - a.y) / Math.max(1e-3, b.t - a.t) * .9144; }
       const L = S.lieLand, s = K(.35 + vy / 30, .35, 1);
-      go((c, o, t) => { N.land++; const x = vox(c, o, w.g, w.lp, w.pan); land(c, x, t, L === 'trees' ? 'trees' : surf(L, S.land.u, S.land.v), s);
+      const sp = pcP(S); go((c, o, t) => { N.land++; const x = vox(c, o, w.g, w.lp, w.pan); if (sp) { slowLand(c, x, t, L === 'trees' ? 'trees' : surf(L, S.land.u, S.land.v), s, sp); return; } /* PIN_CAM_SND */ land(c, x, t, L === 'trees' ? 'trees' : surf(L, S.land.u, S.land.v), s);
         if (L === 'trees' && S.gnd && S.gnd.lie !== 'water') land(c, x, t + .56, surf(S.gnd.lie, S.end.u, S.end.v), .4); }); /* knocked down: it drops to the ground (into water, the water event splashes) */
     },
+    pcPre(pos, len) { if (!SND_LAND || !PIN_CAM_SND || !ac || !on) return; const w = where(pos); go((c, o, t) => swell(c, vox(c, o, Math.max(.8, w.g), 0, w.pan), t, Math.max(.15, len - .004))); }, /* PIN_CAM_SND: the breath in */
     ev(S, i, ty, pos) { /* ground events as the roll plays back */
       if (!SND_LAND || !ac || !on) return; N.ev++;
       if (ty === 'bounce' && i > 0) { const E = S.gnd.events, P = S.gnd.pts, t0 = E[i - 1].t, t1 = E[i].t; let hi = -1e9, y1 = 0; for (let j = 0; j < P.length; j++) { const p = P[j]; if (p.t < t0) continue; if (p.t > t1) break; if (p.y > hi) hi = p.y; y1 = p.y; }
         const h = Math.max(0, hi - y1) * .9144, v = Math.sqrt(19.6 * h), s = K(v / 14, .05, .8); if (s < .07) return; const w = where(pos), L = surf(E[i].lie, pos.x, -pos.z);
-        go((c, o, t) => land(c, vox(c, o, w.g, w.lp, w.pan), t, L, s)); }
-      else if (ty === 'holed') { const w = where(pos); go((c, o, t) => cup(c, vox(c, o, Math.max(.7, w.g), w.lp, w.pan), t, 1)); }
+        const sp = pcP(S); go((c, o, t) => { const x = vox(c, o, w.g, w.lp, w.pan); if (sp) slowed(sp, () => land(c, x, t, L, s)); else land(c, x, t, L, s); }); } /* PIN_CAM_SND: back up to pitch with the roll */
+      else if (ty === 'holed') { const w = where(pos), sp = pcP(S); go((c, o, t) => { const x = vox(c, o, Math.max(.7, w.g), w.lp, w.pan); if (sp) slowed(sp, () => cup(c, x, t, 1)); else cup(c, x, t, 1); }); }
       else if (ty === 'lip' || ty === 'hop') { const w = where(pos); go((c, o, t) => lip(c, vox(c, o, w.g, w.lp, w.pan), t, ty === 'lip' ? 1 : .6)); }
       else if (ty === 'water' && S.lieLand !== 'water') { const w = where(pos), L = rav(pos.x, -pos.z) ? 'scrub' : 'water'; go((c, o, t) => land(c, vox(c, o, w.g, w.lp, w.pan), t, L, .6)); }
     },
@@ -6950,6 +6973,7 @@ const SND = (() => {
       if (spec.k === 'strike') { strike(c, o, t, spec.s); if (spec.s.fire) { ignite(c, o, t); fire(c, o, t, spec.s.fire); } }
       else if (spec.k === 'land') { const x = vox(c, o, spec.g ?? 1, spec.lp || 0, 0); (spec.seq || [[0, spec.L, spec.s ?? 1]]).forEach(([dt, L, s]) => land(c, x, t + dt, L, s)); }
       else if (spec.k === 'cup') cup(c, o, t, 1);
+      else if (spec.k === 'pcland') { const pre = spec.pre ?? .5, x = vox(c, o, 1, 0, 0); if (PIN_CAM_SND && spec.p) { swell(c, x, t, pre); slowLand(c, x, t + pre, spec.L || 'green', spec.s ?? .8, spec.p); } else land(c, x, t + pre, spec.L || 'green', spec.s ?? .8); (spec.b || []).forEach(([dt, s2, p2]) => { if (p2 && p2 < 1) slowed(p2, () => land(c, x, t + pre + dt, spec.L || 'green', s2)); else land(c, x, t + pre + dt, spec.L || 'green', s2); }); } /* PIN_CAM_SND: listening */
       else if (spec.k === 'lip') lip(c, o, t, 1);
       else if (spec.k === 'bird') bird(c, o, t, spec.kind, spec.pan || 0, spec.v || .05);
       else if (spec.k === 'mix') { let fh = null; for (const [dt, sp] of spec.seq) { if (sp.k === 'strike') { strike(c, o, t + dt, sp.s); if (sp.s.fire) { ignite(c, o, t + dt); fh = fire(c, o, t + dt, sp.s.fire); } } else if (sp.k === 'quench') quench(fh, t + dt); else if (sp.k === 'land') land(c, vox(c, o, sp.g ?? 1, sp.lp || 0, sp.pan || 0), t + dt, sp.L, sp.s); else if (sp.k === 'cup') cup(c, o, t + dt, 1); else if (sp.k === 'bird') bird(c, o, t + dt, sp.kind, sp.pan || 0, sp.v || .045); else if (sp.k === 'nature') nature(c, o, t + dt, sp.kind, sp.pan || 0, sp.p || null); } }
