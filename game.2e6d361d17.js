@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v703'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v705'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -1169,7 +1169,7 @@ const inkMatI = INK_INST ? new THREE.MeshBasicMaterial({ color: INK, side: THREE
 const HOME_TRY = true;
 const tryParam = (k, ls, ok) => { if (!HOME_TRY) return 0; try { const q = new URLSearchParams(location.search).get(k); if (q != null) { if (ok(q)) localStorage.setItem(ls, q); else localStorage.removeItem(ls); } return +(localStorage.getItem(ls) || 0) || 0; } catch (e) { return 0; } };
 const HPR_Q = tryParam('hpr', 'tp_hpr', q => +q >= .5 && +q <= 2), SHARP_Q = tryParam('sharp', 'tp_sharp', q => +q > 0 && +q <= 2), TREES_Q = tryParam('trees', 'tp_trees', q => q === '1'),
-  TUFTS_Q = tryParam('tufts', 'tp_tufts', q => q === '1'), ANISO_Q = tryParam('aniso', 'tp_aniso', q => q === '1'), INK_Q = tryParam('ink', 'tp_ink', q => +q > 0 && +q <= 3), HFPS_Q = tryParam('hfps', 'tp_hfps', q => +q >= 15 && +q <= 120);
+  TUFTS_Q = tryParam('tufts', 'tp_tufts', q => q === '1'), ANISO_Q = tryParam('aniso', 'tp_aniso', q => q === '1'), INK_Q = tryParam('ink', 'tp_ink', q => +q > 0 && +q <= 3), HFPS_Q = tryParam('hfps', 'tp_hfps', q => +q >= 1 && +q <= 120); /* (any 1-120: Neil tried ?hfps=2, which v702 ignored) */
 const hfpsOK = now => { if (!HFPS_Q) return true; if (now - hfpsOK.t < 1000 / HFPS_Q - 2) return false; hfpsOK.t = now; return true; }; hfpsOK.t = -1e9; /* HOME_TRY ?hfps */
 const INK_MIN = { px: INK_Q || 1 }; /* (Neil 11-29 23:06 'a touch thick on homescreen now': 1 device pixel, was 1.6 in v683-v684) */ /* Neil 11-29 22:45 ("just the ink looks bad on homescreen flyover"): the ink outlines are back-face shells a fixed size in the world, so from the home fly-over's high, distant camera they thin to a pixel or less and break up and shimmer at 1x. On the home screen the shells are pushed out by px more screen pixels (in the vertex shader, along the shell's normals, scaled by distance), so the lines stay solid at any range. In play nothing changes (0). Costs a few vertex-shader operations. null = as v682 */
 /* INK_FADE (Neil 30 Nov 09:41-09:51, "a weird shimmering on the home fly-over, most obvious on the Hunt and the rocks above the Osler water ... I think it's figuring out when to draw
@@ -7546,7 +7546,7 @@ function scaler(now) {
   const slowFrac = nS / Math.max(1, nL);
   SC.smooth = slowFrac < .04 ? (SC.smooth || 0) + ft : 0;
   if (SC.cool > 0 || nL < 60) return;
-  if (slowFrac > .5 && glPR > PR_FLOOR) { SC.pending = Math.max(PR_FLOOR, glPR - .25); /* PR_FLOOR */ SC.cool = 2500; SC.lastDrop = now; }
+  if (slowFrac > .5 && glPR > PR_FLOOR && !(HPR_Q && MENU.on)) { /* (HOME_TRY: a home resolution set with ?hpr is held: never stepped down) */ SC.pending = Math.max(PR_FLOOR, glPR - .25); /* PR_FLOOR */ SC.cool = 2500; SC.lastDrop = now; }
   else if (SC.smooth > 8000 && glPR < (HOME_PR_CAP && MENU.on ? Math.min(GLMAX, HOME_PR) : GLMAX) && now - (SC.lastDrop || -1e9) > 30000) { SC.pending = Math.min(HOME_PR_CAP && MENU.on ? Math.min(GLMAX, HOME_PR) : GLMAX, glPR + .25); /* HOME_PR_CAP */ SC.cool = 4000; SC.smooth = 0; }
 }
 // resolution changes resize the canvas, which wipes it: do it at the START of a frame (before drawing), never after, or you get a black frame
