@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v679'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v681'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -2669,7 +2669,33 @@ function* buildSceneryG() { /* BUILD_CHUNK2: yields between its parts and throug
   (TEE_MARK_IN ? teeMarks() : AUGD ? (() => { const f = AUGD.f0, rt = { u: f.v, v: -f.u }, T = AUGD.tees.find(q => q.used) || AUGD.tees[0], ws = T.P.map(([u, v]) => u * rt.u + v * rt.v), hw = clamp(Math.min(-Math.min(...ws), Math.max(...ws)) - .6, 2.4, 4.2);
     return [-1, 1].map(k => [f.u * 3 + rt.u * hw * k, f.v * 3 + rt.v * hw * k]); })() : [[-4.2, 3], [4.2, 3]]).forEach(([u, v]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(.22, 14, 10), toon(PINK)); m.position.copy(W(u, v, groundHeight(u, v) + .18)); HS.add(m); const o = new THREE.Mesh(m.geometry, inkMat); o.position.copy(m.position); o.scale.setScalar(1.25); HS.add(o); P1.tm.push(m); P1.ti.push(o); });
   if (PARTS_ONE) { partsOne(P1.tm); partsOne(P1.ti); partsOne(P1.pp); partsOne(P1.pf); } /* PARTS_ONE: the tee markers, their ink, the practice-green poles and flags */
+  if (TEE_SIGN) try { teeSign(); } catch (e) { console.error(e); } /* TEE_SIGN */
 }
+const TEE_SIGN = { w: 1.9, post: 1, col: { hunt: '#b7312f', augusta: '#1f6b3a', osler: '#2b4f7a', tut: '#ff4f9a' } }; /* Neil 11-29 22:33 (tee signs: "Enamel plate looks good", "Do one for practice too"): every hole's tee has a round enamel sign on a pole in the course's colour (the Hunt red, Augusta green, OslerBrook navy): HOLE, the number, par and yards; the practice hole's is pink: PRACTICE, a star, par and yards. It stands just outside the tee box, front-left (else front-right, then level with the ball, then further up), angled to face the golfer behind the ball, never in water, sand or a tree. w: its width in yards; post: the pole's height under it. Built with the hole (its texture goes up with the hole's). null = no sign, as v679 */
+let TS_SHADOW = null;
+function teeSign() { /* TEE_SIGN */
+  const C = TEE_SIGN, f = AUGD ? AUGD.f0 : { u: 0, v: 1 }, rt = { u: f.v, v: -f.u }, P = AUGD ? (AUGD.tees.find(q => q.used) || AUGD.tees[0]).P : [[-5, -7], [5, -7], [5, 7], [-5, 7]];
+  const at = (a, w, k) => [f.u * a + rt.u * w * k, f.v * a + rt.v * w * k]; let pos = null;
+  for (const a of [2.4, 0, 4.5, -2]) { for (const k of [-1, 1]) { let e = 0; while (e < 15 && inPoly(...at(a, e, k), P)) e += .25; const [u, v] = at(a, e + 1.3, k); let l = ''; try { l = lieAt(u, v); } catch (x) {} if (/water|sand|ob|trees/.test(l)) continue; if (TREES.some(t => Math.hypot(t.u - u, t.v - v) < (t.r || 1) + 1.2)) continue; pos = [u, v]; break; } if (pos) break; }
+  if (!pos) return; const [cu, cv] = pos, prac = CID === 'tut', col = C.col[CID] || C.col.augusta;
+  const cvs = document.createElement('canvas'); cvs.width = cvs.height = 512; const g = cvs.getContext('2d'), R = 236, X = 256;
+  const txt = (t, y, px, fill, stroke, lw) => { g.font = `${px}px "Luckiest Guy", sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; if (stroke) { g.lineWidth = lw; g.strokeStyle = stroke; g.strokeText(t, X, y); } g.fillStyle = fill; g.fillText(t, X, y); };
+  const paint = () => { g.clearRect(0, 0, 512, 512); g.beginPath(); g.arc(X, X, R, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 16; g.strokeStyle = INK; g.stroke();
+    g.beginPath(); g.arc(X, X, R - 30, 0, 7); g.lineWidth = 9; g.strokeStyle = '#fffaf0'; g.stroke();
+    g.save(); g.beginPath(); g.arc(X, X, R, 0, 7); g.clip(); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.ellipse(X - 76, X - 132, 206, 76, -.5, 0, 7); g.fill(); g.restore();
+    txt(prac ? 'PRACTICE' : 'HOLE', X - 96, prac ? 42 : 48, '#fffaf0');
+    txt(prac ? '★' : String(HOLE.n), X + 66, prac ? 170 : HOLE.n > 9 ? 168 : 186, '#ffd23f', INK, 18);
+    txt(`PAR ${HOLE.par} · ${HOLE.yds}`, X + 138, 44, '#fffaf0', INK, 9); };
+  paint(); const tex = new THREE.CanvasTexture(cvs); tex.anisotropy = Math.min(4, maxAniso || 1);
+  if (document.fonts && !document.fonts.check('96px "Luckiest Guy"')) document.fonts.ready.then(() => { paint(); tex.needsUpdate = true; }).catch(() => {});
+  const grp = new THREE.Group(); grp.position.copy(W(cu, cv, groundHeight(cu, cv))); const lu = -f.u * 7 - cu, lv = -f.v * 7 - cv; grp.rotation.y = Math.atan2(lu, -lv); /* faces the golfer behind the ball */
+  const bw = C.w, face = new THREE.Mesh(new THREE.PlaneGeometry(bw, bw), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .4 })); face.position.y = C.post + bw / 2; grp.add(face);
+  const back = new THREE.Mesh(new THREE.CircleGeometry(bw * .46, 24), new THREE.MeshBasicMaterial({ color: 0x8a9296 })); back.rotation.y = Math.PI; back.position.copy(face.position); back.position.z -= .012; grp.add(back);
+  const pg = new THREE.CylinderGeometry(.045, .045, C.post + bw * .5, 8), pole = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0xc9ced1 })); pole.position.set(0, (C.post + bw * .5) / 2, -.06); grp.add(pole);
+  const ink = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide })); ink.position.copy(pole.position); ink.scale.set(1.4, 1.01, 1.4); grp.add(ink);
+  if (!TS_SHADOW) { const sc = document.createElement('canvas'); sc.width = sc.height = 64; const sg = sc.getContext('2d'), gr = sg.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(20,32,16,.4)'); gr.addColorStop(1, 'rgba(20,32,16,0)'); sg.fillStyle = gr; sg.fillRect(0, 0, 64, 64); TS_SHADOW = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }); }
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(bw * .7, bw * .35), TS_SHADOW); sh.rotation.x = -Math.PI / 2; sh.position.set(0, .03, .1); grp.add(sh);
+  grp.name = 'teeSign'; HS.add(grp); }
 function teeMarks() { /* TEE_MARK_IN: the two tee markers on the tee box (Neil, 11-16: one sat off Augusta 2's): square to the line off the tee, symmetric about the ball's line, 3 yds ahead of the ball
      at the usual width where they fit (kept as before if both are already .7 yd on), else narrower, then nearer or behind the ball, else centred on the box; each at least IN yds in from the box's edge. Hunt 1: its hand-drawn 10 x 14 box */
   const f = AUGD ? AUGD.f0 : { u: 0, v: 1 }, rt = { u: f.v, v: -f.u }, P = AUGD ? (AUGD.tees.find(q => q.used) || AUGD.tees[0]).P : [[-5, -7], [5, -7], [5, 7], [-5, 7]], IN = 1;
