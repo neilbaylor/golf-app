@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v680'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v682'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -2671,7 +2671,7 @@ function* buildSceneryG() { /* BUILD_CHUNK2: yields between its parts and throug
   if (PARTS_ONE) { partsOne(P1.tm); partsOne(P1.ti); partsOne(P1.pp); partsOne(P1.pf); } /* PARTS_ONE: the tee markers, their ink, the practice-green poles and flags */
   if (TEE_SIGN) try { teeSign(); } catch (e) { console.error(e); } /* TEE_SIGN */
 }
-const TEE_SIGN = { w: 1.9, post: 1, col: { hunt: '#b7312f', augusta: '#1f6b3a', osler: '#2b4f7a', tut: '#ff4f9a' } }; /* Neil 11-29 22:33 (tee signs: "Enamel plate looks good", "Do one for practice too"): every hole's tee has a round enamel sign on a pole in the course's colour (the Hunt red, Augusta green, OslerBrook navy): HOLE, the number, par and yards; the practice hole's is pink: PRACTICE, a star, par and yards. It stands just outside the tee box, front-left (else front-right, then level with the ball, then further up), angled to face the golfer behind the ball, never in water, sand or a tree. w: its width in yards; post: the pole's height under it. Built with the hole (its texture goes up with the hole's). null = no sign, as v679 */
+const TEE_SIGN = { w: 1.9, post: 1, col: { hunt: '#b7312f', augusta: '#1f6b3a', osler: '#2b4f7a', tut: '#ff4f9a' } }; /* Neil 11-29 22:33 (tee signs: "Enamel plate looks good", "Do one for practice too"): every hole's tee has a round enamel sign on a pole in the course's colour (the Hunt red, Augusta green, OslerBrook navy): HOLE, the number, par and yards; the practice hole's is pink: PRACTICE, its number, par and yards. It stands just outside the tee box, front-left (else front-right, then level with the ball, then further up), angled to face the golfer behind the ball, never in water, sand or a tree. w: its width in yards; post: the pole's height under it. Built with the hole (its texture goes up with the hole's). null = no sign, as v679 */
 let TS_SHADOW = null;
 function teeSign() { /* TEE_SIGN */
   const C = TEE_SIGN, f = AUGD ? AUGD.f0 : { u: 0, v: 1 }, rt = { u: f.v, v: -f.u }, P = AUGD ? (AUGD.tees.find(q => q.used) || AUGD.tees[0]).P : [[-5, -7], [5, -7], [5, 7], [-5, 7]];
@@ -2684,7 +2684,7 @@ function teeSign() { /* TEE_SIGN */
     g.beginPath(); g.arc(X, X, R - 30, 0, 7); g.lineWidth = 9; g.strokeStyle = '#fffaf0'; g.stroke();
     g.save(); g.beginPath(); g.arc(X, X, R, 0, 7); g.clip(); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.ellipse(X - 76, X - 132, 206, 76, -.5, 0, 7); g.fill(); g.restore();
     txt(prac ? 'PRACTICE' : 'HOLE', X - 96, prac ? 42 : 48, '#fffaf0');
-    txt(prac ? '★' : String(HOLE.n), X + 66, prac ? 170 : HOLE.n > 9 ? 168 : 186, '#ffd23f', INK, 18);
+    txt(String(HOLE.n), X + 66, HOLE.n > 9 ? 168 : 186, '#ffd23f', INK, 18); /* (Neil 11-29 22:45: the practice sign carries a 1 too, no star) */
     txt(`PAR ${HOLE.par} · ${HOLE.yds}`, X + 138, 44, '#fffaf0', INK, 9); };
   paint(); const tex = new THREE.CanvasTexture(cvs); tex.anisotropy = Math.min(4, maxAniso || 1);
   if (document.fonts && !document.fonts.check('96px "Luckiest Guy"')) document.fonts.ready.then(() => { paint(); tex.needsUpdate = true; }).catch(() => {});
