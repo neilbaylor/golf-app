@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v705'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v707'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -1157,29 +1157,20 @@ const toon = (c, o = {}) => new THREE.MeshToonMaterial(Object.assign({ color: c,
 const inkMat = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide }); SHARED.add(inkMat);
 const INK_INST = true; /* pf591 (Neil: "let's look into" the material re-keyed every frame): the one ink material was drawn both by instanced meshes (tree, bush and hill hulls) and by plain meshes (the ball, the flagpole, bridges), and three r128 keeps one current shader per material, so every frame it switched twice (instanced <-> plain), each time rebuilding the shader's parameter list and cache key (getParameters + getProgramCacheKey) and a fresh uniform list. The instanced hulls now get their own twin of it (same colour, same side, same everything), so each material keeps one shader: the same two shaders as before, no new shader, same draw order, same pixels. false = as v591 */
 const inkMatI = INK_INST ? new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide }) : inkMat; SHARED.add(inkMatI); const inkFor = (mat, inst) => inst && mat === inkMat ? inkMatI : mat; /* INK_INST: the instanced twin */
-/* HOME_TRY (Neil 30 Nov 09:14-09:17, "let's try sharpen pass and also 1x and 1.25x as params", "make sharpen a param too", "a param for anything else that could make it nice, like distant
-   trees etc; I want to find the best combo that still looks good"): test switches for the home fly-over, set from the page address and remembered on that phone until changed
-   (=off clears one). Nothing changes for anyone who doesn't ask. They mix: teeparty.fun/?hc=b&hpr=1&sharp=1&trees=1
-     ?hc=b        the long-lens framing (HOME_CAM)              ?hpr=1 | 1.25   the fly-over's resolution (today .75)
-     ?sharp=1     the sharpen pass (.5-1.5 = its strength)      ?trees=1        full tree tops at every distance (today: simple shapes past 120 yd)
-     ?tufts=1     the close grass tufts drawn on the home view  ?aniso=1        sharper ground textures at a distance (anisotropic filtering, everywhere, not just home)
-     ?ink=1.4     the home outlines' thickness in device pixels (today 1)
-     ?oldink=1    the home outlines as v702 (no INK_FADE), for comparing
-     ?hfps=60|30  the home fly-over drawn at most that many times a second (today every frame, up to 120); the menus and the game are untouched */
-const HOME_TRY = true;
-const tryParam = (k, ls, ok) => { if (!HOME_TRY) return 0; try { const q = new URLSearchParams(location.search).get(k); if (q != null) { if (ok(q)) localStorage.setItem(ls, q); else localStorage.removeItem(ls); } return +(localStorage.getItem(ls) || 0) || 0; } catch (e) { return 0; } };
-const HPR_Q = tryParam('hpr', 'tp_hpr', q => +q >= .5 && +q <= 2), SHARP_Q = tryParam('sharp', 'tp_sharp', q => +q > 0 && +q <= 2), TREES_Q = tryParam('trees', 'tp_trees', q => q === '1'),
-  TUFTS_Q = tryParam('tufts', 'tp_tufts', q => q === '1'), ANISO_Q = tryParam('aniso', 'tp_aniso', q => q === '1'), INK_Q = tryParam('ink', 'tp_ink', q => +q > 0 && +q <= 3), HFPS_Q = tryParam('hfps', 'tp_hfps', q => +q >= 1 && +q <= 120); /* (any 1-120: Neil tried ?hfps=2, which v702 ignored) */
-const hfpsOK = now => { if (!HFPS_Q) return true; if (now - hfpsOK.t < 1000 / HFPS_Q - 2) return false; hfpsOK.t = now; return true; }; hfpsOK.t = -1e9; /* HOME_TRY ?hfps */
-const INK_MIN = { px: INK_Q || 1 }; /* (Neil 11-29 23:06 'a touch thick on homescreen now': 1 device pixel, was 1.6 in v683-v684) */ /* Neil 11-29 22:45 ("just the ink looks bad on homescreen flyover"): the ink outlines are back-face shells a fixed size in the world, so from the home fly-over's high, distant camera they thin to a pixel or less and break up and shimmer at 1x. On the home screen the shells are pushed out by px more screen pixels (in the vertex shader, along the shell's normals, scaled by distance), so the lines stay solid at any range. In play nothing changes (0). Costs a few vertex-shader operations. null = as v682 */
+/* HOME_FPS (Neil 30 Nov 10:12-10:15, after trying the test switches: "let's try hpr=1.5&hfps=30", "we can get rid of all the params on the flyover, we'll use those ones for now"):
+   the home fly-over is drawn at most 30 times a second (every 4th refresh on a 120 Hz screen, every 3rd at 90, every 2nd at 60; a skipped refresh keeps the last picture), and at
+   1.5 resolution (HOME_PR). Same graphics work as before or less: 1/4 the triangles per second, the same pixels per second. The menus and the game run at the screen's full rate.
+   0 = every refresh, as v706. */
+const HOME_FPS = 30;
+const hfpsOK = now => { if (!HOME_FPS) return true; if (now - hfpsOK.t < 1000 / HOME_FPS - 2) return false; hfpsOK.t = now; return true; }; hfpsOK.t = -1e9; /* HOME_FPS */
+const INK_MIN = { px: 1 }; /* (Neil 11-29 23:06 'a touch thick on homescreen now': 1 device pixel, was 1.6 in v683-v684) */ /* Neil 11-29 22:45 ("just the ink looks bad on homescreen flyover"): the ink outlines are back-face shells a fixed size in the world, so from the home fly-over's high, distant camera they thin to a pixel or less and break up and shimmer at 1x. On the home screen the shells are pushed out by px more screen pixels (in the vertex shader, along the shell's normals, scaled by distance), so the lines stay solid at any range. In play nothing changes (0). Costs a few vertex-shader operations. null = as v682 */
 /* INK_FADE (Neil 30 Nov 09:41-09:51, "a weird shimmering on the home fly-over, most obvious on the Hunt and the rocks above the Osler water ... I think it's figuring out when to draw
    the ink outlines, and it bounces back and forth"): since v683 (INK_MIN) every home outline is pushed out a device pixel, near or far. Far away that turned each small thing (distant
    tree tops, the rocks, trunks) into a dark speck a pixel or two wide that crawls as the camera moves, and outlines that the far-detail switch drops at 120 yd (trunks) and 200 yd
    (azaleas) now popped on and off visibly. The push now fades out with distance: full up to near yd, nothing by far yd (before the 120-yd switch), so far outlines are as thin as
-   before v683 and the switch can't be seen. ?oldink=1 shows it as v702 for comparing. null = as v702. */
+   before v683 and the switch can't be seen. null = as v702. */
 const INK_FADE = { near: 45, far: 105 };
-const OLDINK_Q = tryParam('oldink', 'tp_oldink', q => q === '1');
-const INKU = { uInkFar: { value: new THREE.Vector2(INK_FADE && !OLDINK_Q ? INK_FADE.near : 1e6, INK_FADE && !OLDINK_Q ? INK_FADE.far : 2e6) }, uInkMin: { value: 0 }, uPxView: { value: 0 } };
+const INKU = { uInkFar: { value: new THREE.Vector2(INK_FADE ? INK_FADE.near : 1e6, INK_FADE ? INK_FADE.far : 2e6) }, uInkMin: { value: 0 }, uPxView: { value: 0 } };
 if (INK_MIN) for (const m of [inkMat, inkMatI]) { m.onBeforeCompile = sh => { sh.uniforms.uInkMin = INKU.uInkMin; sh.uniforms.uPxView = INKU.uPxView; sh.uniforms.uInkFar = INKU.uInkFar; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uInkMin; uniform float uPxView; uniform vec2 uInkFar;').replace('#include <project_vertex>', '#include <project_vertex>\n  if (uInkMin > 0.0) { vec3 nO = normal;\n  #ifdef USE_INSTANCING\n  nO = mat3(instanceMatrix) * nO;\n  #endif\n  vec3 nV = normalize(normalMatrix * nO); mvPosition.xyz += nV * (uInkMin * uPxView * -mvPosition.z * (1.0 - smoothstep(uInkFar.x, uInkFar.y, -mvPosition.z))); gl_Position = projectionMatrix * mvPosition; }'); }; m.customProgramCacheKey = () => 'inkMin'; }
 // grass tufts: anti-aliased cut-out edges and a fade with distance, so far-off ink strokes don't sparkle
 function tuftMat(map) {
@@ -2078,7 +2069,7 @@ const FAR_CROWN = 'fly'; /* Neil (11-18 18:54-18:55): "try distant tree tops off
 const FAR_TRUNK = true; /* Augusta 8 lightening, option 2 (preview for Neil 11-18): with "far trees: simple", trunks and branches beyond 120 yd are drawn as a 4-sided open tube (8 tris, not 28) and without their ink outline. false = as v437 */
 const AZ_INK_CUT = 200; /* option 3: the far azalea domes' ink outline is dropped beyond this many yd (0 = never, as v437) */
 const INTRO_NO_SNAP = true; /* Neil 11-23 (the intro on a slow phone): the home view's still is no longer taken in the intro's opening beat (a full draw, a read-back and a JPEG: 0.1-0.5 s on a slow phone, the rays standing still); the still is only a stand-in for a course whose first hole isn't built yet, and every course's first hole is now built under the loader, so it is taken at the fly-over's own sky dip as before. Nothing on screen changes (false = as v556) */
-const HOME_PR = HPR_Q || .75; /* Neil 11-29 22:57: "Let's try 0.75 on home screen" (with INK_MIN keeping the outlines solid). 21:00: back to 1x (lower if the play resolution has stepped down) after trying .75 in v677 */ /* Neil 11-23 (swiping the golfer picker choppy on a slow phone): the 3D fly-over behind the home screen is drawn at 1 device pixel per CSS pixel (was 1.25: 36% fewer pixels; 0.9 in v559); the menu itself stays crisp, and the game goes back to its full resolution on Play (1.25 = as v558) */
+const HOME_PR = 1.5; /* Neil 30 Nov 10:15 (with HOME_FPS 30): 1.5 (was .75 since v684); held at the device's cap (GLMAX) */ /* Neil 11-29 22:57: "Let's try 0.75 on home screen" (with INK_MIN keeping the outlines solid). 21:00: back to 1x (lower if the play resolution has stepped down) after trying .75 in v677 */ /* Neil 11-23 (swiping the golfer picker choppy on a slow phone): the 3D fly-over behind the home screen is drawn at 1 device pixel per CSS pixel (was 1.25: 36% fewer pixels; 0.9 in v559); the menu itself stays crisp, and the game goes back to its full resolution on Play (1.25 = as v558) */
 const OSL_HASH_FIX = true; /* see the room-link check near the end: #osler is OslerBrook, not a room (false = as v548) */
 const WAY_UNDER = 4; /* Neil 11-22: a round 4 or more under par says "Way under par!" (0 = always "Under par!", v546) */
 const GROUND_SKIRT = false; /* Neil 11-22: where a full-detail ground tile meets a half-detail one their edges don't quite match, and a hairline crack showed what's under the ground; each tile's inner edges now carry a short skirt hanging down (its own edge's colour and light), which closes the crack. Out of sight everywhere else (false = as v546) */
@@ -2148,7 +2139,7 @@ function updateCull() {
   if (_cb.distanceToSquared(ball.position) > 1e-4) { same = false; _cb.copy(ball.position); }
   if (_cPT !== PLAN_TREE) { same = false; _cPT = PLAN_TREE; }
   if (GHOST_LINE) { const a = trPts[TR.segs], b = trPts[TR.segs >> 1], k = a.x + a.y * 3.1 + a.z * 7.3 + b.x * 11.7 + b.y * 13.9 + b.z * 17.3 + (tracer.visible ? 1e6 : 0) + (G.view === 'aim' ? 2e6 : 0); if (updateCull.gk !== k) { same = false; updateCull.gk = k; } } /* GHOST_LINE: the tracer moved */
-  if (FAR_CROWN === 'fly' && updateCull.fly !== (FLY.on || (TREES_Q && MENU.on))) { same = false; updateCull.fly = FLY.on || (TREES_Q && MENU.on); } /* (HOME_TRY ?trees) */ /* FAR_CROWN: the crowns' mesh changes as the fly-over starts and ends */
+  if (FAR_CROWN === 'fly' && updateCull.fly !== FLY.on) { same = false; updateCull.fly = FLY.on; } /* FAR_CROWN: the crowns' mesh changes as the fly-over starts and ends */
   const zoomOnly = CULL_ZOOM && cullZoomOnly(same, false); /* CULL_ZOOM */
   if (same) { if (!(TERRAIN_OCC && occTick())) return; } else if (TERRAIN_OCC && !zoomOnly) { OCC.st = 0; OCC.it = null; OCC.go = false; } /* (CULL_ZOOM: a zoom alone keeps the horizon) */ if (CULL_ZOOM && !zoomOnly) cullZoomOnly(same, true); /* CULL_ZOOM: a full pass: what it reads */ /* TERRAIN_OCC: a moving camera culls as before; once it holds still the horizon is built over a few frames, then the trees behind the ground drop out */
   if (!zoomOnly) { /* (CULL_ZOOM: a zoom alone keeps last frame's) */ // a tree in the way of the ball (or wrapped round the camera) steps aside
@@ -2178,9 +2169,9 @@ function updateCull() {
   const lod = FARLOD.on, FD2 = FARLOD.d2;
   const occOn = TERRAIN_OCC && OCC.st === 2; /* TERRAIN_OCC */
   for (const C of CULL) {
-    const lodC = lod && !(C.crown && FAR_CROWN === 'fly' && (FLY.on || (TREES_Q && MENU.on))); /* (HOME_TRY ?trees: full crowns on the home view too) */ /* FAR_CROWN: crowns full during the fly-over */
+    const lodC = lod && !(C.crown && FAR_CROWN === 'fly' && FLY.on); /* FAR_CROWN: crowns full during the fly-over */
     if (C.fm && !lodC && C.fm.visible) { C.fm.visible = false; C.fm.count = 0; }
-    if (MENU.on && C.m.userData.tuft && !TUFTS_Q) { C.m.visible = false; continue; } /* (HOME_TRY ?tufts) */ // fly-over: skip the close-up grass tufts
+    if (MENU.on && C.m.userData.tuft) { C.m.visible = false; continue; } // fly-over: skip the close-up grass tufts
     const S = C.sph; let V, nv = 0;
     if (C.lead) { V = C.lead.vl; nv = C.lead.nv; } /* a twin: its lead (just before it) has tested the same centres this frame */
     else { V = C.vl || (C.vl = new Int32Array(C.n)); if (C.gq) C.gq.length = 0;
@@ -7279,15 +7270,6 @@ function preShotLine() {
 }
 
 /* ---- paper grain: multiplied over the 3D frame on the GPU ---- */
-/* HOME_TRY: the sharpen pass. The fly-over is drawn into an off-screen picture the canvas's size (4x multisampled where WebGL2 allows, like the canvas), then one full-screen pass
-   copies it to the screen with edges lifted: each pixel pushed away from the average of its four neighbours by SHARP_Q x .6, clamped to the neighbours' range so no light or dark halos. */
-const HSHARP = { an: new WeakSet(), rt: null, w: 0, h: 0, u: { t: { value: null }, px: { value: new THREE.Vector2() }, k: { value: .6 } }, sc: null, cam: null,
-  draw() { const R = renderer, w = R.domElement.width, h = R.domElement.height;
-    if (!this.sc) { this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.sc = new THREE.Scene(); this.sc.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: this.u, depthTest: false, depthWrite: false,
-      vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: 'uniform sampler2D t; uniform vec2 px; uniform float k; varying vec2 vU; void main(){ vec3 c = texture2D(t, vU).rgb, n = texture2D(t, vU + vec2(0.0, px.y)).rgb, s = texture2D(t, vU - vec2(0.0, px.y)).rgb, e = texture2D(t, vU + vec2(px.x, 0.0)).rgb, w = texture2D(t, vU - vec2(px.x, 0.0)).rgb; vec3 lo = min(c, min(min(n, s), min(e, w))), hi = max(c, max(max(n, s), max(e, w))); gl_FragColor = vec4(clamp(c + (c - (n + s + e + w) * .25) * k * 4.0, lo, hi), texture2D(t, vU).a); }' }))); this.u.k.value = .6 * SHARP_Q * .25; }
-    if (!this.rt || this.w !== w || this.h !== h) { if (this.rt) this.rt.dispose(); this.rt = R.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget ? new THREE.WebGLMultisampleRenderTarget(w, h) : new THREE.WebGLRenderTarget(w, h); if ('samples' in this.rt) this.rt.samples = 4; this.w = w; this.h = h; this.u.px.value.set(1 / w, 1 / h); }
-    R.setRenderTarget(this.rt); R.clear(); R.render(scene, camera); R.setRenderTarget(null); this.u.t.value = this.rt.texture; R.render(this.sc, this.cam); } };
 const grain = (() => {
   const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), img = g.createImageData(N, N), R = rng(77);
   const raw = new Float32Array(N * N); for (let i = 0; i < raw.length; i++) raw[i] = R();
@@ -7382,7 +7364,7 @@ const HOLESYS = (() => {
   function warmAll() { /* FULL_WARM: one home hole a call; true when none is left */
     if (!FULL_WARM) return true; const HD = [...jobs.values()].find(j => j.ready && !j.err && !j.full && j !== cur && j.v && j.v.HS && j.v.HS.group && !(COURSE_DEF[j.cid] || {}).dev && j.i === NINE.first(j.cid)); if (!HD) return true; HD.full = true;
     const cg = HS.group, cv = cg.visible, p0 = camera.position.clone(), q0 = camera.quaternion.clone(), f0 = camera.fov, t0 = performance.now();
-    try { within(HD, () => { const g = HS.group; cg.visible = false; scene.add(g); try { if (HOME_CAM && HCAM.m) { homeCamV(.25, .25); camera.updateMatrixWorld(); } else { const P = new THREE.Vector3(), L = new THREE.Vector3(); homePath.pos.getPointAt(.08, P); homePath.look.getPointAt(.08, L); camera.position.copy(P); if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); } camera.lookAt(L); camera.updateMatrixWorld(); } /* HOME_CAM2: warm from the framing that will show */ updateCull(); renderer.clear(); renderer.render(scene, camera); } finally { scene.remove(g); cg.visible = cv; } }); }
+    try { within(HD, () => { const g = HS.group; cg.visible = false; scene.add(g); try { const P = new THREE.Vector3(), L = new THREE.Vector3(); homePath.pos.getPointAt(.08, P); homePath.look.getPointAt(.08, L); camera.position.copy(P); if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); } camera.lookAt(L); camera.updateMatrixWorld(); updateCull(); renderer.clear(); renderer.render(scene, camera); } finally { scene.remove(g); cg.visible = cv; } }); }
     catch (e) { console.error(e); } finally { camera.position.copy(p0); camera.quaternion.copy(q0); if (camera.fov !== f0) { camera.fov = f0; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(); FULLW.push(HD.key + ' ' + Math.round(performance.now() - t0) + 'ms'); }
     return false; }
   function within(HD, fn) { const keep = holeVars(); if (HD.v) setHoleVars(HD.v); try { return fn(); } finally { HD.v = holeVars(); setHoleVars(keep); } }
@@ -7546,7 +7528,7 @@ function scaler(now) {
   const slowFrac = nS / Math.max(1, nL);
   SC.smooth = slowFrac < .04 ? (SC.smooth || 0) + ft : 0;
   if (SC.cool > 0 || nL < 60) return;
-  if (slowFrac > .5 && glPR > PR_FLOOR && !(HPR_Q && MENU.on)) { /* (HOME_TRY: a home resolution set with ?hpr is held: never stepped down) */ SC.pending = Math.max(PR_FLOOR, glPR - .25); /* PR_FLOOR */ SC.cool = 2500; SC.lastDrop = now; }
+  if (slowFrac > .5 && glPR > PR_FLOOR) { SC.pending = Math.max(PR_FLOOR, glPR - .25); /* PR_FLOOR */ SC.cool = 2500; SC.lastDrop = now; }
   else if (SC.smooth > 8000 && glPR < (HOME_PR_CAP && MENU.on ? Math.min(GLMAX, HOME_PR) : GLMAX) && now - (SC.lastDrop || -1e9) > 30000) { SC.pending = Math.min(HOME_PR_CAP && MENU.on ? Math.min(GLMAX, HOME_PR) : GLMAX, glPR + .25); /* HOME_PR_CAP */ SC.cool = 4000; SC.smooth = 0; }
 }
 // resolution changes resize the canvas, which wipes it: do it at the START of a frame (before drawing), never after, or you get a black frame
@@ -7592,7 +7574,13 @@ function glCovered() {
   const L = _cov.l || (_cov.l = document.getElementById('mpLobby')), F = _cov.f || (_cov.f = document.getElementById('homeFade')), c = L && !L.hidden ? L : F && F.classList.contains('on') ? F : null; if (!c) return false;
   const sb = getComputedStyle(B), sc = getComputedStyle(c); if (sb.opacity !== '1' || sb.visibility !== 'visible' || sc.opacity !== '1' || sc.visibility !== 'visible' || sc.display === 'none' || (c === F && !/^rgb\(/.test(sc.backgroundColor))) return false; /* (the dip: its own solid sky colour under any still) */
   const r = c.getBoundingClientRect(), q = canvas.getBoundingClientRect(); return r.width > 0 && r.left <= q.left && r.top <= q.top && r.right >= q.right && r.bottom >= q.bottom; }
+/* HOME_NEAR (Neil 30 Nov 10:12, the home fly-over shimmer: Chrome on a Mac only, home only, not the game fly-over; not the resolution, the far trees or the outline push): the likeliest
+   left is depth precision. The camera's near plane is 0.3 yd and the home camera looks a long way from high up, so far surfaces that nearly touch (rocks and the water, the bluff and
+   the lake, the map's layers) can't be told apart in depth and flicker frame to frame, and Chrome's depth buffer can be coarser than Safari's. On the home screen the near plane is
+   now 3 yd (the home camera is never that close to anything): ~10x finer depth everywhere. The game is untouched (0.3). null = as v705. */
+const HOME_NEAR = 3;
 function frame(now) {
+  if (HOME_NEAR) { const nn = MENU.on ? HOME_NEAR : .3; if (camera.near !== nn) { camera.near = nn; camera.updateProjectionMatrix(); } } /* HOME_NEAR */
   if (INK_MIN) { INKU.uInkMin.value = MENU.on ? INK_MIN.px : 0; INKU.uPxView.value = RECT.canvas ? 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, RECT.canvas.height * glPR) : 0; } /* INK_MIN (the camera's fov from last frame: close enough) */
   if (MPX && MP_BUBBLE_RECT) MPX.pre(); /* MP_BUBBLE_RECT: the chat bubbles' anchors read first, while the layout is clean */
   if (ANIM_PARK) try { animPark(); } catch (e) {} /* ANIM_PARK */
@@ -7603,12 +7591,12 @@ function frame(now) {
   if (BALL_SKIN === 'triple' && !MENU.on && (G.dir.u !== _bAim.u || G.dir.v !== _bAim.v) && G.view !== 'flight' && SW.phase === 'idle' && !/\b(flying|settling|resulting|droning)\b/.test(app.className)) ballAim(); /* BALL_SKIN: the ball at rest turns its tracks to follow the aim */
   if (!MENU.on) HCL.update(false); /* HOME_CLOUDS: only behind the home screen */
   if (MENU.on) { // menu up: just the fly-over (no swing UI, tracer, dial or avatar work)
-    homeCam(dt); HCL.update(true, t); if (ANISO_Q && HS && HS.group && !HSHARP.an.has(HS.group)) { HSHARP.an.add(HS.group); const mx = renderer.capabilities.getMaxAnisotropy(); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) { const txs = [m.map, m.alphaMap]; if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u) txs.push(u.value); for (const tx of txs) if (tx && tx.isTexture && tx.anisotropy < mx) { tx.anisotropy = mx; tx.needsUpdate = true; } } }); } /* HOME_TRY ?aniso: once per hole */ CRITTERS.update(dt, t); HOMEAV.update(dt);
+    homeCam(dt); HCL.update(true, t); CRITTERS.update(dt, t); HOMEAV.update(dt);
     flag.wave(t); if (HOME_BG_WARM) try { HOMESNAP.frame(now); } catch (e) {} /* HOME_BG_WARM: a still of this course's home view, once */
     updateCull(); { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; } HLOOK.set(true); /* HOME_LOOK */
-    if (!(COVER_SKIP && glCovered()) && hfpsOK(now)) { /* COVER_SKIP: nothing of the fly-over can show under the lobby or the finished sky dip */ /* (HOME_TRY ?hfps: a frame skipped keeps the last picture on screen) */
+    if (!(COVER_SKIP && glCovered()) && hfpsOK(now)) { /* COVER_SKIP: nothing of the fly-over can show under the lobby or the finished sky dip */ /* (HOME_FPS: a refresh skipped keeps the last picture on screen) */
     const _bg = scene.background; if (_bg && _bg.isTexture && skyHidden()) scene.background = null;
-    try { if (SHARP_Q) HSHARP.draw(); else { renderer.clear(); renderer.render(scene, camera); } renderer.render(grain.sc, grain.cam); } finally { scene.background = _bg; } } /* (HOME_TRY: ?sharp) */
+    try { renderer.clear(); renderer.render(scene, camera); renderer.render(grain.sc, grain.cam); } finally { scene.background = _bg; } }
     HOLESYS.fend(); requestAnimationFrame(frame); return; } /* (BUILD_ADAPT: the frame's own work) */
   if (FF_UNSTICK && G.ff && !FFP.size) G.ff = false; /* FF_UNSTICK: no finger down: no fast-forward */
   { const ff = (G.ff || (MP_FF_SHARE && G.ffR && G.view === 'flight') || (G.ffFlyR && FLY.on)) && (G.view === 'flight' || (FLY_FF && FLY.on)); if (ff !== G._ffShown) { $('#ffwd').classList.toggle('on', ff); G._ffShown = ff; } }
@@ -7778,18 +7766,8 @@ const HCL = (() => { let m = null; const build = () => { const c = document.crea
   function pre() { if (!HOME_CLOUDS || !HOME_CLOUDS_PRE || m) return; build(); const top = scene.children.map(o => [o, o.visible]); for (const o of scene.children) if (!o.isLight) o.visible = false; m.visible = true; m.position.copy(camera.position); /* HOME_CLOUDS_PRE: made now, drawn once into a 1-px corner (canvas, mesh, texture and shader set up) */
     try { renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); } catch (e) {} finally { renderer.setScissorTest(false); for (const [o, v] of top) o.visible = v; m.visible = false; } }
   return { pre, update(on, t) { if (!HOME_CLOUDS) return; if (!on) { if (m) m.visible = false; return; } if (!m) build(); m.visible = true; m.position.copy(camera.position); m.rotation.y = RM ? 0 : t * .004; } }; })(); /* (at the camera, so they sit at the horizon like the sky itself; a slow drift round) */
-/* HOME_CAM (Neil 30 Nov 08:57, "build all 4 and I can try them"; 09:17 "I will use either current or B camera"): teeparty.fun/?hc=b is B, the long lens: today's path, zoomed in (fov 30) on the green; ?hc=off back to today's. Remembered on that phone. A, C and D are gone (an old a/c/d pick reads as today's). false = the address is ignored. */
-const HOME_CAM = true;
-/* HOME_CAM2 (Neil 30 Nov 09:13, "they stutter again when switching courses" with a framing picked): each course's framing spot was worked out again on every switch (a scan over all the trees, every time), and the warm-up drew each course from today's path, not from the picked framing, so the first switch met things the GPU hadn't seen. Now the spot is worked out once per hole and kept, and the warm-up draws from the picked framing. */
-const HCAM = { m: (() => { if (!HOME_CAM) return ''; try { const q = new URLSearchParams(location.search).get('hc'); if (q != null) { if (q === 'b') localStorage.setItem('tp_hc', q); else localStorage.removeItem('tp_hc'); } return localStorage.getItem('tp_hc') === 'b' ? 'b' : ''; } catch (e) { return ''; } })(),
- };
-function homeCamV(k, e) { const gy = groundHW(PIN.u, -PIN.v); /* HOME_CAM: B, the long lens (A, C and D dropped: Neil 30 Nov 09:17 "I will use either current or B camera") */
-  homePath.pos.getPointAt(e, _hp0); camera.position.copy(_hp0); if (HOME_RAISE) camera.position.y += HOME_RAISE; camLook.set(PIN.u, gy + 2, -PIN.v);
-  const gc = groundHW(camera.position.x, camera.position.z) + 2; if (camera.position.y < gc) camera.position.y = gc;
-  if (Math.abs(camera.fov - 30) > .01) { camera.fov = 30; camera.updateProjectionMatrix(); } camera.lookAt(camLook); }
 function homeCam(dt) {
   MENU.t += dt * (RM ? .5 : 1); const D = homePath.dur, k = (MENU.t % D) / D, e = k * k * (3 - 2 * k) * .25 + k * .75; // gentle ease at the ends
-  if (HCAM.m) { homeCamV(k, e); const fade = !!MENU.hold || k > .986 || k < .008; if (fade !== MENU.fade) { $('#homeFade').classList.toggle('on', fade); MENU.fade = fade; } return; } /* HOME_CAM */
   homePath.pos.getPointAt(e, _hp0); homePath.look.getPointAt(e, _hl0);
   camera.position.copy(_hp0); if (HOME_RAISE) camera.position.y += HOME_RAISE; camLook.copy(_hl0); if (Math.abs(camera.fov - 50) > .01) { camera.fov = 50; camera.updateProjectionMatrix(); } camera.lookAt(camLook); if (HOME_TILT) camera.rotateX(-HOME_TILT * Math.PI / 180); /* HOME_TILT */
   const fade = MENU.hold || k > .986 || k < .008; /* ~1 s of sky at the seam (was ~3 s): it only hides the camera jumping back to the tee, no perf reason */ if (fade !== MENU.fade) { $('#homeFade').classList.toggle('on', fade); MENU.fade = fade; } // dip to sky at the loop seam
@@ -7968,7 +7946,7 @@ function setHome(on) {
   if (!on && BOARD_LAZYPICK) PICKQ.flush(); /* BOARD_LAZYPICK: a golfer picked on the home board is set up for play as the round starts (Play, MP tee-off) */
   MENU.on = on; app.classList.toggle('atHome', on); if (!on) animWakeHud(); /* ANIM_PARK */ try { HOLESYS.ahead(); } catch (e) {} /* home: other courses' first holes; playing: the next hole */
   tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = !on; if (on) { straightRef.visible = false; treeMk.visible = false; try { ttx.setTransform(1, 0, 0, 1, 0, 0); ttx.clearRect(0, 0, trTop.width, trTop.height); TT.drawn = false; trTop.style.visibility = 'hidden'; } catch (e) {} } // wipe any tracer left on the overlay from the warm-up swing
-  if (PR_FORCE) {} else if (on) { MENU.pr = glPR; SC.pending = HPR_Q ? Math.min(GLMAX, HPR_Q) : Math.min(glPR, HOME_PR); } /* (HOME_TRY: ?hpr holds its resolution) */ else { SC.pending = MENU.pr || GLMAX; SC.hist.length = 0; tracerDirty = true; } // softer, cheaper background behind the crisp menu
+  if (PR_FORCE) {} else if (on) { MENU.pr = glPR; SC.pending = Math.min(GLMAX, HOME_PR); } /* (HOME_PR: the home view's own resolution, whatever the round had stepped to) */ else { SC.pending = MENU.pr || GLMAX; SC.hist.length = 0; tracerDirty = true; } // softer, cheaper background behind the crisp menu
   if (DESK_FULL && DESK_FULL.play !== !on) { DESK_FULL.play = !on; try { dispatchEvent(new Event('resize')); } catch (e) {} } /* DESK_FULL: a round fills a desktop window, home goes back in its box (every resize handler re-lays out: the class flip, the canvas, the HUD rects, the pixel cap) */
 }
 // the picked golfer on the home screen blinks, glances about and chats now and then (their own lines, their own mouth shapes)
