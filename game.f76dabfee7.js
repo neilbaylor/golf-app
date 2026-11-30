@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v687'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v689'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -1216,7 +1216,7 @@ const FESCUE_FX = (() => { let tex = null, mat = null;
     near.instanceMatrix.needsUpdate = true; near.visible = true; }
   return { buildG, atBall }; })();
 function fescueAtBall() { FESCUE_FX.atBall(); } /* FESCUE (placeBall) */
-scene.add(new THREE.HemisphereLight(0xfff3dc, 0x4f7d35, 0.55));
+const hemiL = new THREE.HemisphereLight(0xfff3dc, 0x4f7d35, 0.55); scene.add(hemiL); /* (hemiL: HOME_LOOK) */
 const sun = new THREE.DirectionalLight(0xffe4b8, 1.0); sun.position.set(-55, 110, -60); scene.add(sun);
 
 /* ---- painted course texture ---- */
@@ -1780,8 +1780,16 @@ const COURSE_TINT = { /* (Neil 11-28 03:11: 'course colors fine; fix the hunt sk
   hunt: { sky: ['#5a93d1', '#99c3e4', '#d2e4ee', '#edf2f2'], fog: 0xeaf0f1, g: [.79, .925, 1.12] }, /* the lake morning: a cooler, deeper blue to a near-white haze; cooler emerald grass */
   augusta: { sky: ['#2a76c8', '#5d9bd8', '#a7cbe9', '#eaf0f0'], fog: 0xe6eef2, g: [1, 1.04, .72] }, /* a bold saturated blue; lush, slightly yellow-green grass */
   osler: { sky: ['#5f88b8', '#93b9d6', '#c9d5d6', '#ece8db'], fog: 0xebe8dd, g: [.945, .89, .81] } }; /* a softer blue to a warm haze over the hills; deeper, slightly olive grass */
+/* HOME_LOOK (Neil 30 Nov, "All three combined" from the home-look sheet): the home fly-over gets a soft haze (a grey-blue fog that starts nearer, so far holes fade back),
+   warmer late-afternoon light, and a light vignette (#hvig, a static CSS gradient over the canvas). Light/fog colours are uniforms: no shader recompiles, no extra draws.
+   Home only: back to each course's own fog and the normal light the moment the menu closes. fog/fk: haze colour and distance scale; hemi/sun/si: light colours and sun strength;
+   the vignette's strength is in the #hvig CSS (.26 at the edge; the sheet's was .38). false = the old look. */
+const HOME_LOOK = { fog: 0xd9dfe0, fk: .65, hemi: 0xffecd0, sun: 0xffd49c, si: 1.08 };
+const HLOOK = { on: null, set(on) { if (!HOME_LOOK) return; if (on) { scene.fog.near *= HOME_LOOK.fk; scene.fog.far *= HOME_LOOK.fk; } if (on === this.on) return; this.on = on;
+  const t = COURSE_TINT && COURSE_TINT[TINT.cid]; scene.fog.color.set(on ? HOME_LOOK.fog : (t ? t.fog : 0xece9dc)); hemiL.color.set(on ? HOME_LOOK.hemi : 0xfff3dc); sun.color.set(on ? HOME_LOOK.sun : 0xffe4b8); sun.intensity = on ? HOME_LOOK.si : 1;
+  try { document.documentElement.classList.toggle('hlook', on); } catch (e) {} } };
 const GMATS = [];
-const TINT = { cid: null, cur: null, apply(cid) { this.cid = cid; const t = COURSE_TINT && COURSE_TINT[cid]; SKY.draw(t ? t.sky : ['#8fc6ec', '#c9e2ef', '#ece9dc', '#f7eedb']); if (scene.fog) scene.fog.color.set(t ? t.fog : 0xece9dc);
+const TINT = { cid: null, cur: null, apply(cid) { this.cid = cid; const t = COURSE_TINT && COURSE_TINT[cid]; SKY.draw(t ? t.sky : ['#8fc6ec', '#c9e2ef', '#ece9dc', '#f7eedb']); if (scene.fog) scene.fog.color.set(HOME_LOOK && HLOOK.on ? HOME_LOOK.fog : t ? t.fog : 0xece9dc); /* HOME_LOOK: on the home screen the haze colour stays */
   this.cur = new THREE.Vector3(...(t ? t.g : [1, 1, 1])); for (const m of GMATS) m.uniforms.gmul.value.copy(this.cur); } };
 function groundMat(map, scale) {
   const m = new THREE.ShaderMaterial({
@@ -3176,6 +3184,8 @@ const G = { mode: 'full', puttMax: 10,
 };
 /* ---- the crew: who's playing, their handedness, and how each one talks ({club} {D} {name} are filled in) ---- */
 const GAME_NAME = 'Tee Party';
+/* MAE_LIVE (Neil 29-30 Nov): Mae (Henry's little sister, 6) joins the crew. Her art, lines and stats ship with the game; false keeps her off the roster while her likeness is still being worked on (every golfer list is built from CHARS). */
+const MAE_LIVE = false;
 const CHARS = { // attributes: 0 average · 1 good · 2 great; shape = the shot they hit by default
   neil:   { name: 'Neil',   lefty: true,  pow: 1, acc: 1, sg: 2, putt: 0, shape: 'draw' },
   hunter: { name: 'Hunter', lefty: false, pow: 0, acc: 2, sg: 1, putt: 1, shape: 'straight' },
@@ -3185,7 +3195,8 @@ const CHARS = { // attributes: 0 average · 1 good · 2 great; shape = the shot 
   henry:  { name: 'Henry',  lefty: true,  pow: 0, acc: 2, sg: 1, putt: 1, shape: 'straight' }, /* Henry: Hunter's game, from the other side */
   nyz:    { name: 'Nyz',    lefty: false, pow: 1, acc: 0, sg: 1, putt: 2, shape: 'draw' },
   marsh:  { name: 'Marsh',  lefty: false, pow: 1, acc: 1, sg: 2, putt: 0, shape: 'draw' }, /* Marsh: Neil's game from the right side - draws it, great short game */ /* Nyz: a draw, and a putter that's as good as it gets */
-  piggy:  { name: 'Piggy',  lefty: false, pow: 1, acc: 0, sg: 2, putt: 1, shape: 'draw' } }; /* PIGGY (Neil 16 Nov): his stats line. Cocky grinder: draws it, great short game, good putter */
+  piggy:  { name: 'Piggy',  lefty: false, pow: 1, acc: 0, sg: 2, putt: 1, shape: 'draw' }, /* PIGGY (Neil 16 Nov): his stats line. Cocky grinder: draws it, great short game, good putter */
+  ...(MAE_LIVE ? { mae: { name: 'Mae', lefty: false, pow: 0, acc: 1, sg: 1, putt: 2, shape: 'straight' } } : {}) }; /* MAE (Neil 29 Nov): Henry's little sister, 6. Right-handed, straight, great putter, average power, good on the rest */
 const ME = () => CHARS[G.who] || CHARS.neil;
 const ATTR = { // what each level does
   pow:  [.94, 1, DRIVE_250 ? 1.06 : 1.055], /* DRIVE_250: great 1.06 (driver 265) */  // full-swing distance (club carries scale with it)
@@ -3301,6 +3312,17 @@ const VOICE = {
     preGreen: ['Putter. My favourite toy.'], pre: ['{D} yards. {club}. Little draw.', 'Turn it over, {name}.', '{club}. Watch this.', 'Right to left. Easy.'],
     home: ['Pick me. I\'m the best one here.', 'Short game? Mine\'s the best.', 'I\'ll draw it and get it up and down.', 'Go on. Pick the winner.'], picked: ['Obviously.', 'Smart pick.'],
   },
+  mae: { /* MAE: six, cheerful and proud, loves putting, happy to play with her big brother Henry; a miss is never a big deal */
+    greet: ['Hi! I\'m ready!'], clubRight: ['{club}! Okay!', 'I like the {club}.'], clubBold: ['{club}? I\'m strong!', 'I can do it with the {club}!'], clubShort: ['{club}… I\'ll swing really hard.', 'Big swing with the {club}!'],
+    lefty: ['Lefty? Like Henry!'], righty: ['Back to my side.'],
+    water: ['Uh oh. It went swimming.', 'Bye bye, ball!', 'Splash!'], trees: ['It bonked a tree!', 'Silly tree.'], sand: ['The sandbox!', 'Sand! I like sand.'],
+    stiff: ['So close! Almost in!', 'Right by the hole!'], green: ['On the green! Putting time!', 'Yay, the green!'], pured: ['That was a good one!', 'Did you see that?', 'Straight like an arrow!'], fairway: ['Straight! Like I said.', 'Right in the middle!'],
+    rough: ['It\'s in the tall grass.', 'Oopsie. That\'s okay.', 'The grass is so tall!'], holed: ['It went in! I\'m the best putter!', 'In the hole!', 'Yay!'], lip: ['Nooo! Almost!', 'It peeked in and came out!'], hop: ['Oops. Too hard.', 'It jumped over!'],
+    gimme: ['That\'s in! Your disgusting playing partners said so.', 'Pick it up! Your disgusting playing partners said.'], mulligan: ['Do-over!', 'That one was practice.'], restart: ['Again!'],
+    preSand: ['Out of the sandbox. {D} to go.', 'Splash it out!'], preDeep: ['It\'s really stuck. {club}.', 'Hit it hard, {name}!'], preRough: ['Tall grass. {club}, {D} yards.', 'Swing big!'],
+    preGreen: ['Putting! My favourite!', 'I\'m good at putting.'], pre: ['{D} yards. {club}. Straight!', 'Eye on the ball.', '{club}. Here I go!', 'Nice and straight, {name}.'],
+    home: ['I hit a-booms!', 'Pick me! I\'m good at putting.', 'Can I play with Henry?', 'I hit it straight!', 'Me! Me! Me!'] /* "I hit a-booms" (Neil 30 Nov) */, picked: ['Yay!', 'Thank you!'],
+  },
 };
 /* end of round: something to say however it went (good: under/level par, ok: within about a bogey a hole, bad: worse) */
 const ROUND_LINES = {
@@ -3312,7 +3334,8 @@ const ROUND_LINES = {
   henry:  { roundGood: ['I WON! Did I win? I won!', 'Best round EVER!'], roundOk: ['That was fun! Again?', 'I did pretty good!'], roundBad: ['Golf is hard. Again!', 'That doesn\'t count. Again!'] },
   marsh:  { roundGood: ['Under par. Rock and roll.', 'That round was a banger.'], roundOk: ['Solid. Short game saved me.', 'Not bad at all.'], roundBad: ['Rough gig. Same time next week?', 'Off key today.'] },
   nyz:    { roundGood: ['Putter was hot today.', 'Under par. Never in doubt.'], roundOk: ['Good round. Putted well.', 'I\'ll take that.'], roundBad: ['Even the putter couldn\'t save that.', 'Shake it off. Next one.'] },
-  piggy:  { roundGood: ['Told you. Under par.', 'Sign it. Frame it. Me.'], roundOk: ['Short game carried me. Again.', 'Not my best. Still beat somebody.'], roundBad: ['The course owes me one.', 'Bad day. Still the best short game here.'] } };
+  piggy:  { roundGood: ['Told you. Under par.', 'Sign it. Frame it. Me.'], roundOk: ['Short game carried me. Again.', 'Not my best. Still beat somebody.'], roundBad: ['The course owes me one.', 'Bad day. Still the best short game here.'] },
+  mae:    { roundGood: ['I did SO good!', 'Best putter ever! That\'s me!'], roundOk: ['That was fun! Again?', 'I made good putts!'], roundBad: ['Golf is tricky. Again!', 'Again! Again!'] } }; /* MAE: a bad round is "again!" */
 for (const k in ROUND_LINES) if (VOICE[k]) Object.assign(VOICE[k], ROUND_LINES[k]);
 if (CADDIE_LINES) Object.assign(VOICE.neil, { ob: ['Out of bounds. Reload.', 'That\'s gone. White stakes.', 'OB. Deep breath.'], fringe: ['Just off the green. Fine.', 'Fringe. Putter\'s out.', 'On the collar. Close enough.'], pine: ['Pine straw. Playable.', 'In the straw. We can work with that.'], deep: ['Deep stuff. Ugh.', 'Buried in the thick.', 'That\'s the deep rough.'] }); /* everyone falls back to these (no golfer has their own yet) */
 if (FESCUE) Object.assign(VOICE.neil, { fescue: ['Into the fescue. Find it first.', 'The tall stuff. Ugh.', 'Lost in the hay.', 'Fescue. That\'s a hack-out.'], preFescue: ['Fescue. Take your medicine.', 'Deep in the hay. {club}, just hack it out.', 'No hero shots from here. {club}.', 'It\'s sitting down in there. Get it back to the short grass.'] }); /* FESCUE: everyone falls back to these */
@@ -5340,7 +5363,7 @@ function pickCam(S, fd) { /* once per shot, at the strike (S.land / S.end / S.gn
   for (const c of cands.slice(0, 40)) for (const k of [1, 1.15, 1.3]) { const C = at(c.az, c.el, c.R * k, new THREE.Vector3()); if (ok(C)) return { kind: o.kind, pos: C, ref: o.look.clone(), a: o.a, T: o.T || null, gs: o.T ? Math.max(1, C.distanceTo(o.T) / 75) : 1 }; } /* a tree or the bluff in the way: back off a little, else the next best */
   return null; /* nowhere clean to stand: v339's angle */
 }
-const PIN_CAM = { ft: 7, end: 10, near: null, hs: [1.1, 1.8, 2.6, 3.6], lead: 1, slow: .4, ease: .35, back: [7, 10, 13], side: [1.2, -1.2, 3, -3], h: 1.1, fov: 50, top: .3, fx: true }; /* Neil 11-29 ("if you hit a full shot that is going to land within 7 feet of the pin could we have a different camera angle take over and maybe some other kind of effect"; picked A, the pin cam, "also with E"): a full swing (full, power, punch) whose landing spot is within ft feet of the pin (known at the strike) cuts, lead s of flight before it lands, to a low camera (h yd up) back yd past the pin and side yd off the line, looking back up the shot (fov), level with a spot 40 yd back and 9 up, the flag a third in from the side, turning and tilting up only to keep the ball top of the frame out of the screen's top edge (top: margin, as a share of the half-height) and back down as it drops. The flight eases to slow x speed over ease s and stays slow to the touch-down, then speeds back up for the roll; cinema bars slide in. fx (E): an ink burst with yellow halftone where it lands, a sun glint on the ball in the air, and a sticker from where it finishes ("Kick in!" to 3 ft, "Stuffed!" to 6 ft, else "Dart!"; none when it goes in: that has its own stamp). Holding to fast-forward drops the slow-mo. Not in the tutorial, not off a tree or into water. The camera spot must clear the ball's roll, trees and the bluff and see the landing over the green's slopes, or there's no pin cam. null = as v669 */
+const PIN_CAM = { ft: 7, end: 10, near: 9, nearLand: 20, hs: [1.1, 1.8, 2.6, 3.6], lead: 1, slow: .4, ease: .35, back: [7, 10, 13], side: [1.2, -1.2, 3, -3], h: 1.1, fov: 50, top: .3, fx: true }; /* Neil 11-29 ("if you hit a full shot that is going to land within 7 feet of the pin could we have a different camera angle take over and maybe some other kind of effect"; picked A, the pin cam, "also with E"): a full swing (full, power, punch) whose landing spot is within ft feet of the pin (known at the strike) cuts, lead s of flight before it lands, to a low camera (h yd up) back yd past the pin and side yd off the line, looking back up the shot (fov), level with a spot 40 yd back and 9 up, the flag a third in from the side, turning and tilting up only to keep the ball top of the frame out of the screen's top edge (top: margin, as a share of the half-height) and back down as it drops. The flight eases to slow x speed over ease s and stays slow to the touch-down, then speeds back up for the roll; cinema bars slide in. fx (E): an ink burst with yellow halftone where it lands, a sun glint on the ball in the air, and a sticker from where it finishes ("Kick in!" to 3 ft, "Stuffed!" to 6 ft, else "Dart!"; none when it goes in: that has its own stamp). Holding to fast-forward drops the slow-mo. Not in the tutorial, not off a tree or into water. The camera spot must clear the ball's roll, trees and the bluff and see the landing over the green's slopes, or there's no pin cam. null = as v669 */
 const PIN_CAM_SND = { k: .75, sub: .42, air: .22, mid: .16, swell: .07, pre: .5, echo: [[.13, .3, 1400], [.29, .14, 900]] }; /* Neil 11-29 ("Do 2 for pin cam. Make it really nice"): the pin cam's landing in slow motion, landing sounds only. The touch-down plays slowed down: every part of it (pitch, filters, the noise itself) at r^k of its pitch (.4x -> about half) and stretched to match, with a sub drop under it (sub), a push of low air (air) and two darker, quieter repeats of the knock (echo: [delay s, level, low-pass Hz]) for room. pre s before it lands, a rising breath of air (swell) leads into it. The bounces after it come back up to pitch as the roll speeds back up. null = the normal landing sounds, as v673 */
 const WHY = { last: null, log: (() => { try { return JSON.parse(localStorage.getItem('tp_pcwhy') || '[]'); } catch (e) { return []; } })() }; /* (kept on the phone across visits: the last 20) */ /* PC_WHY (Neil 11-29 23:37: 5 ft on Augusta 1, no pin cam): each shot landing within 30 ft that got no pin cam notes why (not a full swing, the distances, or every camera spot blocked, by what); window.__PC.why and the ?prof report */
 const PC = (() => {
@@ -5350,7 +5373,7 @@ const PC = (() => {
   function arm(S, full) { off(); if (burst.classList.contains('go')) burst.classList.remove('go'); if (stk.classList.contains('go')) stk.classList.remove('go'); S.pc = null; const C = PIN_CAM;
     const lf0 = Math.hypot(S.land.u - PIN.u, S.land.v - PIN.v) * 3; WHY.last = null; const why = r => { if (lf0 < 30) { WHY.last = { at: new Date().toISOString().slice(11, 19), hole: CID + ' ' + HOLE.n, mode: G.mode, landFt: Math.round(lf0), r }; WHY.log.push(WHY.last); if (WHY.log.length > 20) WHY.log.shift(); try { localStorage.setItem('tp_pcwhy', JSON.stringify(WHY.log)); } catch (e) {} } }; /* PC_WHY: why a close one got no pin cam */
     if (!C || !full || S.putt || (typeof TUT_PLAY !== 'undefined' && TUT_PLAY && CID === 'tut') || S.lieLand === 'water' || S.lieLand === 'trees' || S.lieLand === 'ob' || !(S.carry >= 40)) { why(!full ? 'not a full swing (' + G.mode + ')' : S.putt ? 'putt' : CID === 'tut' ? 'tutorial' : !(S.carry >= 40) ? 'short carry' : 'lie ' + S.lieLand); return; }
-    { const lf = Math.hypot(S.land.u - PIN.u, S.land.v - PIN.v) * 3, ef = S.holed ? 0 : Math.hypot(S.end.u - PIN.u, S.end.v - PIN.v) * 3; if (!((lf <= C.ft && (C.end == null || ef <= C.end)) || (C.near != null && ef <= C.near))) { why('distance: landed ' + Math.round(lf) + ' ft, finished ' + Math.round(ef) + ' ft'); return; } } /* lands within ft and finishes within end, or (near: finishing within near ft wherever it landed; null: off, Neil 11-29 23:00 "No let's just fix the old one. This is for high shots for now") */ /* Neil 11-29: "it should stay close to get pin cam": "within 10ft for finish": it has to finish within end ft too (a holed one always counts). null = lands close is enough, as v670 */
+    { const lf = Math.hypot(S.land.u - PIN.u, S.land.v - PIN.v) * 3, ef = S.holed ? 0 : Math.hypot(S.end.u - PIN.u, S.end.v - PIN.v) * 3; if (!((lf <= C.ft && (C.end == null || ef <= C.end)) || (C.near != null && ef <= C.near && lf <= (C.nearLand ?? 1e9)))) { why('distance: landed ' + Math.round(lf) + ' ft, finished ' + Math.round(ef) + ' ft'); return; } } /* lands within ft and finishes within end, or (near: or it finishes within near ft having landed within nearLand ft: Neil 11-29 23:48 "finishes within 8 ft, as long as it landed within 20 ft", then "9ft within 20"; was off from 23:00) */ /* Neil 11-29: "it should stay close to get pin cam": "within 10ft for finish": it has to finish within end ft too (a holed one always counts). null = lands close is enough, as v670 */
     const rj = { bluff: 0, tree: 0, roll: 0, slope: 0 }; const d = S.rd, n = { u: -d.v, v: d.u }, gp = S.gnd.pts, gyP = groundHW(PIN.u, -PIN.v), lgy = groundHW(S.land.u, -S.land.v);
     for (const hh of (C.hs || [C.h])) for (const b of C.back) for (const sd of C.side) { const cu = PIN.u + d.u * b + n.u * sd, cv = PIN.v + d.v * b + n.v * sd, cy = groundHW(cu, -cv) + hh; /* (hs, Neil 11-29 22:54: a shot to a foot with no pin cam: behind a raised green the low camera can't see over the bank, and with every spot blocked there was no pin cam; it now climbs a step at a time until it can see the landing) */
       if (cu > bluffU(cv) - 3) { rj.bluff++; continue; }
@@ -7505,7 +7528,7 @@ function frame(now) {
   if (MENU.on) { // menu up: just the fly-over (no swing UI, tracer, dial or avatar work)
     homeCam(dt); HCL.update(true, t); CRITTERS.update(dt, t); HOMEAV.update(dt);
     flag.wave(t); if (HOME_BG_WARM) try { HOMESNAP.frame(now); } catch (e) {} /* HOME_BG_WARM: a still of this course's home view, once */
-    updateCull(); { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; }
+    updateCull(); { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; } HLOOK.set(true); /* HOME_LOOK */
     if (!(COVER_SKIP && glCovered())) { /* COVER_SKIP: nothing of the fly-over can show under the lobby or the finished sky dip */
     const _bg = scene.background; if (_bg && _bg.isTexture && skyHidden()) scene.background = null;
     try { renderer.clear(); renderer.render(scene, camera); renderer.render(grain.sc, grain.cam); } finally { scene.background = _bg; } }
@@ -7532,7 +7555,7 @@ function frame(now) {
     else G._rdG = false;
     READ.update(dt, onG || FLY.green || (G.view !== 'flight' && (G.aimT > .4 || ['putt', 'pitch', 'flop', 'sand'].includes(G.mode)))); }
   updateCull();
-  { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; } // the higher the camera, the thinner the haze
+  { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; } HLOOK.set(false); /* HOME_LOOK: the course's own look in play */ // the higher the camera, the thinner the haze
   const _bg = scene.background; if (_bg && _bg.isTexture && skyHidden()) scene.background = null; /* sky fully hidden by the ground: skip its pass */
   try { renderer.clear(); renderer.render(scene, camera); renderer.render(grain.sc, grain.cam); } finally { scene.background = _bg; }
   edgePanStep(dt); if (DL_LATER) setDistLbl(null); if (LS_LATER) fitLieSlope(); /* STRIKE_FAST / HUD_FAST3: labels set this frame (or since the last), fitted before it is painted */ updateOverlays(); drawTrTop(); if (G.drop) DROP.update();
@@ -7696,14 +7719,14 @@ const SNAP_KEEP = true; /* Neil 11-29 21:35 (first course change rough): every v
 const HOMESNAP = (() => {
   const T0 = .35, SCALE = .5, LS = 'tp_hsnap:', mem = {}, cv = document.createElement('canvas'), _p = new THREE.Vector3(), _l = new THREE.Vector3(), _q = new THREE.Quaternion();
   let seen = null, at = 0, busy = false, shown = false, offAt = 0, seamAt = 0;
-  const mode = () => 'i', key = (cid, i) => cid + ':' + i + ':' + mode(); /* lifelike and sketch look nothing alike: a still per draw mode */
+  const mode = () => HOME_LOOK ? 'i2' : 'i', key = (cid, i) => cid + ':' + i + ':' + mode(); /* lifelike and sketch look nothing alike: a still per draw mode */
   function get(cid, i) { const k = key(cid, i); if (mem[k]) return mem[k]; try { const o = JSON.parse(localStorage.getItem(LS + k) || 'null'); if (o && o.url) return (mem[k] = { url: o.url, ar: o.ar, old: true }); } catch (e) {} return null; }
   function take(k) { if (DESK_FULL && DESK_FULL.on) return; /* DESK_FULL: home stills are taken in the home screen's box */
     const el = renderer.domElement, cw = el.clientWidth, chh = el.clientHeight; if (!cw || !chh || !el.width) return; const w = Math.max(2, Math.round(cw * SCALE)), h = Math.max(2, Math.round(chh * SCALE));
     _p.copy(camera.position); _q.copy(camera.quaternion); _l.copy(camLook); const fov = camera.fov, fn = scene.fog.near, ff = scene.fog.far, bg = scene.background; let ok = false;
     try { const D = homePath.dur, kk = (T0 % D) / D, e = kk * kk * (3 - 2 * kk) * .25 + kk * .75; homePath.pos.getPointAt(e, camera.position); homePath.look.getPointAt(e, camLook);
       if (Math.abs(camera.fov - 50) > .01) { camera.fov = 50; camera.updateProjectionMatrix(); } camera.lookAt(camLook); updateCull();
-      { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; }
+      { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; } HLOOK.set(true); /* HOME_LOOK: stills in the home look */
       if (bg && bg.isTexture && skyHidden()) scene.background = null;
       renderer.clear(); renderer.render(scene, camera); renderer.render(grain.sc, grain.cam);
       cv.width = w; cv.height = h; cv.getContext('2d').drawImage(el, 0, 0, w, h); ok = true; } /* (same task as the draw: the drawing buffer is still there) */
