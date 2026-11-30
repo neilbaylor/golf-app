@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v701'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v703'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -1163,14 +1163,24 @@ const inkMatI = INK_INST ? new THREE.MeshBasicMaterial({ color: INK, side: THREE
      ?hc=b        the long-lens framing (HOME_CAM)              ?hpr=1 | 1.25   the fly-over's resolution (today .75)
      ?sharp=1     the sharpen pass (.5-1.5 = its strength)      ?trees=1        full tree tops at every distance (today: simple shapes past 120 yd)
      ?tufts=1     the close grass tufts drawn on the home view  ?aniso=1        sharper ground textures at a distance (anisotropic filtering, everywhere, not just home)
-     ?ink=1.4     the home outlines' thickness in device pixels (today 1) */
+     ?ink=1.4     the home outlines' thickness in device pixels (today 1)
+     ?oldink=1    the home outlines as v702 (no INK_FADE), for comparing
+     ?hfps=60|30  the home fly-over drawn at most that many times a second (today every frame, up to 120); the menus and the game are untouched */
 const HOME_TRY = true;
 const tryParam = (k, ls, ok) => { if (!HOME_TRY) return 0; try { const q = new URLSearchParams(location.search).get(k); if (q != null) { if (ok(q)) localStorage.setItem(ls, q); else localStorage.removeItem(ls); } return +(localStorage.getItem(ls) || 0) || 0; } catch (e) { return 0; } };
 const HPR_Q = tryParam('hpr', 'tp_hpr', q => +q >= .5 && +q <= 2), SHARP_Q = tryParam('sharp', 'tp_sharp', q => +q > 0 && +q <= 2), TREES_Q = tryParam('trees', 'tp_trees', q => q === '1'),
-  TUFTS_Q = tryParam('tufts', 'tp_tufts', q => q === '1'), ANISO_Q = tryParam('aniso', 'tp_aniso', q => q === '1'), INK_Q = tryParam('ink', 'tp_ink', q => +q > 0 && +q <= 3);
+  TUFTS_Q = tryParam('tufts', 'tp_tufts', q => q === '1'), ANISO_Q = tryParam('aniso', 'tp_aniso', q => q === '1'), INK_Q = tryParam('ink', 'tp_ink', q => +q > 0 && +q <= 3), HFPS_Q = tryParam('hfps', 'tp_hfps', q => +q >= 15 && +q <= 120);
+const hfpsOK = now => { if (!HFPS_Q) return true; if (now - hfpsOK.t < 1000 / HFPS_Q - 2) return false; hfpsOK.t = now; return true; }; hfpsOK.t = -1e9; /* HOME_TRY ?hfps */
 const INK_MIN = { px: INK_Q || 1 }; /* (Neil 11-29 23:06 'a touch thick on homescreen now': 1 device pixel, was 1.6 in v683-v684) */ /* Neil 11-29 22:45 ("just the ink looks bad on homescreen flyover"): the ink outlines are back-face shells a fixed size in the world, so from the home fly-over's high, distant camera they thin to a pixel or less and break up and shimmer at 1x. On the home screen the shells are pushed out by px more screen pixels (in the vertex shader, along the shell's normals, scaled by distance), so the lines stay solid at any range. In play nothing changes (0). Costs a few vertex-shader operations. null = as v682 */
-const INKU = { uInkMin: { value: 0 }, uPxView: { value: 0 } };
-if (INK_MIN) for (const m of [inkMat, inkMatI]) { m.onBeforeCompile = sh => { sh.uniforms.uInkMin = INKU.uInkMin; sh.uniforms.uPxView = INKU.uPxView; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uInkMin; uniform float uPxView;').replace('#include <project_vertex>', '#include <project_vertex>\n  if (uInkMin > 0.0) { vec3 nO = normal;\n  #ifdef USE_INSTANCING\n  nO = mat3(instanceMatrix) * nO;\n  #endif\n  vec3 nV = normalize(normalMatrix * nO); mvPosition.xyz += nV * (uInkMin * uPxView * -mvPosition.z); gl_Position = projectionMatrix * mvPosition; }'); }; m.customProgramCacheKey = () => 'inkMin'; }
+/* INK_FADE (Neil 30 Nov 09:41-09:51, "a weird shimmering on the home fly-over, most obvious on the Hunt and the rocks above the Osler water ... I think it's figuring out when to draw
+   the ink outlines, and it bounces back and forth"): since v683 (INK_MIN) every home outline is pushed out a device pixel, near or far. Far away that turned each small thing (distant
+   tree tops, the rocks, trunks) into a dark speck a pixel or two wide that crawls as the camera moves, and outlines that the far-detail switch drops at 120 yd (trunks) and 200 yd
+   (azaleas) now popped on and off visibly. The push now fades out with distance: full up to near yd, nothing by far yd (before the 120-yd switch), so far outlines are as thin as
+   before v683 and the switch can't be seen. ?oldink=1 shows it as v702 for comparing. null = as v702. */
+const INK_FADE = { near: 45, far: 105 };
+const OLDINK_Q = tryParam('oldink', 'tp_oldink', q => q === '1');
+const INKU = { uInkFar: { value: new THREE.Vector2(INK_FADE && !OLDINK_Q ? INK_FADE.near : 1e6, INK_FADE && !OLDINK_Q ? INK_FADE.far : 2e6) }, uInkMin: { value: 0 }, uPxView: { value: 0 } };
+if (INK_MIN) for (const m of [inkMat, inkMatI]) { m.onBeforeCompile = sh => { sh.uniforms.uInkMin = INKU.uInkMin; sh.uniforms.uPxView = INKU.uPxView; sh.uniforms.uInkFar = INKU.uInkFar; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uInkMin; uniform float uPxView; uniform vec2 uInkFar;').replace('#include <project_vertex>', '#include <project_vertex>\n  if (uInkMin > 0.0) { vec3 nO = normal;\n  #ifdef USE_INSTANCING\n  nO = mat3(instanceMatrix) * nO;\n  #endif\n  vec3 nV = normalize(normalMatrix * nO); mvPosition.xyz += nV * (uInkMin * uPxView * -mvPosition.z * (1.0 - smoothstep(uInkFar.x, uInkFar.y, -mvPosition.z))); gl_Position = projectionMatrix * mvPosition; }'); }; m.customProgramCacheKey = () => 'inkMin'; }
 // grass tufts: anti-aliased cut-out edges and a fade with distance, so far-off ink strokes don't sparkle
 function tuftMat(map) {
   const m = new THREE.MeshBasicMaterial({ map, alphaTest: .5, side: THREE.DoubleSide, alphaToCoverage: true });
@@ -7596,7 +7606,7 @@ function frame(now) {
     homeCam(dt); HCL.update(true, t); if (ANISO_Q && HS && HS.group && !HSHARP.an.has(HS.group)) { HSHARP.an.add(HS.group); const mx = renderer.capabilities.getMaxAnisotropy(); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) { const txs = [m.map, m.alphaMap]; if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u) txs.push(u.value); for (const tx of txs) if (tx && tx.isTexture && tx.anisotropy < mx) { tx.anisotropy = mx; tx.needsUpdate = true; } } }); } /* HOME_TRY ?aniso: once per hole */ CRITTERS.update(dt, t); HOMEAV.update(dt);
     flag.wave(t); if (HOME_BG_WARM) try { HOMESNAP.frame(now); } catch (e) {} /* HOME_BG_WARM: a still of this course's home view, once */
     updateCull(); { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; } HLOOK.set(true); /* HOME_LOOK */
-    if (!(COVER_SKIP && glCovered())) { /* COVER_SKIP: nothing of the fly-over can show under the lobby or the finished sky dip */
+    if (!(COVER_SKIP && glCovered()) && hfpsOK(now)) { /* COVER_SKIP: nothing of the fly-over can show under the lobby or the finished sky dip */ /* (HOME_TRY ?hfps: a frame skipped keeps the last picture on screen) */
     const _bg = scene.background; if (_bg && _bg.isTexture && skyHidden()) scene.background = null;
     try { if (SHARP_Q) HSHARP.draw(); else { renderer.clear(); renderer.render(scene, camera); } renderer.render(grain.sc, grain.cam); } finally { scene.background = _bg; } } /* (HOME_TRY: ?sharp) */
     HOLESYS.fend(); requestAnimationFrame(frame); return; } /* (BUILD_ADAPT: the frame's own work) */
