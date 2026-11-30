@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v704'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v706'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -1165,11 +1165,12 @@ const inkMatI = INK_INST ? new THREE.MeshBasicMaterial({ color: INK, side: THREE
      ?tufts=1     the close grass tufts drawn on the home view  ?aniso=1        sharper ground textures at a distance (anisotropic filtering, everywhere, not just home)
      ?ink=1.4     the home outlines' thickness in device pixels (today 1)
      ?oldink=1    the home outlines as v702 (no INK_FADE), for comparing
+     ?hnear=0.3   the home camera's near plane (HOME_NEAR; 0.3 = as v705)
      ?hfps=60|30  the home fly-over drawn at most that many times a second (today every frame, up to 120); the menus and the game are untouched */
 const HOME_TRY = true;
 const tryParam = (k, ls, ok) => { if (!HOME_TRY) return 0; try { const q = new URLSearchParams(location.search).get(k); if (q != null) { if (ok(q)) localStorage.setItem(ls, q); else localStorage.removeItem(ls); } return +(localStorage.getItem(ls) || 0) || 0; } catch (e) { return 0; } };
 const HPR_Q = tryParam('hpr', 'tp_hpr', q => +q >= .5 && +q <= 2), SHARP_Q = tryParam('sharp', 'tp_sharp', q => +q > 0 && +q <= 2), TREES_Q = tryParam('trees', 'tp_trees', q => q === '1'),
-  TUFTS_Q = tryParam('tufts', 'tp_tufts', q => q === '1'), ANISO_Q = tryParam('aniso', 'tp_aniso', q => q === '1'), INK_Q = tryParam('ink', 'tp_ink', q => +q > 0 && +q <= 3), HFPS_Q = tryParam('hfps', 'tp_hfps', q => +q >= 1 && +q <= 120); /* (any 1-120: Neil tried ?hfps=2, which v702 ignored) */
+  TUFTS_Q = tryParam('tufts', 'tp_tufts', q => q === '1'), ANISO_Q = tryParam('aniso', 'tp_aniso', q => q === '1'), INK_Q = tryParam('ink', 'tp_ink', q => +q > 0 && +q <= 3), HFPS_Q = tryParam('hfps', 'tp_hfps', q => +q >= 1 && +q <= 120), HNEAR_Q = tryParam('hnear', 'tp_hnear', q => +q > 0 && +q <= 20); /* (any 1-120: Neil tried ?hfps=2, which v702 ignored) */
 const hfpsOK = now => { if (!HFPS_Q) return true; if (now - hfpsOK.t < 1000 / HFPS_Q - 2) return false; hfpsOK.t = now; return true; }; hfpsOK.t = -1e9; /* HOME_TRY ?hfps */
 const INK_MIN = { px: INK_Q || 1 }; /* (Neil 11-29 23:06 'a touch thick on homescreen now': 1 device pixel, was 1.6 in v683-v684) */ /* Neil 11-29 22:45 ("just the ink looks bad on homescreen flyover"): the ink outlines are back-face shells a fixed size in the world, so from the home fly-over's high, distant camera they thin to a pixel or less and break up and shimmer at 1x. On the home screen the shells are pushed out by px more screen pixels (in the vertex shader, along the shell's normals, scaled by distance), so the lines stay solid at any range. In play nothing changes (0). Costs a few vertex-shader operations. null = as v682 */
 /* INK_FADE (Neil 30 Nov 09:41-09:51, "a weird shimmering on the home fly-over, most obvious on the Hunt and the rocks above the Osler water ... I think it's figuring out when to draw
@@ -7546,7 +7547,7 @@ function scaler(now) {
   const slowFrac = nS / Math.max(1, nL);
   SC.smooth = slowFrac < .04 ? (SC.smooth || 0) + ft : 0;
   if (SC.cool > 0 || nL < 60) return;
-  if (slowFrac > .5 && glPR > PR_FLOOR) { SC.pending = Math.max(PR_FLOOR, glPR - .25); /* PR_FLOOR */ SC.cool = 2500; SC.lastDrop = now; }
+  if (slowFrac > .5 && glPR > PR_FLOOR && !(HPR_Q && MENU.on)) { /* (HOME_TRY: a home resolution set with ?hpr is held: never stepped down) */ SC.pending = Math.max(PR_FLOOR, glPR - .25); /* PR_FLOOR */ SC.cool = 2500; SC.lastDrop = now; }
   else if (SC.smooth > 8000 && glPR < (HOME_PR_CAP && MENU.on ? Math.min(GLMAX, HOME_PR) : GLMAX) && now - (SC.lastDrop || -1e9) > 30000) { SC.pending = Math.min(HOME_PR_CAP && MENU.on ? Math.min(GLMAX, HOME_PR) : GLMAX, glPR + .25); /* HOME_PR_CAP */ SC.cool = 4000; SC.smooth = 0; }
 }
 // resolution changes resize the canvas, which wipes it: do it at the START of a frame (before drawing), never after, or you get a black frame
@@ -7592,7 +7593,13 @@ function glCovered() {
   const L = _cov.l || (_cov.l = document.getElementById('mpLobby')), F = _cov.f || (_cov.f = document.getElementById('homeFade')), c = L && !L.hidden ? L : F && F.classList.contains('on') ? F : null; if (!c) return false;
   const sb = getComputedStyle(B), sc = getComputedStyle(c); if (sb.opacity !== '1' || sb.visibility !== 'visible' || sc.opacity !== '1' || sc.visibility !== 'visible' || sc.display === 'none' || (c === F && !/^rgb\(/.test(sc.backgroundColor))) return false; /* (the dip: its own solid sky colour under any still) */
   const r = c.getBoundingClientRect(), q = canvas.getBoundingClientRect(); return r.width > 0 && r.left <= q.left && r.top <= q.top && r.right >= q.right && r.bottom >= q.bottom; }
+/* HOME_NEAR (Neil 30 Nov 10:12, the home fly-over shimmer: Chrome on a Mac only, home only, not the game fly-over; not the resolution, the far trees or the outline push): the likeliest
+   left is depth precision. The camera's near plane is 0.3 yd and the home camera looks a long way from high up, so far surfaces that nearly touch (rocks and the water, the bluff and
+   the lake, the map's layers) can't be told apart in depth and flicker frame to frame, and Chrome's depth buffer can be coarser than Safari's. On the home screen the near plane is
+   now 3 yd (the home camera is never that close to anything): ~10x finer depth everywhere. The game is untouched (0.3). ?hnear= to try other values. null = as v705. */
+const HOME_NEAR = 3;
 function frame(now) {
+  if (HOME_NEAR) { const nn = MENU.on ? (HNEAR_Q || HOME_NEAR) : .3; if (camera.near !== nn) { camera.near = nn; camera.updateProjectionMatrix(); } } /* HOME_NEAR */
   if (INK_MIN) { INKU.uInkMin.value = MENU.on ? INK_MIN.px : 0; INKU.uPxView.value = RECT.canvas ? 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, RECT.canvas.height * glPR) : 0; } /* INK_MIN (the camera's fov from last frame: close enough) */
   if (MPX && MP_BUBBLE_RECT) MPX.pre(); /* MP_BUBBLE_RECT: the chat bubbles' anchors read first, while the layout is clean */
   if (ANIM_PARK) try { animPark(); } catch (e) {} /* ANIM_PARK */
