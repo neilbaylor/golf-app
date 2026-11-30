@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v724'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v726'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -867,6 +867,7 @@ const CLUBS = [
   { id: '9i', name: '9 Iron', full: 144, loft: 42 }, { id: 'PW', name: 'Pitching W', full: 130, loft: 46 },
   { id: 'GW', name: 'Gap Wedge', full: 115, loft: 50 }, { id: 'SW', name: 'Sand Wedge', full: 95, loft: 56 },
   { id: 'LW', name: 'Lob Wedge', full: 75, loft: 60, min: 65 }]; /* min: shortest full swing, where .88 of full would leave a gap under the pitch range */
+const CARRY_K = 246 / 250; if (CARRY_K) for (const c of CLUBS) { c.full = Math.round(c.full * CARRY_K); if (c.min) c.min = Math.round(c.min * CARRY_K); } /* CARRY_K (Neil 30 Nov 15:55, "actually make it 256/246/236"): every club's full carry (a Good-power golfer's) x 246/250, so the driver is 246 and the rest move in step (3W 226, 7i 162, PW 128, LW 74); the caddie's listed carries move with them. null = the table above, as v724 */
 
 /* ===== BALL PHYSICS (SI units inside; yards outside) =====
    Flight: gravity + drag + Magnus lift from a tilted spin axis, spin decays slowly.
@@ -3224,7 +3225,7 @@ const CHARS = { // attributes: 0 average · 1 good · 2 great; shape = the shot 
   piggy:  { name: 'Piggy',  lefty: false, pow: 1, acc: 0, sg: 2, putt: 1, shape: 'draw' }, /* PIGGY (Neil 16 Nov): his stats line. Cocky grinder: draws it, great short game, good putter */
   ...(MAE_LIVE ? { mae: { name: 'Mae', lefty: false, pow: 0, acc: 1, sg: 1, putt: 2, shape: 'straight' } } : {}) }; /* MAE (Neil 29 Nov): Henry's little sister, 6. Right-handed, straight, great putter, average power, good on the rest */
 const ME = () => CHARS[G.who] || CHARS.neil;
-const POW_LV = [238 / 250, 1, 260 / 250]; /* POW_LV (Neil 30 Nov 15:53, "make it 260/250/238, move the other clubs linearly"): a full driver carries 238 / 250 / 260 for Average / Good / Great power (was 235 / 250 / 265); every club scales by the same factor (x0.952 / x1 / x1.04, was x0.94 / x1 / x1.06), power swings 5% on top as before. null = as v723 */
+const POW_LV = [236 / 246, 1, 256 / 246]; /* (15:55: 236 / 246 / 256, with CARRY_K) */ /* POW_LV (Neil 30 Nov 15:53, "make it 260/250/238, move the other clubs linearly"): a full driver carries 238 / 250 / 260 for Average / Good / Great power (was 235 / 250 / 265); every club scales by the same factor (x0.952 / x1 / x1.04, was x0.94 / x1 / x1.06), power swings 5% on top as before. null = as v723 */
 const ATTR = { // what each level does
   pow:  POW_LV || [.94, 1, DRIVE_250 ? 1.06 : 1.055], /* DRIVE_250: great 1.06 (driver 265) */ /* POW_LV */  // full-swing distance (club carries scale with it)
   acc:  [.88, 1, 1.12],   // full-swing tempo window
@@ -3656,14 +3657,16 @@ function* teeFinishG() { /* TEE_FINISH: -> true when it changed the caddie's def
 if (TEE_FINISH) { VOICE.neil.preLayupG = ['Driver brings trouble in. {club} to {Y}.', 'Leave the driver. {club}, find the short grass.', '{club} to {Y}. Nice and easy.', 'Short grass wins. {club} to {Y}.']; window.__TA = { get tr() { return teeFinishG.tr; }, get err() { return teeFinishG.err; }, spots: () => drainG(taSpotsG()), cls: (E, p3) => taCls(E, p3) }; } /* TEE_FINISH: everyone falls back to these lines; test hook */
 if (HUNT_TEE_PLAN) window.__TP = { windEnd: () => windEnd(caddieWv()), plan: () => teePlan(), club: tp => teePlanClub(tp), TEE_PLAN, TP_ROLL, bunkers: () => BUNKERS, own: (u, v) => !!(AUGD && AUGD.own && AUGD.own.some(q => inPB(u, v, q))) }; /* test hook */
 function pickClub() { return drainG(pickClubG()); }
+const CADDIE_POW = true; /* CADDIE_POW (Neil 30 Nov 15:54-15:56, "does the caddie take into account player power?", then yes to "make the club choice use each golfer's own carries"): the club the caddie hands you is picked from this golfer's real carries (power level in), calm and in the wind. Before, power was on both sides of the sums and cancelled, so everyone got a Good hitter's club: a Great hitter at 150 got an eased 8 iron, not the 9. false = as v725 */
+const cPow = () => CADDIE_POW ? att('pow') : 1;
 function* pickClubG() {
   const pd = pinDist(), f = LIES[G.lie].f || 1;
   if (TEE_FINISH && G.lie === 'tee' && G.ta && G.ta.ball === G.ball) return G.ta.club; /* TEE_FINISH: the club the caddie's tee check settled on (the club sheet's caddie mark, a club tap's comment) */
   if (DOWN_RUN && G.drun && G.drun.ball === G.ball) return G.drun.club; /* DOWN_RUN: the club its run-out check settled on (the club sheet's caddie mark, a club tap's comment) */
   if (G.lie === 'tee' && pd > 215) { const tp = HUNT_TEE_PLAN && teePlan(); return tp ? teePlanClub(tp) : 0; } /* HUNT_TEE_PLAN: the lay-up club */
   const lo = FESCUE && G.lie === 'fescue' ? FESCUE_LONGEST : DRIVER_TEE_ONLY && G.lie !== 'tee' ? 1 : 0; /* FESCUE: never a wood; DRIVER_TEE_ONLY: no driver off the tee box */
-  if (CLUB_WIND) { let c0 = G.lie === 'tee' ? 0 : Math.max(1, lo); for (let i = CLUBS.length - 1; i >= lo; i--) if (CLUBS[i].full * f >= pd * .98) { c0 = i; break; } return yield* clubWindG(c0, lo, pd); } /* CLUB_WIND: the calm pick, then plays-like */
-  for (let i = CLUBS.length - 1; i >= lo; i--) if (CLUBS[i].full * f >= pd * .98) return i; // shortest club that reaches
+  if (CLUB_WIND) { let c0 = G.lie === 'tee' ? 0 : Math.max(1, lo); for (let i = CLUBS.length - 1; i >= lo; i--) if (CLUBS[i].full * f * cPow() >= pd * .98) { c0 = i; break; } return yield* clubWindG(c0, lo, pd); } /* CLUB_WIND: the calm pick, then plays-like */
+  for (let i = CLUBS.length - 1; i >= lo; i--) if (CLUBS[i].full * f * cPow() >= pd * .98) return i; // shortest club that reaches
   return G.lie === 'tee' ? 0 : Math.max(1, lo);
 }
 /* CLUB_WIND / PUNCH_CLUB: how far a perfect, full-power strike of club i in shot type m really carries from here towards T, in the wind on the HUD (as the fit sees it) and down onto a plane at T's height.
@@ -3684,7 +3687,7 @@ function* plCarryG(i, m, T, wv, real = false) { /* real (PUNCH_CLUB): over the r
 function clubWind(c0, lo, pd) { return drainG(clubWindG(c0, lo, pd)); }
 function* clubWindG(c0, lo, pd) { /* CLUB_WIND: the shortest club whose plays-like full carry reaches the pin (2-3 flights). Outside a setup (the club sheet's caddie mark, a club tap's comment) it answers what the setup picked */
   const b = G.ball, key = [b.u, b.v, PIN.u, PIN.v, G.lie, G.who, HOLE].join('|'); if (!WSNAP && PL.memo && PL.memo.k === key && PL.memo.h === HOLE) return PL.memo.c;
-  const wv = plWind(), need = pd * .98 * att('pow'), last = CLUBS.length - 1, /* need: as the calm rule (the club's listed carry x the lie reaches 98% of the way), so with no wind on level ground it picks what it always did; this golfer's power scales both sides */ P = new Map(), at = function* (i) { if (!P.has(i)) P.set(i, (yield* plCarryG(i, 'full', PIN, wv)).c); return P.get(i); };
+  const wv = plWind(), need = pd * .98 * (CADDIE_POW ? 1 : att('pow')), last = CLUBS.length - 1, /* need: as the calm rule (the club's listed carry x the lie reaches 98% of the way), so with no wind on level ground it picks what it always did; this golfer's power scales both sides */ P = new Map(), at = function* (i) { if (!P.has(i)) P.set(i, (yield* plCarryG(i, 'full', PIN, wv)).c); return P.get(i); };
   let c = c0; try {
     const r = (yield* at(c0)) / modeRange(c0, 'full')[1]; /* this club's plays-like / meter ratio: about the same for its neighbours */
     let j = lo; for (let i = last; i >= lo; i--) if (modeRange(i, 'full')[1] * r >= need) { j = i; break; } /* the likely club */
@@ -3697,7 +3700,7 @@ function* clubWindG(c0, lo, pd) { /* CLUB_WIND: the shortest club whose plays-li
    clubWind flew from this spot and it reaches the pin plays-like but the calm range doesn't hold it, aim at the pin itself and let the fit (CADDIE_CARRY) find the meter yardage */
 function cwPin() { const M = PL.memo, b = G.ball; if (!M || !M.P || !b || G.mode !== 'full' || G.lie === 'green' || (G.lie === 'tee' && HOLE.par !== 3) || M.h !== HOLE || M.k !== [b.u, b.v, PIN.u, PIN.v, G.lie, G.who, HOLE].join('|')) return false; /* (off a par 4/5 tee the tee plan and the dogleg rules aim it, as ever) */
   const pd = pinDist(); if (pd >= dmin() && pd <= dmax()) return false; if (!M.P.has(G.club)) { try { M.P.set(G.club, plCarry(G.club, 'full', PIN, plWind()).c); } catch (e) { return false; } } /* (one flight: a club the pick didn't fly, e.g. the fit's one-club step) */
-  return M.P.get(G.club) >= pd * .98 * att('pow'); }
+  return M.P.get(G.club) >= pd * .98 * (CADDIE_POW ? 1 : att('pow')); }
 function* cwAimG() { const b = G.ball, du = PIN.u - b.u, dv = PIN.v - b.v, L = Math.hypot(du, dv) || 1; G.dir = { u: du / L, v: dv / L }; G.D = L; /* the target is the pin (unclamped for the fit, which fits the meter yardage inside the club's range) */
   const fd0 = { ...G.dir }, fD0 = G.D; /* (CADDIE_TREE_SAFE, merged by main: the aim before the fit) */ yield* caddieFitG(true); const F = dmax(), lo = dmin(); if (G.D > F + .01) { G.caddieShort = true; G.upReach = false; } /* (UP_REACH: out of reach as before: the plain one-club step) */ else if (G.D < lo - .01) G.caddieLong = true; /* the fit couldn't beat the unclamped aim: even at the top of the range it's short (or at the bottom, long): CADDIE_CARRY's one-club step takes it from there */
   G.D = clamp(G.D, lo, F); if (G.fitT && G.fitT.ball === G.ball) G.fitT.D = G.D; if (CADDIE_TREE_SAFE) yield* treeSafeG(fd0, fD0, true); } /* (PUNCH_CLUB's record of what the fit left) (CADDIE_TREE_SAFE also guards these windy pin-aimed shots) */
