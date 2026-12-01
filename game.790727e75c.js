@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v753';
+const BOOT = { on: true }, BUILD = 'v755';
 const TP_AN = true; /* ANALYTICS: the game's events (see the TPA stub in the page's head). false = the stub's own events only */ const tpa = (n, p) => { if (TP_AN && window.TPA && TPA.on) try { TPA.ev(n, p); } catch (e) {} }; try { if (window.TPA) TPA.set({ build: BUILD }); } catch (e) {} /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
@@ -6589,7 +6589,7 @@ function updateTracer() {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _hp = new THREE.Vector3(), _hs = new THREE.Vector3();
 const straightRef = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineDashedMaterial({ color: 0xfffaf0, dashSize: 2.2, gapSize: 2.2, transparent: true, opacity: .9, depthTest: false }));
 straightRef.renderOrder = 8; straightRef.visible = false; straightRef.userData.ink = false; scene.add(straightRef);
-if (TIPS_PILL) document.getElementById('aimTip').innerHTML = 'Aim and apply curve<br>Two fingers to pan and zoom'; /* TIPS_PILL */
+if (TIPS_PILL) document.getElementById('aimTip').innerHTML = 'Aim and apply curve.<br>Two fingers to pan and zoom'; /* TIPS_PILL */
 const OV = { on: true, lt: '', mt: '', pt: '', lbl: $('#aimLbl'), mid: $('#mid'), tip: $('#aimTip'), bv: $('#ballView'), pin: $('#pinMk'), pinTxt: $('#pinTxt'), lie: $('#aimLie'), pill: $('#aimLbl .pill'), elev: $('#aimElev'), ep: '', ek: '', pq: null };
 $('#ballView').addEventListener('click', () => exitAim());
 function project(p) { _v.copy(p).project(camera); const r = RECT.canvas; return { x: (_v.x * .5 + .5) * r.width, y: (-_v.y * .5 + .5) * r.height, z: _v.z }; }
