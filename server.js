@@ -6,11 +6,19 @@ const ELD = require('perf_hooks').monitorEventLoopDelay({ resolution: 10 }); ELD
 const HEAD = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Tee Party</title>
+<meta name="description" content="A free, hand-drawn 3D golf game for your phone. Pull back and flick to swing, play three courses and challenge your friends. No download needed.">
+<link rel="canonical" href="https://teeparty.fun/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Tee Party"><meta property="og:url" content="https://teeparty.fun/">
+<meta property="og:title" content="Tee Party: golf for your phone"><meta property="og:description" content="A free, hand-drawn 3D golf game for your phone. Pull back and flick to swing, play three courses and challenge your friends. No download needed.">
+<meta property="og:image" content="https://teeparty.fun/icons/share-1200x630.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Tee Party: a cartoon golf game on a phone">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Tee Party: golf for your phone"><meta name="twitter:description" content="A free, hand-drawn 3D golf game for your phone. Pull back and flick to swing, play three courses and challenge your friends. No download needed."><meta name="twitter:image" content="https://teeparty.fun/icons/share-1200x630.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Tee Party","url":"https://teeparty.fun/"},{"@type":"VideoGame","name":"Tee Party","url":"https://teeparty.fun/","description":"A free, hand-drawn 3D golf game for your phone. Pull back and flick to swing, play three courses and challenge your friends. No download needed.","image":"https://teeparty.fun/icons/share-1200x630.png","genre":"Sports","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}]}</script>
 <meta name="theme-color" content="#1d2a1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Tee Party">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=2">
+<!-- SEO_META (Neil 1 Dec 08:14, "we look weird in Google, can we change what appears there?"): a real description for search results, the site name, and a share card (1200x630) for links in messages and social apps; the game's own text is marked data-nosnippet so Google doesn't quote the HUD -->
 <style>html,body{margin:0;height:100%;background:#1d2a1a;overscroll-behavior:none}[hidden]{display:none!important}</style>
 </head><body>`;
 const page = Buffer.from(HEAD + fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8') + '</body></html>');
