@@ -4,7 +4,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const ELD = require('perf_hooks').monitorEventLoopDelay({ resolution: 10 }); ELD.enable(); /* /mp/stats: event-loop delay (how late the server answers), for load profiling */
 const HEAD = `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Tee Party</title>
 <meta name="description" content="A free and fast 3D golf game for your phone. Pull back and flick to swing, play multiple courses and challenge your friends. No download needed.">
 <link rel="canonical" href="https://teeparty.fun/">
