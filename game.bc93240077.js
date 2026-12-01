@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v744'; /* which build is running: shown in the corner of the home screen */
+const BOOT = { on: true }, BUILD = 'v746'; /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
 const HUD_HAND_BADGE = false; /* Neil (11-16 17:47): no RH/LH badge on the HUD golfer (tapping the golfer still switches hands). true = the badge, as before */ if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
@@ -96,6 +96,7 @@ const TUT_ROUGH_123 = true;
 const TUT_PICK_FIRST = true; /* see pickFirst() */
 const TUT_KNOB_OK = true; /* TUT_KNOB_OK (Neil 30 Nov 19:34, "in the first shot of the tutorial we don't let you change your shot control (like Slingshot), you should be able to"): the tutorial's input gate lets taps through to the knob-style picker on any step. false = as v729 */
 const TUT_ALWAYS_DIP = true; /* TUT_ALWAYS_DIP (Neil 30 Nov 19:33, "in the tutorial let's just always show the blue interstitials no matter where their ball finishes; we'll move it to our spot"): every tutorial shot ends in the blue dip and the next shot is set up at the tutorial's own spot (rough, chipping range, a putt over 10 ft). Before, a ball that already finished somewhere suitable was played from where it lay, with no dip. false = as v729 */
+const TUT_RING_FLICK = true; /* TUT_RING_FLICK (Neil 1 Dec 07:54, "in the tutorial when the thumb flicks up the circle should go with it"): the white ring now rides up with the thumb on the flick and fades with it, instead of staying at the bottom of the pull and spreading out. false = as v745 */
 const TUT_THUMB = true; /* TUT_THUMB (Neil 30 Nov 17:39 "refine the thumb pullback animation and art in the tutorial, it's a bit rough", picked B 18:11): a thumb reaching in from the bottom right (as you hold a phone), shaded, with a green sleeve; the motion now presses (a white ring under the tip; 19:17: the ring shows first, on the ball, a moment before the thumb arrives and pulls it back; 2.9 s loop), drags the full pull, holds, flicks up and lets go (the ring stays and fades where it let go). false = the pointing hand and slide as v727 */
 const TUT_NO_ROW = true; /* TUT_NO_ROW (Neil 30 Nov 15:03, "let's just get rid of the tutorial HUD, we don't need it"): the row under Neil's bubble (the step dots, and Skip, already hidden) is gone; Got it lives under its chalk note. false = as v720 */
 const TUT_NO_SKIP = true; /* TUT_NO_SKIP (Neil 30 Nov 14:05, "I find the Skip tutorial button distracting, let's just hide it for now"): hidden on every step (the step dots stay). false = as v718 */
