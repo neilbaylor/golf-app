@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v754';
+const BOOT = { on: true }, BUILD = 'v756';
 const TP_AN = true; /* ANALYTICS: the game's events (see the TPA stub in the page's head). false = the stub's own events only */ const tpa = (n, p) => { if (TP_AN && window.TPA && TPA.on) try { TPA.ev(n, p); } catch (e) {} }; try { if (window.TPA) TPA.set({ build: BUILD }); } catch (e) {} /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MULTI = true; let MPX = null; /* MP hook: multiplayer undo switch (false = no Multiplayer button and no MP code paths: single player exactly as before) and its handle */
@@ -5706,7 +5706,7 @@ function finishShot() {
   cardPut($('#resBtns'), resBtnsHtml(btns), 'btns'); /* (CARD_PREBUILD: same as innerHTML =) */
   if (CARD_PREBUILD || CARD_SHOT) cardPreEnd(); /* (CARD_SHOT too) */ /* CARD_PREBUILD: out of its invisible pre-layout as it shows (same moment: the drop animation starts here, as before) */
   let tdip = false; if (TUT_DIP_EARLY && TUT_ON && CID === 'tut' && !holed && !water && window.__TUTOR && __TUTOR.early) try { tdip = __TUTOR.early(endU, endV, S.lieLand === 'trees' ? lieAt(endU, endV) : lie); } catch (e) { console.error(e); } /* TUT_DIP_EARLY: the dip starts now; no camera move first */
-  if (holed && TP_AN && CID !== 'tut') try { tpa('hole_end', { course: CID, hole: HOLE.n, par: HOLE.par, strokes: G.stroke, to_par: G.stroke - HOLE.par, water: !!water, secs: TPH.t ? Math.round((Date.now() - TPH.t) / 1000) : null, mp: !!window.__mpRoom }); } catch (e) {} /* ANALYTICS */
+  if (holed && TP_AN && CID !== 'tut') try { tpa('hole_end', { course: CID, hole: HOLE.n, par: HOLE.par, strokes: G.stroke, to_par: G.stroke - HOLE.par, water: !!water, secs: TPH.t ? Math.round((Date.now() - TPH.t) / 1000) : null, mp: !!window.__mpIn }); } catch (e) {} /* ANALYTICS */
   const tHole = TUT_HOLE_POP && TUT_ON && CID === 'tut' && holed && window.__TUTOR && __TUTOR.holeOut; /* TUT_HOLE_POP */
   if (PAR_AT_CARD) { G.parPend = holed && !water ? { n: HOLE_N, len: (ROUND.holes || []).length, d: G.stroke - HOLE.par } : null; try { hudPar(PAR_FIT_PRE); } catch (e) {} } /* PAR_AT_CARD (Neil 30 Nov 15:35, "can we update the user's pink score when the score modal comes up (now it's after they dismiss it)"): the hole just finished counts in the top-left score as soon as its card shows; it was only added to the round when the card was dismissed. Multiplayer keeps its own score text (MPX.parText), untouched. false = as v722 */
   if (!tdip && !tHole) { $('#result').hidden = false; app.classList.add('resulting'); sfx('pop'); } /* TUT_DIP_EARLY (Neil 11-29: 'don't show the shot card at all if there's an interstitial') */
@@ -7603,8 +7603,8 @@ const PILL = (() => { const el = $('#holePill'), bar = el.querySelector('s'), hp
     hide() { clearTimeout(to); el.hidden = true; } }; })();
 /* on the tee of a hole just swapped in: as a fresh page arriving from "Next hole" used to be */
 const TPH = { t: 0, r: 0 }; /* ANALYTICS: when the hole and the round began */
-if (window.TPA) TPA.st = () => { const o = { phase: TPA.ready ? 'playing' : 'loading' }; try { if (TPA.ready) o.phase = TUT_ON ? 'tutorial' : MENU.on ? 'home' : 'playing'; if (o.phase !== 'home' && o.phase !== 'loading') { o.course = CID; o.hole = HOLE.n; o.stroke = G.stroke; o.holes_done = (ROUND.holes || []).length; o.hole_secs = TPH.t ? Math.round((Date.now() - TPH.t) / 1000) : null; o.round_mins = TPH.r ? Math.round((Date.now() - TPH.r) / 6e3) / 10 : null; o.mp = !!window.__mpRoom; } } catch (e) {} return o; };
-function tpaHole() { if (!TP_AN || CID === 'tut') return; try { const mp = !!window.__mpRoom, first = mp ? HOLE_N === NINE.first(CID) : !(ROUND.holes || []).length, now = Date.now(); if (first || !TPH.r) { TPH.r = now; tpa('round_start', { course: CID, first_hole: HOLE.n, mp, golfer: G.who }); } TPH.t = now; tpa('hole_start', { course: CID, hole: HOLE.n, par: HOLE.par, mp, holes_done: (ROUND.holes || []).length }); } catch (e) {} }
+if (window.TPA) TPA.st = () => { const o = { phase: TPA.ready ? 'playing' : 'loading' }; try { if (TPA.ready) o.phase = TUT_ON ? 'tutorial' : MENU.on ? 'home' : 'playing'; if (o.phase !== 'home' && o.phase !== 'loading') { o.course = CID; o.hole = HOLE.n; o.stroke = G.stroke; o.holes_done = (ROUND.holes || []).length; o.hole_secs = TPH.t ? Math.round((Date.now() - TPH.t) / 1000) : null; o.round_mins = TPH.r ? Math.round((Date.now() - TPH.r) / 6e3) / 10 : null; o.mp = !!window.__mpIn; } } catch (e) {} return o; };
+function tpaHole() { if (!TP_AN || CID === 'tut') return; try { const mp = !!window.__mpIn, first = mp ? HOLE_N === NINE.first(CID) : !(ROUND.holes || []).length, now = Date.now(); if (first || !TPH.r) { TPH.r = now; tpa('round_start', { course: CID, first_hole: HOLE.n, mp, golfer: G.who }); } TPH.t = now; tpa('hole_start', { course: CID, hole: HOLE.n, par: HOLE.par, mp, holes_done: (ROUND.holes || []).length }); } catch (e) {} }
 function playHole() { tpaHole();
   clearTimeout(G.resTO); if (G.drop) DROP.close(); FLY.stop();
   $('#result').hidden = true; $('#result').classList.remove('final'); app.classList.remove('resulting', 'flying', 'previewing', 'swinging', 'settling');
@@ -8720,7 +8720,7 @@ if (MULTI) try { MPX = (() => {
   function recv(m) {
     switch (m.t) {
       case 'welcome': if (MP_QUIET_REJOIN && S.rejoin) { const q = S.rejoin; S.rejoin = null; if (m.sid !== q.sid) { log('rejoin: not my seat any more, leaving', S.code); quietOut(); break; } } /* a quiet rejoin got a new seat (an older server): not ours, gone unseen */
-        joinDone(); S.welcomed = true; if (MP_LIVE) S.tries = 0; setTimeout(flushOut, 0); if (S.switchTo) { S.code = S.switchTo; store.set('mpCode', S.code); S.switchTo = null; tiles(); } S.you = m.you; S.sid = m.sid; S.T = m.T; remember(true); status('ok'); el('mpCode').hidden = true; room(m.room, true); break;
+        joinDone(); S.welcomed = true; if (MP_LIVE) S.tries = 0; setTimeout(flushOut, 0); if (S.switchTo) { S.code = S.switchTo; store.set('mpCode', S.code); S.switchTo = null; tiles(); } S.you = m.you; S.sid = m.sid; S.T = m.T; remember(true); status('ok'); el('mpCode').hidden = true; room(m.room, true); try { const n = ((m.room && m.room.players) || []).length; tpa('mp_join', { players: n, new_room: n <= 1, course: m.room && m.room.course }); } catch (e) {} /* ANALYTICS */ break;
       case 'room': room(m.room); break;
       case 'aim': S.aimBuf = { n: m.n, d: m.d }; S.stats.aimIn++; if (m.n === S.curN && m.from === S.turn) { if (MP_AIM_LEAD === 2) { const t = performance.now(); S.aimP = S.aim && S.aimN === m.n ? { d: S.aim, at: S.aimAt } : null; S.aimAt = t; S.aimN = m.n; } S.aim = m.d; } break; /* (MP_AIM_LEAD 2: the sample before, for the look-ahead) */ /* kept per turn: a turn still queued picks up its latest aim when it starts */
       case 'shot': if (MP_SHOT_CATCH) { if (S.shotSeen != null && m.n <= S.shotSeen && m.re) break; S.shotSeen = Math.max(S.shotSeen || 0, m.n || 0); } S.Q.push({ k: 'shot', m }); break; /* MP_SHOT_CATCH: (a resent one this phone already has is dropped) */
@@ -8762,11 +8762,11 @@ if (MULTI) try { MPX = (() => {
     }
     STRIP.draw(); pump(); hudPar(); if (MP_KICK) { KICK.tick(performance.now()); const A = R.auto; if (A && A.by !== A.pid && R.away === A.pid) { const k = A.pid + ':' + A.by + ':' + R.shotN; if (k !== S.autoKey) { S.autoKey = k; if (A.by !== S.you) toast(`${nm(pl(A.by))} auto-hit for ${A.pid === S.you ? 'you' : nm(pl(A.pid))}`, 2600); } } }
   }
-  function startRound(R) {
+  function startRound(R) { window.__mpIn = true; try { tpa('mp_round_start', { players: (R.players || []).length, course: R.course }); } catch (e) {} /* ANALYTICS */
     S.inRound = true; S.loaded = false; S.hole = 0; S.turnN = -1; S.flySkip = 0; S.Q.length = 0; if (MP_SHOT_CATCH) S.shotSeen = null; S.myWho = S.myWho || G.who; S.myLefty = G.lefty;
     clearInterval(S.iv); S.iv = setInterval(() => { if (S.inRound && MENU.on) { drain(); if (S.Q.length) pump(); } }, 250); /* (the frame loop skips the MP hook while the home screen is up) */
     app.classList.add('mp'); CHAT.mount(); el('mpMe').innerHTML = face(S.myWho); }
-  function endRound() { /* back to the lobby (or out of the room): single player exactly as it was */
+  function endRound() { /* back to the lobby (or out of the room): single player exactly as it was */ if (window.__mpIn) tpa('mp_round_end', { hole: S.hole || null }); window.__mpIn = false; /* ANALYTICS */
     clearInterval(S.iv); S.inRound = false; S.loaded = false; S.Q.length = 0; S.turn = null; S.mine = false; S.shootAs = null; S.pend = null; S.hole = 0; S.turnN = -1;
     app.classList.remove('mp', 'mpWatch', 'mpMine', 'mpComp'); WIND.rng(null); unpin(); CHAT.unmount(); CARD.hide(); if (MP_KICK) KICK.hide(); timer({ ms: null });
     homePick(); applyModeTempo(); hudPar();
@@ -9114,7 +9114,7 @@ if (MULTI) try { MPX = (() => {
   function goSpin(on) { const g = el('mpGo'); if (!g || g.classList.contains('busy') === on) return; g.classList.toggle('busy', on); if (on) { const sp = document.createElement('i'); sp.className = 'spin'; sp.setAttribute('aria-hidden', 'true'); g.appendChild(sp); g.setAttribute('aria-busy', 'true'); } else { g.querySelectorAll('.spin').forEach(x => x.remove()); g.removeAttribute('aria-busy'); } } /* MP_GO_SPIN */
   function openCode(msg, hint, cur) { const c = el('mpCode'); c.hidden = false; el('mpCodeIn').value = cur || store.get('mpCode', K.CODE); tiles(); const m = el('mpCodeMsg'); m.classList.toggle('stk', !!hint); m.classList.remove('wait');
     if (hint) { m.innerHTML = `<b></b><small></small>`; m.firstChild.textContent = msg; m.lastChild.textContent = hint; } else m.textContent = msg || (CAN ? '' : MP_CONNECT_FIRST ? MSG_OFF : 'Multiplayer needs the online game at teeparty.fun'); }
-  btn.addEventListener('click', e => { e.stopPropagation(); openCode(); setTimeout(() => el('mpCodeIn').focus({ preventScroll: true }), 60); });
+  btn.addEventListener('click', e => { e.stopPropagation(); tpa('mp_open'); /* ANALYTICS (Neil 09:30, "do we track if anyone is using multiplayer?") */ openCode(); setTimeout(() => el('mpCodeIn').focus({ preventScroll: true }), 60); });
   el('mpCodeIn').addEventListener('input', tiles); el('mpCodeIn').addEventListener('focus', tiles); el('mpCodeIn').addEventListener('blur', tiles);
   el('mpCodeIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); el('mpGo').click(); } });
   el('mpCodeX').addEventListener('click', () => { if (S.joining) joinFail(false, true); el('mpCode').hidden = true; }); /* (MP_CONNECT_FIRST: Cancel while connecting: not joining after all) */
@@ -9139,7 +9139,7 @@ if (MULTI) try { MPX = (() => {
   function joinFail(off, silent) { /* MP_CONNECT_FIRST: refused, unreachable or no welcome in time: home screen, code modal, no room (a refresh's seat, tp_mp, is kept for a retry) */
     if (!S.joining) return; if (MP_QUIET_REJOIN && S.rejoin) { S.rejoin = null; silent = true; } /* a quiet rejoin that couldn't reach the server: no box on the first tap (tp_mp stays for a later reload) */ S.joining = false; clearTimeout(S.joinTO); S.want = false; const ws = S.ws, code = S.code; S.ws = null; S.welcomed = false; try { ws && ws.close(); } catch (e) {} S.code = ''; S.status = 'idle'; LOBBY.hide();
     log('join failed', code, off ? 'no multiplayer here' : silent ? 'cancelled' : 'unreachable'); if (silent) return; if (off) openCode(MSG_OFF, null, code); else openCode(MSG_DOWN[0], MSG_DOWN[1], code); }
-  function leave(quiet) { send({ t: 'leave' }); S.want = false; const ws = S.ws; S.ws = null; try { ws && ws.close(); } catch (e) {} remember(false); const wasRound = S.inRound; S.room = null; S.code = '';
+  function leave(quiet) { tpa('mp_leave', { in_round: !!S.inRound, hole: S.hole || null }); window.__mpIn = false; /* ANALYTICS */ send({ t: 'leave' }); S.want = false; const ws = S.ws; S.ws = null; try { ws && ws.close(); } catch (e) {} remember(false); const wasRound = S.inRound; S.room = null; S.code = '';
     if (wasRound) { clearInterval(S.iv); S.inRound = false; app.classList.remove('mp', 'mpWatch', 'mpMine', 'mpComp'); WIND.rng(null); unpin(); CHAT.unmount(); CARD.hide(); if (MP_KICK) KICK.hide(); timer({ ms: null }); BANNER.set(); homePick(); hudPar(); }
     S.Q.length = 0; S.pend = null; S.turn = null; S.mine = false; S.hole = 0; S.turnN = -1; LOBBY.hide(); STRIP.reset(); status('');
     if (NINES_PICK && NINE.mp) { NINE.mp = null; NINEUI.drawHome(); if (NINEUI.home) NINEUI.home(MENU.course); } } /* NINES_PICK: out of the room: your own saved nine again */
