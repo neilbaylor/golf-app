@@ -4,6 +4,7 @@
    no signal), so the game still opens. The content-hashed scripts (game/crew/hunt/aug.<hash>.js) are cache-first: a new build has new names.
    three.js (cdnjs, versioned URL) and the fonts are kept after first use. A page is only kept once its scripts are kept too (never a page whose
    scripts are missing), and scripts no kept page names are dropped. Kill switch: SW_ON = false in the page unregisters this and deletes its caches. */
+const FAST_OFF = { ms: 2500 }; /* FAST_OFF (Neil 30 Nov 22:21, "offline does work but it takes a long time to realise it's offline"): with no signal the page request waited for the network to give up (iOS can take many seconds in airplane mode) before falling back to the kept copy. Now: known offline (navigator.onLine false) -> the kept page at once; otherwise the network gets 2.5 s, then the kept page is used (and a page that arrives later is still kept for next time). The fonts' stylesheet is served from the kept copy straight away. null = network first with no time limit, as before */
 const CACHE = 'tp-1', HASHED = /^\/(game|crew|hunt|aug|osler|tut)\.[0-9a-f]{10}\.js$/, NAMES = /\b(?:game|crew|hunt|aug|osler|tut)\.[0-9a-f]{10}\.js\b/g; /* osler: OslerBrook (Neil's secret link): kept once fetched, never prefetched */
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('tp-') && k !== CACHE) await caches.delete(k); await self.clients.claim();
@@ -30,13 +31,15 @@ self.addEventListener('fetch', e => {
   const q = e.request; if (q.method !== 'GET') return; const u = new URL(q.url);
   if (u.origin === self.location.origin) {
     if (q.mode === 'navigate' || u.pathname === '/' || u.pathname === '/index.html') {
-      e.respondWith((async () => { try { const r = await fetch(q); if (r.ok) e.waitUntil(keepPage(r.clone()).catch(() => {})); return r; }
-        catch (er) { const hit = await caches.match('/', IV); if (hit) return hit; throw er; } })()); /* network first, always: the cached page only when it fails */
+      e.respondWith((async () => { const hit = await caches.match('/', IV); if (FAST_OFF && hit && self.navigator && self.navigator.onLine === false) return hit; /* FAST_OFF: known offline: the kept page at once */
+        const net = fetch(q).then(r => { if (r.ok) e.waitUntil(keepPage(r.clone()).catch(() => {})); return r; });
+        if (!FAST_OFF || !hit) { try { return await net; } catch (er) { if (hit) return hit; throw er; } }
+        return await new Promise(res => { let done = false; const t = setTimeout(() => { if (!done) { done = true; res(hit); } }, FAST_OFF.ms); net.then(r => { if (!done) { done = true; clearTimeout(t); res(r); } }, () => { if (!done) { done = true; clearTimeout(t); res(hit); } }); }); })()); /* network first: the cached page only when it fails, or (FAST_OFF) when the network hasn't answered in FAST_OFF.ms (the new page is still kept when it arrives, for next time) */
       return; }
     if (HASHED.test(u.pathname)) { e.respondWith(keepFirst(u.origin + u.pathname)); return; }
     if (u.pathname === '/manifest.webmanifest' || u.pathname.startsWith('/icons/')) { e.respondWith(fetch(q).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(k => k.put(q, c)); } return r; }).catch(() => caches.match(q, IV).then(h => h || Response.error()))); return; }
     return; /* anything else (healthz, /mp/stats, sw.js): straight to the network */
   }
   if (u.hostname === 'cdnjs.cloudflare.com' || u.hostname === 'fonts.gstatic.com') { e.respondWith(keepFirst(q.url, { mode: q.mode === 'cors' ? 'cors' : 'no-cors', credentials: 'omit' })); return; } /* versioned URLs: never change */
-  if (u.hostname === 'fonts.googleapis.com') { e.respondWith(fetch(q).then(r => { const c = r.clone(); caches.open(CACHE).then(k => k.put(q, c)); return r; }).catch(() => caches.match(q, IV).then(h => h || Response.error()))); return; }
+  if (u.hostname === 'fonts.googleapis.com') { e.respondWith((async () => { const hit = FAST_OFF ? await caches.match(q, IV) : null; const net = fetch(q).then(r => { const c = r.clone(); caches.open(CACHE).then(k => k.put(q, c)); return r; }); if (hit) { e.waitUntil(net.catch(() => {})); return hit; } return net.catch(() => caches.match(q, IV).then(h => h || Response.error())); })()); return; } /* FAST_OFF: the fonts' stylesheet from the kept copy at once (refreshed behind it); it was network-first, so offline it waited for the network to give up before the page could draw */
 });
