@@ -42,7 +42,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUNT_IMG = new Image(); HUNT_IMG.src = HUNT_LOGO; app.style.setProperty('--logo', `url("${HUNT_LOGO}")`); // used as a mask for the crest's shine
 let FLAG_ART = { img: HUNT_IMG, w: 214, oval: true }; /* what the flag carries: each course sets its own (the Hunt crest on a white sticker oval; a club logo straight on the yellow) */
-const BOOT = { on: true }, BUILD = 'v763';
+const BOOT = { on: true }, BUILD = 'v765';
 const TP_AN = true; /* ANALYTICS: the game's events (see the TPA stub in the page's head). false = the stub's own events only */ const tpa = (n, p) => { if (TP_AN && window.TPA && TPA.on) try { TPA.ev(n, p); } catch (e) {} }; try { if (window.TPA) TPA.set({ build: BUILD }); } catch (e) {} /* which build is running: shown in the corner of the home screen */
 document.getElementById('ver').textContent = BUILD;
 const MP_REFRESH_COVER = true; /* MP_REFRESH_COVER (Neil 1 Dec 10:50, "if the user refreshes mid multiplayer game or in the lobby, we show that blue loading screen: we never want to show that, just the warming up screen then right to the hole or the lobby"; "the lobby refresh also flashes the home screen for a moment"): a refresh while in a room keeps the Tee Party splash (Warming up) up through the boot and the rejoin, then goes straight to the room's lobby or its hole (9 s at most, then the home screen as before). false = as v756 */
