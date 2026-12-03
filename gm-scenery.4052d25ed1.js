@@ -356,6 +356,16 @@ function fountainArt() { /* 512 x 672: a tall central jet (Neil: "a touch higher
   for (let i = 0; i < 140; i++) { const [dx, dn] = tops[i % tops.length], t = R(), px = cx + dx * (.4 + t * .7) + (R() - .5) * 12, py = T - 10 + dn * t * t * 1.15 + (R() - .5) * 14; x.beginPath(); x.arc(px, py, 1.4 + R() * 2.2, 0, 7); x.fill(); } /* the falling spray off the top */
   x.fillStyle = INK; x.beginPath(); x.ellipse(cx, B, 66, 13, 0, 0, 7); x.fill(); x.fillStyle = '#ffffff'; x.beginPath(); x.ellipse(cx, B, 62, 10, 0, 0, 7); x.fill(); /* the foam at its foot */
   const t = new THREE.CanvasTexture(c); t.anisotropy = 2; SHARED.add(t); return t; }
+const GEESE_ROAM = { courses: ['hunt', 'osler'], at: 240, min: 150, toGreen: 110, side: 24 }; /* GEESE_ROAM (Neil 3 Dec 14:47, "can we have the geese appear once randomly per nine at hunt and osler too, they should be around where your tee shot will land there too"): on the Toronto Hunt and OslerBrook one par 4 or 5 in each nine, picked at random once per visit (kept for the tab, so a reload doesn't move them), has the practice hole's flock grazing on the fairway at about at yd along the hole's line (at least min, and toGreen short of the green), where a good drive comes down; if the line there is off the fairway they shift up to side yd across to find it. Same art, timing and honk as the practice hole's geese. null = none */
+function geeseRoamSpots() { /* GEESE_ROAM: this hole's flock (spots, yd) if it's the nine's goose hole, else null */
+  const n = HOLE.n, nine = n <= 9 ? 0 : 1, key = CID + ':' + nine; let pick = null;
+  try { const o = JSON.parse(sessionStorage.getItem('tp_geese') || '{}'); pick = o[key]; if (!pick) { const hs = HOLES.filter(h => h && (h.n <= 9 ? 0 : 1) === nine && h.par >= 4).map(h => h.n); if (!hs.length) return null; pick = hs[Math.floor(Math.random() * hs.length)]; o[key] = pick; sessionStorage.setItem('tp_geese', JSON.stringify(o)); } } catch (e) { return null; }
+  if (pick !== n || HOLE.par < 4 || !AUGD || !AUGD.CL || AUGD.CL.length < 2) return null;
+  const P = AUGD.CL, cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const L = cum[cum.length - 1], Q = GEESE_ROAM;
+  const s = clamp(Q.at, Q.min, L - Q.toGreen); let i = 1; while (i < P.length - 1 && cum[i] < s) i++; const a = P[i - 1], b = P[i], sl = cum[i] - cum[i - 1] || 1, t = (s - cum[i - 1]) / sl, du = (b[0] - a[0]) / sl, dv = (b[1] - a[1]) / sl, cu = a[0] + (b[0] - a[0]) * t, cv = a[1] + (b[1] - a[1]) * t;
+  let base = null; for (const off of [0, 6, -6, 12, -12, 18, -18, Q.side, -Q.side]) { const u = cu - dv * off, v = cv + du * off; if (lieAt(u, v) === 'fairway') { base = [u, v]; break; } } if (!base) return null;
+  const out = []; for (const [x, y] of [[-5, -3], [-.5, 0], [2, -6], [-3, 4], [4.5, 1], [.5, 7], [-8, 1], [7, -4]]) { const u = base[0] + du * y + dv * x, v = base[1] + dv * y - du * x, l = lieAt(u, v); if (l === 'fairway' || l === 'rough' || l === 'fringe') out.push([u, v]); } /* (the practice hole's flock shape: x across, y along the hole) */
+  return out.length >= 4 ? out : null; }
 function buildTutDecor() { /* TUT_SCENE: the practice hole's extras, in the hole's group: the lake and its skyline, the range balls, the geese */
   const S = TUT_SCENE, W = (u, y, v) => new THREE.Vector3(u, y, -v), yw = groundHeight(PIN.u, PIN.v) + .4, D = S.push || 0, grp = new THREE.Group(); grp.name = 'tutDecor';
   if (S.sky) { /* a lake beyond the hole out to the skyline: one flat sheet under the far ground's edge, and the skyline as one hand-inked picture (a far pale layer, the downtown, a tower, a stadium dome) */
@@ -408,28 +418,45 @@ function buildTutDecor() { /* TUT_SCENE: the practice hole's extras, in the hole
 __SP.GEESE = () => ((() => { /* TUT_SCENE: geese grazing in the drive zone. Sprites (one draw each); each grazes (head down, head up), now and then waddles a few steps, and the flock takes off,
      with a quiet honk or two, when a ball comes past or lands near: up and away from the ball, wings beating, then gone for the rest of the hole */
   const T = {}, R = Math.random;
-  function art(kind, flip) { const c = document.createElement('canvas'); c.width = 160; c.height = 120; const g = c.getContext('2d'); g.scale(.5, .5); g.lineJoin = g.lineCap = 'round'; g.lineWidth = 9; g.strokeStyle = INK; if (flip) { g.translate(320, 0); g.scale(-1, 1); }
-    const fly = kind === 'fly1' || kind === 'fly2', down = kind === 'down';
-    if (!fly) { g.beginPath(); g.moveTo(130, 196); g.lineTo(126, 232); g.moveTo(160, 198); g.lineTo(164, 232); g.stroke(); }
-    if (kind === 'fly1') { g.beginPath(); g.moveTo(120, 150); g.quadraticCurveTo(110, 40, 170, 10); g.quadraticCurveTo(180, 90, 175, 150); g.closePath(); g.fillStyle = '#6d5f4f'; g.fill(); g.stroke(); }
-    g.beginPath(); g.ellipse(150, 160, 92, 44, -.06, 0, 7); g.fillStyle = '#8a7a66'; g.fill(); g.stroke();
-    g.beginPath(); g.ellipse(160, 178, 64, 22, 0, 0, 3.2); g.fillStyle = '#e9e0cf'; g.fill();
-    if (!fly) { g.beginPath(); g.ellipse(132, 150, 60, 26, -.15, 3.3, 6.1); g.fillStyle = '#6d5f4f'; g.fill(); }
-    if (kind === 'fly2') { g.beginPath(); g.moveTo(120, 165); g.quadraticCurveTo(120, 230, 175, 236); g.quadraticCurveTo(185, 200, 175, 165); g.closePath(); g.fillStyle = '#6d5f4f'; g.fill(); g.stroke(); }
-    g.beginPath(); g.moveTo(240, 150); g.quadraticCurveTo(268, 138, 274, 156); g.quadraticCurveTo(262, 170, 238, 166); g.closePath(); g.fillStyle = '#1f1f1d'; g.fill(); g.stroke();
-    g.beginPath(); if (down) { g.moveTo(84, 148); g.quadraticCurveTo(40, 150, 30, 200); } else if (fly) { g.moveTo(66, 150); g.quadraticCurveTo(40, 140, 24, 128); } else { g.moveTo(80, 140); g.quadraticCurveTo(52, 100, 60, 40); } g.lineWidth = 34; g.strokeStyle = INK; g.stroke(); g.lineWidth = 22; g.strokeStyle = '#1f1f1d'; g.stroke();
-    const hx = down ? 28 : fly ? 20 : 60, hy = down ? 206 : fly ? 124 : 36; g.lineWidth = 9; g.strokeStyle = INK; g.beginPath(); g.ellipse(hx, hy, 22, 16, down ? 1.2 : 0, 0, 7); g.fillStyle = '#1f1f1d'; g.fill(); g.stroke();
-    g.beginPath(); g.ellipse(hx + (down ? 6 : 8), hy + (down ? -4 : 4), 9, 6, 0, 0, 7); g.fillStyle = PAPER; g.fill();
-    g.beginPath(); if (down) { g.moveTo(hx - 10, hy + 12); g.lineTo(hx - 16, hy + 26); } else { g.moveTo(hx - 18, hy); g.lineTo(hx - 34, hy + 4); } g.lineWidth = 10; g.stroke();
+  function art(kind, flip) { /* TUT_GEESE2 (Neil 3 Dec 13:35, "improve geese art"): a Canada goose side-on, facing left, inked like the rest: a long black neck and head with the white chinstrap, a brown back with scalloped feather edges, a pale breast, white under the tail, a black tail, dark legs and webbed feet. Drawn on a 640 x 480 grid at half size */
+    const c = document.createElement('canvas'); c.width = 320; c.height = 240; const g = c.getContext('2d'); g.scale(.5, .5); g.lineJoin = g.lineCap = 'round'; if (flip) { g.translate(640, 0); g.scale(-1, 1); }
+    const IK = INK, LW = 11, fly = kind === 'fly1' || kind === 'fly2', down = kind === 'down', walk = kind === 'walk';
+    const path = (pts, close = true) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) { const p = pts[i]; if (p.length === 4) g.quadraticCurveTo(p[0], p[1], p[2], p[3]); else g.lineTo(p[0], p[1]); } if (close) g.closePath(); };
+    const fillInk = (fill, lw = LW) => { g.fillStyle = fill; g.fill(); g.lineWidth = lw; g.strokeStyle = IK; g.stroke(); };
+    if (!fly) { /* legs and webbed feet */
+      g.lineWidth = 14; g.strokeStyle = IK; g.beginPath(); const lx = walk ? [300, 360] : [310, 350]; g.moveTo(lx[0], 370); g.lineTo(lx[0] - (walk ? 14 : 0), 452); g.moveTo(lx[1], 372); g.lineTo(lx[1] + (walk ? 10 : 0), 452); g.stroke();
+      g.lineWidth = 8; g.strokeStyle = '#3a3a35'; g.stroke();
+      for (const fx of [lx[0] - (walk ? 14 : 0), lx[1] + (walk ? 10 : 0)]) { path([[fx + 6, 448], [fx - 26, 452], [fx - 30, 462], [fx + 10, 460]]); fillInk('#3a3a35', 7); } }
+    if (kind === 'fly1') { path([[300, 270], [270, 150, 330, 40], [380, 10], [400, 90, 390, 270]]); fillInk('#5e4e3d'); g.save(); g.clip(); g.fillStyle = '#2b2620'; g.fillRect(300, 0, 140, 70); g.restore(); path([[300, 270], [270, 150, 330, 40], [380, 10], [400, 90, 390, 270]]); g.lineWidth = LW; g.strokeStyle = IK; g.stroke(); }
+    /* the tail: black, then white under it */
+    path([[470, 285], [540, 262, 560, 286], [540, 312, 476, 322]]); fillInk('#24211d');
+    path([[440, 322], [490, 330, 510, 312], [470, 350, 430, 346]]); fillInk('#f6f2ea', 8);
+    /* the body: a long teardrop, low at the breast */
+    path([[190, 300], [190, 230, 300, 225], [420, 222, 480, 276], [500, 330, 420, 360], [300, 395, 220, 360], [180, 340, 190, 300]]); fillInk('#8c7a62');
+    g.save(); path([[190, 300], [190, 230, 300, 225], [420, 222, 480, 276], [500, 330, 420, 360], [300, 395, 220, 360], [180, 340, 190, 300]]); g.clip();
+    g.fillStyle = '#e9e0cc'; g.beginPath(); g.ellipse(255, 345, 95, 48, -.15, 0, 7); g.fill(); /* the pale breast */
+    g.fillStyle = '#d8ccb4'; g.beginPath(); g.ellipse(330, 380, 120, 30, 0, 0, 7); g.fill(); /* belly */
+    if (!fly) { g.fillStyle = '#665441'; g.beginPath(); g.moveTo(250, 262); g.quadraticCurveTo(360, 215, 480, 268); g.quadraticCurveTo(470, 318, 400, 322); g.quadraticCurveTo(310, 320, 250, 262); g.fill(); /* the folded wing */
+      g.strokeStyle = '#4b3d2f'; g.lineWidth = 5; for (const [x, y, r] of [[300, 268, 26], [340, 262, 28], [382, 262, 28], [422, 270, 26], [330, 292, 26], [372, 294, 26], [414, 300, 24]]) { g.beginPath(); g.arc(x, y, r, .35, Math.PI - .35); g.stroke(); } /* scalloped feather edges */ }
+    g.restore(); path([[190, 300], [190, 230, 300, 225], [420, 222, 480, 276], [500, 330, 420, 360], [300, 395, 220, 360], [180, 340, 190, 300]]); g.lineWidth = LW; g.strokeStyle = IK; g.stroke();
+    if (kind === 'fly2') { path([[300, 290], [260, 380, 320, 470], [372, 452], [400, 380, 392, 296]]); fillInk('#5e4e3d'); }
+    /* the neck and head */
+    const H = down ? { nk: [[215, 282], [140, 300, 112, 400]], hx: 96, hy: 418, a: 1.25 } : fly ? { nk: [[205, 290], [140, 286, 70, 270]], hx: 60, hy: 262, a: .1 } : { nk: [[218, 272], [168, 230, 150, 110]], hx: 140, hy: 92, a: -.1 };
+    g.beginPath(); g.moveTo(H.nk[0][0], H.nk[0][1]); g.quadraticCurveTo(H.nk[1][0], H.nk[1][1], H.nk[1][2], H.nk[1][3]); g.lineWidth = 60; g.strokeStyle = IK; g.stroke(); g.lineWidth = 40; g.strokeStyle = '#1c1b19'; g.stroke();
+    g.save(); g.translate(H.hx, H.hy); g.rotate(H.a);
+    g.beginPath(); g.moveTo(-70, 4); g.lineTo(-34, -10); g.lineTo(-30, 14); g.closePath(); fillInk('#1c1b19', 8); /* the bill */
+    g.beginPath(); g.ellipse(0, 0, 44, 30, 0, 0, 7); fillInk('#1c1b19', 10);
+    g.beginPath(); g.moveTo(-10, 8); g.quadraticCurveTo(14, 2, 30, 18); g.quadraticCurveTo(10, 34, -10, 20); g.closePath(); g.fillStyle = '#fbf8f0'; g.fill(); /* the chinstrap */
+    g.fillStyle = '#fbf8f0'; g.beginPath(); g.arc(-18, -9, 4.5, 0, 7); g.fill(); g.restore(); /* the eye's glint */
     const t = new THREE.CanvasTexture(c); SHARED.add(t); return t; }
   const tex = (k, f) => T[k + f] || (T[k + f] = art(k, f));
   const _r = new THREE.Vector3();
   function build(grp, spots) { const L = []; for (const [u, v] of spots) { const m = new THREE.SpriteMaterial({ map: tex('up', 0), transparent: true, alphaTest: .05 }), s = new THREE.Sprite(m); s.center.set(.5, 0); s.scale.set(2, 1.5, 1); s.position.copy(new THREE.Vector3(u, groundHeight(u, v), -v)); grp.add(s);
       L.push({ s, m, u, v, y: 0, st: 'graze', down: R() < .5, t: R() * 3, face: R() < .5 ? 1 : 0, wu: 0, wv: 0, wt: 0, d: 0, du: 0, dv: 0, f: 0 }); }
     HS.ud.geese = { L, gone: false, t0: 0 }; }
-  function update(dt) { const G0 = HS && HS.ud && HS.ud.geese; if (!G0 || CID !== 'tut' || MENU.on || !dt) return; const L = G0.L;
+  function update(dt) { const G0 = HS && HS.ud && HS.ud.geese; if (!G0 || MENU.on || !dt) return; const L = G0.L;
     _r.setFromMatrixColumn(camera.matrixWorld, 0); const bu = ball.position.x, bv = -ball.position.z, bh = ball.position.y - groundHeight(bu, bv), fl = G.view === 'flight';
-    if (!G0.gone) for (const g of L) { const d = Math.hypot(bu - g.u, bv - g.v); if ((fl && d < 32 && bh < 30) || d < 14) { G0.gone = true; G0.t0 = performance.now();
+    if (!G0.gone) for (const g of L) { const d = Math.hypot(bu - g.u, bv - g.v); if (TUT_SCENE.geese2 ? (fl ? d < TUT_SCENE.geese2.d && bh < TUT_SCENE.geese2.h : d < 14) : ((fl && d < 32 && bh < 30) || d < 14)) { /* (geese2, Neil 3 Dec 13:35 "they leave a touch early": only once the ball is coming down near them, under h yd within d yd, or rolling in; was any ball in the air within 32 yd under 30) */ G0.gone = true; G0.t0 = performance.now();
         for (const q of L) { const a = Math.atan2(q.v - bv, q.u - bu) + (R() - .5) * .9; Object.assign(q, { st: 'off', d: R() * .7, du: Math.cos(a), dv: Math.sin(a), f: R() }); }
         { const p = L[0].s.position.clone(); SND.honk(p, 1); setTimeout(() => SND.honk(p, .7), 280); if (R() < .6) setTimeout(() => SND.honk(p, .55), 700); }
         break; } }
@@ -438,7 +465,7 @@ __SP.GEESE = () => ((() => { /* TUT_SCENE: geese grazing in the drive zone. Spri
       else if (g.st === 'walk') { g.wt -= dt; g.u += g.wu * dt; g.v += g.wv * dt; if (g.wt <= 0) { g.st = 'graze'; g.t = .6 + R() * 2; } }
       else if (g.st === 'off') { if (g.d > 0) { g.d -= dt; } else { const sp = 11; g.u += g.du * sp * dt; g.v += g.dv * sp * dt; g.y = Math.min(32, g.y + 3.6 * dt); g.f += dt; if (g.f > 9) { s.visible = false; continue; } } }
       const mv = g.st === 'walk' ? [g.wu, g.wv] : g.st === 'off' ? [g.du, g.dv] : null; if (mv) g.face = (mv[0] * _r.x - mv[1] * _r.z) > 0 ? 1 : 0;
-      const k = g.st === 'off' && g.d <= 0 ? (Math.floor(g.f / .14) % 2 ? 'fly1' : 'fly2') : g.down && g.st === 'graze' ? 'down' : 'up', t = tex(k, g.face); if (g.m.map !== t) { g.m.map = t; g.m.needsUpdate = true; }
+      const k = g.st === 'off' && g.d <= 0 ? (Math.floor(g.f / .14) % 2 ? 'fly1' : 'fly2') : g.st === 'walk' ? (Math.floor(g.wt / .16) % 2 ? 'walk' : 'up') : g.down && g.st === 'graze' ? 'down' : 'up', t = tex(k, g.face); if (g.m.map !== t) { g.m.map = t; g.m.needsUpdate = true; }
       const bob = g.st === 'walk' ? .05 * Math.abs(Math.sin(g.wt * 9)) : 0; s.position.set(g.u, groundHeight(g.u, g.v) + g.y + bob, -g.v); } }
   return { build, update }; })());
 function buildFountain() { const F = AUGD && AUGD.FOUNTAIN; if (!F) return; /* Hunt 5 and 6: the pond's aerating fountain. One quad, turned to the camera about the vertical in its vertex shader; no lights, no shadow, no ball contact */
