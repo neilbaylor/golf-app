@@ -6,6 +6,7 @@
 - Audio (Neil 16 Nov): only the ball strike, the ball landing, and subtle nature birds. No UI sounds. Sound must be togglable and default on. Exception (Neil 3 Dec): a quiet goose honk when geese take off: the practice hole's (TUT_SCENE) and the one flock per nine on Hunt and Osler (GEESE_ROAM).
 - Target high fps (120 where the device allows). Check perf after visual changes (`tools/perf/bench.js`).
 - In one-line JS inside the HTML, never use `//` comments where code follows on the same line. Use `/* */`.
+- The course with id `augusta` is shown to players as Peach National (Neil 3 Dec), with his Peach National crest (`AUG_LOGO`), also on its flags. No hole names on screen (`HOLE_NAMES` false). Code, data and links keep the `augusta` id.
 - The menu state is `MENU` (not `HOME`, which is the dial constant).
 - Golfer art goes in `avatars/<who>/` and is embedded with `tools/crew_integrate.py`. Home screen uses the no-hat art; in-game uses the hat version where a golfer has one.
 - Ball flight is shown 1.35× taller than the physics (`SHOT_LIFT`). Tree hits and the tracer use the lifted path; stats use the real one.
