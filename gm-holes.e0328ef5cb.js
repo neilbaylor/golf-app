@@ -193,8 +193,8 @@ __SP.CRESTB = () => (new Map());
    child: the crest is the round button's own background picture, sized exactly as before (contain, 82% / 74% thin) and clipped by the button's own round inner edge, which the browser
    always honours. The lobby's copy of the cards gets the same. false = the <img> crest as v690 (CREST_CLIP/CREST_BAKE still apply to it). */
 const CREST_BG = true;
-const CREST_AR = { hunt: 360 / 300, augusta: 282 / 353, osler: 1 }; /* the crests' width/height, for the contain-in-82% sizing */
-function crestBg(c, src) { const p = c.thin ? 74 : 82, a = CREST_AR[c.id] || 1; return `background-image:url(${src});background-size:${a >= 1 ? p + '% auto' : 'auto ' + p + '%'}`; }
+const CREST_AR = { hunt: 360 / 300, augusta: 320 / 294, osler: 1 }; /* the crests' width/height, for the contain-in-82% sizing */
+function crestBg(c, src) { const p = c.thin ? 85 : 82, /* (thin: Peach National's crest a touch bigger than the others, Neil 3 Dec 16:16 "a touch less padding in the circle"; 16:19 90 was "a bit too big") */ a = CREST_AR[c.id] || 1; return `background-image:url(${src});background-size:${a >= 1 ? p + '% auto' : 'auto ' + p + '%'}`; }
 function crestSrc(c) { if (!CREST_BAKE) return c.logo; const key = c.id + (c.thin ? 't' : ''), b = CRESTB.get(key); if (b) return b === 1 ? c.logo : b; CRESTB.set(key, 1);
   const im = new Image(), bake = () => { try { const w = im.naturalWidth, h = im.naturalHeight; if (!w || !h) return; const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.beginPath(); g.arc(w / 2, h / 2, (c.thin ? .67 : .605) * Math.max(w, h) * .99, 0, 6.2832); g.clip(); g.drawImage(im, 0, 0);
     if (CREST_BAKE_CHECK) { const d = g.getImageData(0, 0, w, h).data; let a = 0; for (let i = 3; i < d.length; i += 64) a += d[i]; if (a < 255 * 8) return; } /* CREST_BAKE_CHECK (Neil 11-27, v597: 'Sometimes the course logos are blank; reopening usually makes them appear'): Safari can hand over a picture before it's decoded and the copy comes out empty; an empty copy is never used (the crest keeps its own picture) */
