@@ -498,12 +498,12 @@ function finishShot() {
   cardPut($('#resGrid'), resGridHtml(S, lie, water, toPin, total, holed), 'grid'); /* (CARD_SHOT: the same markup as before, from resGridHtml; cardPut: same as innerHTML =) */
   drawSwingSketch(S);
   const btns = [];
-  if (water && !pickup) { btns.push(['Replay +1', 'penalty', false]); btns.push(['Take a drop +1', 'drop', true]); if (DROP_PREP) try { DROP.prep(); } catch (e) {} } /* DROP_PREP */
+  if (water && !pickup && !(TUT_SCENE && TUT_ON && CID === 'tut' && !ob)) { btns.push(['Replay +1', 'penalty', false]); /* (TUT_SCENE: in the tutorial a ball in the pond plays on: no Replay +1 / drop) */ btns.push(['Take a drop +1', 'drop', true]); if (DROP_PREP) try { DROP.prep(); } catch (e) {} } /* DROP_PREP */
   else if (holed) { btns.push(['Quit', 'quit', 'quit']); btns.push(HOLE_N < NINE.last(CID) ? ['Next hole ›', 'nexthole', true] : ROUND.holes.length ? ['Finish round', 'finish', true] : ['Play again', 'restart', true]); } /* last hole of a one-hole round: straight to another go */
   else btns.push(['Play on ›', 'next', 'hide']); /* no mulligans; and no button: a tap anywhere carries on (the hidden button keeps the auto-advance working) */
   cardPut($('#resBtns'), resBtnsHtml(btns), 'btns'); /* (CARD_PREBUILD: same as innerHTML =) */
   if (CARD_PREBUILD || CARD_SHOT) cardPreEnd(); /* (CARD_SHOT too) */ /* CARD_PREBUILD: out of its invisible pre-layout as it shows (same moment: the drop animation starts here, as before) */
-  let tdip = false; if (TUT_DIP_EARLY && TUT_ON && CID === 'tut' && !holed && !water && window.__TUTOR && __TUTOR.early) try { tdip = __TUTOR.early(endU, endV, S.lieLand === 'trees' ? lieAt(endU, endV) : lie); } catch (e) { console.error(e); } /* TUT_DIP_EARLY: the dip starts now; no camera move first */
+  let tdip = false; if (TUT_DIP_EARLY && TUT_ON && CID === 'tut' && !holed && (!water || (TUT_SCENE && !ob)) && window.__TUTOR && __TUTOR.early) try { tdip = __TUTOR.early(endU, endV, S.lieLand === 'trees' ? lieAt(endU, endV) : lie); } catch (e) { console.error(e); } /* TUT_DIP_EARLY: the dip starts now; no camera move first */
   if (holed && TP_AN && CID !== 'tut') try { tpa('hole_end', { course: CID, hole: HOLE.n, par: HOLE.par, strokes: G.stroke, to_par: G.stroke - HOLE.par, water: !!water, secs: TPH.t ? Math.round((Date.now() - TPH.t) / 1000) : null, mp: !!window.__mpIn }); } catch (e) {} /* ANALYTICS */
   const tHole = TUT_HOLE_POP && TUT_ON && CID === 'tut' && holed && window.__TUTOR && __TUTOR.holeOut; /* TUT_HOLE_POP */
   if (PAR_AT_CARD) { G.parPend = holed && !water ? { n: HOLE_N, len: (ROUND.holes || []).length, d: G.stroke - HOLE.par } : null; try { hudPar(PAR_FIT_PRE); } catch (e) {} } /* PAR_AT_CARD (Neil 30 Nov 15:35, "can we update the user's pink score when the score modal comes up (now it's after they dismiss it)"): the hole just finished counts in the top-left score as soon as its card shows; it was only added to the round when the card was dismissed. Multiplayer keeps its own score text (MPX.parText), untouched. false = as v722 */
@@ -879,10 +879,11 @@ function lieLaunch(loft, lie = G.lie) {
    7 iron 92 -> 96, PW 88 -> 92 on a calm fairway). The carry tables are flown with the same launch, so carries stay as they were; they land ~1 degree steeper, so roll a little less.
    The launch factor falls with loft (1.06 for the driver, 1.024 for the lob wedge) because a higher launch already climbs more for each degree. Punch, pitch, chip, flop, splash: as before.
    null = as v699. */
+const LIE_UP = { on: true, a: 1.045, b: 0 }; /* LIE_UP (Neil 3 Dec 12:10, "when you hit from the rough now the ball flies a touch low ... 5% higher out of the rough and fairway bunkers"): full and power swings from the rough or a fairway bunker launch a touch higher, the same lift APEX_UP gave every lie, so they peak about 5% higher. The plan is flown with it, so the carry the caddie gives you holds; they land a little steeper. Punch, pitch, chip, flop, splash: as before. on: false = as v784 */
 const APEX_UP = { a: 1.073, b: .0011 };
 function shotSpec(cl, m, h, q, D, F) { const o = shotSpec0(cl, m, h, q, D, F); if (m !== 'putt' && m !== 'sand') { o.launch *= lieLaunch(cl.loft); o.spin *= G.lie === 'rough' ? (ROUGH_LIFT ? ROUGH_LIFT.s : .7) : G.lie === 'pine' ? .62 : G.lie === 'deep' ? .55 : G.lie === 'fescue' ? .45 : G.lie === 'sand' && cl.wood ? .45 : 1; /* clean contact off sand: irons and wedges spin like off the fairway; woods stay thin so they barely climb */ }
   if (m !== 'putt') { const fade = clamp(-totalCurve() * drawSign(), -1, 1); o.spin *= 1 + .08 * fade; o.launch += .5 * fade; }
-  if (APEX_UP && (m === 'full' || m === 'power')) o.launch *= APEX_UP.a - APEX_UP.b * o.launch; /* APEX_UP */ /* a fade spins 8% more and launches a touch higher (lands softer, stops quicker); a draw spins less and flies flatter (runs out). Scales with the curve dialled in, follows handedness */
+  if (APEX_UP && (m === 'full' || m === 'power')) o.launch *= APEX_UP.a - APEX_UP.b * o.launch; if (LIE_UP && LIE_UP.on && (m === 'full' || m === 'power') && (G.lie === 'rough' || G.lie === 'sand')) o.launch *= LIE_UP.a - LIE_UP.b * o.launch; /* LIE_UP */ /* APEX_UP */ /* a fade spins 8% more and launches a touch higher (lands softer, stops quicker); a draw spins less and flies flatter (runs out). Scales with the curve dialled in, follows handedness */
   return o; }
 function shotSpec0(cl, m, h, q, D, F) {
   const L = cl.loft, part = clamp(D / Math.max(1, F * (isChip(m) ? CHIP_AT : 1)), .3, 1);

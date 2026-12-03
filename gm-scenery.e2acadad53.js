@@ -356,6 +356,91 @@ function fountainArt() { /* 512 x 672: a tall central jet (Neil: "a touch higher
   for (let i = 0; i < 140; i++) { const [dx, dn] = tops[i % tops.length], t = R(), px = cx + dx * (.4 + t * .7) + (R() - .5) * 12, py = T - 10 + dn * t * t * 1.15 + (R() - .5) * 14; x.beginPath(); x.arc(px, py, 1.4 + R() * 2.2, 0, 7); x.fill(); } /* the falling spray off the top */
   x.fillStyle = INK; x.beginPath(); x.ellipse(cx, B, 66, 13, 0, 0, 7); x.fill(); x.fillStyle = '#ffffff'; x.beginPath(); x.ellipse(cx, B, 62, 10, 0, 0, 7); x.fill(); /* the foam at its foot */
   const t = new THREE.CanvasTexture(c); t.anisotropy = 2; SHARED.add(t); return t; }
+function buildTutDecor() { /* TUT_SCENE: the practice hole's extras, in the hole's group: the lake and its skyline, the range balls, the geese */
+  const S = TUT_SCENE, W = (u, y, v) => new THREE.Vector3(u, y, -v), yw = groundHeight(PIN.u, PIN.v) + .4, D = S.push || 0, grp = new THREE.Group(); grp.name = 'tutDecor';
+  if (S.sky) { /* a lake beyond the hole out to the skyline: one flat sheet under the far ground's edge, and the skyline as one hand-inked picture (a far pale layer, the downtown, a tower, a stadium dome) */
+    const wat = new THREE.Mesh(new THREE.PlaneGeometry(4000, 1800), new THREE.MeshBasicMaterial({ color: '#4fb4e0', fog: false })); wat.rotation.x = -Math.PI / 2; wat.position.copy(W(0, yw, 520 + D + 900)); grp.add(wat);
+    const CW = 4096, CH = 900, GL = 880, K = .5, c = document.createElement('canvas'); c.width = CW * K; c.height = CH * K; const x = c.getContext('2d'); x.scale(K, K); x.lineJoin = 'round'; x.lineCap = 'round';
+    let sd = 11; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, bell = (p, m, w) => Math.exp(-Math.pow((p - m) / w, 2));
+    const bld = (bx, bw, bh, fill, ink, lw, win, kind) => { const top = GL - bh; x.beginPath();
+      if (kind === 'step') { const s1 = bw * .18, h1 = bh * .22; x.moveTo(bx, GL); x.lineTo(bx, top + h1); x.lineTo(bx + s1, top + h1); x.lineTo(bx + s1, top); x.lineTo(bx + bw - s1, top); x.lineTo(bx + bw - s1, top + h1); x.lineTo(bx + bw, top + h1); x.lineTo(bx + bw, GL); }
+      else if (kind === 'spire') { x.moveTo(bx, GL); x.lineTo(bx, top + bw * .5); x.lineTo(bx + bw / 2, top - bw * .35); x.lineTo(bx + bw, top + bw * .5); x.lineTo(bx + bw, GL); }
+      else if (kind === 'slant') { x.moveTo(bx, GL); x.lineTo(bx, top + bw * .45); x.lineTo(bx + bw, top); x.lineTo(bx + bw, GL); }
+      else if (kind === 'round') { x.moveTo(bx, GL); x.lineTo(bx, top + bw / 2); x.arc(bx + bw / 2, top + bw / 2, bw / 2, Math.PI, 0); x.lineTo(bx + bw, GL); }
+      else { x.moveTo(bx, GL); x.lineTo(bx, top); x.lineTo(bx + bw, top); x.lineTo(bx + bw, GL); }
+      x.closePath(); x.fillStyle = fill; x.fill();
+      if (win) { x.save(); x.clip(); x.fillStyle = win; for (let yy = top + 26; yy < GL - 14; yy += 22) for (let xx = bx + 9; xx < bx + bw - 12; xx += 17) if (R() > .18) x.fillRect(xx, yy, 9, 11); x.fillStyle = 'rgba(255,255,255,.16)'; x.fillRect(bx, top - 60, bw * .28, bh + 60); x.restore(); }
+      x.lineWidth = lw; x.strokeStyle = ink; x.stroke();
+      if (kind === 'spire' || (kind === 'flat' && R() > .6)) { x.beginPath(); const ax = bx + bw / 2, ay = kind === 'spire' ? top - bw * .35 : top; x.moveTo(ax, ay); x.lineTo(ax, ay - 26 - R() * 30); x.lineWidth = lw * .8; x.stroke(); } };
+    for (let bx = 120; bx < CW - 160;) { const bw = 70 + R() * 110, bh = 90 + R() * 120 + 260 * bell(bx, 2000, 900); bld(bx, bw, bh, '#c3d0e0', '#7d8ca4', 4, null, ['flat', 'flat', 'step', 'slant'][Math.floor(R() * 4)]); bx += bw * (.55 + R() * .3); }
+    { const tx = 2330, podY = 330, sk = '#d3d9e0', ink = '#2a3346'; x.lineWidth = 7; x.strokeStyle = ink; /* the tower */
+      x.beginPath(); x.moveTo(tx - 40, GL); x.lineTo(tx - 13, podY + 40); x.lineTo(tx - 10, 175); x.lineTo(tx + 10, 175); x.lineTo(tx + 13, podY + 40); x.lineTo(tx + 40, GL); x.closePath(); x.fillStyle = sk; x.fill(); x.stroke();
+      x.beginPath(); x.moveTo(tx - 4, 175); x.lineTo(tx - 3, 40); x.lineTo(tx + 3, 40); x.lineTo(tx + 4, 175); x.closePath(); x.fill(); x.stroke();
+      x.beginPath(); x.ellipse(tx, podY + 8, 62, 22, 0, 0, 7); x.fillStyle = '#c7ced7'; x.fill(); x.stroke(); x.beginPath(); x.rect(tx - 58, podY - 26, 116, 32); x.fillStyle = sk; x.fill(); x.stroke(); x.beginPath(); x.ellipse(tx, podY - 26, 58, 14, 0, 0, 7); x.fillStyle = '#e3e8ee'; x.fill(); x.stroke();
+      x.fillStyle = '#7f93ad'; x.fillRect(tx - 54, podY - 16, 108, 9); x.beginPath(); x.ellipse(tx, 205, 20, 9, 0, 0, 7); x.fillStyle = sk; x.fill(); x.stroke(); }
+    const fills = ['#8fa3bd', '#9cb0c8', '#7f95b0', '#a8b9cd', '#93a7c0', '#b2a99a', '#8a9fb7'];
+    for (let bx = 760; bx < 3500;) { const k = bell(bx, 2050, 520), bw = 60 + R() * 95 + 50 * k, bh = 60 + R() * 70 + 520 * k * (.55 + R() * .45);
+      if (Math.abs(bx + bw / 2 - 2330) < 70 && bh > 300) { bx += 40; continue; } /* (the tower's shaft stays clear) */
+      const kind = bh > 330 ? ['spire', 'step', 'flat', 'slant', 'flat', 'step', 'round'][Math.floor(R() * 7)] : ['flat', 'flat', 'step', 'slant'][Math.floor(R() * 4)];
+      bld(bx, bw, bh, fills[Math.floor(R() * fills.length)], '#2a3346', 6, 'rgba(225,235,246,.55)', kind); bx += bw * (.72 + R() * .25); }
+    { const cx = 2140, hw = 150, wallH = 62, dH = 92, ink = '#2a3346', y0 = GL - wallH; x.lineWidth = 6; x.strokeStyle = ink; /* the stadium dome at the tower's foot */
+      x.beginPath(); x.rect(cx - hw, y0, hw * 2, wallH); x.fillStyle = '#d6dbe1'; x.fill(); x.stroke();
+      x.fillStyle = '#8fa3bd'; for (let ax = cx - hw + 12; ax < cx + hw - 20; ax += 26) { x.beginPath(); x.moveTo(ax, GL - 8); x.lineTo(ax, y0 + 22); x.arc(ax + 9, y0 + 22, 9, Math.PI, 0); x.lineTo(ax + 18, GL - 8); x.closePath(); x.fill(); }
+      x.beginPath(); x.moveTo(cx - hw, y0 + 10); x.lineTo(cx + hw, y0 + 10); x.lineWidth = 4; x.stroke(); x.lineWidth = 6;
+      x.beginPath(); x.moveTo(cx - hw + 6, y0); x.ellipse(cx, y0, hw - 6, dH, 0, Math.PI, 0); x.closePath(); x.fillStyle = '#e4e8ec'; x.fill(); x.stroke();
+      x.save(); x.beginPath(); x.ellipse(cx, y0, hw - 6, dH, 0, Math.PI, 0); x.clip(); x.lineWidth = 3.5; x.strokeStyle = '#7d8ca4';
+      for (let k = 1; k < 4; k++) { x.beginPath(); x.ellipse(cx, y0, (hw - 6) * (1 - k * .02), dH * (1 - k * .24), 0, Math.PI, 0); x.stroke(); }
+      for (let k = -3; k <= 3; k++) { x.beginPath(); x.moveTo(cx + k * 36, y0); x.quadraticCurveTo(cx + k * 30, y0 - dH * .9, cx + k * 6, y0 - dH); x.stroke(); }
+      x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.ellipse(cx - hw * .35, y0 - dH * .55, hw * .25, dH * .18, -.35, 0, 7); x.fill(); x.restore(); }
+    x.fillStyle = '#6f9a6a'; x.strokeStyle = '#2a3346'; x.lineWidth = 5; for (let bx = 200; bx < CW - 200; bx += 34 + R() * 30) { x.beginPath(); x.arc(bx, GL - 6, 16 + R() * 12, Math.PI, 0); x.fill(); x.stroke(); } /* the waterfront's trees */
+    x.fillStyle = '#c9c1ad'; x.fillRect(0, GL - 4, CW, 30);
+    const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; const Wd = 1700, Hd = Wd * CH / CW;
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(Wd, Hd), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .05, fog: false, depthWrite: false })); pl.position.copy(W(-80, yw - Hd * (CH - GL) / CH + Hd / 2, 1950 + D)); pl.renderOrder = -.5; grp.add(pl); }
+  if (S.balls) { /* a pyramid of range balls on a little mat beside the tee: three instanced draws (balls, their ink, their pink stripes) and the mat */
+    const u0 = 3, v0 = -4.6, yT = groundHeight(u0, v0), r = .1, bg = new THREE.IcosahedronGeometry(r, 2), tg = new THREE.TorusGeometry(r * .99, .012, 4, 16), P = [];
+    for (let L = 0; L < 5; L++) for (let a = 0; a < 5 - L; a++) for (let b = 0; b < 5 - L; b++) P.push([u0 + (a - (4 - L) / 2) * 2 * r, yT + .04 + r + L * r * 1.414, v0 + (b - (4 - L) / 2) * 2 * r, a * 1.7 + L, b * 2.3]);
+    const ballI = new THREE.InstancedMesh(bg, toon('#fbf7ec'), P.length), inkI = new THREE.InstancedMesh(bg, inkFor(inkMat, true), P.length), strI = new THREE.InstancedMesh(tg, toon('#ff4f9a'), P.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), big = new THREE.Vector3(1.12, 1.12, 1.12);
+    P.forEach(([u, y, v, rx, ry], i) => { q.setFromEuler(e.set(rx, ry, 0)); const p = W(u, y, v); m.compose(p, q, one); ballI.setMatrixAt(i, m); strI.setMatrixAt(i, m); m.compose(p, q, big); inkI.setMatrixAt(i, m); });
+    grp.add(ballI, inkI, strI);
+    const mat = new THREE.Mesh(new THREE.BoxGeometry(1.3, .04, 1.3), toon('#3c8a4a')); mat.position.copy(W(u0, yT + .02, v0)); const mi = new THREE.Mesh(mat.geometry, inkMat); mi.scale.setScalar(1.02); mat.add(mi); grp.add(mat); }
+  if (S.geese) GEESE.build(grp, [[-3, 182], [1.5, 185], [4, 179], [-1, 189], [6.5, 186], [2.5, 192], [-6, 186], [9, 181]].map(([u, v]) => TUT_SCENE.geeseAt ? tutSceneXY(u, v + TUT_SCENE.geeseAt) : [u, v + D + 10])); /* (geeseAt: TUT_SCENE) */
+  HS.add(grp); }
+__SP.GEESE = () => ((() => { /* TUT_SCENE: geese grazing in the drive zone. Sprites (one draw each); each grazes (head down, head up), now and then waddles a few steps, and the flock takes off,
+     with a quiet honk or two, when a ball comes past or lands near: up and away from the ball, wings beating, then gone for the rest of the hole */
+  const T = {}, R = Math.random;
+  function art(kind, flip) { const c = document.createElement('canvas'); c.width = 160; c.height = 120; const g = c.getContext('2d'); g.scale(.5, .5); g.lineJoin = g.lineCap = 'round'; g.lineWidth = 9; g.strokeStyle = INK; if (flip) { g.translate(320, 0); g.scale(-1, 1); }
+    const fly = kind === 'fly1' || kind === 'fly2', down = kind === 'down';
+    if (!fly) { g.beginPath(); g.moveTo(130, 196); g.lineTo(126, 232); g.moveTo(160, 198); g.lineTo(164, 232); g.stroke(); }
+    if (kind === 'fly1') { g.beginPath(); g.moveTo(120, 150); g.quadraticCurveTo(110, 40, 170, 10); g.quadraticCurveTo(180, 90, 175, 150); g.closePath(); g.fillStyle = '#6d5f4f'; g.fill(); g.stroke(); }
+    g.beginPath(); g.ellipse(150, 160, 92, 44, -.06, 0, 7); g.fillStyle = '#8a7a66'; g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(160, 178, 64, 22, 0, 0, 3.2); g.fillStyle = '#e9e0cf'; g.fill();
+    if (!fly) { g.beginPath(); g.ellipse(132, 150, 60, 26, -.15, 3.3, 6.1); g.fillStyle = '#6d5f4f'; g.fill(); }
+    if (kind === 'fly2') { g.beginPath(); g.moveTo(120, 165); g.quadraticCurveTo(120, 230, 175, 236); g.quadraticCurveTo(185, 200, 175, 165); g.closePath(); g.fillStyle = '#6d5f4f'; g.fill(); g.stroke(); }
+    g.beginPath(); g.moveTo(240, 150); g.quadraticCurveTo(268, 138, 274, 156); g.quadraticCurveTo(262, 170, 238, 166); g.closePath(); g.fillStyle = '#1f1f1d'; g.fill(); g.stroke();
+    g.beginPath(); if (down) { g.moveTo(84, 148); g.quadraticCurveTo(40, 150, 30, 200); } else if (fly) { g.moveTo(66, 150); g.quadraticCurveTo(40, 140, 24, 128); } else { g.moveTo(80, 140); g.quadraticCurveTo(52, 100, 60, 40); } g.lineWidth = 34; g.strokeStyle = INK; g.stroke(); g.lineWidth = 22; g.strokeStyle = '#1f1f1d'; g.stroke();
+    const hx = down ? 28 : fly ? 20 : 60, hy = down ? 206 : fly ? 124 : 36; g.lineWidth = 9; g.strokeStyle = INK; g.beginPath(); g.ellipse(hx, hy, 22, 16, down ? 1.2 : 0, 0, 7); g.fillStyle = '#1f1f1d'; g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(hx + (down ? 6 : 8), hy + (down ? -4 : 4), 9, 6, 0, 0, 7); g.fillStyle = PAPER; g.fill();
+    g.beginPath(); if (down) { g.moveTo(hx - 10, hy + 12); g.lineTo(hx - 16, hy + 26); } else { g.moveTo(hx - 18, hy); g.lineTo(hx - 34, hy + 4); } g.lineWidth = 10; g.stroke();
+    const t = new THREE.CanvasTexture(c); SHARED.add(t); return t; }
+  const tex = (k, f) => T[k + f] || (T[k + f] = art(k, f));
+  const _r = new THREE.Vector3();
+  function build(grp, spots) { const L = []; for (const [u, v] of spots) { const m = new THREE.SpriteMaterial({ map: tex('up', 0), transparent: true, alphaTest: .05 }), s = new THREE.Sprite(m); s.center.set(.5, 0); s.scale.set(2, 1.5, 1); s.position.copy(new THREE.Vector3(u, groundHeight(u, v), -v)); grp.add(s);
+      L.push({ s, m, u, v, y: 0, st: 'graze', down: R() < .5, t: R() * 3, face: R() < .5 ? 1 : 0, wu: 0, wv: 0, wt: 0, d: 0, du: 0, dv: 0, f: 0 }); }
+    HS.ud.geese = { L, gone: false, t0: 0 }; }
+  function update(dt) { const G0 = HS && HS.ud && HS.ud.geese; if (!G0 || CID !== 'tut' || MENU.on || !dt) return; const L = G0.L;
+    _r.setFromMatrixColumn(camera.matrixWorld, 0); const bu = ball.position.x, bv = -ball.position.z, bh = ball.position.y - groundHeight(bu, bv), fl = G.view === 'flight';
+    if (!G0.gone) for (const g of L) { const d = Math.hypot(bu - g.u, bv - g.v); if ((fl && d < 32 && bh < 30) || d < 14) { G0.gone = true; G0.t0 = performance.now();
+        for (const q of L) { const a = Math.atan2(q.v - bv, q.u - bu) + (R() - .5) * .9; Object.assign(q, { st: 'off', d: R() * .7, du: Math.cos(a), dv: Math.sin(a), f: R() }); }
+        { const p = L[0].s.position.clone(); SND.honk(p, 1); setTimeout(() => SND.honk(p, .7), 280); if (R() < .6) setTimeout(() => SND.honk(p, .55), 700); }
+        break; } }
+    for (const g of L) { const s = g.s; if (!s.visible) continue;
+      if (g.st === 'graze') { g.t -= dt; if (g.t <= 0) { if (R() < .35) { g.st = 'walk'; g.wt = .8 + R() * 1.4; const a = R() * 6.283; g.wu = Math.cos(a) * .35; g.wv = Math.sin(a) * .35; g.down = false; } else g.down = !g.down; g.t = 1 + R() * 3.5; } }
+      else if (g.st === 'walk') { g.wt -= dt; g.u += g.wu * dt; g.v += g.wv * dt; if (g.wt <= 0) { g.st = 'graze'; g.t = .6 + R() * 2; } }
+      else if (g.st === 'off') { if (g.d > 0) { g.d -= dt; } else { const sp = 11; g.u += g.du * sp * dt; g.v += g.dv * sp * dt; g.y = Math.min(32, g.y + 3.6 * dt); g.f += dt; if (g.f > 9) { s.visible = false; continue; } } }
+      const mv = g.st === 'walk' ? [g.wu, g.wv] : g.st === 'off' ? [g.du, g.dv] : null; if (mv) g.face = (mv[0] * _r.x - mv[1] * _r.z) > 0 ? 1 : 0;
+      const k = g.st === 'off' && g.d <= 0 ? (Math.floor(g.f / .14) % 2 ? 'fly1' : 'fly2') : g.down && g.st === 'graze' ? 'down' : 'up', t = tex(k, g.face); if (g.m.map !== t) { g.m.map = t; g.m.needsUpdate = true; }
+      const bob = g.st === 'walk' ? .05 * Math.abs(Math.sin(g.wt * 9)) : 0; s.position.set(g.u, groundHeight(g.u, g.v) + g.y + bob, -g.v); } }
+  return { build, update }; })());
 function buildFountain() { const F = AUGD && AUGD.FOUNTAIN; if (!F) return; /* Hunt 5 and 6: the pond's aerating fountain. One quad, turned to the camera about the vertical in its vertex shader; no lights, no shadow, no ball contact */
   const Wd = F.h * 1.12, H = Wd * 672 / 512, gy = groundHeight(F.u, F.v), geo = new THREE.PlaneGeometry(Wd, H); geo.translate(0, H / 2 - 12 / 672 * H, 0); /* the art's foot sits 12 px off its bottom edge */ fountainMat(null, geo, F, gy); }
 function fountainMat(tex, geo, F, gy) { /* the fountain's material, and with geo its mesh into the hole (buildFountain); SHADER_WARM_HUNT takes the material alone (geo null), the very same shader */
@@ -1458,6 +1543,12 @@ __SP.SND = () => ((() => {
     },
     strike(s) { if (!SND_STRIKE) return; quench(fireH, ac ? ac.currentTime : 0); go((c, o, t) => { N.strike++; strike(c, o, t, s);
       if (SND_PERFECT && s.fire > 0) setTimeout(() => { try { if (!on || !ac) return; const t2 = Math.max(t, ac.currentTime + .004); ignite(c, o, t2); fireH = fire(c, o, t2, s.fire - (t2 - t)); N.fire++; } catch (e) {} }, 0); }); }, /* (built a task later, so the launch frame only pays for the strike) */ /* fire: the planned air time (s) of a PERFECT (flame-trail) shot */
+    honk(pos, k) { /* TUT_SCENE (Neil 3 Dec 10:39: "would a quiet honk as they take off - yes"): a goose's "ha-ronk", quiet and a little muffled with distance: a buzzy tone through a nasal band */
+      if (!SND_NATURE || !ac || !on || document.hidden) return; const w = where(pos); go((c, o, t) => { N.honk = (N.honk || 0) + 1; const x = vox(c, o, .3 * w.g * (k || 1), Math.min(w.lp || 4200, 4200), w.pan);
+        const s = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); s.type = 'sawtooth'; f.type = 'bandpass'; f.frequency.value = 950; f.Q.value = 3.5; s.connect(f); f.connect(g); g.connect(x);
+        const F = s.frequency, A = g.gain, f0 = rr(330, 390); A.setValueAtTime(0, t);
+        const note = (t0, a, b, d, v) => { F.setValueAtTime(a, t0); F.exponentialRampToValueAtTime(b, t0 + d); A.setValueAtTime(0, t0); A.linearRampToValueAtTime(v, t0 + .025); A.setValueAtTime(v, t0 + d - .05); A.linearRampToValueAtTime(0, t0 + d); };
+        note(t, f0 * .85, f0, .09, .5); note(t + .1, f0 * 1.05, f0 * .9, .2, .8); s.start(t); s.stop(t + .34); }); },
     land(S, pos) { /* the air -> ground moment */
       if (fireH) { quench(fireH, ac ? ac.currentTime : 0); fireH = null; }
       if (!SND_LAND || !ac || !on) return; const A = S.air, w = where(pos);
