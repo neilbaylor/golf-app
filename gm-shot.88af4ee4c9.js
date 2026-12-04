@@ -340,7 +340,7 @@ __SP.PC = () => ((() => {
           { const w = smoother(clamp((k - .62) / .3, 0, 1)); if (w > 0) { const lu = S.land.u, lv = S.land.v, mx = (lu + PIN.u) / 2, mz = -(lv + PIN.v) / 2, my = (groundHW(lu, -lv) + gyP) / 2 + .4, d0 = _t.distanceTo(c) || 1, dx = mx - c.x, dy = my - c.y, dz = mz - c.z, dl = Math.hypot(dx, dy, dz) || 1; _t.lerp(_lw.set(c.x + dx / dl * d0, c.y + dy / dl * d0, c.z + dz / dl * d0), w); } } /* PIN_CAM3_LAND (Neil 30 Nov 12:18, "we don't see the ball land"): over the last third of the drop the view turns to the spot between where it lands and the flag, so the touch-down is in shot */
           if (!P.lk) { P.lk = true; P.look.copy(_t); } else P.look.lerp(_t, 1 - Math.exp(-dt * 10)); /* PIN_CAM3: aimed between the ball and the flag */
           camFollow.copy(P.pos); lookFollow.copy(P.look); camera.fov = C.fov; camera.updateProjectionMatrix(); camera.position.copy(P.pos); camera.lookAt(P.look); camera.updateMatrixWorld(); if (P.fi) flyIn(P, S, pos); /* PC_FLYIN */
-          if (C.fx) { const g = scr(pos.x, pos.y, pos.z); if (g && g[2]) { glint.classList.add('on'); at(glint, [g[0] - 9, g[1] - 9]); } else glint.classList.remove('on'); } return; } }
+          if (C.fx) { const g = scr(pos.x, pos.y, pos.z); if (g && g[2]) { glint.classList.add('on'); if (ANIM_PARK_PLAY) pparkGlint(true); /* ANIM_PARK_PLAY */ at(glint, [g[0] - 9, g[1] - 9]); } else glint.classList.remove('on'); } return; } }
       else if (P.g && P.c1) { const gp = S.gnd.pts, T = gp[gp.length - 1].t, k = smoother(clamp(S.rollT / Math.max(.01, T), 0, 1)); P.pos.lerpVectors(P.c1, P.g, k); const gy = groundHW(P.pos.x, P.pos.z) + .3; if (P.pos.y < gy) P.pos.y = gy; /* follow the roll down to the grass */
         if (S.phase === 'done') { P.ht = (P.ht || 0) + dt; const e = smoother(clamp(P.ht / 1.6, 0, 1)) * .1; P.pos.x += (pos.x - P.pos.x) * e; P.pos.z += (pos.z - P.pos.z) * e; } /* the hold: a last little creep in */
         if (PIN_CAM_ORBIT && P.E) { const O = PIN_CAM_ORBIT, cx = (P.E.u + PIN.u) / 2, cz = -(P.E.v + PIN.v) / 2, rot = (a, o) => { const dx = P.pos.x - cx, dz = P.pos.z - cz, c = Math.cos(a), n = Math.sin(a); o.u = cx + dx * c - dz * n; o.z = cz + dx * n + dz * c; return o; };
@@ -356,7 +356,7 @@ __SP.PC = () => ((() => {
     _t.set(c.x + Math.sin(yaw) * Math.cos(el) * 30, c.y + Math.sin(el) * 30, c.z + Math.cos(yaw) * Math.cos(el) * 30); if (!P.lk) { P.lk = true; P.look.copy(_t); } else P.look.lerp(_t, 1 - Math.exp(-dt * 9));
     camFollow.copy(P.pos); lookFollow.copy(P.look); camera.fov = C.fov; camera.updateProjectionMatrix(); camera.position.copy(P.pos); camera.lookAt(P.look); camera.updateMatrixWorld(); if (P.fi) flyIn(P, S, pos); /* PC_FLYIN */
     if (!C.fx) return;
-    const g = air ? scr(pos.x, pos.y, pos.z) : null; if (g && g[2]) { glint.classList.add('on'); at(glint, [g[0] - 9, g[1] - 9]); } else glint.classList.remove('on');
+    const g = air ? scr(pos.x, pos.y, pos.z) : null; if (g && g[2]) { glint.classList.add('on'); if (ANIM_PARK_PLAY) pparkGlint(true); /* ANIM_PARK_PLAY */ at(glint, [g[0] - 9, g[1] - 9]); } else glint.classList.remove('on');
     if (!air && !P.landed) { P.landed = true; burst.classList.add('go'); if (P.word) { stk.textContent = P.word; stk.classList.add('go'); } } /* (cleared at the strike: a fresh start with no forced layout) */
     if (P.landed) { const L = scr(S.land.u, groundHW(S.land.u, -S.land.v), -S.land.v); at(burst, L); }
     if (S.phase === 'done' && !PIN_CAM2 && bars.classList.contains('on')) bars.classList.remove('on'); } /* (PIN_CAM2: the bars stay through the hold) */
@@ -1467,12 +1467,12 @@ function updateOverlays() {
     const pt = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; if (pt !== OV.pt) { OV.pin.style.transform = pt; OV.pt = pt; }
     if (off) OV.pin.style.setProperty('--pa', `${(Math.atan2(pp.y - y, pp.x - x) * 57.3 + 90).toFixed(0)}deg`);
     const big = !off && flag.g.visible && pinDist() < 150.5; /* inside 150 the real flag reads clearly, so the marker is just its label */ /* the real flag reads clearly (chipping): drop the icon, keep the label */
-    OV.pin.classList.toggle('big', big); OV.pin.classList.toggle('rt', big && !!OV.lft); /* the aim pill flipped left: the pin label goes right */ OV.pin.classList.toggle('off', off); OV.pin.classList.toggle('pair', pair); OV.pin.classList.toggle('on', on); const tx = `PIN · ${Math.round(pinDist())} YDS`; if (OV.pinTxt.textContent !== tx) OV.pinTxt.textContent = tx; OV.pq = on ? { x, y, big, off, pair, rt: big && !!OV.lft } : null; }
+    OV.pin.classList.toggle('big', big); OV.pin.classList.toggle('rt', big && !!OV.lft); /* the aim pill flipped left: the pin label goes right */ OV.pin.classList.toggle('off', off); OV.pin.classList.toggle('pair', pair); OV.pin.classList.toggle('on', on); if (ANIM_PARK_PLAY && on) pparkRings(true); /* ANIM_PARK_PLAY */ const tx = `PIN · ${Math.round(pinDist())} YDS`; if (OV.pinTxt.textContent !== tx) OV.pinTxt.textContent = tx; OV.pq = on ? { x, y, big, off, pair, rt: big && !!OV.lft } : null; }
   const lt = `translate(${lp.x.toFixed(1)}px,${lp.y.toFixed(1)}px)`; if (lt !== OV.lt) { OV.lbl.style.transform = lt; OV.lt = lt; }
   OV.lbl.classList.toggle('on', on && lp.z < 1); { const lft = lp.x > RECT.canvas.width - Math.max(190 * k, tagW + 64 * k); /* flip left early enough that a wide lie tag stays on screen */ if (lft !== OV.lft) { OV.lbl.classList.toggle('lft', lft); OV.lft = lft; } }
   const mp = project(G.mode === 'putt' ? trPts[TR.segs >> 1] : shPts[TR.segs >> 1]); const mt = `translate(${mp.x.toFixed(1)}px,${mp.y.toFixed(1)}px)`; if (mt !== OV.mt) { OV.mid.style.transform = mt; OV.mt = mt; }
   OV.mid.classList.toggle('on', on && mp.z < 1);
-  if (ELEV_HUD === 'b') placeElevChip(lp, mp);
+  if (ELEV_HUD.includes('b')) placeElevChip(lp, mp);
   OV.tip.classList.toggle('on', on && !G.aimUsed); OV.bv.classList.toggle('on', on); app.classList.toggle('aiming', on);
 }
 function placeElevChip(lp, mp) { /* ELEV_HUD 'b': the chip sits under the pill's right end; when the CURVE handle (its label or ring) or the pin marker would be under it, it moves to the pill's other bottom end, else above the right end (if that clears the HUD and the lie tag). Sizes are read only when the text changes; the rest is arithmetic on the spots updateOverlays just set */

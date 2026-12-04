@@ -44,14 +44,14 @@ let _elevShown = null;
 function updateElev() { /* ELEV_PLAYER: how far the aim point sits above or below the ball, in feet of the real ground (no plays-like number: like wind, the player does the sum). Only for the shots the player must allow for it on, from 3 ft; the DOM is touched only when the reading changes */
   let k = '';
   if (elevPlan()) { const t = targetUV(), d = (groundHeight(t.u, t.v) - groundHeight(G.ball.u, G.ball.v)) * 3; if (Math.abs(d) >= 3) k = String(Math.round(d)); }
-  const dn = $('#distNum'), kk = k + (ELEV_HUD === 'd' && k ? '|' + dn.textContent : ''); if (kk === _elevShown) return; _elevShown = kk;
+  const dn = $('#distNum'), kk = k + (ELEV_HUD.includes('d') && k ? '|' + dn.textContent : ''); if (kk === _elevShown) return; _elevShown = kk;
   const up = +k > 0, n = Math.abs(+k), tri = `<svg viewBox="0 0 13 11" aria-hidden="true"><path d="${up ? 'M6.5 1.2 L11.8 9.8 H1.2Z' : 'M1.2 1.2 H11.8 L6.5 9.8Z'}" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
   const lbl = k ? `Target ${n} feet ${up ? 'above' : 'below'} the ball` : '';
-  for (const [m, id, html] of [['a', 'elevA', `·&nbsp;${tri}${n} ft`], ['b', 'aimElev', `${tri}${n} ft`], ['c', 'lieElev', `Target&nbsp;${tri}${n} ft`], ['d', 'elevD', `${tri}${n}`]]) {
-    const el = $('#' + id); if (!el) continue; const on = k && m === ELEV_HUD; el.innerHTML = on ? html : ''; el.setAttribute('aria-label', on ? lbl : ''); }
-  if (ELEV_HUD === 'a') setDistLbl(null);
-  if (ELEV_HUD === 'c') fitLieSlope();
-  if (ELEV_HUD === 'd' && k) { const r = document.createRange(); r.selectNodeContents(dn); const a = r.getBoundingClientRect(), b = $('#dist').getBoundingClientRect(); $('#elevD').style.setProperty('--dw', ((a.right - b.left) / UIS.s + 2).toFixed(1) + 'px'); } }
+  for (const [m, id, html] of [['a', 'elevA', `·&nbsp;${tri}${n} ft`], ['b', 'aimElev', `${tri}${n} ft`], ['c', 'lieElev', `Target&nbsp;${tri}${n} ft`], ['d', 'elevD', `${tri}${n}`], ['e', 'elevE', `<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="${up ? '#c9ecb4' : '#ffd6b3'}" stroke="#1d2a1a" stroke-width="2.5"/><path d="${up ? 'M15 7.6 L22.4 20.4 H7.6Z' : 'M7.6 9.6 H22.4 L15 22.4Z'}" fill="#1d2a1a" stroke="#1d2a1a" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="en">${n}<small>ft</small></span>`]]) { /* ELEV_CARD 'e': its own card under the wind card, like the wind: the rise (green) or drop (orange) to the aim point */
+    const el = $('#' + id); if (!el) continue; const on = k && ELEV_HUD.includes(m); el.innerHTML = on ? html : ''; el.setAttribute('aria-label', on ? lbl : ''); }
+  if (ELEV_HUD.includes('a')) setDistLbl(null);
+  if (ELEV_HUD.includes('c')) fitLieSlope();
+  if (ELEV_HUD.includes('d') && k) { const r = document.createRange(); r.selectNodeContents(dn); const a = r.getBoundingClientRect(), b = $('#dist').getBoundingClientRect(); const eD = $('#elevD'); let dw = (a.right - b.left) / UIS.s + 2; eD.style.setProperty('--dw', dw.toFixed(1) + 'px'); if (ELEV_D_FIT) { const tr = $('#tr').getBoundingClientRect(), e = eD.getBoundingClientRect(), over = e.right + 4 * UIS.s - tr.left; if (over > 0) { dw -= over / UIS.s; eD.style.setProperty('--dw', dw.toFixed(1) + 'px'); } } } /* ELEV_D_FIT (v815): a wide number pushed the badge under the hole card: it slides back over the number's corner instead */ }
 function updateShape() {
   updateWindArrow();
   if (G.view !== 'flight') setDist(hudDist(), _bic);
@@ -301,7 +301,7 @@ function bakeDialSet(kind) {
 }
 function setDialLie(lie) {
   const kind = dialKind(lie); DIALBAKE.want = kind;
-  bakeDialSet(kind).then(urls => { if (DIALBAKE.want !== kind) return; DIALBAKE.urls = urls; if (DIALBAKE.img) DIALBAKE.img.setAttribute('href', urls[DIALBAKE.k]); else installDialImg(urls); }).catch(() => {});
+  bakeDialSet(kind).then(urls => { if (DIALBAKE.want !== kind) return; DIALBAKE.urls = urls; if (DIAL_CSS_ANIM && DCA.on) { dcaBoil(urls); return; } /* DIAL_CSS_ANIM: another lie's frames */ if (DIALBAKE.img) DIALBAKE.img.setAttribute('href', urls[DIALBAKE.k]); else installDialImg(urls); }).catch(() => {});
 }
 /* BOIL_PARK (perfaudit 11-30): the baked dial's boil swaps its picture 6 times a second for ever, also on the home screen (where the HUD is hidden) and while the dial is parked
    below the screen through a shot (DIAL_HIDE): each swap restyles and repaints the dial (0.5-1 ms at 4x CPU, ~5 ms a second). While the dial can't be seen the frame count runs on
@@ -310,8 +310,31 @@ function setDialLie(lie) {
 const BOIL_PARK = true;
 function boilUnseen() { try { const c = app.classList; if (c.contains('atHome')) return true; /* the HUD's visibility:hidden at home */ return DH.h && DH.run === 0 && (c.contains('flying') || c.contains('previewing') || c.contains('resulting')); } catch (e) { return false; } } /* DIAL_HIDE's parked state, re-checked against the classes it needs */
 function boilWake() { if (DIALBAKE.park && DIALBAKE.img && DIALBAKE.urls) { DIALBAKE.park = false; DIALBAKE.img.setAttribute('href', DIALBAKE.urls[DIALBAKE.k]); } }
+const DIAL_CSS_ANIM = true; /* Neil 4 Dec (perf810 item 4): the dial's idle motion off the per-frame DOM writes: the boil (3 baked frames, a swap every 160 ms) is three stacked images under the dial's svg with a stepped opacity animation; the idle chevrons are three small svg layers over it, moved with a stepped translate + opacity animation (the same 0.5-unit steps, the same opacities, in phase with the game's clock); the golfer's idle head sway (rotate 2.2 deg at 0.7 rad/s, bob 0.5% at 1.3 rad/s) is a rotate / translate animation on the head layer, and the script writes only the rest of the head's motion (looking about, talking, nods), when it changes. All of it runs on the compositor: an idle tee no longer restyles and re-lays-out the page every frame. The knob's own idle sway stays as it was (it reshapes the rubber / body paths, 4-6 changes a second, not every frame). false = as v814 */
+const DCA = { layers: null, boil: null, chev: null, ro: null, head: null, on: false };
+function dcaLayers() { /* DIAL_CSS_ANIM: the two layers in #dialWrap, kept at #dial's box */
+  if (DCA.layers) return DCA.layers; const W = dial.parentElement; if (!W) return null; const mk = cls => { const d = document.createElement('div'); d.className = 'dialLayer ' + cls; d.setAttribute('aria-hidden', 'true'); return d; };
+  const boil = mk('dialBoil'), chev = mk('dialChev'); W.insertBefore(boil, dial); dial.after(chev); chev.style.display = 'none';
+  const fit = () => { const w = dial.clientWidth, h = dial.clientHeight, r = dial.getBoundingClientRect(), q = W.getBoundingClientRect(), b = [r.left - q.left + (r.width - w) / 2, r.top - q.top + (r.height - h) / 2, w, h]; /* (an svg has no offsetLeft / offsetWidth: its layout box from clientWidth / Height, placed by its on-screen box less any swing zoom, which scales about the centre) */ for (const L of [boil, chev]) { L.style.left = b[0] + 'px'; L.style.top = b[1] + 'px'; L.style.width = b[2] + 'px'; L.style.height = b[3] + 'px'; } };
+  fit(); if (typeof ResizeObserver === 'function') { DCA.ro = new ResizeObserver(fit); DCA.ro.observe(dial); DCA.ro.observe(W); } /* (the box only: the swing zoom comes from .dialLayer's own transform rule) */
+  const A = (el, kf, ms) => { if (RM) return; const a = el.animate(kf, { duration: ms, iterations: Infinity }); a.startTime = 0; return a; }; /* startTime 0: in phase with the document clock, the same clock as the frame's t */
+  for (let i = 0; i < 3; i++) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 220 220'); const y = 110 + i * 16;
+    s.innerHTML = `<path d="M100 ${y} L110 ${y + 7} L120 ${y}" stroke="${SUN}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`; chev.appendChild(s);
+    const op = o => +((1 - (i * 16 + o) / 48) * .9).toFixed(2), kf = [{ offset: 0, translate: '0px 0%', opacity: op(0), easing: 'steps(1, end)' }]; /* the old o = round(((t * 18) % 14) * 2) / 2: o = j/2 from x = (j - .5)/2 */
+    for (let j = 1; j <= 28; j++) kf.push({ offset: (j - .5) / 2 / 14, translate: `0px ${(j / 2 / 220 * 100).toFixed(5)}%`, opacity: op(j / 2), easing: 'steps(1, end)' });
+    kf.push({ offset: 1, translate: `0px ${(14 / 220 * 100).toFixed(5)}%`, opacity: op(14) }); if (RM) s.style.opacity = op(0); else A(s, kf, 14 / 18 * 1000); }
+  return DCA.layers = { boil, chev }; }
+function dcaBoil(urls) { /* DIAL_CSS_ANIM: the baked frames as three stacked images, one shown at a time for 160 ms each */
+  const L = dcaLayers(); if (!L) return false; const B = L.boil; if (!DCA.boil) { DCA.boil = [0, 1, 2].map(k => { const im = document.createElement('img'); im.alt = ''; im.decoding = 'sync'; im.draggable = false; im.src = urls[k]; B.appendChild(im);
+      if (RM) im.style.opacity = k ? '0' : '1'; else { const a = im.animate([{ offset: 0, opacity: k === 0 ? 1 : 0, easing: 'steps(1, end)' }, { offset: 1 / 3, opacity: k === 1 ? 1 : 0, easing: 'steps(1, end)' }, { offset: 2 / 3, opacity: k === 2 ? 1 : 0, easing: 'steps(1, end)' }, { offset: 1, opacity: k === 2 ? 1 : 0 }], { duration: 480, iterations: Infinity }); a.startTime = 0; } return im; }); }
+  else DCA.boil.forEach((im, k) => { if (im.getAttribute('src') !== urls[k]) im.src = urls[k]; }); return true; }
+function dcaHead(el) { /* DIAL_CSS_ANIM: the head layer's idle sway, as AV.update's idle terms (2.2 sin(0.7 t) deg, 0.5 sin(1.3 t) %) */
+  if (DCA.head && DCA.head.el === el) return; if (DCA.head) DCA.head.a.forEach(a => a.cancel()); const N = 48, R = [], T = [];
+  for (let i = 0; i <= N; i++) { const f = i / N; R.push({ offset: f, rotate: (2.2 * Math.sin(2 * Math.PI * f)).toFixed(4) + 'deg' }); T.push({ offset: f, translate: '0% ' + (.5 * Math.sin(2 * Math.PI * f)).toFixed(4) + '%' }); }
+  const a = [el.animate(R, { duration: 2 * Math.PI / .7 * 1000, iterations: Infinity }), el.animate(T, { duration: 2 * Math.PI / 1.3 * 1000, iterations: Infinity })]; a.forEach(x => { x.startTime = 0; }); DCA.head = { el, a }; }
 function installDialImg(urls) { // first bake: replace the live boil groups with one bitmap
   const shadow = dial.querySelector(':scope > circle'); if (!shadow) return;
+  if (DIAL_CSS_ANIM && dcaBoil(urls)) { shadow.remove(); boils.forEach(b => b.remove()); clearInterval(boilTimer); DIALBAKE.urls = urls; DCA.on = true; return; } /* DIAL_CSS_ANIM: no svg image, no 160 ms swap timer */
   const img = document.createElementNS('http://www.w3.org/2000/svg', 'image');
   img.setAttribute('x', 0); img.setAttribute('y', 0); img.setAttribute('width', 220); img.setAttribute('height', 220); img.setAttribute('href', urls[0]);
   shadow.replaceWith(img); boils.forEach(b => b.remove()); clearInterval(boilTimer); DIALBAKE.img = img; DIALBAKE.urls = urls;
@@ -805,9 +828,11 @@ function renderDial(dt, t) {
   const full = G.mode !== 'putt' && G.D >= G.Feff - .5; /* putts always show where to pull to */ setA(elBadge, 'opacity', full ? 0 : 1); if (elTick) setA(elTick, 'opacity', full ? 0 : 1); if (elCup) setA(elCup, 'opacity', full ? 0 : 1); setA(elTgt, 'opacity', full ? 0 : 1); // full send: no target marker needed
   // chevrons (idle hint)
   if (DIAL_CHEV_KEEP) { if (SW.phase === 'idle' && G.aimT < .05 && SW.vis < .02) { const o = RM ? 0 : Math.round((t * 18) % 14 * 2) / 2; /* DIAL_CHEV_KEEP: the same three chevrons, made once and moved (two attributes each) instead of re-parsed from markup ~36 times a second */
+      if (DIAL_CSS_ANIM) { const L = dcaLayers(); if (L) { if (DC.chOff !== false) { L.chev.style.display = ''; DC.chOff = false; } } } else { /* DIAL_CSS_ANIM: the layer animates itself */
       if (!DC.cp) { elChev.innerHTML = [0, 1, 2].map(() => `<path stroke="${SUN}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join(''); DC.cp = [...elChev.children]; DC.co = null; }
       if (o !== DC.co) { DC.co = o; DC.cp.forEach((p, i) => { const y = 110 + i * 16 + o; p.setAttribute('d', `M100 ${y} L110 ${y + 7} L120 ${y}`); p.setAttribute('opacity', ((1 - (i * 16 + o) / 48) * .9).toFixed(2)); }); }
-      if (DC.chOff !== false) { elChev.style.display = ''; DC.chOff = false; } }
+      if (DC.chOff !== false) { elChev.style.display = ''; DC.chOff = false; } } }
+    else if (DIAL_CSS_ANIM && DCA.layers && !DC.chOff) { DCA.layers.chev.style.display = 'none'; DC.chOff = true; } /* DIAL_CSS_ANIM */
     else if (DC.cp && !DC.chOff) { elChev.style.display = 'none'; DC.chOff = true; } }
   else {
   if (SW.phase === 'idle' && G.aimT < .05 && SW.vis < .02) { const o = RM ? 0 : Math.round((t * 18) % 14 * 2) / 2; const ch =  [0, 1, 2].map(i => { const y = 110 + i * 16 + o; return `<path d="M100 ${y} L110 ${y + 7} L120 ${y}" stroke="${SUN}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="${((1 - (i * 16 + o) / 48) * .9).toFixed(2)}"/>`; }).join(''); if (ch !== DC.chev) { elChev.innerHTML = ch; DC.chev = ch; } }
