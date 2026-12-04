@@ -920,6 +920,14 @@ function buildHuntSkyline() { /* HUNT_SKYLINE: a far, hazy skyline card (no fog:
   const ed = x.createLinearGradient(0, 0, CW, 0); ed.addColorStop(0, 'rgba(0,0,0,1)'); ed.addColorStop(.12, 'rgba(0,0,0,0)'); ed.addColorStop(.88, 'rgba(0,0,0,0)'); ed.addColorStop(1, 'rgba(0,0,0,1)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = ed; x.fillRect(0, 0, CW, CH); x.globalCompositeOperation = 'source-over'; /* soft ends */
   const tex = new THREE.CanvasTexture(c), y0 = groundHeight(0, 0) + S.y, pl = new THREE.Mesh(new THREE.PlaneGeometry(S.w, S.h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: S.op, fog: false, depthWrite: false }));
   pl.position.set(S.at[0], y0 + S.h / 2, -S.at[1]); pl.lookAt(0, y0 + S.h / 2, -200); pl.renderOrder = -.5; pl.userData.ink = false; HS.add(pl); }
+function buildHuntBluff() { /* HUNT_BLUFF: crowns down the bluff face, rows by height (the face drops ~66 yd over ~16), each crown sat on the slope and leaning out over it; its own random stream */
+  const K = HUNT_BLUFF, G = TREES.geo && TREES.geo.blobFar; if (!G) return; const Rh = rng(6161), L = [], I = [], cols = ['#2f5a26', '#36652b', '#2a5223', '#3a6b2e', '#44753a', '#335f29'];
+  for (let v = K.v0; v <= K.v1; v += K.dv) { const bu = bluffU(v), hl = groundHeight(bu - .5, v); /* (hl: the lip's height) */
+    for (let y = hl + K.y0 + (Rh() - .5) * 3; y > BLUFF_D + 4; y -= K.dy * (.85 + Rh() * .3)) { let a = 0, b = 16; for (let k = 0; k < 18; k++) { const m = (a + b) / 2; if (groundHeight(bu + m, v) > y) a = m; else b = m; } /* where the face is at this height */
+      const sc = K.s0 + Rh() * (K.s1 - K.s0), vv = v + (Rh() - .5) * K.dv * .8, u = bu + a + sc * (.3 + Rh() * .3), cy = Math.min(y + sc * .35, hl - sc * .95 - .5), p = new THREE.Vector3(u, cy, -vv); /* (cy: the crown's top stays under the lip) */
+      const m = new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Rh() * 6.28, 0)), new THREE.Vector3(sc, sc * (.78 + Rh() * .15), sc));
+      L.push({ p, m, c: new THREE.Color(cols[(Rh() * cols.length) | 0]), r: sc * 1.1 }); I.push({ p, m: m.clone().scale(new THREE.Vector3(1 + .3 / sc, 1 + .3 / sc, 1 + .3 / sc)), r: sc * 1.1 + .3 }); } }
+  cullInst(G, toon(0xffffff), L); cullInst(G, inkMat, I); }
 function buildHuntGroynes() { /* HUNT_GROYNES: lines of boulders from the beach out into the lake, square to the shore; instanced (stones + ink) */
   const K = HUNT_GROYNES, Rg = rng(8181), geo = new THREE.IcosahedronGeometry(1, 0), L = [], I = [], q = new THREE.Quaternion(), e = new THREE.Euler(), cols = ['#8d877c', '#a29a8c', '#77716a', '#9a8e7c', '#b3ab9c'];
   for (let k = 0; k < K.n; k++) { const v = K.v0 + k * K.dv + (Rg() - .5) * 10, a = (Rg() - .5) * .25; for (let s = 0; s < K.len; s += K.step * (.8 + Rg() * .4)) { const u = bluffU(v) + 19.5 + s, vv = v + s * a + (Rg() - .5) * .6, r = (.55 + Rg() * .4) * (K.r || 1) * (1 - s / K.len * .35), y = BLUFF_D - .7 + r * .25 - s * .02;
@@ -1706,7 +1714,7 @@ __SP.CHARS = () => ({ // attributes: 0 average · 1 good · 2 great; shape = the
   hunter: { name: 'Hunter', lefty: false, pow: 0, acc: 2, sg: 1, putt: 1, shape: 'straight' },
   sean:   { name: 'Sean',   lefty: false, pow: 2, acc: 0, sg: 1, putt: 1, shape: 'fade' },
   sherbo: { name: 'Sherbo', lefty: true,  pow: 1, acc: 2, sg: 0, putt: 1, shape: 'fade' },
-  darren: { name: 'Darren', lefty: false, pow: 2, acc: 2, sg: 1, putt: 0, shape: 'straight' },
+  darren: { name: 'Darren', lefty: false, pow: 2, acc: 1, sg: 1, putt: 0, shape: 'straight' } /* (Neil 4 Dec: accuracy great -> good, so nobody has two greats) */,
   henry:  { name: 'Henry',  lefty: true,  pow: 0, acc: 2, sg: 1, putt: 1, shape: 'straight' }, /* Henry: Hunter's game, from the other side */
   nyz:    { name: 'Nyz',    lefty: false, pow: 1, acc: 0, sg: 1, putt: 2, shape: 'draw' },
   marsh:  { name: 'Marsh',  lefty: false, pow: 1, acc: 1, sg: 2, putt: 0, shape: 'draw' }, /* Marsh: Neil's game from the right side - draws it, great short game */ /* Nyz: a draw, and a putter that's as good as it gets */
