@@ -40,6 +40,74 @@ const TREES_SLICE = true;
 /* bg579: a hole's trees (each one's trunk, crown lumps, limbs: matrices and ground heights) and their instanced meshes were one build step (Augusta 2/4/10: 40-107 ms at 4x CPU; its slices now ~13). In a background build (fresh, S4_BG) the same per-tree code runs TREES_SLICE_N trees a slice, then the meshes a kind at a time (crowns, cones, pine crowns, pads, limbs, trunks): the same random numbers in the same order, the same meshes. false = as v579 */ const TREES_SLICE_N = 40;
 function buildTrees() { const T = treesSetup(); TREES.forEach(T.one); const f = T.fin(false); while (!f.next().done); } /* (TREES_SLICE: the same steps, straight through) */
 function* buildTreesG() { const T = treesSetup(), n = TREES.length; for (let ti = 0; ti < n; ti++) { if (ti in TREES) T.one(TREES[ti], ti); if (ti % TREES_SLICE_N === TREES_SLICE_N - 1) yield; } yield; yield* T.fin(true); } /* TREES_SLICE */
+function labRivBackdrop() { /* LAB_RIVBACK: the far canopy ring and the ridge card (Riviera 10), into HS with the hole; pre-hazed colours, no fog, no ink */
+  const d = AUGD, B = d.LAB.backdrop, base = (d.hFar ?? 0) - 3, pv = d.PIN ? (d.PIN[1] ?? d.PIN.v ?? 300) : 300;
+  let sd = 31; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  { /* the canopy: three rows painted on one canvas (far: a soft rolling hazy band; mid: dense rounded crowns; near: tall eucalyptus over a darker mass), three cylinder bands, one geometry */
+    const W = 2048, RH = 256, c = document.createElement('canvas'); c.width = W; c.height = RH * 3; const x = c.getContext('2d'); x.lineJoin = 'round'; x.lineCap = 'round';
+    const wrap = (fn, X) => { fn(X); if (X < 140) fn(X + W); if (X > W - 140) fn(X - W); };
+    const blob = (X, y, r, cols, ink) => { x.beginPath(); for (let a = 0; a <= 6.3; a += .5) { const rr = r * (.82 + R() * .3); x.lineTo(X + Math.cos(a) * rr * 1.15, y + Math.sin(a) * rr * .8); } x.closePath(); x.fillStyle = cols[Math.floor(R() * cols.length)]; x.fill(); if (ink) { x.strokeStyle = ink; x.lineWidth = 1.6; x.stroke(); } };
+    { const GL = RH - 6, F = ['#a9b6a6', '#b2beaf', '#a1af9f']; x.fillStyle = F[0]; x.beginPath(); x.moveTo(0, GL); for (let X = 0; X <= W; X += 8) x.lineTo(X, GL - 60 - 18 * Math.sin(X / W * Math.PI * 6) - 8 * Math.sin(X / W * Math.PI * 22 + 1)); x.lineTo(W, GL); x.closePath(); x.fill();
+      for (let X = 0; X < W; X += 10 + R() * 12) wrap(X => blob(X, GL - 58 - 18 * Math.sin(X / W * Math.PI * 6) - R() * 10, 7 + R() * 8, F, null), X); }
+    { const y0 = RH, GL = y0 + RH - 6, M = ['#8a9a83', '#94a38c', '#7f907a', '#9aa892']; x.fillStyle = M[2]; x.beginPath(); x.moveTo(0, GL); for (let X = 0; X <= W; X += 8) x.lineTo(X, GL - 80 - 14 * Math.sin(X / W * Math.PI * 8 + 2)); x.lineTo(W, GL); x.closePath(); x.fill();
+      for (let X = 0; X < W; X += 9 + R() * 10) { const tall = R() < .3, top = GL - 84 - 14 * Math.sin(X / W * Math.PI * 8 + 2) - R() * 20 - (tall ? 30 : 0);
+        wrap(X => { for (let j = 0; j < (tall ? 3 : 2); j++) blob(X + (R() - .5) * 10, top + j * 16 + R() * 6, 9 + R() * 8, M, 'rgba(50,62,46,.28)'); }, X); } }
+    { const y0 = RH * 2, GL = y0 + RH - 4, N_ = ['#647a58', '#6f8563', '#5b7051', '#7a8e6e', '#687d5c']; x.fillStyle = '#566a4d'; x.beginPath(); x.moveTo(0, GL); for (let X = 0; X <= W; X += 8) x.lineTo(X, GL - 96 - 16 * Math.sin(X / W * Math.PI * 10)); x.lineTo(W, GL); x.closePath(); x.fill();
+      for (let X = 4; X < W; X += 14 + R() * 18) { const th = 120 + R() * 100, cw = 12 + R() * 10, lean = (R() - .5) * 8, showT = R() < .4;   /* a tree: a column of crown clumps up from the mass; a pale trunk glimpsed now and then */
+        wrap(X => { if (showT) { x.strokeStyle = 'rgba(216,207,188,.9)'; x.lineWidth = 3; x.beginPath(); x.moveTo(X, GL - 40); x.lineTo(X + lean, GL - th * .55); x.stroke(); }
+          const n = 4 + Math.floor(R() * 4); for (let k = 0; k < n; k++) { const f = k / (n - 1), bx = X + lean * f + (R() - .5) * cw * 1.3, by = GL - 80 - (th - 80) * f + (R() - .5) * 10; blob(bx, by, cw * (.55 + R() * .4) * (1.1 - f * .35), N_, 'rgba(36,46,32,.45)'); } }, X); } }
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4;
+    const cv = pv * .7, Bd = (B.canopy && B.canopy.bands) || [[330, 50, 2], [520, 46, 1], [820, 64, 0]], N = 72, pos = [], uv = [], idx = []; let k = 0;
+    for (const [Rr, Hh, row] of Bd) { const reps = Math.round(2 * Math.PI * Rr / 520), v0 = (2 - row) / 3 + .004, v1 = (3 - row) / 3 - .004;
+      for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, X = Math.cos(a) * Rr, Z = -(cv + Math.sin(a) * Rr); pos.push(X, base, Z, X, base + Hh, Z); uv.push(i / N * reps, v0, i / N * reps, v1); }
+      for (let i = 0; i < N; i++) { const a = k + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } k += (N + 1) * 2; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .02, depthWrite: true, side: THREE.DoubleSide, fog: false })); m.frustumCulled = false; m.userData.ink = false; m.name = 'labRivCanopy'; HS.add(m); }
+  if (B.ridge !== false) { /* the ridge: one painted card behind the green, facing the tee: a hazy wooded hill, its treeline bumpy, a few pale houses with red-tile roofs just peeking out of it */
+    const RG = B.ridge || {}, W = 2048, H = 160, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.lineJoin = 'round';
+    const top = X => 70 - 26 * Math.sin(X / W * Math.PI * 1.3 + .4) - 10 * Math.sin(X / W * Math.PI * 5 + 1) - 4 * Math.sin(X / W * Math.PI * 17);   /* (the card: ~0.88 yd a px both ways; the ridge line 35-110 px up) */
+    x.fillStyle = '#b0bcb3'; x.beginPath(); x.moveTo(0, H); for (let X = 0; X <= W; X += 6) x.lineTo(X, top(X)); x.lineTo(W, H); x.closePath(); x.fill();
+    const nh = RG.houses ?? 9, hs = []; for (let i = 0; i < nh; i++) hs.push(120 + (W - 240) * (i + .2 + R() * .6) / nh);
+    for (const hx of hs) { const ty = top(hx) + 9 + R() * 14, w = 11 + R() * 9, wh = 6 + R() * 3, rh = 4 + R() * 2;
+      x.fillStyle = '#e2ded5'; x.fillRect(hx - w / 2, ty - wh, w, wh + 12); x.fillStyle = '#c99382'; x.beginPath(); x.moveTo(hx - w / 2 - 2, ty - wh + .5); x.lineTo(hx - w / 2 + rh, ty - wh - rh); x.lineTo(hx + w / 2 - rh, ty - wh - rh); x.lineTo(hx + w / 2 + 2, ty - wh + .5); x.closePath(); x.fill(); }
+    for (let X = 0; X < W; X += 5 + R() * 7) { const y = top(X) + 6 + R() * 26 + (R() < .5 ? 14 : 0), r = 4 + R() * 6; x.beginPath(); x.ellipse(X, y, r * 1.3, r * .8, 0, 0, 7); x.fillStyle = ['#a8b5ab', '#b0bcb3', '#a2afa5', '#b8c3ba'][Math.floor(R() * 4)]; x.fill(); } /* the trees round and in front of the houses: most of each house hidden */
+    for (let X = 0; X < W; X += 4 + R() * 6) { x.beginPath(); x.arc(X, top(X) + 2, 3 + R() * 5, Math.PI, 0); x.fillStyle = R() < .5 ? '#b0bcb3' : '#a8b5ab'; x.fill(); }
+    const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+    const vv = pv + (RG.dv ?? 650), Wd = RG.w ?? 1800, Hd = Wd * H / W, gy = base - 8 + (RG.lift ?? 0);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(Wd, Hd), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .05, depthWrite: true, fog: false })); m.position.set(RG.u ?? 0, gy + Hd / 2, -vv); m.userData.ink = false; m.name = 'labRivRidge'; m.renderOrder = -1; m.matrixAutoUpdate = false; m.updateMatrix(); HS.add(m); } }
+function labForm(j, t) { return !j.LAB ? undefined : LAB_EUC && j.LAB.eucalyptus && t.form === 'euc' ? 'euc' : LAB_PALM && j.LAB.palms && (t.form === 'palm' || t.palm === true) ? 'palm' : undefined; } /* LAB_EUC / LAB_PALM: a lab hole's named tree forms -> tree code (strings, so no clash with the numeric codes); undefined = the usual codes */
+function labTree(t, ti, tw, trunks, crowns) { /* LAB_EUC / LAB_PALM: one eucalyptus or palm into the shared trunk / crown instance lists, from its own seeded stream (the hole's other trees draw as before) */
+  const Rp = rng(Math.round(t.u * 53 + t.v * 29) + 3), L = t.lean || 0, la = t.leanA || 0, lx = Math.sin(L) * Math.cos(la), lz = Math.sin(L) * Math.sin(la); t.lx = lx; t.lv = -lz; t.blobs = [];
+  const tq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.sin(la), 0, -Math.cos(la)), L), up = new THREE.Vector3(0, 1, 0), X1 = new THREE.Vector3(1, 0, 0);
+  const limb = (A, B, w, c) => { const dv = B.clone().sub(A), len = dv.length(); trunks.push({ p: A.clone(), s: [w, len, w], q: new THREE.Quaternion().setFromUnitVectors(up, dv.normalize()), c, tid: ti }); };
+  if (t.palm) { /* the trunk (slightly curved: two pieces), a brown-green knob, then the fronds: each an inner rising blade and an outer drooping one, in two rows */
+    const H = t.h * .94, F = clamp(t.r * 1.3, 2.6, 6.2), kh = F * .1, bend = (Rp() - .5) * .06;
+    const mid = tw.clone().add(new THREE.Vector3(lx * H * .5 + bend * H, H * .5, lz * H * .5)), top = tw.clone().add(new THREE.Vector3(lx * H, H, lz * H));
+    limb(tw, mid, .5, '#9c8264'); limb(mid, top, .44, '#a68c6c');
+    crowns.push({ p: top.clone().add(new THREE.Vector3(0, -kh * .7, 0)), s: [kh * 1.2, kh * 1.8, kh * 1.2], r: Rp(), c: '#5e6233', tid: ti }); t.blobs.push([top.x - tw.x, top.y - tw.y, -(top.z - tw.z), F * .55, .6]);
+    const n = 30, a0 = Rp() * 6.28, G = ['#5d8a35', '#6a9a3c', '#527d30', '#76a444', '#4d7530'];
+    for (let k = 0; k < n; k++) { const a = a0 + k * 6.28 / n * 1.0 + (Rp() - .5) * .25, row = k % 3, e0 = row === 0 ? .75 + Rp() * .3 : row === 1 ? .35 + Rp() * .2 : .05 + Rp() * .15, fl = F * (.8 + Rp() * .3), ca = Math.cos(a), sa = Math.sin(a), c = G[k % G.length];
+      const d1 = new THREE.Vector3(ca * Math.cos(e0), Math.sin(e0), sa * Math.cos(e0)), P1 = top.clone().addScaledVector(d1, fl * .5);
+      const e1 = e0 - .75 - Rp() * .4, d2 = new THREE.Vector3(ca * Math.cos(e1), Math.sin(e1), sa * Math.cos(e1)), P2 = P1.clone().addScaledVector(d2, fl * .45);
+      crowns.push({ p: top.clone().addScaledVector(d1, fl * .25), s: [fl * .27, F * .022, F * .075], q: new THREE.Quaternion().setFromUnitVectors(X1, d1), r: Rp(), c, tid: ti });
+      crowns.push({ p: P1.clone().addScaledVector(d2, fl * .22), s: [fl * .25, F * .02, F * .065], q: new THREE.Quaternion().setFromUnitVectors(X1, d2), r: Rp(), c, tid: ti }); void P2; }
+    t.rh = F + .6; return; }
+  /* eucalyptus: a pale trunk to a fork at ~45%, two or three thin pale leaders on up, and off them short pale limbs to sprays of small, flat, grey-green leaf clumps in loose tiers (gaps between them), the crown leaning and wandering a little */
+  const H = t.h, R = H < 11 ? Math.min(t.r * .95, H * .55) : Math.min(t.r * 1.05, H * .26), /* (a low one, under ~10 m: a broad, rounder crown) */ pale = ['#ddd5c3', '#d2c8b2', '#e6e0d0', '#cbc1ab'][Math.floor(Rp() * 4)];
+  const fy = H * (.3 + Rp() * .1), base = tw.clone().add(new THREE.Vector3(lx * fy, fy, lz * fy)); limb(tw, base, .95, pale);
+  const nf = 2 + (Rp() < .55 ? 1 : 0), af = Rp() * 6.28, tops = [];
+  for (let k = 0; k < nf; k++) { const a = af + k * 6.28 / nf + (Rp() - .5) * .9, tilt = .08 + Rp() * .14, len = (H - fy) * (.86 + Rp() * .12) / Math.cos(tilt), dir = new THREE.Vector3(Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)), T = base.clone().addScaledVector(dir, len);
+    limb(base, T, .55, pale); tops.push({ a, T, dir, len }); }
+  const G = ['#7b9070', '#6c8263', '#879a7a', '#5f7558', '#91a382', '#738a69'];
+  const ns = 13 + Math.floor(Rp() * 5), yq = new THREE.Quaternion(), ye = new THREE.Euler();
+  for (let k = 0; k < ns; k++) { /* a spray: a point up a leader, a short limb out to it, a loose flat cluster of small clumps */
+    const L_ = tops[k % tops.length], f = k < tops.length ? 1 : .12 + Rp() * .86, A = base.clone().addScaledVector(L_.dir, L_.len * f), w = Math.sin(Math.PI * Math.min(1, .3 + f * .6));
+    const a = L_.a + (Rp() - .5) * 2.6, out = R * w * (k < tops.length ? .1 : .12 + Rp() * .45), Bp = A.clone().add(new THREE.Vector3(Math.cos(a) * out, out * (.15 + Rp() * .35), Math.sin(a) * out));
+    if (out > .8) limb(A, Bp, .2, pale);
+    const sr = Math.max(1.1, R * (.42 + Rp() * .25) * (.6 + .4 * w)), nb = 3, cs = G[Math.floor(Rp() * G.length)];
+    for (let j = 0; j < nb; j++) { const b = Rp() * 6.28, o = sr * (j ? .45 + Rp() * .55 : 0), bs = sr * (.55 + Rp() * .25), vs = .55 + Rp() * .22, P = Bp.clone().add(new THREE.Vector3(Math.cos(b) * o, (Rp() - .4) * sr * .35, Math.sin(b) * o));
+      crowns.push({ p: P, s: [bs * (1.1 + Rp() * .3), bs * vs, bs * (.6 + Rp() * .3)], q: yq.setFromEuler(ye.set((Rp() - .5) * .35, Rp() * 6.28, (Rp() - .5) * .35)).clone(), r: Rp(), c: Rp() < .7 ? cs : G[Math.floor(Rp() * G.length)], tid: ti }); t.blobs.push([P.x - tw.x, P.y - tw.y, -(P.z - tw.z), bs, vs]); } }
+  t.rh = Math.max(t.r * 1.2, ...t.blobs.map(b => Math.hypot(b[0], b[2]) + b[3])) + .3; }
 function treesSetup() {
   const blobGeo = new THREE.SphereGeometry(1, 11, 8); const p = blobGeo.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const n = 1 + 0.09 * Math.sin(x * 5.1 + y * 3.3) + 0.07 * Math.sin(z * 6.7 - y * 4.1); p.setXYZ(i, x * n, y * n * 0.92, z * n); }
@@ -70,6 +138,7 @@ function treesSetup() {
       _ax.set(Math.sin(la), 0, -Math.cos(la)); trunks.push({ p: tw.clone(), s: [.8, t.h * .86, .8], q: new THREE.Quaternion().setFromAxisAngle(_ax, L), tid: ti }); t.blobs = [];
       const bs = t.r * (1.6 + Rb() * .3), vs = .52 + Rb() * .14, hh = t.h - bs * vs * .42, bx = lx * hh, bz = lz * hh; /* (refine_aug2, Neil's photo of 9: a wide, deep crown that overlaps its neighbours' into one canopy line) */
       crowns.push({ p: tw.clone().add(new THREE.Vector3(bx, hh, bz)), s: [bs, bs * vs, bs], r: Rb(), tid: ti }); t.blobs.push([bx, hh, -bz, bs, vs]); return; }
+    if (t.euc || t.palm) { labTree(t, ti, tw, trunks, crowns); return; } /* LAB_EUC / LAB_PALM */
     if (t.lob) { /* Augusta's loblolly pine: a tall, bare, slightly leaning trunk and a few small, flat-ish clumps of needles right at the top */
       const L = t.lean ?? R() * .04, la = t.leanA ?? R() * 6.28, lx = Math.sin(L) * Math.cos(la), lz = Math.sin(L) * Math.sin(la); t.lx = lx; t.lv = -lz; /* lean, in yards across per yard up */
       _ax.set(Math.sin(la), 0, -Math.cos(la)); const tq = new THREE.Quaternion().setFromAxisAngle(_ax, L);
@@ -83,6 +152,8 @@ function treesSetup() {
           branches.push({ p: A, s: [.2, L, .2], q: new THREE.Quaternion().setFromUnitVectors(up, dv.normalize()), tid: ti }); } }
       return; }
     if (t.rock) { for (let i = 0; i < 10; i++) R(); return; } /* OSL_ROCK: a boulder isn't a tree mesh (OSLX.oslerRock draws it); a broadleaf's 10 draws taken */
+    if (LAB_SAW_OAK && t.labOak) { for (let i = 0; i < 10; i++) R(); labSawOak(t, ti, tw, trunks, crowns); return; } /* LAB: the open-grown live oak; a broadleaf's 10 draws taken */
+    if (LAB_SAW_PALM && t.labPalm) { for (let i = 0; i < 10; i++) R(); labSawPalm(t, ti, tw, trunks, crowns); return; } /* LAB: the palm */
     if (t.oak && oslx()) { for (let i = 0; i < 10; i++) R(); OSLX.oslerOak(t, ti, tw, trunks, crowns); return; } /* OslerBrook's giant oak (osler5); a broadleaf's 10 draws taken */
     if (t.hp || t.op || t.osq) { for (let i = 0; i < 10; i++) R(); /* (t.osq: an Ontario pine, OPINE: the same 10 draws) */ /* (the shared stream left where a broadleaf leaves it: the hole's other trees draw as before) */
       const Rp = rng(Math.round(t.u * 97 + t.v * 13) + 7), up = new THREE.Vector3(0, 1, 0); t.blobs = [];
@@ -126,15 +197,16 @@ function treesSetup() {
   const fin = function* (sl) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), col = new THREE.Color();
   const greens = ['#5a9a35', '#6aa83c', '#4c8a30', '#7cb446', '#55923a'];
+  if (LAB_PV_TONE && AUGD && AUGD.LAB && AUGD.LAB.treeTone && AUGD.LAB.treeTone.broad) greens.splice(0, greens.length, ...AUGD.LAB.treeTone.broad); /* LAB_PV_TONE */
   const TSH = {}, tsh = (c, col) => { if (!TOON_SHARE) return toon(c); const k = c + (col ? 'c' : ''); return TSH[k] || (TSH[k] = toon(c)); }; /* TOON_SHARE: one material per colour (and per with/without instance colours, so each keeps one shader) */
   function inst(geo, mat, list, scaleFn, colorFn, off, lod) { if (!list.length) return; return cullInst(geo, mat, list.map((o, i) => { scaleFn(o, sc); return { p: o.p, m: new THREE.Matrix4().compose(o.p, o.q || q, sc), c: colorFn ? new THREE.Color(colorFn(o, i)) : null, r: Math.max(sc.x, sc.y, sc.z) * 1.25 + .5, tid: o.tid }; }), { off, lod }); }
   const BLOOM = { white: ['#fbf7ec', '#f4efe0', '#fffdf7'], yellow: ['#f3d64a', '#e9c63a', '#f7e27a'], pink: ['#f4a9c4', '#ee93b5', '#f8bfd3'], plum: ['#5e2a45', '#6e3350', '#52233c'], /* plum: 13's purple-leaf maple (AUG13_MAPLE); */ /* pink: Augusta 2's pink dogwoods (PINK_DOGWOOD), soft pink so the azaleas (hot pink, magenta) still read apart; trees in flower (Augusta's dogwoods): the crown in blossom colours */
-    gold: ['#eab83a', '#e0a92e', '#f0c856'], orange: ['#ec9a4c', '#e3893f', '#f2ae66'], lime: ['#a9cf48', '#9bc23c', '#b9da5c'] }; /* the Hunt's accent trees (TREE_ACCENTS) */
+    gold: ['#eab83a', '#e0a92e', '#f0c856'], orange: ['#ec9a4c', '#e3893f', '#f2ae66'], lime: ['#a9cf48', '#9bc23c', '#b9da5c'] }; /* the Hunt's accent trees (TREE_ACCENTS) */ if (LAB_AUTUMN && AUGD && AUGD.LAB && AUGD.LAB.autumn && AUGD.LAB.autumn.pal) for (const k in AUGD.LAB.autumn.pal) if (!BLOOM[k]) BLOOM[k] = AUGD.LAB.autumn.pal[k]; /* LAB_AUTUMN: the hole's named crown colours (Stratford adds 'red'), new names only */
   inst(blobGeo, tsh(0xffffff, 1), blobs, (o, s) => s.setScalar(o.s), o => (o.bl && BLOOM[o.bl] ? BLOOM[o.bl] : greens)[Math.floor(o.r * (o.bl && BLOOM[o.bl] ? BLOOM[o.bl] : greens).length)], null, crownFar);
   inst(blobGeo, inkMat, blobs, (o, s) => s.setScalar(o.s + .3), null, null, crownFar);
   if (sl) yield; inst(coneGeo, tsh(0xffffff, 1), cones, (o, s) => s.set(o.s[0], o.s[1], o.s[2]), (o, i) => o.fir ? (i % 2 ? '#2d6331' : '#25552b') : i % 2 ? '#3d7f3a' : '#346f34'); /* fir: a darker, bluer green */
   inst(coneGeo, inkMat, cones, (o, s) => s.set(o.s[0] + .3, o.s[1] + .45, o.s[2] + .3), null, new THREE.Vector3(0, -.2, 0));
-  if (sl) yield; const pineGreens = ['#3e7330', '#467d35', '#356628', '#4f8a3a']; /* the loblollies' crowns: a deeper, bluer green than the broadleaf trees */
+  if (sl) yield; const pineGreens = ['#3e7330', '#467d35', '#356628', '#4f8a3a']; /* the loblollies' crowns: a deeper, bluer green than the broadleaf trees */ if (LAB_PV_TONE && AUGD && AUGD.LAB && AUGD.LAB.treeTone && AUGD.LAB.treeTone.pine) pineGreens.splice(0, pineGreens.length, ...AUGD.LAB.treeTone.pine); /* LAB_PV_TONE */
   inst(blobGeo, tsh(0xffffff, 1), crowns, (o, s) => s.set(o.s[0], o.s[1], o.s[2]), o => o.c || pineGreens[Math.floor(o.r * pineGreens.length)], null, crownFar);
   inst(blobGeo, inkMat, crowns, (o, s) => s.set(o.s[0] + .28, o.s[1] + .26, o.s[2] + .28), null, null, crownFar);
   if (sl) yield; if (plates && plates.length) { const pG = opinePlateGeo(14, 6), pF = opinePlateGeo(9, 4); pF.userData.crown = true; /* OPINE_PADS: the Ontario pines' needle pads in their own scalloped mesh (near and far; two draws with the ink) */
@@ -222,8 +294,193 @@ function bushSetup() { if (!BUSHES.length) return null;
   return { one, done1, done2, done3 }; }
 /* ---- Augusta's stone footbridges over Rae's Creek (Hogan Bridge on 12): scenery only, the creek under it plays as before.
    One lofted mesh: outer walls with dark round arches, low parapets, a turf deck that ramps down to the grass at both ends; one inverted hull for the ink ---- */
+const LAB_PV_TONE = true; /* Pine Valley 7 (lab): the hole's crown colours from d.LAB.treeTone { broad: [...], pine: [...] } (the deep blue-green pitch-pine woods of Neil's photos). false = the game's greens */
+const LAB_PV_ISLANDS = true; /* Pine Valley 7 (lab): Hell's Half Acre's scrub islands, stones and turf-lip grass, and the waste's sand lie, only where the hole has d.LAB.islands. false = none */
+const LABPV = { geo: null }; /* LAB_PV_ISLANDS: its shared geometries (made once, kept like the bushes') */
+function labIsleAt(A, u, v) { /* LAB_PV_ISLANDS: inside a scrub island's ellipse (pads, shrubs, pits) - an 8-yd grid built once per hole */
+  const I = A.LAB.islands; let G = A._pvGrid; if (!G) { G = A._pvGrid = new Map(); for (const it of I.isl) { const [x, y, a] = it; for (let i = Math.floor((x - a) / 8); i <= Math.floor((x + a) / 8); i++) for (let j = Math.floor((y - a) / 8); j <= Math.floor((y + a) / 8); j++) { const k = i * 4096 + j; (G.get(k) || G.set(k, []).get(k)).push(it); } } }
+  const L = G.get(Math.floor(u / 8) * 4096 + Math.floor(v / 8)); if (!L) return false;
+  for (const [x, y, a, b, r] of L) { const du = u - x, dv = v - y, c = Math.cos(r), s = Math.sin(r), p = (du * c + dv * s) / a, q = (-du * s + dv * c) / b; if (p * p + q * q < 1) return true; } return false; }
+function buildLabIslands(I) { /* LAB_PV_ISLANDS: I = d.LAB.islands { isl: [[u, v, a, b, rot, kind 0 pad / 1 shrub / 2 pit / 3 big clump / 4 fescue pad / 5 scrub pine, h]], stones: [[u, v, r, yaw]], lip: [[u, v, ang, rust]], under: [[u, v, r, h]] } (yards, hole frame) */
+  if (!LABPV.geo) { const lumpy = (g, k) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 1 + k * Math.sin(x * 5.3 + z * 2.1) + k * .8 * Math.sin(z * 6.1 - x * 3.7); p.setXYZ(i, x * n, Math.max(0, y) * n, z * n); } g.computeVertexNormals(); SHARED.add(g); return g; };
+    const blade = (() => { const P = [], R = rng(711); for (let b = 0; b < 7; b++) { const a = b / 7 * 6.283 + R() * .5, l = .55 + R() * .45, w = .05 + R() * .03, lx = Math.cos(a) * (.25 + R() * .3), lz = Math.sin(a) * (.25 + R() * .3), px = -Math.sin(a) * w, pz = Math.cos(a) * w; P.push(px, 0, pz, -px, 0, -pz, lx, l, lz); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); SHARED.add(g); return g; })();
+    LABPV.geo = { mound: lumpy(new THREE.SphereGeometry(1, 12, 5, 0, 6.283, 0, 1.571), .07), lump: lumpy(new THREE.SphereGeometry(1, 9, 6), .09), ulump: lumpy(new THREE.SphereGeometry(1, 7, 5), .12), stone: lumpy(new THREE.IcosahedronGeometry(1, 1), .12),
+      stump: (() => { const g = new THREE.CylinderGeometry(.16, .24, 1, 6); g.translate(0, .5, 0); SHARED.add(g); return g; })(), cone: lumpy(new THREE.ConeGeometry(1, 1, 7, 2).translate(0, .5, 0), .08), blade }; }
+  const Gm = LABPV.geo, R = rng(7707), e = new THREE.Euler(), q = new THREE.Quaternion(), S = new THREE.Vector3(), C = c => new THREE.Color(c);
+  const PAD = ['#5f8d37', '#557f33', '#68963d', '#6f9a42', '#7aa848', '#4f7a2f', '#66874a'], SKIRT = ['#b39b7f', '#ab9378', '#b8a186'], BASE = ['#8b8559', '#7e7a50', '#958c5e'], SHR = ['#3c4c26', '#46562c', '#34431f', '#4f5d33', '#575a31', '#40502a', '#55692f', '#4a5f2c'], PIT = '#2e2c24', LIPC = ['#7b8b45', '#8d9550', '#6b7c3c', '#a19858', '#76843f'];
+  const unders = [], uinks = [], mounds = [], minks = [], caps = [], lumps = [], links = [], stumps = [], stones = [], sinks = [], tufts = [];
+  const lowAt = (u, v, r) => { let g = groundHeight(u, v); for (let j = 0; j < 4; j++) g = Math.min(g, groundHeight(u + Math.cos(j * 1.571) * r, v + Math.sin(j * 1.571) * r)); return g; }; /* (on a slope: sat into it, not perched) */
+  const SPC = ['#24402a', '#2c4a2e', '#203a25', '#335233'], FESC = ['#a8743e', '#b7854c', '#9a6a3c', '#8f7442', '#b0803f'], pines = [], pinks = [];
+  for (const [u, v, a, b, rot, k, h] of I.isl) if (k === 5) { const g0 = groundHeight(u, v) - .05, nt = 2 + (h > 2 ? 1 : 0); /* a scrub pitch pine in the sand (the style photo): dark tiers on a short trunk */
+    stumps.push({ p: W(u, v, g0), m: new THREE.Matrix4().compose(W(u, v, g0), new THREE.Quaternion(), new THREE.Vector3(.8, h * .35, .8)), r: h });
+    for (let t = 0; t < nt; t++) { const y0 = g0 + h * (.18 + t * .26), rr2 = a * (1.15 - t * .3) * (.9 + R() * .2), hh2 = h * (.5 - t * .06), cp = W(u + (R() - .5) * .15, v + (R() - .5) * .15, y0); e.set((R() - .5) * .12, R() * 6.28, (R() - .5) * .12); q.setFromEuler(e);
+      const m = new THREE.Matrix4().compose(cp, q.clone(), new THREE.Vector3(rr2, hh2, rr2 * (.85 + R() * .15))); pines.push({ p: cp, m, c: C(SPC[Math.floor(R() * SPC.length)]), r: h }); pinks.push({ p: cp, m: m.clone().multiply(new THREE.Matrix4().makeScale(1.08, 1.05, 1.08)), r: h }); } }
+  for (const [u, v, a, b, rot, k0, h] of I.isl) { if (k0 === 5) continue; const k = k0 === 4 ? 0 : k0, fes = k0 === 4;
+    const y = lowAt(u, v, Math.min(a, 2) * .7) - .04, p = W(u, v, y); e.set(0, rot, 0); q.setFromEuler(e); const rr = Math.max(a, b) + .5;
+    const mh = k === 0 ? h : k === 2 ? .1 : .2 + R() * .12; /* the mound: a grass pad, an olive shrub base, or a near-black pit */
+    mounds.push({ p, m: new THREE.Matrix4().compose(p, q, S.set(a, mh, b).clone()), c: C(k === 0 || k === 3 ? SKIRT[Math.floor(R() * SKIRT.length)] : k === 2 ? PIT : BASE[Math.floor(R() * BASE.length)]), r: rr }); /* a pad (0) or a big clump (3): a raised sand mound ... */
+    if (k === 0) { const cp = W(u, v, y + mh * .22), ck = .9 + R() * .06; caps.push({ p: cp, m: new THREE.Matrix4().compose(cp, q, S.set(a * ck, mh * .9, b * ck).clone()), c: C(fes ? FESC[Math.floor(R() * FESC.length)] : PAD[Math.floor(R() * PAD.length)]), r: rr }); } /* ... with its turf on top (nearly to its edge: no ring); a fescue island (4): rusty-orange grass */
+    minks.push({ p, m: new THREE.Matrix4().compose(p, q, S.set(a + .1, mh + .07, b + .1).clone()), r: rr });
+    if (k === 2) { if (R() < .45) { const sp = W(u, v, y + .02); e.set((R() - .5) * .3, R() * 6.28, (R() - .5) * .3); q.setFromEuler(e); stumps.push({ p: sp, m: new THREE.Matrix4().compose(sp, q.clone(), S.set(1.1, .25 + R() * .3, 1.1).clone()), r: .6 }); } continue; }
+    const n = k === 1 ? Math.max(2, Math.min(9, Math.round(a * b / .8))) : k === 3 ? Math.max(6, Math.min(18, Math.round(a * b / .35))) : (R() < .45 ? 1 + Math.floor(R() * 2) : 0); /* 3: a big low rounded clump on its sand pad (the Golf Digest photo) */ /* shrubs: a clump of dark round bushes; a pad: now and then a bush or two on it */
+    for (let i = 0; i < n; i++) { const t = R() * 6.283, d = Math.sqrt(R()) * .65, lu = Math.cos(t) * d * a, lv = Math.sin(t) * d * b, cu = u + lu * Math.cos(rot) - lv * Math.sin(rot), cv = v + lu * Math.sin(rot) + lv * Math.cos(rot);
+      const r = (k === 1 ? .45 + R() * .5 : k === 3 ? .38 + R() * .32 : .35 + R() * .3) * Math.min(1.25, .6 + .25 * Math.min(a, b)), hh = k === 1 ? Math.min(h, .55 + r * 1.4) : k === 3 ? .45 + r * 1.1 : r * 1.1, yy = lowAt(cu, cv, r * .6) + (k === 0 || k === 3 ? mh * .7 : mh * .5), lp = W(cu, cv, yy + hh * .38);
+      e.set((R() - .5) * .2, R() * 6.28, (R() - .5) * .2); const lq = new THREE.Quaternion().setFromEuler(e), sc = new THREE.Vector3(r, hh * .8, r);
+      lumps.push({ p: lp, m: new THREE.Matrix4().compose(lp, lq, sc), c: C(SHR[Math.floor(R() * SHR.length)]), r: r * 1.3 + .3 }); links.push({ p: lp, m: new THREE.Matrix4().compose(lp, lq, sc.clone().addScalar(.13)), r: r * 1.3 + .3 }); } }
+  const UC = ['#3f6230', '#456b33', '#3a5a2b', '#4c7236', '#35542a'];
+  for (const [u, v, r, h] of I.under || []) { const p = W(u, v, lowAt(u, v, r * .6) + h * .42); e.set((R() - .5) * .15, R() * 6.28, (R() - .5) * .15); q.setFromEuler(e); const sc = new THREE.Vector3(r, h * .62, r * (.8 + R() * .2)); /* the understory: dark masses along the woods' edge */
+    unders.push({ p, m: new THREE.Matrix4().compose(p, q.clone(), sc), c: C(UC[Math.floor(R() * UC.length)]), r: r + .6 }); uinks.push({ p, m: new THREE.Matrix4().compose(p, q.clone(), sc.clone().addScalar(.16)), r: r + .6 }); }
+  for (const [u, v, r, yaw] of I.stones || []) { const p = W(u, v, groundHeight(u, v) + r * .12); e.set((R() - .5) * .5, yaw, (R() - .5) * .5); q.setFromEuler(e); const sc = new THREE.Vector3(r, r * .55, r * .8);
+    stones.push({ p, m: new THREE.Matrix4().compose(p, q.clone(), sc), c: C(['#4f4b42', '#5a554b', '#45413a'][Math.floor(R() * 3)]), r: r + .3 }); sinks.push({ p, m: new THREE.Matrix4().compose(p, q.clone(), sc.clone().addScalar(.08)), r: r + .3 }); }
+  const RUST = ['#a8703a', '#b9824a', '#94603a', '#c08e52', '#86583a', '#9b7a44']; for (const [u, v, ang, f] of I.lip || []) { const p = W(u, v, groundHeight(u, v) - .03), s = f ? .55 + R() * .5 : .45 + R() * .4; e.set((R() - .5) * .25, R() * 6.28, (R() - .5) * .25); q.setFromEuler(e); tufts.push({ p, m: new THREE.Matrix4().compose(p, q.clone(), new THREE.Vector3(s * 1.1, s, s * 1.1)), c: C(f ? RUST[Math.floor(R() * RUST.length)] : LIPC[Math.floor(R() * LIPC.length)]), r: s + .3 }); } /* (f: the style photo's rusty fescue lips) */
+  const mat = toon(0xffffff), grass = toon(0xffffff, { side: THREE.DoubleSide });
+  if (unders.length) { cullInst(Gm.ulump, mat, unders); cullInst(Gm.ulump, inkMat, uinks); }
+  if (mounds.length) { cullInst(Gm.mound, mat, mounds); cullInst(Gm.mound, inkMat, minks); }
+  if (caps.length) { cullInst(Gm.mound, mat, caps); cullInst(Gm.mound, inkMat, caps.map(c => ({ p: c.p, m: c.m.clone().scale(new THREE.Vector3(1.04, 1.06, 1.04)), r: c.r }))); }
+  if (lumps.length) { cullInst(Gm.lump, mat, lumps); cullInst(Gm.lump, inkMat, links); }
+  if (stones.length) { cullInst(Gm.stone, mat, stones); cullInst(Gm.stone, inkMat, sinks); }
+  if (stumps.length) cullInst(Gm.stump, toon(0x3a2d20), stumps);
+  if (pines.length) { cullInst(Gm.cone, mat, pines); cullInst(Gm.cone, inkMat, pinks); }
+  if (tufts.length) cullInst(Gm.blade, grass, tufts, { hideBeyond: 260 }); }
 function buildBridges() { const it = buildBridgesG(false); while (!it.next().done); } /* all at once */
-function* buildBridgesG(sl) { if (AUGD && AUGD.BRIDGE) for (const B of AUGD.BRIDGE) { if (sl) yield; /* SLICE_MORE (sl): a pause before each bridge and between its parts (the same numbers in the same order) */
+const LAB_SA_FENCE = true; /* lab, St Andrews 18: a hole's LAB.fence lines (OSM barrier=fence) drawn as a white post-and-rail fence (two instanced draws). false = no fence */
+const LAB_SA_TOWN = true; /* lab, St Andrews 18: LAB.townCards - the R&A, the Hamilton Grand, the obelisk, The Links' terrace with the Rusacks and the old town's far skyline as ink-style painted cards at their own places (one atlas, one draw, 2 triangles each). false = none */
+const LAB_SA_SEA = true; /* lab, St Andrews 18: LAB.sea - St Andrews Bay beyond the R&A and the West Sands: a flat sea sheet off the north shore plus two painted horizon cards (18 triangles, 4 draws). false = none */
+const LAB_SA_SHADE = true; /* lab, St Andrews 18: LAB.shade - a low sun's hillshade from the hole's own heights painted into its map (the ground is unlit, so the humps and the Valley of Sin only read if painted); out of bounds left plain. false = none */
+const LAB_SA_GOLD = true; /* lab, St Andrews 18: LAB.gold - the map's fairway / rough greens blended this share toward dry-links straw (the putting green is its own art and stays rich green). false = none */
+const LAB_SA_BURNRIM = true; /* lab, St Andrews 18: LAB.burnRim - the Swilken Burn's walled banks: a coursed-stone rim painted along the water's edge, on the land side. false = none */
+const LAB_SA_DECK = true; /* lab, St Andrews 18: a lab hole's BRIDGE.turf colours the bridge deck (the Swilcan's worn stone setts; the game's default deck is turf green). false = turf for all */
+const LAB_SA_OBPLAIN = true; /* lab, St Andrews 18: LAB.noObGrey - this hole's out of bounds (the town side of the fence) not painted grey or staked; it still plays as out of bounds. false = grey, as the course says */
+function labSAScene() { /* lab (St Andrews 18): the fence and the town cards, built with the hole's bridges (only for a hole whose data carries LAB.fence / LAB.townCards) */
+  const D = AUGD, L = D && D.LAB; if (!L) return; const gh = (u, v) => groundHeight(u, v);
+  if (LAB_SA_FENCE && L.fence && L.fence.lines && L.fence.lines.length) try { /* square open posts (8 triangles) every SP yd, two rails per straight run of up to 12 yd following the ground at their ends */
+    const F = L.fence, SP = F.post || 2.8, RL = 12, posts = [], rails = [];
+    for (const P of F.lines) for (let i = 0; i < P.length - 1; i++) { const [u0, v0] = P[i], [u1, v1] = P[i + 1], l = Math.hypot(u1 - u0, v1 - v0); if (l < .2) continue;
+      const kp = Math.max(1, Math.round(l / SP)); for (let j = 0; j < kp; j++) posts.push([u0 + (u1 - u0) * j / kp, v0 + (v1 - v0) * j / kp]); if (i === P.length - 2) posts.push([u1, v1]);
+      const kr = Math.max(1, Math.ceil(l / RL)); for (let j = 0; j < kr; j++) rails.push([u0 + (u1 - u0) * j / kr, v0 + (v1 - v0) * j / kr, u0 + (u1 - u0) * (j + 1) / kr, v0 + (v1 - v0) * (j + 1) / kr]); }
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Sc = new THREE.Vector3(), P3 = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), dir = new THREE.Vector3(), wm = toon(F.color || 0xf3f2ec), ph = F.h || 1.15;
+    const pg = new THREE.CylinderGeometry(.08, .09, ph, 4, 1, true); pg.rotateY(Math.PI / 4);
+    const pm = new THREE.InstancedMesh(pg, wm, posts.length); posts.forEach(([u, v], i) => pm.setMatrixAt(i, M.makeTranslation(u, gh(u, v) + ph / 2 - .02, -v))); HS.add(pm);
+    const rg = new THREE.CylinderGeometry(.05, .05, 1, 4, 1, true); rg.rotateZ(Math.PI / 2); rg.rotateX(Math.PI / 4);
+    const rm = new THREE.InstancedMesh(rg, wm, rails.length * 2); let k = 0;
+    for (const [a, b, u, v] of rails) { const ya = gh(a, b), yb = gh(u, v); dir.set(u - a, yb - ya, -(v - b)); const l = dir.length(); dir.normalize(); Q.setFromUnitVectors(X, dir);
+      for (const h of [ph * .43, ph * .86]) rm.setMatrixAt(k++, M.compose(P3.set((a + u) / 2, (ya + yb) / 2 + h, -(b + v) / 2), Q, Sc.set(l + .1, 1, 1))); }
+    HS.add(rm); D.labFenceTris = posts.length * 8 + rails.length * 16; } catch (e) { console.error('labSAScene fence', e); }
+  if (LAB_SA_SEA && L.sea) try { /* the bay: north of the course (left of 1 and 18) and round behind the town; the sheet sits just over the far land, the cards' feet under it */
+    const S = L.sea, R0 = rng(1818); let hf = 0; { const sm = []; for (let v = -20; v <= 420; v += 40) sm.push(gh(MAP.U0 + 1, v), gh(MAP.U1 - 1, v)); sm.sort((p, q) => p - q); hf = typeof D.hFar === 'number' ? D.hFar : sm[sm.length >> 1]; }
+    const flat = (pts, y, mat) => { const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([u, v]) => new THREE.Vector2(u, v)))); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, mat); m.position.y = y; m.renderOrder = -.4; HS.add(m); };
+    const shore = S.shore || [[-150, -900], [-150, 700], [60, 830], [420, 910], [3200, 960]], land = shore.map(([u, v], i) => i === 0 || i === shore.length - 1 ? [u + 26, v] : [u + 24, v - 14]);
+    flat([...shore, [3200, 3400], [-3400, 3400], [-3400, -900]], hf + .3, new THREE.MeshBasicMaterial({ color: S.color || '#4fb4e0', fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    flat([...shore, ...land.slice().reverse()], hf + .33, new THREE.MeshBasicMaterial({ color: '#e8d6a6', polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    const CW = 4096, CH = 72, c = document.createElement('canvas'); c.width = CW; c.height = CH; const x = c.getContext('2d'); x.lineJoin = 'round';
+    x.fillStyle = S.color || '#4fb4e0'; x.fillRect(0, 12, CW, 16); x.fillStyle = '#8fd0ee'; x.fillRect(0, 12, CW, 2.5); x.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 90; k++) x.fillRect(R0() * CW, 16 + R0() * 10, 10 + R0() * 18, 1.5);
+    x.fillStyle = '#e8d6a6'; x.fillRect(0, 27, CW, 8); x.beginPath(); x.moveTo(0, CH); const top = []; for (let px = 0; px <= CW; px += 24) { const y = 31 + 6 * Math.sin(px * .011 + 1) + 3 * Math.sin(px * .037) - (R0() < .2 ? 4 : 0); top.push([px, y]); x.lineTo(px, y); } x.lineTo(CW, CH); x.closePath(); x.fillStyle = '#a9b47c'; x.fill();
+    x.beginPath(); top.forEach(([p, q], i) => i ? x.lineTo(p, q) : x.moveTo(p, q)); x.strokeStyle = '#4f5f3d'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#6f8f45'; x.fillRect(0, 46, CW, CH - 46);
+    const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .05, fog: false, depthWrite: false }), Hd = 40;
+    for (const [cx, cz, wd, ry] of [[-250, -1350, 2800, 0], [-1100, -400, 2200, Math.PI / 2]]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(wd, Hd), mat); pl.position.set(cx, hf - 22 + Hd / 2, cz); pl.rotation.y = ry; pl.renderOrder = -.5; HS.add(pl); }
+  } catch (e) { console.error('labSAScene sea', e); }
+  if (LAB_SA_TOWN && L.townCards && L.townCards.quads) try {
+    const { c, REG, CW, CH } = labSATownArt(), tex = new THREE.CanvasTexture(c); tex.anisotropy = Math.min(4, maxAniso);
+    const P = [], U = [], I = []; let q = 0;
+    for (const Cq of L.townCards.quads) { const px = REG[Cq.img], a = Cq.a, b = Cq.b; if (!px) continue; const h = Math.hypot(b[0] - a[0], b[1] - a[1]) * px[3] / px[2] * (Cq.k || 1), y0 = Math.min(gh(...a), gh(...b)) - (Cq.sink ?? .6); /* a, b: bottom corners (u, v), left to right as seen from the hole */
+      for (const [p, s, t] of [[a, 0, 0], [b, 1, 0], [b, 1, 1], [a, 0, 1]]) { P.push(p[0], y0 + t * h, -p[1]); U.push((px[0] + s * px[2]) / CW, 1 - (px[1] + (1 - t) * px[3]) / CH); }
+      I.push(q, q + 1, q + 2, q, q + 2, q + 3); q += 4; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeBoundingSphere();
+    HS.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .1, side: THREE.DoubleSide }))); D.labTownTris = I.length / 3; } catch (e) { console.error('labSAScene town', e); } }
+function labSAPaint(cv) { /* lab (St Andrews 18): on the hole's painted map - the burn's stone rim, the dry-links gold, the low-sun hillshade (each only if the hole's LAB asks) */
+  const L = AUGD && AUGD.LAB; if (!L || !cv || !cv.getContext || !(L.shade || L.gold || L.burnRim)) return cv; try {
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height, ppy = W / (MAP.U1 - MAP.U0), X = u => (u - MAP.U0) * ppy, Y = v => (MAP.V1 - v) * ppy;
+    if (LAB_SA_GOLD && L.gold) { const id = g.getImageData(0, 0, W, H), a = id.data, k = Math.min(1, +L.gold); for (let i = 0; i < a.length; i += 4) { const r = a[i], gg = a[i + 1], b = a[i + 2], w = Math.max(0, Math.min(1, (gg - Math.max(r, b) - 4) / 30)) * k; if (w <= 0) continue;
+        const Lm = (r + gg + b) / 3; a[i] = r + (Math.min(255, Lm * 1.38) - r) * w; a[i + 1] = gg + (Math.min(255, Lm * 1.2) - gg) * w; a[i + 2] = b + (Lm * .72 - b) * w; } g.putImageData(id, 0, 0); } /* (toward straw-tan at the pixel's own brightness) */
+    if (LAB_SA_BURNRIM && L.burnRim && AUGD.water && AUGD.water.length) { const rw = (L.burnRim.w || .9) * ppy, edge = () => { g.beginPath(); for (const q of AUGD.water) { q.P.forEach(([u, v], i) => i ? g.lineTo(X(u), Y(v)) : g.moveTo(X(u), Y(v))); g.closePath(); } };
+      g.save(); g.beginPath(); g.rect(0, 0, W, H); for (const q of AUGD.water) { q.P.forEach(([u, v], i) => i ? g.lineTo(X(u), Y(v)) : g.moveTo(X(u), Y(v))); g.closePath(); } g.clip('evenodd'); /* the land side of the water's edge only */
+      g.lineJoin = 'round'; edge(); g.lineWidth = rw * 2; g.strokeStyle = L.burnRim.mortar || '#5b544a'; g.stroke(); /* mortar, then the coursed stones over it with gaps for the joints */
+      edge(); g.setLineDash([ppy * .62, ppy * .13]); g.strokeStyle = L.burnRim.col || '#948b7c'; g.stroke(); g.setLineDash([]); g.restore();
+      g.save(); edge(); g.lineWidth = 1.8; g.strokeStyle = '#1d2a1a'; g.stroke(); g.restore(); } /* (the water's own inked edge on top) */
+    if (LAB_SA_SHADE && L.shade) { const S = L.shade, st = .75, nu = Math.ceil((MAP.U1 - MAP.U0) / st), nv = Math.ceil((MAP.V1 - MAP.V0) / st), c2 = document.createElement('canvas'); c2.width = nu; c2.height = nv; const x2 = c2.getContext('2d'), im = x2.createImageData(nu, nv), d = im.data;
+      const Lv = S.sun || [-.45, .32, -1], Ln = Math.hypot(...Lv), lx = Lv[0] / Ln, ly = Lv[1] / Ln, lz = Lv[2] / Ln, K = S.k || 1, h = (u, v) => AUGD.hAt(u, v), obq = AUGD.ob || []; /* the light from behind the player and a touch left, ~17 deg up (his evening photo) */
+      for (let j = 0; j < nv; j++) { const v = MAP.V1 - (j + .5) * st; for (let i = 0; i < nu; i++) { const u = MAP.U0 + (i + .5) * st, k = (j * nu + i) * 4; if (obq.some(o => inPB(u, v, o))) continue;
+        const du = (h(u + .6, v) - h(u - .6, v)) / 1.2, dv = (h(u, v + .6) - h(u, v - .6)) / 1.2, n = Math.hypot(du, 1, dv), s = ((-du) * lx + ly + (-dv) * lz) / n - ly;
+        if (s < 0) { d[k] = 22; d[k + 1] = 40; d[k + 2] = 30; d[k + 3] = Math.min(150, -s * 520 * K); } else { d[k] = 255; d[k + 1] = 240; d[k + 2] = 196; d[k + 3] = Math.min(95, s * 330 * K); } } }
+      x2.putImageData(im, 0, 0); g.save(); g.imageSmoothingEnabled = true; g.drawImage(c2, 0, 0, W, H); g.restore(); }
+  } catch (e) { console.error('labSAPaint', e); } return cv; }
+function labSATownArt() { /* lab (St Andrews 18): the town cards' atlas (2048 x 1024), ink outlines and flat fills, a warm / cool cast per face and a soft contact shadow at each foot. Regions (x, y, w, h):
+     ra the R&A clubhouse, hg the Hamilton Grand, ob the Martyrs' Monument, sk the old town's far skyline (hazy), tr The Links' terrace with the Rusacks */
+  const CW = 2048, CH = 1024, c = document.createElement('canvas'); c.width = CW; c.height = CH; const x = c.getContext('2d'); x.lineJoin = 'round'; x.lineCap = 'round'; const INK = '#2a3346';
+  let sd = 18; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const poly = (P, fill, lw = 4, ink = INK) => { x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } if (lw) { x.lineWidth = lw; x.strokeStyle = ink; x.stroke(); } };
+  const rect = (x0, y0, w, h, fill, lw = 0, ink = INK) => poly([[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]], fill, lw, ink);
+  const lg = (x0, y0, x1, y1, stops) => { const g = x.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, col]) => g.addColorStop(o, col)); return g; };
+  const atop = f => { x.save(); x.globalCompositeOperation = 'source-atop'; f(); x.restore(); };   /* (shading only on what's already painted, never on the sky) */
+  const cast = (x0, y0, w, h, warmLeft = false) => atop(() => rect(x0, y0, w, h, lg(x0, 0, x0 + w, 0, warmLeft ? [[0, 'rgba(255,214,160,.13)'], [1, 'rgba(120,140,175,.13)']] : [[0, 'rgba(120,140,175,.12)'], [1, 'rgba(255,214,160,.12)']])));
+  const foot = (x0, x1, yb, h = 16, a = .42) => atop(() => rect(x0, yb - h, x1 - x0, h, lg(0, yb - h, 0, yb, [[0, 'rgba(25,32,24,0)'], [1, `rgba(25,32,24,${a})`]])));   /* the contact shadow */
+  const win = (cx, y0, w, h, pane = '#3b4550', bar = 'rgba(235,240,245,.55)', sur = null) => { if (sur) rect(cx - w / 2 - 3, y0 - 3, w + 6, h + 6, sur); rect(cx - w / 2, y0, w, h, pane, 1.6); x.fillStyle = bar; x.fillRect(cx - .8, y0 + 2, 1.6, h - 4); x.fillRect(cx - w / 2 + 2, y0 + h * .45, w - 4, 1.6); };
+  const chim = (cx, yb, h, w, col) => { rect(cx - w / 2, yb - h, w, h, col, 3); rect(cx - w / 2 - 2, yb - h - 4, w + 4, 5, col, 2.5); for (let k = 0; k < Math.max(1, Math.round(w / 9)); k++) rect(cx - w / 2 + 3 + k * 8, yb - h - 11, 5, 7, '#9a6b52', 1.5); };
+  { /* ---- ra (0, 0, 760 x 300): the R&A clubhouse - a heavy grey-cream sandstone block, two storeys over a raised base, slate roofs, six chimneys, the great bay window
+       to the 1st tee and the 18th, the iron balcony along the first floor, the clock gable */
+    x.save(); const yb = 300, st = '#d6cfbb', stL = '#e3dccb', stS = '#b9b19c', sl = '#5b6570', slD = '#48515a';
+    poly([[58, 132], [104, 70], [664, 70], [706, 132]], sl, 4); poly([[104, 70], [664, 70], [652, 84], [116, 84]], slD, 0); x.beginPath(); x.moveTo(104, 70); x.lineTo(664, 70); x.lineWidth = 4; x.strokeStyle = INK; x.stroke();
+    for (const [cx, h] of [[150, 46], [236, 40], [330, 44], [430, 44], [518, 40], [640, 46]]) chim(cx, 86, h, 22, stS);
+    rect(46, 132, 668, yb - 132, st, 5); cast(46, 132, 668, yb - 132); rect(42, 124, 676, 12, stL, 3.5);   /* the walls, the cornice */
+    rect(42, 270, 676, 30, stS, 3);   /* the raised base */
+    poly([[22, 300], [22, 112], [104, 36], [186, 112], [186, 300]], stL, 5); x.beginPath(); x.arc(104, 82, 12, 0, 7); x.fillStyle = '#3b4550'; x.fill(); x.lineWidth = 3; x.stroke(); cast(22, 112, 164, 188, true);
+    for (const y0 of [146, 214]) for (const cx of [58, 104, 150]) win(cx, y0, 20, 46, '#3b4550', undefined, stL);
+    poly([[552, 132], [612, 40], [672, 132]], stL, 5); x.beginPath(); x.arc(612, 96, 17, 0, 7); x.fillStyle = '#f3efe3'; x.fill(); x.lineWidth = 3; x.stroke(); x.beginPath(); x.moveTo(612, 96); x.lineTo(612, 84); x.moveTo(612, 96); x.lineTo(621, 99); x.lineWidth = 2.5; x.stroke();
+    for (const cx of [222, 262, 520, 560, 600, 640, 680]) { win(cx, 146, 20, 48, '#3b4550', undefined, stL); win(cx, 216, 22, 50, '#3b4550', undefined, stL); }
+    rect(286, 196, 10, 104, stS); rect(474, 196, 10, 104, stS);   /* the bay's returns, in shade */
+    rect(296, 116, 178, 184, stL, 5); cast(296, 116, 178, 184, true); rect(292, 106, 186, 12, stL, 3); for (let bx = 298; bx < 472; bx += 8) { x.fillStyle = INK; x.fillRect(bx, 108, 2, 9); }   /* the bay, its balustrade */
+    for (const cx of [326, 385, 444]) { win(cx, 134, 34, 56, '#34404c', 'rgba(235,240,245,.6)'); win(cx, 214, 34, 66, '#34404c', 'rgba(235,240,245,.6)'); }
+    x.lineWidth = 3; x.strokeStyle = '#24292e'; x.beginPath(); x.moveTo(196, 197); x.lineTo(712, 197); x.moveTo(196, 206); x.lineTo(712, 206); x.stroke(); x.lineWidth = 1.6; x.beginPath(); for (let bx = 198; bx < 712; bx += 6) { if (bx > 288 && bx < 486) continue; x.moveTo(bx, 197); x.lineTo(bx, 206); } x.stroke();   /* the iron railing */
+    x.restore(); foot(20, 720, yb, 18, .45); }
+  { /* ---- hg (780, 0, 440 x 520): the Hamilton Grand - red sandstone, seven floors, a steep slate mansard with two rows of dormers, the round corner turret with its pointed cap */
+    x.save(); x.translate(780, 0); const yb = 520, rd = '#a64c3b', rL = '#bf6550', rS = '#86392c', sl = '#525c66';
+    for (const cx of [150, 250, 350, 405]) chim(cx, 80, 52, 20, rd);
+    poly([[78, 168], [104, 66], [408, 66], [432, 168]], sl, 4); rect(104, 60, 304, 8, '#3f474f', 3);
+    for (let k = 0; k < 7; k++) { const cx = 122 + k * 44; poly([[cx - 12, 160], [cx - 12, 126], [cx, 112], [cx + 12, 126], [cx + 12, 160]], '#e8e6e0', 3); rect(cx - 7, 130, 14, 24, '#3b4550'); }
+    for (let k = 0; k < 6; k++) { const cx = 144 + k * 44; rect(cx - 8, 80, 16, 22, '#e8e6e0', 2.5); rect(cx - 5, 84, 10, 15, '#3b4550'); }
+    rect(70, 168, 362, yb - 168, rd, 5); rect(404, 168, 28, yb - 168, rS); cast(70, 168, 334, yb - 168, true);   /* the walls; the side return in shade */
+    for (const y0 of [168, 222, 276, 330, 384, 438]) rect(68, y0, 366, 5, rL, 1.5);   /* the floor bands */
+    for (const bx of [176, 296]) { rect(bx, 222, 40, 270, rL, 3); rect(bx + 34, 222, 6, 270, rS); }   /* two oriels */
+    for (let r = 0; r < 6; r++) for (let k = 0; k < 7; k++) { const cx = 112 + k * 44, y0 = 180 + r * 54; win(cx, y0, 18, 36, '#3a2f30', 'rgba(240,230,220,.5)'); }
+    for (let k = 0; k < 7; k++) { const cx = 112 + k * 44; x.beginPath(); x.moveTo(cx - 12, 512); x.lineTo(cx - 12, 466); x.arc(cx, 466, 12, Math.PI, 0); x.lineTo(cx + 12, 512); x.closePath(); x.fillStyle = '#3a2f30'; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.stroke(); }
+    rect(6, 128, 92, yb - 128, lg(6, 0, 98, 0, [[0, rL], [.45, rd], [1, rS]]), 5);   /* the turret, round */
+    for (let r = 0; r < 7; r++) win(44, 150 + r * 52, 16, 32, '#3a2f30', 'rgba(240,230,220,.5)');
+    rect(2, 120, 100, 10, rL, 3); poly([[0, 124], [52, 18], [104, 124]], lg(0, 0, 104, 0, [[0, '#f1f3f4'], [.5, '#d7dde0'], [1, '#aab3b9']]), 4);
+    x.beginPath(); x.moveTo(52, 18); x.lineTo(52, 2); x.lineWidth = 3.5; x.strokeStyle = INK; x.stroke(); x.restore(); x.save(); x.translate(780, 0); foot(0, 436, yb, 20, .45); x.restore(); }
+  { /* ---- ob (1240, 0, 80 x 330): the Martyrs' Monument - a slim obelisk on its plinth, lit on its left face */
+    x.save(); x.translate(1240, 0); rect(10, 300, 60, 30, '#cfc1a3', 3.5); rect(18, 288, 44, 14, '#d8ccb0', 3); poly([[28, 288], [36, 58], [44, 58], [44, 288]], '#e2d7bf', 0); poly([[44, 288], [44, 58], [46, 58], [54, 288]], '#c2b496', 0);
+    poly([[28, 288], [36, 58], [46, 58], [54, 288]], null, 3.5); poly([[36, 58], [41, 30], [46, 58]], '#dcd0b6', 3); x.restore(); x.save(); x.translate(1240, 0); foot(6, 74, 330, 10, .4); x.restore(); }
+  { /* ---- sk (0, 540, 1400 x 200): the old town far off, hazy, low contrast: roofs, St Salvator's tower and spire, St Rule's tower, the cathedral's east gable */
+    x.save(); x.translate(0, 540); const yb = 200, f = '#c4ccd4', f2 = '#b8c1ca', ink = '#a2adb8';
+    for (let bx = 0; bx < 1400;) { const bw = 40 + R() * 70, h = 26 + R() * 34, top = yb - h; poly([[bx, yb], [bx, top], [bx + bw * .5, top - 10 - R() * 8], [bx + bw, top], [bx + bw, yb]], R() < .5 ? f : f2, 2, ink); if (R() < .6) rect(bx + bw * .7, top - 16, 8, 12, f2, 1.5, ink); bx += bw * (.8 + R() * .15); }
+    rect(880, 70, 40, 130, f2, 2.5, ink); poly([[876, 72], [900, 0], [924, 72]], f2, 2.5, ink); rect(894, 96, 12, 18, '#a9b3bd');   /* St Salvator's */
+    rect(1120, 52, 30, 148, f2, 2.5, ink);   /* St Rule's tower */
+    for (const tx of [1210, 1262]) { rect(tx, 60, 16, 140, f2, 2.5, ink); poly([[tx, 62], [tx + 8, 40], [tx + 16, 62]], f2, 2.5, ink); } rect(1226, 96, 36, 104, f, 2.5, ink); x.beginPath(); x.ellipse(1244, 118, 9, 16, 0, 0, 7); x.fillStyle = '#aeb8c2'; x.fill();   /* the cathedral's east gable, its turrets */
+    atop(() => rect(0, 0, 1400, yb, 'rgba(214,224,232,.32)')); x.restore(); }
+  { /* ---- tr (0, 760, 2048 x 220): The Links' terrace, the green end at the left: three- and four-storey stone townhouses, each its own shade, gables, dormers, bays, chimney stacks;
+       the Rusacks, a bigger five-storey sandstone block with its clock, near the 18th green */
+    x.save(); x.translate(0, 760); const yb = 220, PAL = ['#c4a676', '#b99b6e', '#cfc0a2', '#a8a49b', '#c8ad80', '#b7ad9c', '#d6cbb3', '#9d998f', '#bfa47a', '#cbb995'], sl = ['#56616b', '#4f5963', '#5e6973'];
+    const house = (bx, bw, n, col) => { const sh = 31, top = yb - n * sh - 6, kind = R(), rh = 24 + R() * 8, slc = sl[Math.floor(R() * sl.length)];
+      if (kind < .32) { poly([[bx + 2, top], [bx + 8, top - rh * .7], [bx + bw - 8, top - rh * .7], [bx + bw - 2, top]], slc, 3); poly([[bx + bw * .18, top], [bx + bw * .5, top - rh * 1.25], [bx + bw * .82, top]], col, 3.5); win(bx + bw * .5, top - rh * .62, 10, 16); }   /* a front gable */
+      else { poly([[bx + 2, top], [bx + 10, top - rh], [bx + bw - 10, top - rh], [bx + bw - 2, top]], slc, 3); if (kind < .75) for (let k = 0, nd = bw > 70 ? 2 : 1; k < nd; k++) { const cx = bx + bw * (nd === 1 ? .5 : .3 + k * .4); poly([[cx - 9, top - 2], [cx - 9, top - rh * .62], [cx, top - rh * .86], [cx + 9, top - rh * .62], [cx + 9, top - 2]], '#e6e3db', 2.5); rect(cx - 5, top - rh * .58, 10, 12, '#3b4550'); } }
+      chim(bx + 6, top - rh * .55, 26 + R() * 10, 14, col); rect(bx, top, bw, yb - top, col, 3.5); cast(bx, top, bw, yb - top, R() < .5); rect(bx - 1, top - 3, bw + 2, 5, 'rgba(255,255,255,.25)');
+      const bay = R() < .55 && bw > 56, cols = bw > 76 ? 3 : 2;
+      for (let s = 0; s < n; s++) for (let k = 0; k < cols; k++) { const cx = bx + bw * (k + .5) / cols, y0 = top + 8 + s * sh; if (s === n - 1 && k === 0) { rect(cx - 7, y0 + 2, 14, sh - 4, '#3a3f45', 1.5); continue; } win(cx, y0, 11, 19); }   /* the door at the foot */
+      if (bay) { const bwb = bw * .42, cx = bx + bw * .62, y0 = yb - 2 * sh - 6; rect(cx - bwb / 2, y0, bwb, 2 * sh + 6, col, 3); rect(cx - bwb / 2, y0, 4, 2 * sh + 6, 'rgba(40,50,60,.25)'); rect(cx + bwb / 2 - 4, y0, 4, 2 * sh + 6, 'rgba(40,50,60,.25)'); rect(cx - bwb / 2 - 2, y0 - 4, bwb + 4, 5, 'rgba(255,255,255,.35)', 1.5);
+        for (let s = 0; s < 2; s++) win(cx, y0 + 6 + s * sh, bwb * .55, 20); } };
+    for (let bx = 0; bx < CW;) {
+      if (bx >= 800 && bx < 1120) { const x0 = 815, x1 = 1120, n = 5, sh = 31, top = yb - n * sh - 6, col = '#cbb58c'; if (bx < x0) { house(bx, x0 - bx, 3, PAL[Math.floor(R() * PAL.length)]); }   /* the Rusacks */
+        poly([[x0 + 2, top], [x0 + 16, top - 30], [x1 - 16, top - 30], [x1 - 2, top]], '#56616b', 3); for (let k = 0; k < 7; k++) { const cx = x0 + 30 + k * 40; poly([[cx - 9, top - 2], [cx - 9, top - 20], [cx, top - 28], [cx + 9, top - 20], [cx + 9, top - 2]], '#e6e3db', 2.5); rect(cx - 5, top - 18, 10, 12, '#3b4550'); }
+        for (const cx of [x0 + 18, x0 + 120, x1 - 120, x1 - 18]) chim(cx, top - 22, 30, 16, col);
+        rect(x0, top, x1 - x0, yb - top, col, 4.5); cast(x0, top, x1 - x0, yb - top); rect(x0 - 2, top - 4, x1 - x0 + 4, 7, '#d8c6a2', 3);
+        poly([[x0 + 120, top], [x0 + 152, top - 52], [x0 + 184, top]], col, 4); x.beginPath(); x.arc(x0 + 152, top - 22, 11, 0, 7); x.fillStyle = '#f3efe3'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = INK; x.stroke(); x.beginPath(); x.moveTo(x0 + 152, top - 22); x.lineTo(x0 + 152, top - 29); x.moveTo(x0 + 152, top - 22); x.lineTo(x0 + 157, top - 20); x.stroke();
+        for (const bxx of [x0 + 34, x1 - 70]) { rect(bxx, top + 2, 36, yb - top - 2, '#d4bf98', 3); rect(bxx + 32, top + 2, 4, yb - top - 2, 'rgba(40,50,60,.25)'); }
+        for (let s = 0; s < n; s++) for (let k = 0; k < 13; k++) { const cx = x0 + 14 + k * 23.5, y0 = top + 8 + s * sh; win(cx, y0, 11, 19); }
+        bx = x1; continue; }
+      const bw = 52 + R() * 36, n = R() < .62 ? 3 : 4; house(bx, Math.min(bw, CW - bx), n, PAL[Math.floor(R() * PAL.length)]); bx += bw; }
+    foot(0, CW, yb, 14, .45); x.restore(); }
+  return { c, REG: { ra: [0, 0, 760, 300], hg: [780, 0, 440, 520], ob: [1240, 0, 80, 330], sk: [0, 540, 1400, 200], tr: [0, 760, 2048, 220] }, CW, CH }; }
+function* buildBridgesG(sl) { if (AUGD && AUGD.LAB) labSAScene(); /* lab (St Andrews 18): LAB.fence, LAB.townCards */ if (AUGD && AUGD.BRIDGE) for (const B of AUGD.BRIDGE) { if (sl) yield; /* SLICE_MORE (sl): a pause before each bridge and between its parts (the same numbers in the same order) */
   if (B.slab) { if (AUG_SARAZEN === true) buildSlab(B); continue; } /* AUG_SARAZEN: a flat slab bridge (15's Sarazen) has its own builder */
   const [A, Z] = [B.pts[0], B.pts[B.pts.length - 1]], du = Z[0] - A[0], dv = Z[1] - A[1], L = Math.hypot(du, dv), fu = du / L, fv = dv / L, ru = fv, rv = -fu; /* along the bridge, and its right */
   const NS = 30, hw = 1.4, pw = .28, ph = B.ph ?? .24, gA = groundHeight(A[0], A[1]), gZ = groundHeight(Z[0], Z[1]), st = [];
@@ -242,7 +499,7 @@ function* buildBridgesG(sl) { if (AUGD && AUGD.BRIDGE) for (const B of AUGD.BRID
     g.lineWidth = 6; g.strokeStyle = B.rim || '#8d7a5c'; g.stroke(); g.lineWidth = 2.5; g.strokeStyle = '#1d2a1a'; g.stroke(); }
   if (wetS.length) { const yr = FH * (1 - yn(yw)); const mg = g.createLinearGradient(0, yr - 16, 0, yr); mg.addColorStop(0, 'rgba(62,92,40,0)'); mg.addColorStop(1, 'rgba(62,92,40,.6)'); g.fillStyle = mg; g.fillRect(0, yr - 16, 512, 16); } /* moss and damp at the waterline */
   g.fillStyle = '#1d2a1a'; g.fillRect(0, 0, 512, 4); /* inked top edge of the face */
-  g.fillStyle = '#61a53d'; g.fillRect(0, FH, 256, 256 - FH); for (let i = 0; i < 700; i++) { g.fillStyle = Rs() < .5 ? 'rgba(40,95,35,.3)' : 'rgba(170,215,110,.25)'; g.fillRect(Rs() * 256, FH + Rs() * (256 - FH), 2, 5); } /* the deck's grass: a shade under the fairway paint (the deck is lit, the ground isn't); tuned so the lit deck reads as the fairway beside it */
+  g.fillStyle = (LAB_SA_DECK && AUGD.LAB && B.turf) || '#61a53d'; g.fillRect(0, FH, 256, 256 - FH); for (let i = 0; i < 700; i++) { g.fillStyle = Rs() < .5 ? 'rgba(40,95,35,.3)' : 'rgba(170,215,110,.25)'; g.fillRect(Rs() * 256, FH + Rs() * (256 - FH), 2, 5); } /* the deck's grass: a shade under the fairway paint (the deck is lit, the ground isn't); tuned so the lit deck reads as the fairway beside it */ if (LAB_BRIDGE && B.deck && AUGD && AUGD.LAB && AUGD.LAB.bridgeDeck) { g.fillStyle = B.deck; g.fillRect(0, FH, 256, 256 - FH); for (let x = 0; x < 256; x += 5) { g.fillStyle = 'rgba(70,62,50,.3)'; g.fillRect(x, FH, 1, 256 - FH); g.fillStyle = 'rgba(255,252,240,.3)'; g.fillRect(x + 1, FH, 1, 256 - FH); } } /* LAB_BRIDGE: a pale plank deck (B.deck) over the turf */
   if (sl) yield; const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
   const prof = q => [[-hw, q.bot], [hw, q.bot], [hw, q.top + ph], [hw - pw, q.top + ph], [hw - pw, q.top], [-hw + pw, q.top], [-hw + pw, q.top + ph], [-hw, q.top + ph]];
   const KIND = ['plain', 'face', 'plain', 'plain', 'turf', 'plain', 'plain', 'face'], uvOf = (kind, t, y, side) => kind === 'face' ? [side ? 1 - t : t, 1 - FH / 256 * (1 - yn(y))] : kind === 'turf' ? [t * .5, .1 + .2 * side] : [.5 + t * .5, .1 + .2 * side];
@@ -519,6 +776,129 @@ function buildLake() { if (AUGD && AUGD.lake) { /* the Hunt's data holes: Lake O
   const g = new THREE.BufferGeometry().setFromPoints(pts); const beach = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xece0c2, fog: true })); beach.userData.ink = false; HS.add(beach); })(); }
 /* ---- hills, tufts, clouds, flag, tee markers ---- */
 function buildScenery() { const it = buildSceneryG(); while (!it.next().done); } /* (all at once) */
+function labClubDraw(x, CW, CH, GL, INKC) { /* LAB_BACKDROP: the Pinehurst clubhouse, hand-inked (Neil's photo; no flags, logos or text): the two-storey white clapboard main block (centre-right) under a big hipped terracotta roof, two rows of white sash windows with dark shutters, a small lantern on the ridge; the lower left wing with its own hipped roof, arched porch and white chimney; the long one-storey colonnade of rounded arches, deep shade in each, the full front; dark box hedges along the base. Drawn in metres: M px a metre, x = 0 the card's left edge, y up from the ground line */
+  const M = CW / 70, X = m => m * M, Y = m => GL - m * M, R = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+  const WALL = '#f7f3e8', CREAM = '#e9e1cd', SHD = '#d6ccb4', ROOF = '#c4553b', ROOFL = '#d16a4d', ROOFD = '#93372a', SHUT = '#2f3f35', GLASS = '#5d6f6a', ARCH = '#3e4540', ARCHB = '#59605a', HEDGE = '#2e5733', HEDGEL = '#467a49', INK = INKC || '#232a1f';
+  x.lineJoin = 'round'; x.lineCap = 'round';
+  const poly = (pts, fill, lw = 3.2, ink = INK) => { x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(X(a), Y(b)) : x.moveTo(X(a), Y(b))); x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } if (lw) { x.lineWidth = lw; x.strokeStyle = ink; x.stroke(); } };
+  const rect = (a, b, w, h, fill, lw = 3.2) => poly([[a, b], [a + w, b], [a + w, b + h], [a, b + h]], fill, lw);
+  const hip = (a0, a1, eave, ridge, ov, ink) => { /* a hipped roof from the front: the front slope a trapezoid, its two hip ends shaded (left lit, right in shade), darker eaves */
+    const r0 = a0 + (ridge - eave) * 1.25, r1 = a1 - (ridge - eave) * 1.25;
+    poly([[a0 - ov, eave], [a1 + ov, eave], [r1, ridge], [r0, ridge]], ROOF, 3.4, ink);
+    poly([[a0 - ov, eave], [r0, ridge], [r0 + (ridge - eave) * .35, eave + (ridge - eave) * .1]], ROOFL, 0);
+    poly([[a1 + ov, eave], [r1, ridge], [r1 - (ridge - eave) * .35, eave + (ridge - eave) * .1]], ROOFD, 0);
+    x.strokeStyle = 'rgba(120,40,28,.45)'; x.lineWidth = 2; for (let k = 1; k < 6; k++) { const t = k / 6, y = eave + (ridge - eave) * t, l = a0 - ov + (r0 - a0 + ov) * t, r = a1 + ov + (r1 - a1 - ov) * t; x.beginPath(); x.moveTo(X(l + .3), Y(y)); x.lineTo(X(r - .3), Y(y)); x.stroke(); }
+    poly([[a0 - ov, eave], [a1 + ov, eave], [r1, ridge], [r0, ridge]], null, 3.4, ink);
+    rect(a0 - ov, eave - .22, a1 - a0 + 2 * ov, .22, ROOFD, 2.2); };
+  const sash = (cx, y0, w, h, shut) => { /* a white sash window: frame, two panes, glazing bars, dark shutters */
+    if (shut) { rect(cx - w / 2 - w * .42, y0, w * .38, h, SHUT, 2); rect(cx + w / 2 + w * .04, y0, w * .38, h, SHUT, 2); }
+    rect(cx - w / 2, y0, w, h, '#ffffff', 2.4); rect(cx - w / 2 + .1, y0 + .1, w - .2, h / 2 - .14, GLASS, 0); rect(cx - w / 2 + .1, y0 + h / 2 + .04, w - .2, h / 2 - .14, GLASS, 0);
+    x.strokeStyle = '#ffffff'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(X(cx), Y(y0 + .1)); x.lineTo(X(cx), Y(y0 + h - .1)); x.moveTo(X(cx - w / 2), Y(y0 + h * .25)); x.lineTo(X(cx + w / 2), Y(y0 + h * .25)); x.moveTo(X(cx - w / 2), Y(y0 + h * .75)); x.lineTo(X(cx + w / 2), Y(y0 + h * .75)); x.stroke(); };
+  const clap = (a, b, w, h) => { x.strokeStyle = 'rgba(150,140,115,.28)'; x.lineWidth = 1.2; x.beginPath(); for (let y = b + .3; y < b + h; y += .3) { x.moveTo(X(a + .1), Y(y)); x.lineTo(X(a + w - .1), Y(y)); } x.stroke(); }; /* clapboard lines */
+  /* the left wing: one storey, x 4-24, walls to 5 m, hipped roof to 8 m, a white chimney */
+  rect(4, 0, 20, 5.0, WALL); clap(4, 0, 20, 5.0);
+  hip(4, 24, 5.0, 8.0, .7);
+  rect(10.2, 6.6, 1.3, 2.6, WALL, 3); rect(10.0, 9.0, 1.7, .35, CREAM, 2.4); /* the chimney */
+  /* the main block: two storeys, x 24-66, walls to 8.6 m; its hipped roof to 12 m; the lantern on the ridge */
+  rect(24, 0, 42, 8.6, WALL); clap(24, 4.6, 42, 4.0); rect(24, 8.0, 42, .6, CREAM, 0);
+  for (let c = 26.6; c < 65; c += 3.05) sash(c, 5.4, 1.15, 2.1, true);
+  hip(24, 66, 8.6, 12.1, .8);
+  { const cx = 45, b = 11.6; rect(cx - .9, b, 1.8, 1.7, WALL, 3); x.fillStyle = GLASS; x.beginPath(); x.moveTo(X(cx - .4), Y(b + .3)); x.lineTo(X(cx - .4), Y(b + 1.05)); x.arc(X(cx), Y(b + 1.05), .4 * M, Math.PI, 0); x.lineTo(X(cx + .4), Y(b + .3)); x.closePath(); x.fill();
+    poly([[cx - 1.2, b + 1.7], [cx + 1.2, b + 1.7], [cx, b + 3.0]], ROOF, 3); x.strokeStyle = INK; x.lineWidth = 3; x.beginPath(); x.moveTo(X(cx), Y(b + 3.0)); x.lineTo(X(cx), Y(b + 3.6)); x.stroke(); }
+  /* the colonnade: one storey, x 1.5-68.5, the full front: a white entablature over 14 rounded arches, deep shade inside each, the wall behind dimly seen */
+  const c0 = 1.5, c1 = 68.5, top = 4.7, n = 14, sp = (c1 - c0) / n, pw = sp * .3;
+  rect(c0, 0, c1 - c0, top, WALL); rect(c0 - .3, top - .1, c1 - c0 + .6, .55, WALL, 3); rect(c0 - .3, top - .1, c1 - c0 + .6, .16, CREAM, 0);
+  for (let i = 0; i < n; i++) { const a = c0 + i * sp + pw / 2, w = sp - pw, r = w / 2, spring = 2.55;
+    x.beginPath(); x.moveTo(X(a), Y(0)); x.lineTo(X(a), Y(spring)); x.arc(X(a + r), Y(spring), r * M, Math.PI, 0); x.lineTo(X(a + w), Y(0)); x.closePath();
+    const gr = x.createLinearGradient(0, Y(spring + r), 0, Y(0)); gr.addColorStop(0, ARCH); gr.addColorStop(.55, ARCHB); gr.addColorStop(1, '#6d726a'); x.fillStyle = gr; x.fill();
+    x.save(); x.clip(); x.fillStyle = 'rgba(20,24,20,.35)'; x.fillRect(X(a), Y(spring + r), r * .5 * M, (spring + r) * M); /* the arch's shaded left reveal */
+      if (i % 2 === 0) { x.fillStyle = 'rgba(230,224,206,.22)'; x.fillRect(X(a + r - .55), Y(2.2), 1.1 * M, 2.2 * M); } x.restore(); /* a door glimpsed in the shade */
+    x.lineWidth = 3.2; x.strokeStyle = INK; x.stroke();
+    x.strokeStyle = SHD; x.lineWidth = 2; x.beginPath(); x.arc(X(a + r), Y(spring), (r + .12) * M, Math.PI * 1.02, Math.PI * 1.98); x.stroke(); /* the arch's moulding */ }
+  for (let i = 1; i < n; i++) { const a = c0 + i * sp - pw / 2; x.fillStyle = 'rgba(214,204,180,.55)'; x.fillRect(X(a + pw * .62), Y(top - .1), pw * .38 * M, (top - .1) * M); } /* each pier's shade side */
+  rect(c0 - .3, 0, c1 - c0 + .6, .28, CREAM, 2.4); /* the step */
+  /* box hedges along the base: dark rounded shrubs in a broken row, a few bigger ones */
+  let hx = .5; while (hx < 69.5) { const w = .9 + R() * 1.4 + (R() < .15 ? 1.6 : 0), h = .7 + R() * .6 + (w > 2.4 ? .7 : 0); if (R() < .82) { const cx = hx + w / 2;
+      x.beginPath(); x.ellipse(X(cx), Y(h * .5), w / 2 * M, h / 2 * M, 0, 0, 7); x.rect(X(hx), Y(h * .5), w * M, h * .5 * M); x.fillStyle = HEDGE; x.fill(); x.lineWidth = 3; x.strokeStyle = INK; x.stroke();
+      x.beginPath(); x.ellipse(X(cx - w * .14), Y(h * .68), w * .26 * M, h * .18 * M, 0, 0, 7); x.fillStyle = HEDGEL; x.fill(); }
+    hx += w + (R() < .3 ? .4 + R() * 1.2 : .05); }
+  x.fillStyle = '#7fae5d'; x.fillRect(0, GL - 2, CW, CH - GL + 2); /* the lawn under it, to the card's foot */ }
+const LAB_WASTE_DEF = { sand: '#e7ddc3', mottle: ['#f7f1e2', '#d9cdb0', '#cbbd99'], scrub: '#78805a', straw: '#a5622c', tufts: 1, tuftCol: ['#dcb862', '#e9d7a6', '#9ea65e', '#bb8649'], dabs: 1, edge: .8, hummocks: [] }; /* LAB_WASTE: Pinehurst 18's native areas (the defaults; a hole's LAB.waste overrides any key) */
+function labWasteCfg(d) { return Object.assign({}, LAB_WASTE_DEF, (d && d.LAB && d.LAB.waste) || {}); }
+function labHexA(h, a) { const n = parseInt(String(h).slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+function labWastePts(d) { /* LAB_WASTE: the hole's wiregrass tussocks [u, v, size, tone], once (cached on d; the map's painted tufts and the 3D ones are the same): a clustered scatter in the PINE beds within 95 yd of the hole line, clusters 1.6-4.5 yd across (one per ~19 sq yd of bed, plus a single per ~16), denser along the fairway edge and round the bunkers; none on the fairways, sand, paths or the straw under the crowns. Seeded: the same every build */
+  if (d._labWP) return d._labWP; const K = labWasteCfg(d), Rw = rng(1818), out = [], k0 = +K.tufts || 0;
+  if (!k0 || !d.PINE || !d.PINE.length) return (d._labWP = out);
+  const bb = P => { let a = 1e9, b = -1e9, c = 1e9, e = -1e9; for (const [u, v] of P) { a = Math.min(a, u); b = Math.max(b, u); c = Math.min(c, v); e = Math.max(e, v); } return [a, b, c, e]; };
+  const L = A => (A || []).map(P => ({ P, b: bb(P) })), FW = L(d.FWY), BK = L(d.BUNK), C = d.CL && d.CL.length > 1 ? d.CL : [[0, 0], d.PIN || [0, 400]];
+  const inL = (Q, u, v) => Q.some(q => u >= q.b[0] && u <= q.b[1] && v >= q.b[2] && v <= q.b[3] && inPoly(u, v, q.P));
+  const near = (Q, u, v, r) => { for (let k = 0; k < 8; k++) { const a = k * .785; if (inL(Q, u + Math.cos(a) * r, v + Math.sin(a) * r)) return true; } return false; };
+  const dSeg = (u, v, A, B) => { const ex = B[0] - A[0], ey = B[1] - A[1], q = clamp(((u - A[0]) * ex + (v - A[1]) * ey) / (ex * ex + ey * ey || 1), 0, 1); return Math.hypot(u - A[0] - ex * q, v - A[1] - ey * q); };
+  const dCL = (u, v) => { let m = 1e9; for (let i = 1; i < C.length; i++) m = Math.min(m, dSeg(u, v, C[i - 1], C[i])); return m; };
+  const SG = []; for (const p of d.PATHS || []) for (let i = 1; i < p.length; i++) SG.push([p[i - 1], p[i]]);
+  const onPath = (u, v) => SG.some(([A, B]) => u > Math.min(A[0], B[0]) - 1.5 && u < Math.max(A[0], B[0]) + 1.5 && v > Math.min(A[1], B[1]) - 1.5 && v < Math.max(A[1], B[1]) + 1.5 && dSeg(u, v, A, B) < 1.3);
+  const TG = new Map(); for (const t of d.TREE || []) { if (t[7] === 'bk' || t[7] === 9) continue; const key = Math.floor(t[0] / 8) + ',' + Math.floor(t[1] / 8); (TG.get(key) || TG.set(key, []).get(key)).push(t); }
+  const straw = (u, v) => { const cu = Math.floor(u / 8), cv = Math.floor(v / 8); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const t of TG.get((cu + a) + ',' + (cv + b)) || []) if (Math.hypot(u - t[0], v - t[1]) < Math.max(2, t[2] * .8)) return true; return false; };
+  const ok = (P, u, v) => inPoly(u, v, P) && !inL(FW, u, v) && !inL(BK, u, v) && !straw(u, v) && !onPath(u, v);
+  const pick = () => { const r = Rw(); return r < .62 ? 0 : r < .85 ? 1 : r < .95 ? 2 : 3; };
+  for (const P of d.PINE) { const [u0, u1, v0, v1] = bb(P), A = (u1 - u0) * (v1 - v0);
+    for (let i = 0, n = Math.round(A / 19 * k0); i < n && out.length < 6000 * Math.max(1, k0); i++) { const cu = u0 + Rw() * (u1 - u0), cv = v0 + Rw() * (v1 - v0), ra = 1.6 + Rw() * 2.9, nb = 3 + Rw() * 7;
+      if (!inPoly(cu, cv, P) || dCL(cu, cv) > 95) continue;
+      const boost = 1 + (near(FW, cu, cv, 3) ? 1.6 : near(FW, cu, cv, 6) ? .8 : 0) + (near(BK, cu, cv, 3.5) ? 1 : 0);
+      for (let j = 0, m = Math.max(1, Math.floor(nb * boost)); j < m; j++) { const a = Rw() * 6.283, r = ra * Math.sqrt(Rw()), u = cu + Math.cos(a) * r, v = cv + Math.sin(a) * r, s = .75 + Rw() * .5, tn = pick(); if (ok(P, u, v)) out.push([u, v, s, tn]); } }
+    for (let i = 0, n = Math.round(A / 16 * k0); i < n; i++) { const u = u0 + Rw() * (u1 - u0), v = v0 + Rw() * (v1 - v0), s = .6 + Rw() * .4, tn = Rw() < .7 ? 0 : 1; if (dCL(u, v) <= 95 && ok(P, u, v)) out.push([u, v, s, tn]); } }
+  return (d._labWP = out); }
+let labTuftTex = null;
+function* labWasteTuftsG() { /* LAB_WASTE: the wiregrass tussocks in 3D: fountain-shaped spiky clumps, straw-gold (LAB.waste.tuftCol, per instance), inked; three crossed cut-out quads each (6 tris), one instanced draw, fading out from ~120 yd (the painted ones carry it further out). Scenery only: the lie is the bed's */
+  const pts = labWastePts(AUGD); if (!pts.length) return; const K = labWasteCfg(AUGD), far = +K.far || 120;
+  if (!labTuftTex) { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d'), Rr = rng(1819); x.lineCap = 'round'; const B = [];
+    for (let i = 0; i < 30; i++) { const sp = (Rr() - .5) * 2, a = -Math.PI / 2 + sp * 1.25, len = 24 + Rr() * 30 * (1 - Math.abs(sp) * .45); B.push([a, len, sp, Rr()]); }
+    B.sort((p, q) => Math.abs(q[2]) - Math.abs(p[2]));
+    const blade = ([a, len, sp]) => { const bx = 32 + sp * 6, ex = bx + Math.cos(a) * len, ey = 63 + Math.sin(a) * len, cx = bx + Math.cos(a) * len * .45 - sp * 2, cy = 63 + Math.sin(a) * len * .7; x.beginPath(); x.moveTo(bx, 63); x.quadraticCurveTo(cx, cy, ex + sp * 6, ey + Math.abs(sp) * 6); };
+    for (const b of B) { blade(b); x.lineWidth = 3.4; x.strokeStyle = INK; x.stroke(); }
+    for (const b of B) { blade(b); x.lineWidth = 1.7; x.strokeStyle = b[3] < .3 ? '#cfc4a6' : b[3] < .7 ? '#fff6dc' : '#f2e3b8'; x.stroke(); }
+    x.fillStyle = 'rgba(60,52,32,.55)'; x.beginPath(); x.ellipse(32, 62, 13, 3, 0, 0, 7); x.fill();
+    labTuftTex = new THREE.CanvasTexture(c); labTuftTex.anisotropy = 4; SHARED.add(labTuftTex); }
+  const mat = new THREE.MeshBasicMaterial({ map: labTuftTex, alphaTest: .5, side: THREE.DoubleSide, alphaToCoverage: true });
+  mat.onBeforeCompile = sh => { sh.uniforms.uFadeK = FADE_K; sh.uniforms.uLF = { value: far }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLD;').replace('#include <project_vertex>', '#include <project_vertex>\nvLD = -mvPosition.z;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLD;\nuniform float uFadeK;\nuniform float uLF;').replace('#include <alphatest_fragment>', 'diffuseColor.a *= smoothstep(uLF, uLF - 40.0, vLD / uFadeK);\n#include <alphatest_fragment>'); };
+  mat.customProgramCacheKey = () => 'labTuft';
+  const pos = [], uv = [], idx = []; for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3, cx = Math.cos(a) * .5, sz = Math.sin(a) * .5, o = pos.length / 3; pos.push(-cx, 0, -sz, cx, 0, sz, cx, 1, sz, -cx, 1, -sz); uv.push(0, 0, 1, 0, 1, 1, 0, 1); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+  const cols = (K.tuftCol && K.tuftCol.length ? K.tuftCol : LAB_WASTE_DEF.tuftCol).map(h => new THREE.Color(h)), Rt = rng(1820), e = new THREE.Euler(), q = new THREE.Quaternion(), items = [];
+  for (let i = 0; i < pts.length; i++) { const [u, v, s, tn] = pts[i], w = (.95 + Rt() * .35) * s, h = (.62 + Rt() * .32) * s, p = W(u, v, groundHeight(u, v) - .04); e.set(0, Rt() * 3.14, 0); q.setFromEuler(e);
+    items.push({ p, m: new THREE.Matrix4().compose(p, q, new THREE.Vector3(w, h, w)), c: cols[tn % cols.length].clone().multiplyScalar(.9 + Rt() * .2), r: Math.max(w, h) }); if (BUILD_CHUNK2 && i && i % 800 === 0) yield; }
+  cullInst(geo, mat, items, { ud: { tuft: true }, hideBeyond: far }); }
+function labBackdrop(outer) { /* LAB_BACKDROP: the far forest and the clubhouse card (Pinehurst 18, option D), into HS with the hole */
+  const L = AUGD.LAB, hF = AUGD.hFar ?? 0;
+  if (L.canopyRing) { /* three cylinder bands of painted pine canopy round the hole's middle (near: longleaf pines over a dark mass; mid: dense crowns; far: a soft rolling band), one geometry, one material: 1 draw, 432 tris; no fog (pre-hazed) */
+    const CR = L.canopyRing, warm = CR.palette === 'warm', P = warm ? { mass: '#4b5a30', near: '#5f6e38', nearHi: '#a59a4c', rim: '#f0c26a', ink: '#2c291b', trunk: '#5b3f2b', mid: '#9a8c5e', midHi: '#b6a26c', midInk: 'rgba(60,48,30,.5)', far: '#d6b48d', farHi: '#e5c7a0', glow: ['rgba(255,196,138,.85)', 'rgba(255,214,160,.45)', 'rgba(255,230,190,0)'], outer: [.78, .7, .45] }
+      : { mass: '#3d6338', near: '#4d7a45', nearHi: '#6f9c5d', ink: '#22311e', trunk: '#5b3f2b', mid: '#6b8f69', midHi: '#80a37b', midInk: 'rgba(34,49,30,.55)', far: '#9fb8a3', farHi: '#b4c8b5', glow: null, outer: [.52, .62, .46] };
+    const Wc = 2048, RH = 256, c = document.createElement('canvas'); c.width = Wc; c.height = RH * 3; const x = c.getContext('2d'); x.lineJoin = 'round'; x.lineCap = 'round'; const R = rng(18);
+    const wrap = (fn, X) => { fn(X); if (X < 120) fn(X + Wc); if (X > Wc - 120) fn(X - Wc); };
+    { const GL = RH - 6; if (P.glow) { const g = x.createLinearGradient(0, GL - 40, 0, 4); g.addColorStop(0, P.glow[0]); g.addColorStop(.45, P.glow[1]); g.addColorStop(1, P.glow[2]); x.fillStyle = g; x.fillRect(0, 4, Wc, GL - 4); }
+      x.fillStyle = P.far; x.beginPath(); x.moveTo(0, GL); for (let X = 0; X <= Wc; X += 8) x.lineTo(X, GL - (70 + 22 * Math.sin(X / Wc * Math.PI * 6) + 10 * Math.sin(X / Wc * Math.PI * 22 + 1) + 5 * Math.sin(X / Wc * Math.PI * 70))); x.lineTo(Wc, GL); x.closePath(); x.fill();
+      x.fillStyle = P.farHi; for (let X = 0; X < Wc; X += 14 + R() * 14) wrap(X => { x.beginPath(); x.arc(X, GL - 64 - 22 * Math.sin(X / Wc * Math.PI * 6) - R() * 8, 7 + R() * 7, Math.PI, 0); x.fill(); }, X); }
+    { const GL = RH * 2 - 6; x.fillStyle = P.mid; x.beginPath(); x.moveTo(0, GL); for (let X = 0; X <= Wc; X += 8) x.lineTo(X, GL - 92 - 16 * Math.sin(X / Wc * Math.PI * 8 + 2)); x.lineTo(Wc, GL); x.closePath(); x.fill();
+      for (let X = 0; X < Wc; X += 18 + R() * 16) { const top = GL - 96 - 16 * Math.sin(X / Wc * Math.PI * 8 + 2) - R() * 26, r = 12 + R() * 10; wrap(X => { x.beginPath(); x.ellipse(X, top, r * 1.3, r * .8, 0, 0, 7); x.fillStyle = R() < .5 ? P.mid : P.midHi; x.fill(); x.strokeStyle = P.midInk; x.lineWidth = 2; x.stroke(); }, X); } }
+    { const GL = RH * 3 - 4; x.fillStyle = P.mass; x.beginPath(); x.moveTo(0, GL); for (let X = 0; X <= Wc; X += 8) x.lineTo(X, GL - 120 - 14 * Math.sin(X / Wc * Math.PI * 10)); x.lineTo(Wc, GL); x.closePath(); x.fill();
+      for (let X = 6; X < Wc; X += 22 + R() * 26) { const th = 150 + R() * 70, cy = GL - th, cw = 20 + R() * 16, lean = (R() - .5) * 10;
+        wrap(X => { x.strokeStyle = P.trunk; x.lineWidth = 4; x.beginPath(); x.moveTo(X, GL); x.lineTo(X + lean, cy + 8); x.stroke(); x.strokeStyle = P.ink; x.lineWidth = 1.2; x.stroke();
+          for (let k = 0; k < 4; k++) { const bx = X + lean + (R() - .5) * cw * 1.4, by = cy + (R() - .3) * 22, br = cw * (.45 + R() * .35); x.beginPath(); x.ellipse(bx, by, br * 1.25, br * .7, 0, 0, 7); x.fillStyle = k % 2 ? P.near : P.nearHi; x.fill(); x.strokeStyle = P.ink; x.lineWidth = 2.4; x.stroke();
+            if (P.rim) { x.beginPath(); x.ellipse(bx, by, br * 1.2, br * .66, 0, Math.PI * 1.1, Math.PI * 1.75); x.strokeStyle = P.rim; x.lineWidth = 2.2; x.stroke(); } } }, X); } }
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4;
+    const rad = CR.radii || [430, 680, 1050], hts = CR.heights || [62, 58, 80], cv = (AUGD.PIN ? AUGD.PIN[1] : 400) * .7, base = hF - 3, N = 72, pos = [], uv = [], idx = []; let k = 0;
+    [[rad[0], hts[0], 2], [rad[1], hts[1], 1], [rad[2], P.glow ? 150 : hts[2], 0]].forEach(([Rr, H, row]) => { const reps = Math.round(2 * Math.PI * Rr / 520), v0 = (2 - row) / 3 + .004, v1 = (3 - row) / 3 - .004;
+      for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, X = Math.cos(a) * Rr, Z = -(cv + Math.sin(a) * Rr); pos.push(X, base, Z, X, base + H, Z); uv.push(i / N * reps, v0, i / N * reps, v1); }
+      for (let i = 0; i < N; i++) { const a = k + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } k += (N + 1) * 2; });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .02, depthWrite: true, side: THREE.DoubleSide, fog: false })); m.frustumCulled = false; m.userData.ink = false; m.name = 'labCanopy'; HS.add(m); /* (the near band first in the index list: it draws first) */
+    try { const gm = outer && outer.material.uniforms && outer.material.uniforms.gmul; if (gm) gm.value.set(P.outer[0], P.outer[1], P.outer[2]); } catch (e) {} /* the outer land: forest-floor green */ }
+  if (L.clubhouseCard) { /* the clubhouse as one hand-inked picture (labClubDraw, Neil's photo), 70 m across (width_m) at true scale: main roof ridge ~12 m, lantern tip 15 m (the DSM has the roofs at 7-10 m, its peak 17 m); one plane facing the tee at v_plane, its ground line on the ground there */
+    const K = L.clubhouseCard, CW = 3072, CH = 720, GL = 700, c = document.createElement('canvas'); c.width = CW; c.height = CH; const x = c.getContext('2d'); labClubDraw(x, CW, CH, GL, INK);
+    const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8; const Wd = (K.width_m || 70) / .9144, Hd = Wd * CH / CW, uc = K.uc ?? ((K.u0 ?? -60) + (K.u1 ?? 70)) / 2, vv = K.v_plane ?? 480; /* (uc: the card's centre across the hole; the main block sits right of it) */
+    const gy = Math.min(groundHeight(uc, vv), groundHeight(uc - Wd / 2, vv), groundHeight(uc + Wd / 2, vv)) - .4, m = new THREE.Mesh(new THREE.PlaneGeometry(Wd, Hd), new THREE.MeshBasicMaterial({ map: tex, alphaTest: .5, fog: true }));
+    m.position.set(uc, gy - Hd * (CH - GL) / CH + Hd / 2, -vv); m.userData.ink = false; m.name = 'labClub'; HS.add(m); } }
 function* buildSceneryG() { /* BUILD_CHUNK2: yields between its parts and through its long loops */
   const geo = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2); const R = rng(5);
   const cols = ['#5d9a45', '#68a54e', '#548f40', '#72ad55'];
@@ -582,8 +962,10 @@ function* buildSceneryG() { /* BUILD_CHUNK2: yields between its parts and throug
   }
   if (BUILD_CHUNK2) yield;
   if (OSLER_DEV && AUGD && AUGD.osl) yield* oslx().oslerWaterEdgeG();
+  if ((LAB_SAW_BULKHEAD || LAB_SAW_ISLET) && AUGD && AUGD.LAB && (AUGD.LAB.bulkhead || AUGD.LAB.islet)) yield* labSawSceneryG(); /* LAB (Sawgrass 17) */
   if (OSL_ROCK && OSLER_DEV && AUGD && AUGD.osl && TREES.some(t => t.rock)) oslx().oslerRock(); /* OSL_ROCK: hole 14's glacial boulder */
   if (FESCUE) yield* FESCUE_FX.buildG(); /* FESCUE: the hole's tall fescue tufts */
+  if (LAB_WASTE && AUGD && AUGD.LAB && AUGD.LAB.waste) yield* labWasteTuftsG(); /* LAB_WASTE: the wiregrass tussocks */
   // clouds
   const cc = document.createElement('canvas'); cc.width = 256; cc.height = 128; const cg = cc.getContext('2d');
   const puffs = [[70, 80, 34], [115, 58, 44], [165, 72, 36], [200, 88, 26], [45, 95, 22], [130, 95, 30]];
@@ -606,7 +988,7 @@ function* buildSceneryG() { /* BUILD_CHUNK2: yields between its parts and throug
   if (!AUGD) [[-80, 205], [-91, 236], [-104, 262]].forEach(([u, v], i) => { const y = groundHeight(u, v), pole = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.9, 6), toon(0xfffaf0)); pole.position.copy(W(u, v, y + .95)); HS.add(pole); P1.pp.push(pole);
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(.75, .45), new THREE.MeshBasicMaterial({ color: [0xff4f9a, 0xffd23f, 0x5fe0b5][i], side: THREE.DoubleSide })); fl.position.copy(W(u + .38, v, y + 1.65)); HS.add(fl); P1.pf.push(fl); });
   // white out-of-bounds stakes along the cart path
-  if (AUGD && COURSE_DEF[CID].obGrey && AUGD.ob.length) { const C = AUGD.CROP, edge = (u, v) => Math.abs(u - C.U0) < .6 || Math.abs(u - C.U1) < .6 || Math.abs(v - C.V0) < .6 || Math.abs(v - C.V1) < .6, list = [];
+  if (AUGD && ((COURSE_DEF[CID].obGrey && !(LAB_SA_OBPLAIN && AUGD.LAB && AUGD.LAB.noObGrey)) || (LAB_OB && AUGD.LAB && AUGD.LAB.ob && AUGD.LAB.ob.stakes)) && AUGD.ob.length) { /* LAB_OB: stakes on a staked lab hole too */ const C = AUGD.CROP, edge = (u, v) => Math.abs(u - C.U0) < .6 || Math.abs(u - C.U1) < .6 || Math.abs(v - C.V0) < .6 || Math.abs(v - C.V1) < .6, list = [];
     for (const q of AUGD.ob) { const P = q.P; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1 || (edge(a[0], a[1]) && edge(b[0], b[1]))) continue;
       for (let d = 7; d < L; d += 14) { const u = a[0] + (b[0] - a[0]) * d / L, v = a[1] + (b[1] - a[1]) * d / L; if (!edge(u, v)) list.push([u, v]); } } }
     if (list.length) { const sg = new THREE.CylinderGeometry(.09, .09, 1.1, 6), im = new THREE.InstancedMesh(sg, toon(red2() ? 0xe0383a : 0xffffff), list.length), M = new THREE.Matrix4(); list.forEach(([u, v], i) => im.setMatrixAt(i, M.makeTranslation(u, groundHeight(u, v) + .55, -v))); HS.add(im); } }
@@ -618,6 +1000,7 @@ function* buildSceneryG() { /* BUILD_CHUNK2: yields between its parts and throug
   if (PARTS_ONE) { partsOne(P1.tm); partsOne(P1.ti); partsOne(P1.pp); partsOne(P1.pf); } /* PARTS_ONE: the tee markers, their ink, the practice-green poles and flags */
   if (TEE_SIGN) try { teeSign(); } catch (e) { console.error(e); } /* TEE_SIGN */
 }
+const TEE_NUM = { hunt: '#ffffff', osler: '#ffffff', riviera: '#ffffff', tut: '#1d2a1a' }; /* Neil 3 Dec 23:23: the hole number on the tee sign is white on Riviera, the Hunt and OslerBrook, black on the tutorial (cream outline); Peach National keeps its green (TEE_SIGN_INV); any other course: yellow. null = yellow everywhere, as v804 */
 const TEE_SIGN = { w: 1.9, post: 1, side: 4.5, col: { hunt: '#b7312f', augusta: '#1f6b3a', osler: '#2b4f7a', tut: '#ff4f9a' } }; /* Neil 11-29 22:33 (tee signs: "Enamel plate looks good", "Do one for practice too"): every hole's tee has a round enamel sign on a pole in the course's colour (the Hunt red, Augusta green, OslerBrook navy): HOLE, the number, par and yards; the practice hole's is pink: PRACTICE, its number, par and yards. It stands just outside the tee box, front-left (else front-right, then level with the ball, then further up), angled to face the golfer behind the ball, never in water, sand or a tree. w: its width in yards; post: the pole's height under it. Built with the hole (its texture goes up with the hole's). null = no sign, as v679 */
 let TS_SHADOW = null;
 const TEE_SIGN_INV = { augusta: { bg: '#fffaf0', fg: '#1f6b3a' } }; /* TEE_SIGN_INV (Neil 3 Dec 19:07, "make the tee sign at peach national white with green writing"): Peach National's enamel tee sign is white with its writing and inner ring in the course green (no ink outline on the small line, it reads on white). Other courses as before. null = as v800 */
@@ -632,7 +1015,7 @@ function teeSign() { /* TEE_SIGN */
     g.beginPath(); g.arc(X, X, R - 30, 0, 7); g.lineWidth = 9; g.strokeStyle = tc; g.stroke();
     g.save(); g.beginPath(); g.arc(X, X, R, 0, 7); g.clip(); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.ellipse(X - 76, X - 132, 206, 76, -.5, 0, 7); g.fill(); g.restore();
     txt(prac ? 'PRACTICE' : 'HOLE', X - 96, prac ? 42 : 48, tc);
-    txt(String(HOLE.n), X + 66, HOLE.n > 9 ? 168 : 186, inv ? inv.fg : '#ffd23f', INK, inv ? 10 : 18); /* (TEE_SIGN_INV: the number in green too) */ /* (Neil 11-29 22:45: the practice sign carries a 1 too, no star) */
+    txt(String(labNo()), X + 66, labNo() > 9 ? 168 : 186, inv ? inv.fg : (TEE_NUM && TEE_NUM[CID]) || '#ffd23f', TEE_NUM && TEE_NUM[CID] === INK ? '#fffaf0' : INK, inv ? 10 : 18); /* (TEE_NUM) */ /* (TEE_SIGN_INV: the number in green too) */ /* (Neil 11-29 22:45: the practice sign carries a 1 too, no star) */
     txt(`PAR ${HOLE.par} · ${HOLE.yds}`, X + 138, 44, tc, inv ? null : INK, 9); };
   paint(); const tex = new THREE.CanvasTexture(cvs); tex.anisotropy = Math.min(4, maxAniso || 1);
   if (document.fonts && !document.fonts.check('96px "Luckiest Guy"')) document.fonts.ready.then(() => { paint(); tex.needsUpdate = true; }).catch(() => {});
