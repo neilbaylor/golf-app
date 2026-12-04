@@ -44,6 +44,9 @@ function makeHomePath() { return (() => { /* per hole: HOLESYS keeps it in homeP
 __SP._hp0 = () => (new THREE.Vector3());
 __SP._hl0 = () => (new THREE.Vector3());
 const HOME_RAISE = 0; /* (Neil 11-28 13:28: 'go back to the old flyover height': was 20) */ /* Neil 11-28 13:19 (picked from now / +8 / +16 / +26): the home fly-over's camera flies this many yards higher over the same path, looking at the same spots (so it looks down a little more). 0 = as v624 */
+const HOME_SKY = { tilt: 7, fov: 60 };
+/* Neil 4 Dec 00:16 (option E of the camera sheet, 'I like when they show more sky in the top part'): the home fly-over looks up 7 degrees with a wider 60-degree lens, so the top of the screen is sky behind the title; null = as v806 (50, level) */ __SP.HOME_FOV = () => (HOME_SKY ? HOME_SKY.fov : 50);
+const HOME_UP = () => { if (HOME_SKY) camera.rotateX(HOME_SKY.tilt * Math.PI / 180); };
 const HOME_TILT = 0; /* (Neil 11-28 12:54: 'lower the horizon back to where it used to be': back to v615's framing; was 4) */ /* Neil 11-28 08:04 ('move the camera a bit so less sky is visible, horizon goes higher'): the home fly-over's camera looks this many degrees further down than its path's look-at (same path, same timing). 0 = as v615 */
 const HOME_CLOUDS = { n: 14, d: 1100 }; /* Neil 11-28 08:04 ('I usually have clouds but sometimes not; make sure there's clouds'): the hole's own far clouds (12, fixed in the world) only sat in the home fly-over's sky for its first third; once the camera climbs and turns down the hole they were off to the sides. Behind the home screen a ring of distant clouds now rides with the camera, just above the horizon all the way round, so whatever sky shows has some. One mesh (one draw), only while the home screen is up. null = as v615 */
 __SP.HCL = () => ((() => { let m = null; const build = () => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'), pf = [[70, 80, 34], [115, 58, 44], [165, 72, 36], [200, 88, 26], [45, 95, 22], [130, 95, 30]];
@@ -58,7 +61,7 @@ __SP.HCL = () => ((() => { let m = null; const build = () => { const c = documen
 function homeCam(dt) {
   MENU.t += dt * (RM ? .5 : 1); const D = homePath.dur, k = (MENU.t % D) / D, e = homeE(k); /* gentle ease at the ends (HOME_FLY_A: from mid-fairway) */
   homePath.pos.getPointAt(e, _hp0); homePath.look.getPointAt(e, _hl0);
-  camera.position.copy(_hp0); if (HOME_RAISE) camera.position.y += HOME_RAISE; camLook.copy(_hl0); if (Math.abs(camera.fov - 50) > .01) { camera.fov = 50; camera.updateProjectionMatrix(); } camera.lookAt(camLook); if (HOME_TILT) camera.rotateX(-HOME_TILT * Math.PI / 180); /* HOME_TILT */
+  camera.position.copy(_hp0); if (HOME_RAISE) camera.position.y += HOME_RAISE; camLook.copy(_hl0); if (Math.abs(camera.fov - HOME_FOV) > .01) { camera.fov = HOME_FOV; camera.updateProjectionMatrix(); } camera.lookAt(camLook); HOME_UP(); if (HOME_TILT) camera.rotateX(-HOME_TILT * Math.PI / 180); /* HOME_TILT */
   const fade = MENU.hold || k > .986 || k < .008; /* ~1 s of sky at the seam (was ~3 s): it only hides the camera jumping back to the tee, no perf reason */ if (fade !== MENU.fade) { $('#homeFade').classList.toggle('on', fade); MENU.fade = fade; } // dip to sky at the loop seam
 }
 /* HOME_BG_WARM: HOMESNAP, a still of each course's home view at the pose the fly-over restarts from (MENU.t .35), half the screen's CSS size, JPEG (~25 KB; this tab, and
@@ -96,7 +99,7 @@ __SP.HOMESNAP = () => ((() => {
     const el = renderer.domElement, cw = el.clientWidth, chh = el.clientHeight; if (!cw || !chh || !el.width) return; const w = Math.max(2, Math.round(cw * SCALE)), h = Math.max(2, Math.round(chh * SCALE));
     _p.copy(camera.position); _q.copy(camera.quaternion); _l.copy(camLook); const fov = camera.fov, fn = scene.fog.near, ff = scene.fog.far, bg = scene.background; let ok = false;
     try { const D = homePath.dur, kk = (T0 % D) / D, e = homeE(kk); homePath.pos.getPointAt(e, camera.position); homePath.look.getPointAt(e, camLook);
-      if (Math.abs(camera.fov - 50) > .01) { camera.fov = 50; camera.updateProjectionMatrix(); } camera.lookAt(camLook); updateCull();
+      if (Math.abs(camera.fov - HOME_FOV) > .01) { camera.fov = HOME_FOV; camera.updateProjectionMatrix(); } camera.lookAt(camLook); HOME_UP(); updateCull();
       { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; } HLOOK.set(true); /* HOME_LOOK: stills in the home look */
       if (bg && bg.isTexture && skyHidden()) scene.background = null;
       renderer.clear(); renderer.render(scene, camera); renderer.render(grain.sc, grain.cam);
@@ -458,7 +461,7 @@ async function runIntro() {
       mid.innerHTML = `<div class="cred"><small>${n === 0 ? 'starring' : n === cast.length - 1 && cast.length > 1 ? 'with' : 'and'}</small>${name}</div>`; await wait(per); }
     if (stop) return; const crest = C.find(c => c.classList.contains('p-crest'));
     C.forEach(c => c.classList.toggle('hl', c === crest)); faces.forEach(o => crest && lookAt(o, +crest.dataset.k));
-    mid.innerHTML = CID === 'tut' ? `<div class="cred"><small>welcome to the</small>Tutorial</div>` : OSLER_DEV && CID === 'osler' ? `<div class="cred"><small>all live from</small>OslerBrook</div>` : CID === 'augusta' ? `<div class="cred"><small>all live from</small>Peach National</div>` : `<div class="cred"><small>all live from the</small>Toronto Hunt</div>`; await wait(1100);
+    mid.innerHTML = CID === 'tut' ? `<div class="cred"><small>welcome to the</small>Tutorial</div>` : CID === 'riviera' ? `<div class="cred"><small>all live from</small>Riviera</div>` /* RIV_LIVE */ : OSLER_DEV && CID === 'osler' ? `<div class="cred"><small>all live from</small>OslerBrook</div>` : CID === 'augusta' ? `<div class="cred"><small>all live from</small>Peach National</div>` : `<div class="cred"><small>all live from the</small>Toronto Hunt</div>`; await wait(1100);
     if (INTRO_WAIT_ALL && !stop && (!HOLESYS.homeReady() || FULL_WARM)) { const t0 = performance.now(); INTRO.hold = true; try { while (!stop && (!HOLESYS.homeReady() || !HOLESYS.warmAll()) && performance.now() - t0 < INTRO_WAIT_ALL.ms) await wait(40); } finally { INTRO.hold = false; INTRO.held = performance.now() - t0; } if (stop) return; } /* INTRO_WAIT_ALL: the last card stays up (still animating) until every course's first hole is built, at most INTRO_WAIT_ALL.ms; a tap on Skip ends it at once as before */
     end();
   })();
