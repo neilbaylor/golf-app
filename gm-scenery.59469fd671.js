@@ -1000,9 +1000,10 @@ function* buildSceneryG() { /* BUILD_CHUNK2: yields between its parts and throug
   if (PARTS_ONE) { partsOne(P1.tm); partsOne(P1.ti); partsOne(P1.pp); partsOne(P1.pf); } /* PARTS_ONE: the tee markers, their ink, the practice-green poles and flags */
   if (TEE_SIGN) try { teeSign(); } catch (e) { console.error(e); } /* TEE_SIGN */
 }
+const TEE_NUM = { hunt: '#ffffff', osler: '#ffffff', riviera: '#ffffff', tut: '#1d2a1a' }; /* Neil 3 Dec 23:23: the hole number on the tee sign is white on Riviera, the Hunt and OslerBrook, black on the tutorial (cream outline); Peach National keeps its green (TEE_SIGN_INV); any other course: yellow. null = yellow everywhere, as v804 */
 const TEE_SIGN = { w: 1.9, post: 1, side: 4.5, col: { hunt: '#b7312f', augusta: '#1f6b3a', osler: '#2b4f7a', tut: '#ff4f9a' } }; /* Neil 11-29 22:33 (tee signs: "Enamel plate looks good", "Do one for practice too"): every hole's tee has a round enamel sign on a pole in the course's colour (the Hunt red, Augusta green, OslerBrook navy): HOLE, the number, par and yards; the practice hole's is pink: PRACTICE, its number, par and yards. It stands just outside the tee box, front-left (else front-right, then level with the ball, then further up), angled to face the golfer behind the ball, never in water, sand or a tree. w: its width in yards; post: the pole's height under it. Built with the hole (its texture goes up with the hole's). null = no sign, as v679 */
 let TS_SHADOW = null;
-const TEE_SIGN_INV = { augusta: { bg: '#fffaf0', fg: '#1f6b3a' } }; /* TEE_SIGN_INV (Neil 3 Dec 19:07, "make the tee sign at peach national white with green writing"): Peach National's enamel tee sign is white with its writing and inner ring in the course green (no ink outline on the small line, it reads on white). Other courses as before. null = as v800 */
+const TEE_SIGN_INV = { augusta: { bg: '#fffaf0', fg: '#1f6b3a' }, osler: { bg: '#ffd23f', fg: '#1d2a1a' } /* Neil 3 Dec 23:45: OslerBrook's sign yellow with black writing (option B) */ }; /* TEE_SIGN_INV (Neil 3 Dec 19:07, "make the tee sign at peach national white with green writing"): Peach National's enamel tee sign is white with its writing and inner ring in the course green (no ink outline on the small line, it reads on white). Other courses as before. null = as v800 */
 function teeSign() { /* TEE_SIGN */
   const C = TEE_SIGN, f = AUGD ? AUGD.f0 : { u: 0, v: 1 }, rt = { u: f.v, v: -f.u }, P = AUGD ? (AUGD.tees.find(q => q.used) || AUGD.tees[0]).P : [[-5, -7], [5, -7], [5, 7], [-5, 7]];
   const at = (a, w, k) => [f.u * a + rt.u * w * k, f.v * a + rt.v * w * k]; let pos = null;
@@ -1014,7 +1015,7 @@ function teeSign() { /* TEE_SIGN */
     g.beginPath(); g.arc(X, X, R - 30, 0, 7); g.lineWidth = 9; g.strokeStyle = tc; g.stroke();
     g.save(); g.beginPath(); g.arc(X, X, R, 0, 7); g.clip(); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.ellipse(X - 76, X - 132, 206, 76, -.5, 0, 7); g.fill(); g.restore();
     txt(prac ? 'PRACTICE' : 'HOLE', X - 96, prac ? 42 : 48, tc);
-    txt(String(labNo()), X + 66, labNo() > 9 ? 168 : 186, inv ? inv.fg : '#ffd23f', INK, inv ? 10 : 18); /* (TEE_SIGN_INV: the number in green too) */ /* (Neil 11-29 22:45: the practice sign carries a 1 too, no star) */
+    txt(String(labNo()), X + 66, labNo() > 9 ? 168 : 186, inv ? inv.fg : (TEE_NUM && TEE_NUM[CID]) || '#ffd23f', TEE_NUM && TEE_NUM[CID] === INK ? '#fffaf0' : INK, inv ? 10 : 18); /* (TEE_NUM) */ /* (TEE_SIGN_INV: the number in green too) */ /* (Neil 11-29 22:45: the practice sign carries a 1 too, no star) */
     txt(`PAR ${HOLE.par} · ${HOLE.yds}`, X + 138, 44, tc, inv ? null : INK, 9); };
   paint(); const tex = new THREE.CanvasTexture(cvs); tex.anisotropy = Math.min(4, maxAniso || 1);
   if (document.fonts && !document.fonts.check('96px "Luckiest Guy"')) document.fonts.ready.then(() => { paint(); tex.needsUpdate = true; }).catch(() => {});
