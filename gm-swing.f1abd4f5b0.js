@@ -44,14 +44,14 @@ let _elevShown = null;
 function updateElev() { /* ELEV_PLAYER: how far the aim point sits above or below the ball, in feet of the real ground (no plays-like number: like wind, the player does the sum). Only for the shots the player must allow for it on, from 3 ft; the DOM is touched only when the reading changes */
   let k = '';
   if (elevPlan()) { const t = targetUV(), d = (groundHeight(t.u, t.v) - groundHeight(G.ball.u, G.ball.v)) * 3; if (Math.abs(d) >= 3) k = String(Math.round(d)); }
-  const dn = $('#distNum'), kk = k + (ELEV_HUD === 'd' && k ? '|' + dn.textContent : ''); if (kk === _elevShown) return; _elevShown = kk;
+  const dn = $('#distNum'), kk = k + (ELEV_HUD.includes('d') && k ? '|' + dn.textContent : ''); if (kk === _elevShown) return; _elevShown = kk;
   const up = +k > 0, n = Math.abs(+k), tri = `<svg viewBox="0 0 13 11" aria-hidden="true"><path d="${up ? 'M6.5 1.2 L11.8 9.8 H1.2Z' : 'M1.2 1.2 H11.8 L6.5 9.8Z'}" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
   const lbl = k ? `Target ${n} feet ${up ? 'above' : 'below'} the ball` : '';
-  for (const [m, id, html] of [['a', 'elevA', `·&nbsp;${tri}${n} ft`], ['b', 'aimElev', `${tri}${n} ft`], ['c', 'lieElev', `Target&nbsp;${tri}${n} ft`], ['d', 'elevD', `${tri}${n}`]]) {
-    const el = $('#' + id); if (!el) continue; const on = k && m === ELEV_HUD; el.innerHTML = on ? html : ''; el.setAttribute('aria-label', on ? lbl : ''); }
-  if (ELEV_HUD === 'a') setDistLbl(null);
-  if (ELEV_HUD === 'c') fitLieSlope();
-  if (ELEV_HUD === 'd' && k) { const r = document.createRange(); r.selectNodeContents(dn); const a = r.getBoundingClientRect(), b = $('#dist').getBoundingClientRect(); $('#elevD').style.setProperty('--dw', ((a.right - b.left) / UIS.s + 2).toFixed(1) + 'px'); } }
+  for (const [m, id, html] of [['a', 'elevA', `·&nbsp;${tri}${n} ft`], ['b', 'aimElev', `${tri}${n} ft`], ['c', 'lieElev', `Target&nbsp;${tri}${n} ft`], ['d', 'elevD', `${tri}${n}`], ['e', 'elevE', `<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="${up ? '#c9ecb4' : '#ffd6b3'}" stroke="#1d2a1a" stroke-width="2.5"/><path d="${up ? 'M15 7.6 L22.4 20.4 H7.6Z' : 'M7.6 9.6 H22.4 L15 22.4Z'}" fill="#1d2a1a" stroke="#1d2a1a" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="en">${n}<small>ft</small></span>`]]) { /* ELEV_CARD 'e': its own card under the wind card, like the wind: the rise (green) or drop (orange) to the aim point */
+    const el = $('#' + id); if (!el) continue; const on = k && ELEV_HUD.includes(m); el.innerHTML = on ? html : ''; el.setAttribute('aria-label', on ? lbl : ''); }
+  if (ELEV_HUD.includes('a')) setDistLbl(null);
+  if (ELEV_HUD.includes('c')) fitLieSlope();
+  if (ELEV_HUD.includes('d') && k) { const r = document.createRange(); r.selectNodeContents(dn); const a = r.getBoundingClientRect(), b = $('#dist').getBoundingClientRect(); const eD = $('#elevD'); let dw = (a.right - b.left) / UIS.s + 2; eD.style.setProperty('--dw', dw.toFixed(1) + 'px'); if (ELEV_D_FIT) { const tr = $('#tr').getBoundingClientRect(), e = eD.getBoundingClientRect(), over = e.right + 4 * UIS.s - tr.left; if (over > 0) { dw -= over / UIS.s; eD.style.setProperty('--dw', dw.toFixed(1) + 'px'); } } } /* ELEV_D_FIT (v815): a wide number pushed the badge under the hole card: it slides back over the number's corner instead */ }
 function updateShape() {
   updateWindArrow();
   if (G.view !== 'flight') setDist(hudDist(), _bic);
@@ -742,6 +742,14 @@ function kfTok(html) { if (html.indexOf('&') >= 0 || html.indexOf('<!') >= 0) re
   KF_TAG.lastIndex = 0; for (let m; (m = KF_TAG.exec(html));) { skel += html.slice(last, m.index); last = KF_TAG.lastIndex; if (m[1]) { skel += m[0]; continue; } const ei = names.length; names.push(m[2].toLowerCase()); skel += '<' + m[2];
     const a = m[3]; let la = 0; KF_ATT.lastIndex = 0; for (let q; (q = KF_ATT.exec(a));) { const gap = a.slice(la, q.index); if (!KF_SAFE.test(gap)) return null; skel += gap + q[1] + '=""'; la = KF_ATT.lastIndex; vals.push(q[2]); at.push(ei, q[1]); } if (!KF_SAFE.test(a.slice(la))) return null; skel += a.slice(la) + '>'; }
   skel += html.slice(last); return { skel, vals, at, names }; }
+const KF_SPLIT = true; /* perf810: see kfTokS. false = as v810 */
+const KFS = { segs: null, T: null };
+function kfTokS(html) { /* KF_SPLIT: kfTok, but when only the quoted values changed since the last full tokenisation (the pieces between the quotes all equal), its skeleton / element list with the new values: what kfTok would return */
+  const s = html.split('"'), C = KFS, T0 = C.T;
+  if (T0 && s.length === C.segs.length) { const S0 = C.segs; let ok = true; for (let i = 0; i < s.length; i += 2) if (s[i] !== S0[i]) { ok = false; break; }
+    if (ok) { const n = T0.vals.length, vals = new Array(n); for (let k = 0; k < n; k++) { const v = s[2 * k + 1]; if (v.indexOf('<') >= 0 || v.indexOf('>') >= 0 || v.indexOf('&') >= 0) { ok = false; break; } vals[k] = v; } if (ok) return { skel: T0.skel, vals, at: T0.at, names: T0.names }; } }
+  const T = kfTok(html); C.T = null; C.segs = null; if (T && s.length === 2 * T.vals.length + 1) { let ok = true; for (let k = 0; k < T.vals.length; k++) if (s[2 * k + 1] !== T.vals[k]) { ok = false; break; } if (ok) { C.T = T; C.segs = s; } } /* (kept only when every quote pair is exactly one attribute value) */
+  return T; }
 function kfBind(el, T) { KF.el = el; KF.skel = null; KF.nodes = null; if (!T) return; /* KNOB_FAST: after a full update, each value's live attribute (checked: the element's name, the attribute there, its value) */
   const E = el.getElementsByTagName('*'); if (E.length !== T.names.length) return; for (let i = 0; i < E.length; i++) if (E[i].nodeName.toLowerCase() !== T.names[i]) return;
   const nodes = [], seen = new Set(); for (let i = 0; i < T.vals.length; i++) { const nd = E[T.at[2 * i]].getAttributeNode(T.at[2 * i + 1]); if (!nd || nd.value !== T.vals[i] || seen.has(nd)) return; seen.add(nd); nodes.push(nd); }
@@ -811,7 +819,7 @@ function renderDial(dt, t) {
     else SW.head *= Math.pow(.02, dt); }
   const prog = SW.phase === 'back' ? clamp(SW.vis, 0, 1.1) : SW.phase === 'down' && SW.max > 0 ? clamp(1 - SW.vis / SW.max, 0, 1) : 0;
   const st = { head: SW.head, prog, cx: 110 + SW.tilt, cy: HOME + SW.vis * TRAVEL, pull: SW.vis, vel: SW.vel, tilt: SW.tilt, phase: SW.phase === 'release' ? 'idle' : SW.phase, rel: SW.rel, t, mood: G.mood, near: Math.abs(SW.vis - ps) < .03 && SW.max > .1 };
-  const kh = KNOBS[G.knob].draw(st); if (kh !== DC.knob) { const KT = KNOB_FAST ? kfTok(kh) : null; if (!(KT && kfPatch(elKnob, KT))) { if (!KNOB_MORPH || !morphSVG(elKnob, kh)) elKnob.innerHTML = kh; if (KNOB_FAST) kfBind(elKnob, KT); } DC.knob = kh; } /* KNOB_FAST */
+  const kh = KNOBS[G.knob].draw(st); if (kh !== DC.knob) { const KT = KNOB_FAST ? (KF_SPLIT ? kfTokS(kh) : kfTok(kh)) : null; /* KF_SPLIT */ if (!(KT && kfPatch(elKnob, KT))) { if (!KNOB_MORPH || !morphSVG(elKnob, kh)) elKnob.innerHTML = kh; if (KNOB_FAST) kfBind(elKnob, KT); } DC.knob = kh; } /* KNOB_FAST */
 }
 /* ================= PUTTING ================= */
 // rolling ball on the green: friction (stimp ~10) + gravity along the slope (5/7 g for a rolling sphere) + the cup
