@@ -99,15 +99,100 @@ function labTree(t, ti, tw, trunks, crowns) { /* LAB_EUC / LAB_PALM: one eucalyp
   for (let k = 0; k < nf; k++) { const a = af + k * 6.28 / nf + (Rp() - .5) * .9, tilt = .08 + Rp() * .14, len = (H - fy) * (.86 + Rp() * .12) / Math.cos(tilt), dir = new THREE.Vector3(Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)), T = base.clone().addScaledVector(dir, len);
     limb(base, T, .55, pale); tops.push({ a, T, dir, len }); }
   const G = ['#7b9070', '#6c8263', '#879a7a', '#5f7558', '#91a382', '#738a69'];
-  const ns = 13 + Math.floor(Rp() * 5), yq = new THREE.Quaternion(), ye = new THREE.Euler();
+  const EL = LAB_EUC_LITE && AUGD && AUGD.LAB && AUGD.LAB.eucLite, ns = EL ? 8 + Math.floor(Rp() * 3) : 13 + Math.floor(Rp() * 5), yq = new THREE.Quaternion(), ye = new THREE.Euler(); /* LAB_EUC_LITE */
   for (let k = 0; k < ns; k++) { /* a spray: a point up a leader, a short limb out to it, a loose flat cluster of small clumps */
     const L_ = tops[k % tops.length], f = k < tops.length ? 1 : .12 + Rp() * .86, A = base.clone().addScaledVector(L_.dir, L_.len * f), w = Math.sin(Math.PI * Math.min(1, .3 + f * .6));
     const a = L_.a + (Rp() - .5) * 2.6, out = R * w * (k < tops.length ? .1 : .12 + Rp() * .45), Bp = A.clone().add(new THREE.Vector3(Math.cos(a) * out, out * (.15 + Rp() * .35), Math.sin(a) * out));
     if (out > .8) limb(A, Bp, .2, pale);
-    const sr = Math.max(1.1, R * (.42 + Rp() * .25) * (.6 + .4 * w)), nb = 3, cs = G[Math.floor(Rp() * G.length)];
-    for (let j = 0; j < nb; j++) { const b = Rp() * 6.28, o = sr * (j ? .45 + Rp() * .55 : 0), bs = sr * (.55 + Rp() * .25), vs = .55 + Rp() * .22, P = Bp.clone().add(new THREE.Vector3(Math.cos(b) * o, (Rp() - .4) * sr * .35, Math.sin(b) * o));
+    const sr = Math.max(1.1, R * (.42 + Rp() * .25) * (.6 + .4 * w)), nb = EL ? 2 : 3, cs = G[Math.floor(Rp() * G.length)];
+    for (let j = 0; j < nb; j++) { const b = Rp() * 6.28, o = sr * (j ? .45 + Rp() * .55 : 0), bs = sr * (.55 + Rp() * .25) * (EL ? 1.18 : 1), vs = .55 + Rp() * .22, P = Bp.clone().add(new THREE.Vector3(Math.cos(b) * o, (Rp() - .4) * sr * .35, Math.sin(b) * o));
       crowns.push({ p: P, s: [bs * (1.1 + Rp() * .3), bs * vs, bs * (.6 + Rp() * .3)], q: yq.setFromEuler(ye.set((Rp() - .5) * .35, Rp() * 6.28, (Rp() - .5) * .35)).clone(), r: Rp(), c: Rp() < .7 ? cs : G[Math.floor(Rp() * G.length)], tid: ti }); t.blobs.push([P.x - tw.x, P.y - tw.y, -(P.z - tw.z), bs, vs]); } }
   t.rh = Math.max(t.r * 1.2, ...t.blobs.map(b => Math.hypot(b[0], b[2]) + b[3])) + .3; }
+function labSycForm(j, t) { return LAB_SYC && j.LAB && j.LAB.sycamore && t.form === 'syc' ? 'syc' : undefined; } /* LAB_SYC: a Riviera hole's sycamores -> tree code 'syc' */
+function labSyc(t, ti, tw, trunks, crowns) { /* LAB_SYC: a bare California sycamore: a pale, chalky trunk that leans and kinks, splitting low into a few big crooked limbs that wander out and up, each forking twice into thinner pale branches; only a few small, thin, pale olive-brown sprays at the tips (almost leafless). Same trunk / crown instance lists as every tree */
+  const Rp = rng(Math.round(t.u * 71 + t.v * 37) + 11), L = (t.lean || 0) + .05, la = t.leanA || 0, up = new THREE.Vector3(0, 1, 0); t.blobs = [];
+  const P0 = ['#ece8dc', '#e4dfd0', '#f2efe6', '#ddd6c4'], pale = P0[Math.floor(Rp() * 4)], pale2 = P0[Math.floor(Rp() * 4)];
+  const limb = (A, B, w, c) => { const dv = B.clone().sub(A), len = dv.length(); if (len < .05) return; trunks.push({ p: A.clone(), s: [w, len, w], q: new THREE.Quaternion().setFromUnitVectors(up, dv.normalize()), c, tid: ti }); };
+  const H = Math.max(6, t.h), R = clamp(t.r, 3, 9), dir = (a, e) => new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e));
+  /* the trunk: two or three crooked pieces, leaning */
+  const lx = Math.sin(L) * Math.cos(la), lz = Math.sin(L) * Math.sin(la); let P = tw.clone(); const fy = H * (.22 + Rp() * .12), seg = 2 + (Rp() < .5 ? 1 : 0);
+  for (let k = 1; k <= seg; k++) { const f = k / seg, Q = tw.clone().add(new THREE.Vector3(lx * fy * f * 1.6 + (Rp() - .5) * .5, fy * f, lz * fy * f * 1.6 + (Rp() - .5) * .5)); limb(P, Q, 1.05 - .12 * k, pale); P = Q; }
+  t.lx = lx * 1.6; t.lv = -lz * 1.6;
+  const G = ['#a7a58c', '#b3ae96', '#9a9a82', '#bdb6a0', '#8f927c'], tips = [];
+  const grow = (A, a, e, len, w, depth) => { /* a main limb bends once, then forks into two or three straight branches (kept cheap: ~20 trunk pieces a tree) */
+    const a2 = a + (Rp() - .5) * .9, e2 = e + (Rp() - .45) * .5; let B;
+    if (depth) { B = A.clone().addScaledVector(dir(a2, e2), len); limb(A, B, w, pale2); tips.push(B); return; }
+    const m = A.clone().addScaledVector(dir(a, e), len * .5); B = m.clone().addScaledVector(dir(a2, e2), len * .5); limb(A, m, w, pale); limb(m, B, w * .8, pale2);
+    const nf = 2 + (Rp() < .35 ? 1 : 0); for (let k = 0; k < nf; k++) grow(B, a2 + (k - (nf - 1) / 2) * (.7 + Rp() * .5), clamp(e2 + (Rp() - .3) * .5, -.15, 1.3), len * (.75 + Rp() * .2), w * .55, depth + 1); };
+  const nl = 3 + Math.floor(Rp() * 2), a0 = Rp() * 6.28, top = H - fy;
+  for (let k = 0; k < nl; k++) { const a = a0 + k * 6.28 / nl + (Rp() - .5) * .8, e = .55 + Rp() * .5, len = Math.hypot(R * .55, top * .55) * (.8 + Rp() * .3); grow(P, a, e, len, .62, 0); }
+  /* a few thin sprays at the tips: small, flat, pale (it's winter: mostly bare) */
+  for (const B of tips) { if (Rp() < .5) continue; const bs = .45 + Rp() * .45, vs = .3 + Rp() * .15, c = G[Math.floor(Rp() * G.length)];
+    crowns.push({ p: B.clone(), s: [bs * 1.2, bs * vs, bs], q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Rp() * 6.28, 0)), r: Rp(), c, tid: ti }); t.blobs.push([B.x - tw.x, B.y - tw.y, -(B.z - tw.z), bs, vs]); }
+  if (!t.blobs.length && tips.length) { const B = tips[0]; t.blobs.push([B.x - tw.x, B.y - tw.y, -(B.z - tw.z), .6, .5]); }
+  t.rh = Math.max(t.r * .9, ...tips.map(B => Math.hypot(B.x - tw.x, B.z - tw.z))) + .3; }
+function labWashPaint(g, X, Y, ppy) { /* LAB_BARRANCA: the barranca's wash (a narrow pale sand-and-gravel bed snaking down its middle, Neil's photos of 8): a soft shadowed edge, the pale bed, a lighter middle and a scatter of grey stones */
+  const W = AUGD.WASH, Rw = rng(733); g.save(); g.lineJoin = g.lineCap = 'round';
+  for (const L of W.L) { const tr = () => { g.beginPath(); L.forEach(([u, v], i) => i ? g.lineTo(X(u), Y(v)) : g.moveTo(X(u), Y(v))); };
+    tr(); g.lineWidth = (W.w + 1.4) * ppy; g.strokeStyle = 'rgba(96,84,52,.55)'; g.stroke(); tr(); g.lineWidth = W.w * ppy; g.strokeStyle = '#e3d9c2'; g.stroke(); tr(); g.lineWidth = W.w * .5 * ppy; g.strokeStyle = '#f1ebdc'; g.stroke();
+    for (let i = 1; i < L.length; i++) { const [a, b] = [L[i - 1], L[i]]; for (let k = 0; k < 3; k++) { const t = Rw(), o = (Rw() - .5) * W.w * .8, du = b[0] - a[0], dv = b[1] - a[1], n = Math.hypot(du, dv) || 1; g.beginPath(); g.arc(X(a[0] + du * t - dv / n * o), Y(a[1] + dv * t + du / n * o), (.12 + Rw() * .18) * ppy, 0, 6.283); g.fillStyle = Rw() < .5 ? '#b7ad99' : '#9d9483'; g.fill(); } } }
+  g.restore(); }
+function labNearWash(u, v) { const W = AUGD.WASH, r = W.w / 2 + .5; for (const L of W.L) for (let i = 1; i < L.length; i++) { const A = L[i - 1], B = L[i], bx = B[0] - A[0], by = B[1] - A[1], t = clamp(((u - A[0]) * bx + (v - A[1]) * by) / (bx * bx + by * by || 1), 0, 1); if (Math.hypot(u - A[0] - bx * t, v - A[1] - by * t) < r) return true; } return false; } /* LAB_BARRANCA: no grass tufts on the wash */
+let LAB_CLUB_TEX = null; /* LAB_CLUB: the clubhouse atlas, painted once a session (5 rows: the main range's long face, its end, the gable block's face with the big arched window, the cupola, the roof tiles) */
+function labClubTex() { if (LAB_CLUB_TEX) return LAB_CLUB_TEX; const S = 1024, RH = 200, c = document.createElement('canvas'); c.width = S; c.height = S; const g = c.getContext('2d'); let sd = 917; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const row = (k, Wm, Hm, fn) => { g.save(); g.beginPath(); g.rect(0, k * RH, S, RH); g.clip(); g.setTransform(S / Wm, 0, 0, -RH / Hm, 0, k * RH + RH); fn(Wm, Hm); g.restore(); }; /* (metres, y up from the wall's foot) */
+  const wall = (Wm, Hm) => { g.fillStyle = '#f2e2c2'; g.fillRect(0, 0, Wm, Hm); g.fillStyle = 'rgba(160,130,95,.16)'; for (let i = 0; i < 40; i++) g.fillRect(R() * Wm, R() * Hm, 1 + R() * 3, .2 + R() * .4); g.fillStyle = '#d9c9ab'; g.fillRect(0, Hm - .55, Wm, .55); g.fillStyle = '#8a3b26'; g.fillRect(0, Hm - .25, Wm, .25); }; /* cream stucco, a cornice and the red eave */
+  const arch = (x, y, w, h, col) => { g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x - w / 2, y + h - w / 2); g.arc(x, y + h - w / 2, w / 2, Math.PI, 0, true); g.lineTo(x + w / 2, y); g.closePath(); g.fillStyle = col; g.fill(); };
+  const win = (x, y, w, h) => { g.fillStyle = '#5b4a3d'; g.fillRect(x - w / 2 - .15, y - .15, w + .3, h + .3); g.fillStyle = '#2f3a44'; g.fillRect(x - w / 2, y, w, h); g.fillStyle = 'rgba(190,210,225,.35)'; g.fillRect(x - w / 2, y + h * .55, w, h * .1); };
+  const hedge = (Wm) => { g.fillStyle = '#3d5a2a'; g.beginPath(); g.moveTo(0, 0); for (let x = 0; x <= Wm; x += .8) g.lineTo(x, 1.4 + Math.sin(x * 1.7) * .25 + R() * .3); g.lineTo(Wm, 0); g.closePath(); g.fill(); g.fillStyle = '#c8322b'; for (let i = 0; i < Wm * .8; i++) { g.beginPath(); g.arc(R() * Wm, .4 + R() * .9, .12 + R() * .1, 0, 6.3); g.fill(); } };
+  row(0, 96, 11.5, (W, H) => { wall(W, H); for (let x = 4; x < W - 2; x += 4.2) { if (Math.abs(x - W / 2) < 12) arch(x, 0, 2.6, 4.2, '#3a3530'); else win(x, 1.4, 1.3, 2.4); win(x, 6.2, 1.2, 2.2); } g.fillStyle = '#d6c6a8'; g.fillRect(0, 5.1, W, .35); hedge(W); }); /* the main range: an arcade in the middle, windows */
+  row(1, 30, 11.5, (W, H) => { wall(W, H); for (const x of [6, 12, 18, 24]) { win(x, 1.4, 1.3, 2.4); win(x, 6.2, 1.2, 2.2); } hedge(W); });
+  row(2, 24, 15.5, (W, H) => { wall(W, H); arch(W / 2, 4.8, 6.2, 8.6, '#5b4a3d'); arch(W / 2, 5, 5.6, 8.2, '#2c3540'); g.strokeStyle = '#efe4cf'; g.lineWidth = .25; g.beginPath(); g.moveTo(W / 2, 5); g.lineTo(W / 2, 12.4); g.moveTo(W / 2 - 2.8, 9); g.lineTo(W / 2 + 2.8, 9); g.stroke(); for (const x of [3.5, 20.5]) { arch(x, 0, 2.4, 3.8, '#3a3530'); win(x, 6, 1.2, 2.2); win(x, 10, 1.1, 2); } g.fillStyle = '#d6c6a8'; g.fillRect(W / 2 - 4, 4.4, 8, .4); hedge(W); }); /* the gable block: the big arched window */
+  row(3, 5, 21, (W, H) => { g.fillStyle = '#f2e2c2'; g.fillRect(0, 0, W, H); arch(W / 2, 16.4, 2.2, 3.2, '#3d3530'); g.fillStyle = '#8a3b26'; g.fillRect(0, H - .3, W, .3); }); /* the cupola (only its top shows above the gable block) */
+  row(4, 20, 4, (W, H) => { g.fillStyle = '#b4523a'; g.fillRect(0, 0, W, H); for (let y = 0; y < H; y += .32) { g.fillStyle = y % .64 < .32 ? 'rgba(80,25,15,.28)' : 'rgba(225,140,100,.18)'; g.fillRect(0, y, W, .1); } for (let i = 0; i < 260; i++) { g.fillStyle = R() < .5 ? 'rgba(120,45,25,.25)' : 'rgba(215,120,80,.25)'; g.fillRect(R() * W, R() * H, .3 + R() * .8, .12); } }); /* clay tiles */
+  g.save(); g.fillStyle = '#5d8a43'; g.fillRect(0, 5 * RH, S, S - 5 * RH); for (let i = 0; i < 60; i++) { g.fillStyle = R() < .5 ? 'rgba(40,70,30,.35)' : 'rgba(150,190,90,.25)'; g.fillRect(R() * S, 5 * RH + R() * (S - 5 * RH), 6 + R() * 30, 2 + R() * 4); } g.restore(); /* (row 5: the bank's turf and hedges, for a clubhouse off the hole's grid) */
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; LAB_CLUB_TEX = { t, RH: RH / S }; return LAB_CLUB_TEX; }
+function labClub() { /* LAB_CLUB: the clubhouse on its hill (Riviera 1 / 18 / 10 ...): three hip-roofed blocks with painted faces, one mesh, one draw (~40 triangles); per-face shade from the sun (vertex colours) */
+  const T = labClubTex(), rv = k => [1 - (k + 1) * T.RH, 1 - k * T.RH], pos = [], uv = [], col = [], idx = [], sun = new THREE.Vector3(-.55, .5, .35).normalize();
+  const quad = (A, B, C, D, rowk, n) => { const [v0, v1] = rv(rowk), k = pos.length / 3, sh = .72 + .28 * Math.max(0, n.dot(sun)); [A, B, C, D].forEach(p => pos.push(p.x, p.y, p.z)); uv.push(0, v0, 1, v0, 1, v1, 0, v1); for (let i = 0; i < 4; i++) col.push(sh, sh, sh); idx.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+  const tri = (A, B, C, n, s3) => { const [v0, v1] = rv(4), k = pos.length / 3, sh = .7 + .3 * Math.max(0, n.dot(sun)); [A, B, C].forEach(p => pos.push(p.x, p.y, p.z)); uv.push(0, v0, s3, v0, s3 / 2, v1); for (let i = 0; i < 3; i++) col.push(sh, sh, sh); idx.push(k, k + 1, k + 2); };
+  for (const b of AUGD.LAB.clubhouse.blocks) { const e = new THREE.Vector3(Math.cos(b.a), 0, -Math.sin(b.a)), n = new THREE.Vector3(-Math.sin(b.a) * b.s, 0, -Math.cos(b.a) * b.s), C0 = new THREE.Vector3(b.c[0], b.y0 - 1.5, -b.c[1]), L = b.L / 2, W = b.W / 2, H = b.H + 1.5;
+    const P = (i, j, h) => C0.clone().addScaledVector(e, i * L).addScaledVector(n, j * W).add(new THREE.Vector3(0, h, 0)), up = new THREE.Vector3(0, 1, 0);
+    const rows = b.k === 'main' || b.k === 'wing' ? [0, 1] : b.k === 'gable' ? [2, 2] : [3, 3];
+    quad(P(-1, 1, 0), P(1, 1, 0), P(1, 1, H), P(-1, 1, H), rows[0], n); quad(P(1, -1, 0), P(-1, -1, 0), P(-1, -1, H), P(1, -1, H), rows[0], n.clone().negate());
+    quad(P(1, 1, 0), P(1, -1, 0), P(1, -1, H), P(1, 1, H), rows[1], e); quad(P(-1, -1, 0), P(-1, 1, 0), P(-1, 1, H), P(-1, -1, H), rows[1], e.clone().negate());
+    const rr = Math.min(L, W) * .98, R1 = C0.clone().addScaledVector(e, -(L - rr)).add(new THREE.Vector3(0, H + b.r, 0)), R2 = C0.clone().addScaledVector(e, L - rr).add(new THREE.Vector3(0, H + b.r, 0)); /* the hip roof: a ridge along the long axis (a point when square) */
+    const ov = .5, Q = (i, j) => C0.clone().addScaledVector(e, i * (L + ov)).addScaledVector(n, j * (W + ov)).add(new THREE.Vector3(0, H - .2, 0)), nn = (a, c_) => a.clone().multiplyScalar(.7).add(up.clone().multiplyScalar(.7)).normalize();
+    quad(Q(-1, 1), Q(1, 1), R2, R1, 4, nn(n)); quad(Q(1, -1), Q(-1, -1), R1, R2, 4, nn(n.clone().negate())); tri(Q(1, 1), Q(1, -1), R2, nn(e), 1); tri(Q(-1, -1), Q(-1, 1), R1, nn(e.clone().negate()), 1); }
+  if (AUGD.LAB.clubhouse.far) { /* off the hole's grid (seen from 3, 9, 11, 14): the hill it stands on, as a turf bank from the far land up to its terrace: 5 quads */
+    const b = AUGD.LAB.clubhouse.blocks[0], e = new THREE.Vector3(Math.cos(b.a), 0, -Math.sin(b.a)), n = new THREE.Vector3(-Math.sin(b.a), 0, -Math.cos(b.a)), C0 = new THREE.Vector3(b.c[0], 0, -b.c[1]);
+    const y1 = b.y0 - 1.4, y0 = Math.min(y1 - 2, (AUGD.hFar ?? 0) - 3), L = b.L / 2 + 8, W = b.W / 2 + 14, L2 = L + Math.max(10, (y1 - y0) * 1.6), W2 = W + Math.max(10, (y1 - y0) * 1.6), gv = [1 - T.RH * 5 - .002, .002];
+    const Q = (i, j, l, w, y) => C0.clone().addScaledVector(e, i * l).addScaledVector(n, j * w).add(new THREE.Vector3(0, y, 0)), sun2 = new THREE.Vector3(-.55, .5, .35).normalize();
+    const bq = (A, B, Cc, D, nn) => { const k = pos.length / 3, sh = .72 + .28 * Math.max(0, nn.dot(sun2)); [A, B, Cc, D].forEach(p => pos.push(p.x, p.y, p.z)); uv.push(0, gv[1], 1, gv[1], 1, gv[0], 0, gv[0]); for (let i = 0; i < 4; i++) col.push(sh, sh, sh); idx.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+    const up = new THREE.Vector3(0, 1, 0), sl = v => v.clone().multiplyScalar(.6).add(up.clone().multiplyScalar(.8)).normalize();
+    bq(Q(-1, 1, L2, W2, y0), Q(1, 1, L2, W2, y0), Q(1, 1, L, W, y1), Q(-1, 1, L, W, y1), sl(n)); bq(Q(1, -1, L2, W2, y0), Q(-1, -1, L2, W2, y0), Q(-1, -1, L, W, y1), Q(1, -1, L, W, y1), sl(n.clone().negate()));
+    bq(Q(1, 1, L2, W2, y0), Q(1, -1, L2, W2, y0), Q(1, -1, L, W, y1), Q(1, 1, L, W, y1), sl(e)); bq(Q(-1, -1, L2, W2, y0), Q(-1, 1, L2, W2, y0), Q(-1, 1, L, W, y1), Q(-1, -1, L, W, y1), sl(e.clone().negate()));
+    bq(Q(-1, -1, L, W, y1), Q(1, -1, L, W, y1), Q(1, 1, L, W, y1), Q(-1, 1, L, W, y1), up); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: T.t, vertexColors: true, side: THREE.DoubleSide })); m.userData.ink = false; m.name = 'labClub'; m.matrixAutoUpdate = false; m.updateMatrix(); HS.add(m); }
+function labDryPaint(g, X, Y, ppy) { /* LAB_DRY (Neil 3 Dec, v2): Riviera's burned-out dormant kikuyu: broad flat tan sweeps (browner on the sun-facing banks: k), a soft feathered edge, a mottled interior of streaks running down the slope (a: the patch's down-slope direction) in darker and paler straw, and drifts of green creeping through. Paint only */
+  const Rd = rng(5150);
+  for (const D of AUGD.LAB.dry) { const P = D.p || D, a0 = D.a ?? 0, k = D.k ?? .6, dk = !!D.dk; /* dk: a dark, dense shrub-and-ivy bank (Riviera 6's hillside behind the green), the same strokes in dark greens */ let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [u, v] of P) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+    const path = () => { g.beginPath(); P.forEach(([u, v], i) => i ? g.lineTo(X(u), Y(v)) : g.moveTo(X(u), Y(v))); g.closePath(); };
+    g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+    for (const [w, al] of [[4.2, .07], [2.6, .1], [1.3, .14]]) { path(); g.lineWidth = w * ppy; g.strokeStyle = dk ? `rgba(36,62,30,${(al * 2).toFixed(3)})` : `rgba(178,158,104,${(al * (.6 + .6 * k)).toFixed(3)})`; g.stroke(); } /* the feathered edge, out past the outline */
+    path(); g.fillStyle = dk ? 'rgba(40,66,32,.82)' : `rgba(184,164,110,${(.4 + .25 * k).toFixed(3)})`; g.fill(); g.clip();
+    const area = (u1 - u0) * (v1 - v0), n = Math.min(1800, Math.ceil(area / 2.2)), cu = Math.cos(a0), sv = Math.sin(a0), DK = ['rgba(150,128,80,.28)', 'rgba(140,120,74,.22)', 'rgba(162,140,88,.26)'], LT = ['rgba(214,198,146,.26)', 'rgba(222,208,160,.22)'], GN = ['rgba(104,146,66,.3)', 'rgba(118,158,72,.26)', 'rgba(96,136,60,.24)'];
+    for (let i = 0; i < n; i++) { const u = u0 + Rd() * (u1 - u0), v = v0 + Rd() * (v1 - v0), r = Rd(), L = (1.8 + Rd() * 4.5) * (r < .12 ? 2 : 1), wd = .35 + Rd() * .9, ja = (Rd() - .5) * .5, du = Math.cos(a0 + ja), dv = Math.sin(a0 + ja);
+      g.beginPath(); g.moveTo(X(u - du * L / 2), Y(v - dv * L / 2)); g.lineTo(X(u + du * L / 2), Y(v + dv * L / 2)); g.lineWidth = wd * ppy; g.strokeStyle = dk ? (r < .5 ? 'rgba(22,40,20,.4)' : r < .8 ? 'rgba(58,92,44,.35)' : 'rgba(84,116,58,.3)') : r < .42 ? DK[(Rd() * 3) | 0] : r < .7 ? LT[(Rd() * 2) | 0] : GN[(Rd() * 3) | 0]; g.stroke(); } /* streaks down the slope: darker, paler, and green drifts */
+    g.restore(); void cu; void sv; } }
+function labStakes() { /* LAB_BARRANCA: red stakes round the barranca (and, with LAB.obStakes, along the out-of-bounds edge) of a Riviera hole: one instanced mesh, as the Hunt's */
+  const C = AUGD.CROP, edge = (u, v) => Math.abs(u - C.U0) < .6 || Math.abs(u - C.U1) < .6 || Math.abs(v - C.V0) < .6 || Math.abs(v - C.V1) < .6, list = [];
+  const ring = (P, step) => { for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1 || (edge(a[0], a[1]) && edge(b[0], b[1]))) continue;
+    for (let d = step / 2; d < L; d += step) { const u = a[0] + (b[0] - a[0]) * d / L, v = a[1] + (b[1] - a[1]) * d / L; if (!edge(u, v) && u > C.U0 && u < C.U1 && v > C.V0 && v < C.V1 && !list.some(p => Math.hypot(p[0] - u, p[1] - v) < step * .6)) list.push([u, v]); } } };
+  if (AUGD.BARR) for (const i of AUGD.BARR) if (AUGD.water[i]) ring(AUGD.water[i].P, 12);
+  if (AUGD.LAB.obStakes) for (const q of AUGD.ob) ring(q.P, 16);
+  if (!list.length) return; const sg = new THREE.CylinderGeometry(.09, .09, 1.1, 6), im = new THREE.InstancedMesh(sg, toon(0xe0383a), list.length), M = new THREE.Matrix4(); list.forEach(([u, v], i) => im.setMatrixAt(i, M.makeTranslation(u, groundHeight(u, v) + .55, -v))); im.name = 'labStakes'; HS.add(im); }
 function treesSetup() {
   const blobGeo = new THREE.SphereGeometry(1, 11, 8); const p = blobGeo.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const n = 1 + 0.09 * Math.sin(x * 5.1 + y * 3.3) + 0.07 * Math.sin(z * 6.7 - y * 4.1); p.setXYZ(i, x * n, y * n * 0.92, z * n); }
@@ -138,7 +223,17 @@ function treesSetup() {
       _ax.set(Math.sin(la), 0, -Math.cos(la)); trunks.push({ p: tw.clone(), s: [.8, t.h * .86, .8], q: new THREE.Quaternion().setFromAxisAngle(_ax, L), tid: ti }); t.blobs = [];
       const bs = t.r * (1.6 + Rb() * .3), vs = .52 + Rb() * .14, hh = t.h - bs * vs * .42, bx = lx * hh, bz = lz * hh; /* (refine_aug2, Neil's photo of 9: a wide, deep crown that overlaps its neighbours' into one canopy line) */
       crowns.push({ p: tw.clone().add(new THREE.Vector3(bx, hh, bz)), s: [bs, bs * vs, bs], r: Rb(), tid: ti }); t.blobs.push([bx, hh, -bz, bs, vs]); return; }
+    if (t.syc) { labSyc(t, ti, tw, trunks, crowns); return; } /* LAB_SYC */
     if (t.euc || t.palm) { labTree(t, ti, tw, trunks, crowns); return; } /* LAB_EUC / LAB_PALM */
+    if (PITCH_TREE && t.pitch) { /* PITCH_TREE: Pinus rigida (Neil's Pine Valley photos): leaning, dark, bare to ~60%; irregular open clumps on short branches, the top one small */
+      const L = t.lean ?? R() * .06, la = t.leanA ?? R() * 6.28, lx = Math.sin(L) * Math.cos(la), lz = Math.sin(L) * Math.sin(la); t.lx = lx; t.lv = -lz; _ax.set(Math.sin(la), 0, -Math.cos(la)); const tq = new THREE.Quaternion().setFromAxisAngle(_ax, L);
+      const P = Object.assign({}, PITCH_DEF, (AUGD && AUGD.LAB && AUGD.LAB.pitch) || {}), pc = () => P.greens[Math.floor(R() * P.greens.length)]; trunks.push({ p: tw.clone(), s: [.52, t.h * .9, .52], q: tq, tid: ti, c: P.bark[ti % P.bark.length] }); t.blobs = []; const n = 5 + Math.floor(R() * 3), a0 = R() * 6.28, up = new THREE.Vector3(0, 1, 0), cc = pc();
+      for (let k = 0; k < n; k++) { const top = k === 0, f = top ? .93 + R() * .05 : .58 + (k / n) * .3 + R() * .08, hh = t.h * f, a = a0 + k * 2.4 + (R() - .5) * 1.1, reach = top ? .06 : (.22 + R() * .4) * P.reach * (1.15 - (f - .58)), off = t.r * reach;
+        const bs = t.r * (top ? .3 : P.clump + R() * .14), vs = .58 + R() * .22, bx = lx * hh + Math.cos(a) * off, bz = lz * hh + Math.sin(a) * off;
+        crowns.push({ p: tw.clone().add(new THREE.Vector3(bx, hh, bz)), s: [bs * (1.1 + R() * .3), bs * vs, bs * (.8 + R() * .3)], r: R(), tid: ti, c: R() < .7 ? cc : pc() }); t.blobs.push([bx, hh, -bz, bs, vs]);
+        if (!top && off > bs * .5) { const hb = hh - bs * .5 - R() * t.h * .04, A = tw.clone().add(new THREE.Vector3(lx * hb, hb, lz * hb)), B = tw.clone().add(new THREE.Vector3(bx, hh - bs * .2, bz)), dv = B.clone().sub(A), Ld = dv.length();
+          trunks.push({ p: A, s: [.16, Ld, .16], q: new THREE.Quaternion().setFromUnitVectors(up, dv.normalize()), tid: ti, c: P.bark[(ti + k) % P.bark.length] }); } } /* (the short branches drawn with the trunks: the same piece, so no branch mesh is added on a course without loblollies) */
+      return; }
     if (t.lob) { /* Augusta's loblolly pine: a tall, bare, slightly leaning trunk and a few small, flat-ish clumps of needles right at the top */
       const L = t.lean ?? R() * .04, la = t.leanA ?? R() * 6.28, lx = Math.sin(L) * Math.cos(la), lz = Math.sin(L) * Math.sin(la); t.lx = lx; t.lv = -lz; /* lean, in yards across per yard up */
       _ax.set(Math.sin(la), 0, -Math.cos(la)); const tq = new THREE.Quaternion().setFromAxisAngle(_ax, L);
@@ -213,6 +308,7 @@ function treesSetup() {
     inst(pG, tsh(0xffffff, 1), plates, (o, s) => s.set(o.s[0], o.s[1], o.s[2]), o => o.c, null, pF); inst(pG, inkMat, plates, (o, s) => s.set(o.s[0] + .28, o.s[1] + .22, o.s[2] + .28), null, null, pF); }
   if (sl) yield; inst(trunkGeo, tsh(0x8a5a35, 0), branches, (o, s) => s.set(o.s[0], o.s[1], o.s[2]), null, null, trunkFar);
   inst(trunkGeo, inkMat, branches, (o, s) => s.set(o.s[0] * 1.6, o.s[1], o.s[2] * 1.6), null, null, inkNone);
+  if (LAB_PV_LOOK && AUGD && AUGD.LAB && AUGD.LAB.treeTone && AUGD.LAB.treeTone.trunk) { const TC = AUGD.LAB.treeTone.trunk; trunks.forEach((o, i) => { if (!o.c) o.c = TC[i % TC.length]; }); } /* LAB_PV_LOOK: pitch-pine bark */
   if (sl) yield; if (trunks.some(o => o.c)) inst(trunkGeo, tsh(0xffffff, 1), trunks, (o, s) => s.set(o.s[0], o.s[1], o.s[2]), o => o.c || '#8a5a35', null, trunkFar); /* OPINE: the Ontario pines' dark and orange-red bark (a colour per trunk; the rest the same brown) */
   else inst(trunkGeo, tsh(0x8a5a35, 0), trunks, (o, s) => s.set(o.s[0], o.s[1], o.s[2]), null, null, trunkFar);
   inst(trunkGeo, inkMat, trunks, (o, s) => s.set(o.s[0] * 1.45, o.s[1], o.s[2] * 1.45), null, null, inkNone); };
@@ -297,6 +393,14 @@ function bushSetup() { if (!BUSHES.length) return null;
 const LAB_PV_TONE = true; /* Pine Valley 7 (lab): the hole's crown colours from d.LAB.treeTone { broad: [...], pine: [...] } (the deep blue-green pitch-pine woods of Neil's photos). false = the game's greens */
 const LAB_PV_ISLANDS = true; /* Pine Valley 7 (lab): Hell's Half Acre's scrub islands, stones and turf-lip grass, and the waste's sand lie, only where the hole has d.LAB.islands. false = none */
 const LABPV = { geo: null }; /* LAB_PV_ISLANDS: its shared geometries (made once, kept like the bushes') */
+function labPVPaint(cv) { /* LAB_PV_LOOK (Pine Valley 7): d.LAB.woodsFloor - the woods' floor in the hole's map darkened; d.LAB.turfMul - its green pixels deepened (Pine Valley's richer turf) under every crown (the drone photo: an unbroken dark canopy; the rough between the lidar crowns read bright green from above), never on the fairways or the waste */
+  const L = AUGD && AUGD.LAB; if (!LAB_PV_LOOK || !L || !(L.woodsFloor || L.turfMul) || !cv || !cv.getContext) return cv; try {
+    const F = L.woodsFloor || { col: 'rgba(0,0,0,0)', k: 0 }, W = cv.width, H = cv.height, ppy = W / (MAP.U1 - MAP.U0), X = u => (u - MAP.U0) * ppy, Y = v => (MAP.V1 - v) * ppy, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    x.fillStyle = F.col; x.beginPath(); for (const t of AUGD.TREE || []) { if (t[7] === 'bk') continue; const r = t[2] * (F.k || 1) * ppy, px = X(t[0]), py = Y(t[1]); x.moveTo(px + r, py); x.arc(px, py, r, 0, 7); } x.fill();
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; for (const { P } of [...(AUGD.fwy || []), ...(AUGD.pine || [])]) { x.beginPath(); P.forEach(([u, v], i) => i ? x.lineTo(X(u), Y(v)) : x.moveTo(X(u), Y(v))); x.closePath(); x.fill(); }
+    if (L.woodsFloor) cv.getContext('2d').drawImage(c, 0, 0); c.width = c.height = 1;
+    if (L.turfMul) { const g = cv.getContext('2d'), id = g.getImageData(0, 0, W, H), a = id.data, [mr, mg, mb] = L.turfMul; for (let i = 0; i < a.length; i += 4) { const r = a[i], gg = a[i + 1], b = a[i + 2], w = Math.max(0, Math.min(1, (gg - Math.max(r, b) - 4) / 30)); if (w <= 0) continue; a[i] = r * (1 + (mr - 1) * w); a[i + 1] = gg * (1 + (mg - 1) * w); a[i + 2] = b * (1 + (mb - 1) * w); } g.putImageData(id, 0, 0); } /* d.LAB.turfMul: the map's green pixels (fairway, rough, green) deepened; sand, paths and water untouched */
+  } catch (e) { console.error('labPVPaint', e); } return cv; }
 function labIsleAt(A, u, v) { /* LAB_PV_ISLANDS: inside a scrub island's ellipse (pads, shrubs, pits) - an 8-yd grid built once per hole */
   const I = A.LAB.islands; let G = A._pvGrid; if (!G) { G = A._pvGrid = new Map(); for (const it of I.isl) { const [x, y, a] = it; for (let i = Math.floor((x - a) / 8); i <= Math.floor((x + a) / 8); i++) for (let j = Math.floor((y - a) / 8); j <= Math.floor((y + a) / 8); j++) { const k = i * 4096 + j; (G.get(k) || G.set(k, []).get(k)).push(it); } } }
   const L = G.get(Math.floor(u / 8) * 4096 + Math.floor(v / 8)); if (!L) return false;
@@ -307,10 +411,10 @@ function buildLabIslands(I) { /* LAB_PV_ISLANDS: I = d.LAB.islands { isl: [[u, v
     LABPV.geo = { mound: lumpy(new THREE.SphereGeometry(1, 12, 5, 0, 6.283, 0, 1.571), .07), lump: lumpy(new THREE.SphereGeometry(1, 9, 6), .09), ulump: lumpy(new THREE.SphereGeometry(1, 7, 5), .12), stone: lumpy(new THREE.IcosahedronGeometry(1, 1), .12),
       stump: (() => { const g = new THREE.CylinderGeometry(.16, .24, 1, 6); g.translate(0, .5, 0); SHARED.add(g); return g; })(), cone: lumpy(new THREE.ConeGeometry(1, 1, 7, 2).translate(0, .5, 0), .08), blade }; }
   const Gm = LABPV.geo, R = rng(7707), e = new THREE.Euler(), q = new THREE.Quaternion(), S = new THREE.Vector3(), C = c => new THREE.Color(c);
-  const PAD = ['#5f8d37', '#557f33', '#68963d', '#6f9a42', '#7aa848', '#4f7a2f', '#66874a'], SKIRT = ['#b39b7f', '#ab9378', '#b8a186'], BASE = ['#8b8559', '#7e7a50', '#958c5e'], SHR = ['#3c4c26', '#46562c', '#34431f', '#4f5d33', '#575a31', '#40502a', '#55692f', '#4a5f2c'], PIT = '#2e2c24', LIPC = ['#7b8b45', '#8d9550', '#6b7c3c', '#a19858', '#76843f'];
+  const PAD = ['#5f8d37', '#557f33', '#68963d', '#6f9a42', '#7aa848', '#4f7a2f', '#66874a'], SKIRT = ['#b39b7f', '#ab9378', '#b8a186'], BASE = ['#8b8559', '#7e7a50', '#958c5e'], SHR = ['#3c4c26', '#46562c', '#34431f', '#4f5d33', '#575a31', '#40502a', '#55692f', '#4a5f2c'], PIT = '#2e2c24', LIPC = ['#7b8b45', '#8d9550', '#6b7c3c', '#a19858', '#76843f']; const PL = LAB_PV_LOOK && I.pal; if (PL) { for (const [A, k] of [[PAD, 'pad'], [SHR, 'shrub'], [SKIRT, 'skirt']]) if (PL[k]) A.splice(0, A.length, ...PL[k]); } /* LAB_PV_LOOK */
   const unders = [], uinks = [], mounds = [], minks = [], caps = [], lumps = [], links = [], stumps = [], stones = [], sinks = [], tufts = [];
   const lowAt = (u, v, r) => { let g = groundHeight(u, v); for (let j = 0; j < 4; j++) g = Math.min(g, groundHeight(u + Math.cos(j * 1.571) * r, v + Math.sin(j * 1.571) * r)); return g; }; /* (on a slope: sat into it, not perched) */
-  const SPC = ['#24402a', '#2c4a2e', '#203a25', '#335233'], FESC = ['#a8743e', '#b7854c', '#9a6a3c', '#8f7442', '#b0803f'], pines = [], pinks = [];
+  const SPC = ['#24402a', '#2c4a2e', '#203a25', '#335233'], FESC = ['#a8743e', '#b7854c', '#9a6a3c', '#8f7442', '#b0803f'], pines = [], pinks = []; if (PL && PL.fescue) FESC.splice(0, FESC.length, ...PL.fescue); /* LAB_PV_LOOK */
   for (const [u, v, a, b, rot, k, h] of I.isl) if (k === 5) { const g0 = groundHeight(u, v) - .05, nt = 2 + (h > 2 ? 1 : 0); /* a scrub pitch pine in the sand (the style photo): dark tiers on a short trunk */
     stumps.push({ p: W(u, v, g0), m: new THREE.Matrix4().compose(W(u, v, g0), new THREE.Quaternion(), new THREE.Vector3(.8, h * .35, .8)), r: h });
     for (let t = 0; t < nt; t++) { const y0 = g0 + h * (.18 + t * .26), rr2 = a * (1.15 - t * .3) * (.9 + R() * .2), hh2 = h * (.5 - t * .06), cp = W(u + (R() - .5) * .15, v + (R() - .5) * .15, y0); e.set((R() - .5) * .12, R() * 6.28, (R() - .5) * .12); q.setFromEuler(e);
@@ -327,7 +431,7 @@ function buildLabIslands(I) { /* LAB_PV_ISLANDS: I = d.LAB.islands { isl: [[u, v
       const r = (k === 1 ? .45 + R() * .5 : k === 3 ? .38 + R() * .32 : .35 + R() * .3) * Math.min(1.25, .6 + .25 * Math.min(a, b)), hh = k === 1 ? Math.min(h, .55 + r * 1.4) : k === 3 ? .45 + r * 1.1 : r * 1.1, yy = lowAt(cu, cv, r * .6) + (k === 0 || k === 3 ? mh * .7 : mh * .5), lp = W(cu, cv, yy + hh * .38);
       e.set((R() - .5) * .2, R() * 6.28, (R() - .5) * .2); const lq = new THREE.Quaternion().setFromEuler(e), sc = new THREE.Vector3(r, hh * .8, r);
       lumps.push({ p: lp, m: new THREE.Matrix4().compose(lp, lq, sc), c: C(SHR[Math.floor(R() * SHR.length)]), r: r * 1.3 + .3 }); links.push({ p: lp, m: new THREE.Matrix4().compose(lp, lq, sc.clone().addScalar(.13)), r: r * 1.3 + .3 }); } }
-  const UC = ['#3f6230', '#456b33', '#3a5a2b', '#4c7236', '#35542a'];
+  const UC = ['#3f6230', '#456b33', '#3a5a2b', '#4c7236', '#35542a']; if (PL && PL.under) UC.splice(0, UC.length, ...PL.under); /* LAB_PV_LOOK */
   for (const [u, v, r, h] of I.under || []) { const p = W(u, v, lowAt(u, v, r * .6) + h * .42); e.set((R() - .5) * .15, R() * 6.28, (R() - .5) * .15); q.setFromEuler(e); const sc = new THREE.Vector3(r, h * .62, r * (.8 + R() * .2)); /* the understory: dark masses along the woods' edge */
     unders.push({ p, m: new THREE.Matrix4().compose(p, q.clone(), sc), c: C(UC[Math.floor(R() * UC.length)]), r: r + .6 }); uinks.push({ p, m: new THREE.Matrix4().compose(p, q.clone(), sc.clone().addScalar(.16)), r: r + .6 }); }
   for (const [u, v, r, yaw] of I.stones || []) { const p = W(u, v, groundHeight(u, v) + r * .12); e.set((R() - .5) * .5, yaw, (R() - .5) * .5); q.setFromEuler(e); const sc = new THREE.Vector3(r, r * .55, r * .8);
@@ -350,6 +454,9 @@ const LAB_SA_SHADE = true; /* lab, St Andrews 18: LAB.shade - a low sun's hillsh
 const LAB_SA_GOLD = true; /* lab, St Andrews 18: LAB.gold - the map's fairway / rough greens blended this share toward dry-links straw (the putting green is its own art and stays rich green). false = none */
 const LAB_SA_BURNRIM = true; /* lab, St Andrews 18: LAB.burnRim - the Swilken Burn's walled banks: a coursed-stone rim painted along the water's edge, on the land side. false = none */
 const LAB_SA_DECK = true; /* lab, St Andrews 18: a lab hole's BRIDGE.turf colours the bridge deck (the Swilcan's worn stone setts; the game's default deck is turf green). false = turf for all */
+const LAB_SA_ROAD = true; /* lab refine, St Andrews 18: a lab hole's roads can carry col (the tarmac's colour) and plain (no centre dashes): Granny Clark's Wynd and The Links are plain dark tarmac, not a dashed highway. false = the course road for all */
+const LAB_SA_PATCH = true; /* lab refine, St Andrews 18: LAB.goldPatch - the links straw laid on in broad uneven patches (Neil's Rusacks photo: a dry, mottled fairway), on top of LAB.gold. false = an even blend */
+const LAB_SA_DIRECT = true; /* lab refine (3 Dec): the lab's map passes (St Andrews' shade / gold / burn rim, Pine Valley's woods floor and turf) also run when the map came back from the map worker as raw pixels (MAP_DIRECT: no canvas, so they used to skip, and a background-built lab hole lost them). false = canvas maps only, as v804 */
 const LAB_SA_OBPLAIN = true; /* lab, St Andrews 18: LAB.noObGrey - this hole's out of bounds (the town side of the fence) not painted grey or staked; it still plays as out of bounds. false = grey, as the course says */
 function labSAScene() { /* lab (St Andrews 18): the fence and the town cards, built with the hole's bridges (only for a hole whose data carries LAB.fence / LAB.townCards) */
   const D = AUGD, L = D && D.LAB; if (!L) return; const gh = (u, v) => groundHeight(u, v);
@@ -387,10 +494,13 @@ function labSAScene() { /* lab (St Andrews 18): the fence and the town cards, bu
       I.push(q, q + 1, q + 2, q, q + 2, q + 3); q += 4; }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeBoundingSphere();
     HS.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .1, side: THREE.DoubleSide }))); D.labTownTris = I.length / 3; } catch (e) { console.error('labSAScene town', e); } }
+function labPostPaint(cv) { /* lab: the painted map's post passes, on a canvas or (LAB_SA_DIRECT) on MAP_DIRECT's pixels through a scratch canvas. Runs labSAPaint, then Pine Valley's labPVPaint where that patch is in */
+  const L = AUGD && AUGD.LAB; if (!L || !cv) return cv; const run = c => { c = labSAPaint(c); if (typeof labPVPaint === 'function') c = labPVPaint(c); return c; };
+  if (cv.getContext) return run(cv); if (LAB_SA_DIRECT && cv.__direct && cv.__direct.buf && (L.shade || L.gold || L.burnRim || L.woodsFloor || L.turfMul)) try { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'); g.putImageData(new ImageData(cv.__direct.buf, cv.width, cv.height), 0, 0); run(c); cv.__direct.buf.set(g.getImageData(0, 0, c.width, c.height).data); c.width = c.height = 1; } catch (e) { console.error('labPostPaint', e); } return cv; }
 function labSAPaint(cv) { /* lab (St Andrews 18): on the hole's painted map - the burn's stone rim, the dry-links gold, the low-sun hillshade (each only if the hole's LAB asks) */
   const L = AUGD && AUGD.LAB; if (!L || !cv || !cv.getContext || !(L.shade || L.gold || L.burnRim)) return cv; try {
     const g = cv.getContext('2d'), W = cv.width, H = cv.height, ppy = W / (MAP.U1 - MAP.U0), X = u => (u - MAP.U0) * ppy, Y = v => (MAP.V1 - v) * ppy;
-    if (LAB_SA_GOLD && L.gold) { const id = g.getImageData(0, 0, W, H), a = id.data, k = Math.min(1, +L.gold); for (let i = 0; i < a.length; i += 4) { const r = a[i], gg = a[i + 1], b = a[i + 2], w = Math.max(0, Math.min(1, (gg - Math.max(r, b) - 4) / 30)) * k; if (w <= 0) continue;
+    if (LAB_SA_GOLD && L.gold) { const id = g.getImageData(0, 0, W, H), a = id.data, k = Math.min(1, +L.gold), GP = LAB_SA_PATCH && L.goldPatch ? +L.goldPatch : 0, S1 = 2 * Math.PI / (ppy * 38), S2 = 2 * Math.PI / (ppy * 17), nx = new Float32Array(W), ny = new Float32Array(H), mx = new Float32Array(W), my = new Float32Array(H); if (GP) { for (let x = 0; x < W; x++) { nx[x] = Math.sin(x * S1 + 1.7); mx[x] = Math.sin(x * S2 * 1.3 + .4); } for (let y = 0; y < H; y++) { ny[y] = Math.sin(y * S1 * .8 + .3); my[y] = Math.cos(y * S2 + 2.1); } } /* LAB_SA_PATCH: two crossed wave fields (~35 and ~16 yd), per row and column: cheap */ for (let i = 0; i < a.length; i += 4) { const r = a[i], gg = a[i + 1], b = a[i + 2]; let w = Math.max(0, Math.min(1, (gg - Math.max(r, b) - 4) / 30)) * k; if (GP && w > 0) { const p = i >> 2, x = p % W, y = (p / W) | 0; w = Math.max(0, Math.min(1, w * (1 + GP * (.6 * nx[x] * ny[y] + .4 * mx[x] * my[y])))); } if (w <= 0) continue;
         const Lm = (r + gg + b) / 3; a[i] = r + (Math.min(255, Lm * 1.38) - r) * w; a[i + 1] = gg + (Math.min(255, Lm * 1.2) - gg) * w; a[i + 2] = b + (Lm * .72 - b) * w; } g.putImageData(id, 0, 0); } /* (toward straw-tan at the pixel's own brightness) */
     if (LAB_SA_BURNRIM && L.burnRim && AUGD.water && AUGD.water.length) { const rw = (L.burnRim.w || .9) * ppy, edge = () => { g.beginPath(); for (const q of AUGD.water) { q.P.forEach(([u, v], i) => i ? g.lineTo(X(u), Y(v)) : g.moveTo(X(u), Y(v))); g.closePath(); } };
       g.save(); g.beginPath(); g.rect(0, 0, W, H); for (const q of AUGD.water) { q.P.forEach(([u, v], i) => i ? g.lineTo(X(u), Y(v)) : g.moveTo(X(u), Y(v))); g.closePath(); } g.clip('evenodd'); /* the land side of the water's edge only */
@@ -480,7 +590,27 @@ function labSATownArt() { /* lab (St Andrews 18): the town cards' atlas (2048 x 
       const bw = 52 + R() * 36, n = R() < .62 ? 3 : 4; house(bx, Math.min(bw, CW - bx), n, PAL[Math.floor(R() * PAL.length)]); bx += bw; }
     foot(0, CW, yb, 14, .45); x.restore(); }
   return { c, REG: { ra: [0, 0, 760, 300], hg: [780, 0, 440, 520], ob: [1240, 0, 80, 330], sk: [0, 540, 1400, 200], tr: [0, 760, 2048, 220] }, CW, CH }; }
-function* buildBridgesG(sl) { if (AUGD && AUGD.LAB) labSAScene(); /* lab (St Andrews 18): LAB.fence, LAB.townCards */ if (AUGD && AUGD.BRIDGE) for (const B of AUGD.BRIDGE) { if (sl) yield; /* SLICE_MORE (sl): a pause before each bridge and between its parts (the same numbers in the same order) */
+const LAB_SAW_STANDS = true; /* lab refine, Sawgrass 17 (Neil's photos): d.LAB.stands - the tournament hospitality pavilions and tents round the 17th as painted cards (white two-tier pavilions with rails over a navy skirt, peaked white marquees; no logos or text): one atlas, one draw, 2 triangles each. false = none */
+function labSawStands() { /* LAB_SAW_STANDS: S.quads [{ img: 'pav' | 'tent', a: [u, v], b: [u, v], h (yd) }] */
+  const S = AUGD.LAB.stands, CW = 1024, CH = 512, c = document.createElement('canvas'); c.width = CW; c.height = CH; const x = c.getContext('2d'), INKC = '#1d2a3a'; x.lineJoin = 'round';
+  const rect = (x0, y0, w, h, f, lw) => { x.fillStyle = f; x.fillRect(x0, y0, w, h); if (lw) { x.lineWidth = lw; x.strokeStyle = INKC; x.strokeRect(x0, y0, w, h); } };
+  { /* pav (0, 0, 1024 x 256): a two-tier pavilion - navy skirt, open lower deck with a crowd, white rail, upper deck under a row of white peaked roofs */
+    const yb = 252; rect(6, 150, 1012, yb - 150, '#23324a', 3); for (let i = 0; i < 1012; i += 6) { x.fillStyle = ['#e8e2d6', '#3b5d8a', '#cfd8e0', '#9db6cf', '#f2efe6', '#5d7da6'][(i * 7) % 6]; x.fillRect(10 + i, 160 + (i % 4), 4, 10); } /* the lower deck's crowd */
+    rect(6, 96, 1012, 54, '#f4f2ec', 3); for (let i = 0; i < 1012; i += 5) { x.fillStyle = ['#ffffff', '#2f4a70', '#d8d2c4', '#7f9fc3', '#e7e2d8'][(i * 3) % 5]; x.fillRect(10 + i, 104 + (i % 3), 3, 9); } rect(6, 118, 1012, 6, '#ffffff', 1.5); for (let i = 6; i <= 1018; i += 24) { x.fillStyle = '#ffffff'; x.fillRect(i, 118, 2, 32); }
+    for (let i = 6; i < 1018; i += 128) { x.beginPath(); x.moveTo(i, 96); x.lineTo(i + 64, 40); x.lineTo(i + 128, 96); x.closePath(); x.fillStyle = '#fbfaf6'; x.fill(); x.lineWidth = 3; x.strokeStyle = INKC; x.stroke(); x.beginPath(); x.moveTo(i + 64, 40); x.lineTo(i + 64, 96); x.strokeStyle = 'rgba(120,130,150,.45)'; x.lineWidth = 2; x.stroke(); }
+    rect(6, 96, 1012, 4, '#dfe4ea', 0); for (let i = 6; i <= 1018; i += 128) { x.fillStyle = '#ffffff'; x.fillRect(i - 2, 96, 4, 156); x.strokeStyle = INKC; x.lineWidth = 1.2; x.strokeRect(i - 2, 96, 4, 156); }
+    const gr = x.createLinearGradient(0, yb - 18, 0, yb); gr.addColorStop(0, 'rgba(20,28,24,0)'); gr.addColorStop(1, 'rgba(20,28,24,.45)'); x.fillStyle = gr; x.fillRect(6, yb - 18, 1012, 18); }
+  { /* tent (0, 256, 512 x 256): a peaked white marquee with open sides and its shadow */
+    const y0 = 256, yb = y0 + 250; rect(8, y0 + 120, 496, yb - (y0 + 120), '#e9edf0', 3); x.fillStyle = 'rgba(40,52,70,.55)'; x.fillRect(14, y0 + 150, 484, yb - (y0 + 150) - 4);
+    for (let i = 8; i < 504; i += 124) { x.beginPath(); x.moveTo(i, y0 + 120); x.lineTo(i + 62, y0 + 50); x.lineTo(i + 124, y0 + 120); x.closePath(); x.fillStyle = '#ffffff'; x.fill(); x.lineWidth = 3; x.strokeStyle = INKC; x.stroke(); }
+    for (let i = 8; i <= 504; i += 62) { x.fillStyle = '#ffffff'; x.fillRect(i - 2, y0 + 120, 4, yb - (y0 + 120)); } }
+  const REG = { pav: [0, 0, 1024, 256], tent: [0, 256, 512, 256] }, tex = new THREE.CanvasTexture(c); tex.anisotropy = Math.min(4, maxAniso);
+  const P = [], U = [], I = []; let q = 0;
+  for (const Q of S.quads || []) { const R = REG[Q.img]; if (!R) continue; const a = Q.a, b = Q.b, h = Q.h || 8, y0 = Math.min(groundHeight(...a), groundHeight(...b)) - .3;
+    for (const [p, s, t] of [[a, 0, 0], [b, 1, 0], [b, 1, 1], [a, 0, 1]]) { P.push(p[0], y0 + t * h, -p[1]); U.push((R[0] + s * R[2]) / CW, 1 - (R[1] + (1 - t) * R[3]) / CH); } I.push(q, q + 1, q + 2, q, q + 2, q + 3); q += 4; }
+  if (!q) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .1, side: THREE.DoubleSide })); m.userData.ink = false; m.name = 'labSawStands'; HS.add(m); }
+function* buildBridgesG(sl) { if (LAB_SAW_STANDS && AUGD && AUGD.LAB && AUGD.LAB.stands) labSawStands(); /* LAB_SAW_STANDS */ if (AUGD && AUGD.LAB) labSAScene(); /* lab (St Andrews 18): LAB.fence, LAB.townCards */ if (AUGD && AUGD.BRIDGE) for (const B of AUGD.BRIDGE) { if (sl) yield; /* SLICE_MORE (sl): a pause before each bridge and between its parts (the same numbers in the same order) */
   if (B.slab) { if (AUG_SARAZEN === true) buildSlab(B); continue; } /* AUG_SARAZEN: a flat slab bridge (15's Sarazen) has its own builder */
   const [A, Z] = [B.pts[0], B.pts[B.pts.length - 1]], du = Z[0] - A[0], dv = Z[1] - A[1], L = Math.hypot(du, dv), fu = du / L, fv = dv / L, ru = fv, rv = -fu; /* along the bridge, and its right */
   const NS = 30, hw = 1.4, pw = .28, ph = B.ph ?? .24, gA = groundHeight(A[0], A[1]), gZ = groundHeight(Z[0], Z[1]), st = [];
@@ -873,7 +1003,7 @@ function labBackdrop(outer) { /* LAB_BACKDROP: the far forest and the clubhouse 
   const L = AUGD.LAB, hF = AUGD.hFar ?? 0;
   if (L.canopyRing) { /* three cylinder bands of painted pine canopy round the hole's middle (near: longleaf pines over a dark mass; mid: dense crowns; far: a soft rolling band), one geometry, one material: 1 draw, 432 tris; no fog (pre-hazed) */
     const CR = L.canopyRing, warm = CR.palette === 'warm', P = warm ? { mass: '#4b5a30', near: '#5f6e38', nearHi: '#a59a4c', rim: '#f0c26a', ink: '#2c291b', trunk: '#5b3f2b', mid: '#9a8c5e', midHi: '#b6a26c', midInk: 'rgba(60,48,30,.5)', far: '#d6b48d', farHi: '#e5c7a0', glow: ['rgba(255,196,138,.85)', 'rgba(255,214,160,.45)', 'rgba(255,230,190,0)'], outer: [.78, .7, .45] }
-      : { mass: '#3d6338', near: '#4d7a45', nearHi: '#6f9c5d', ink: '#22311e', trunk: '#5b3f2b', mid: '#6b8f69', midHi: '#80a37b', midInk: 'rgba(34,49,30,.55)', far: '#9fb8a3', farHi: '#b4c8b5', glow: null, outer: [.52, .62, .46] };
+      : { mass: '#3d6338', near: '#4d7a45', nearHi: '#6f9c5d', ink: '#22311e', trunk: '#5b3f2b', mid: '#6b8f69', midHi: '#80a37b', midInk: 'rgba(34,49,30,.55)', far: '#9fb8a3', farHi: '#b4c8b5', glow: null, outer: [.52, .62, .46] }; if (LAB_PV_LOOK && CR.pal) Object.assign(P, CR.pal); /* LAB_PV_LOOK: the hole's own wall colours */
     const Wc = 2048, RH = 256, c = document.createElement('canvas'); c.width = Wc; c.height = RH * 3; const x = c.getContext('2d'); x.lineJoin = 'round'; x.lineCap = 'round'; const R = rng(18);
     const wrap = (fn, X) => { fn(X); if (X < 120) fn(X + Wc); if (X > Wc - 120) fn(X - Wc); };
     { const GL = RH - 6; if (P.glow) { const g = x.createLinearGradient(0, GL - 40, 0, 4); g.addColorStop(0, P.glow[0]); g.addColorStop(.45, P.glow[1]); g.addColorStop(1, P.glow[2]); x.fillStyle = g; x.fillRect(0, 4, Wc, GL - 4); }
@@ -940,7 +1070,7 @@ function* buildSceneryG() { /* BUILD_CHUNK2: yields between its parts and throug
   for (let i = 0; i < TN * 4.1 && list.length < TN; i++) { if (BUILD_CHUNK2 && i && i % 500 === 0) yield;
     const v = -20 + Rt() * TVL, cu = centerU(clamp(v, 0, TVC)), side = Rt() < .5 ? -1 : 1;
     const u = (v < 20 && Rt() < .5) ? (Rt() - .5) * 60 : cu + side * (Math.max(fwHalf(v), 6) + 1 + Rt() * 34);
-    const l = lieAt(u, v); if (l !== 'rough' && l !== 'deep') continue; list.push([u, v]);
+    const l = lieAt(u, v); if (l !== 'rough' && l !== 'deep') continue; if (LAB_SMOOTH && l === 'rough' && AUGD && AUGD.LAB && AUGD.LAB.smoothRough) continue; /* LAB_SMOOTH */ list.push([u, v]);
   }
   for (const [tu, tv] of TUFTED) for (let k = 0; k < 26; k++) { const a = Rt() * 6.28, r = .7 + Rt() * 1.8; list.push([tu + Math.cos(a) * r, tv + Math.sin(a) * r]); } // the skirts of long grass round the fairway trees
   if (BUILD_CHUNK2) yield;
@@ -992,6 +1122,7 @@ function* buildSceneryG() { /* BUILD_CHUNK2: yields between its parts and throug
     for (const q of AUGD.ob) { const P = q.P; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1 || (edge(a[0], a[1]) && edge(b[0], b[1]))) continue;
       for (let d = 7; d < L; d += 14) { const u = a[0] + (b[0] - a[0]) * d / L, v = a[1] + (b[1] - a[1]) * d / L; if (!edge(u, v)) list.push([u, v]); } } }
     if (list.length) { const sg = new THREE.CylinderGeometry(.09, .09, 1.1, 6), im = new THREE.InstancedMesh(sg, toon(red2() ? 0xe0383a : 0xffffff), list.length), M = new THREE.Matrix4(); list.forEach(([u, v], i) => im.setMatrixAt(i, M.makeTranslation(u, groundHeight(u, v) + .55, -v))); HS.add(im); } }
+  if (LAB_BARRANCA && AUGD && AUGD.LAB && (AUGD.BARR || AUGD.LAB.obStakes)) labStakes(); /* LAB_BARRANCA */
   if (!AUGD) { const sg = new THREE.CylinderGeometry(.09, .09, 1.1, 6), sm = toon(red2() ? 0xe0383a : 0xffffff), list = []; for (let v = 20; v <= 330; v += 14) list.push([pathU(v) - 1.6, v]);
     const im = new THREE.InstancedMesh(sg, sm, list.length), M = new THREE.Matrix4(); list.forEach(([u, v], i) => im.setMatrixAt(i, M.makeTranslation(u, groundHeight(u, v) + .55, -v))); HS.add(im); }
   // tee markers (Augusta: either side of its tee, square to the line off it)
@@ -1001,7 +1132,7 @@ function* buildSceneryG() { /* BUILD_CHUNK2: yields between its parts and throug
   if (TEE_SIGN) try { teeSign(); } catch (e) { console.error(e); } /* TEE_SIGN */
 }
 const TEE_NUM = { hunt: '#ffffff', osler: '#ffffff', riviera: '#ffffff', tut: '#1d2a1a' }; /* Neil 3 Dec 23:23: the hole number on the tee sign is white on Riviera, the Hunt and OslerBrook, black on the tutorial (cream outline); Peach National keeps its green (TEE_SIGN_INV); any other course: yellow. null = yellow everywhere, as v804 */
-const TEE_SIGN = { w: 1.9, post: 1, side: 4.5, col: { hunt: '#b7312f', augusta: '#1f6b3a', osler: '#2b4f7a', tut: '#ff4f9a' } }; /* Neil 11-29 22:33 (tee signs: "Enamel plate looks good", "Do one for practice too"): every hole's tee has a round enamel sign on a pole in the course's colour (the Hunt red, Augusta green, OslerBrook navy): HOLE, the number, par and yards; the practice hole's is pink: PRACTICE, its number, par and yards. It stands just outside the tee box, front-left (else front-right, then level with the ball, then further up), angled to face the golfer behind the ball, never in water, sand or a tree. w: its width in yards; post: the pole's height under it. Built with the hole (its texture goes up with the hole's). null = no sign, as v679 */
+__SP.TEE_SIGN = () => ({ w: 1.9, post: 1, side: 4.5, col: { hunt: '#b7312f', augusta: '#1f6b3a', osler: '#2b4f7a', tut: '#ff4f9a', ...(RIV_SIGN ? { riviera: '#006649' } : {}) /* RIV_SIGN */ } }); /* Neil 11-29 22:33 (tee signs: "Enamel plate looks good", "Do one for practice too"): every hole's tee has a round enamel sign on a pole in the course's colour (the Hunt red, Augusta green, OslerBrook navy): HOLE, the number, par and yards; the practice hole's is pink: PRACTICE, its number, par and yards. It stands just outside the tee box, front-left (else front-right, then level with the ball, then further up), angled to face the golfer behind the ball, never in water, sand or a tree. w: its width in yards; post: the pole's height under it. Built with the hole (its texture goes up with the hole's). null = no sign, as v679 */
 let TS_SHADOW = null;
 const TEE_SIGN_INV = { augusta: { bg: '#fffaf0', fg: '#1f6b3a' }, osler: { bg: '#ffd23f', fg: '#1d2a1a' } /* Neil 3 Dec 23:45: OslerBrook's sign yellow with black writing (option B) */ }; /* TEE_SIGN_INV (Neil 3 Dec 19:07, "make the tee sign at peach national white with green writing"): Peach National's enamel tee sign is white with its writing and inner ring in the course green (no ink outline on the small line, it reads on white). Other courses as before. null = as v800 */
 function teeSign() { /* TEE_SIGN */
