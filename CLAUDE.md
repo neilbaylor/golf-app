@@ -7,6 +7,7 @@
 - Target high fps (120 where the device allows). Check perf after visual changes (`tools/perf/bench.js`).
 - In one-line JS inside the HTML, never use `//` comments where code follows on the same line. Use `/* */`.
 - The course with id `augusta` is shown to players as Peach National (Neil 3 Dec), with his Peach National crest (`AUG_LOGO`), also on its flags. No hole names on screen (`HOLE_NAMES` false). Code, data and links keep the `augusta` id.
+- The course with id `riviera` is shown to players as Palisade Country Club (Neil 4 Dec), with his crest (`PAL_LOGO`), white flags and white pins; on the picker and in rooms (`PAL_PUBLIC`). Code, data and links keep the `riviera` id.
 - The menu state is `MENU` (not `HOME`, which is the dial constant).
 - Golfer art goes in `avatars/<who>/` and is embedded with `tools/crew_integrate.py`. Home screen uses the no-hat art; in-game uses the hat version where a golfer has one.
 - Ball flight is shown 1.35× taller than the physics (`SHOT_LIFT`). Tree hits and the tracer use the lifted path; stats use the real one.
