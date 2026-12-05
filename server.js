@@ -111,7 +111,7 @@ const MP = (() => {
   const TEE_CHECK = true;   /* mp575: TEE OFF racing a course (or nine) change: the TEE OFF's pars were the old course's, the room the new one (Hunt's 18 pars on 9-hole OslerBrook: hole 10 doesn't exist).
     A new phone's teeoff says which course and nine its pars are for; a mismatch is refused ('stale', its phone shows the message and the lobby has the new course). Pars longer than the course are refused too
     (an older phone's race). ROLLBACK: false -> any pars, as before */
-  const COURSE_N = { hunt: 18, augusta: 18, osler: 9 }; /* TEE_CHECK: holes per course, checked only for an older phone's TEE OFF (a new one names its course): OslerBrook is 9 today, raise it here when it grows. Unknown: 18 */
+  const COURSE_N = { hunt: 18, augusta: 18, osler: 9, riviera: 18 }; /* TEE_CHECK: holes per course, checked only for an older phone's TEE OFF (a new one names its course): OslerBrook is 9 today, raise it here when it grows. Unknown: 18 */
   const SHOT_CATCH = true;  /* mp575: a phone back (reconnect) while someone's ball is in the air never saw that shot (it was sent to the dead socket): the ball just jumped at the next turn. A new phone's hello
     says the last shot it has (shotSeen); if the one in the air is newer it is sent again (re:1) after the welcome. Never to the phone that played it. ROLLBACK: false -> not resent. An older phone sends no shotSeen: as before */
   const TAKE_BACK = true;   /* mp575: a golfer who tapped Quit mid-round (their page forgets the room) and comes back with the code or link, same golfer, was told "That golfer is taken" by their own empty seat
@@ -123,7 +123,7 @@ const MP = (() => {
   const MP_AIMCAP = true;   /* ROLLBACK: false -> aim messages of any size up to FRAME_MAX are relayed (before perf2) */
   for (const k in T) if (process.env['MP_' + k]) T[k] = +process.env['MP_' + k]; /* e.g. MP_IDLE=3000 for quick tests */
   const EMO = ['❤️', '😂', '🔥', '👏', '😮', '🙈'];
-  const COURSES = { hunt: 'Toronto Hunt', augusta: 'Augusta National', osler: 'OslerBrook' }; /* OSLER_PUBLIC (Neil 11-22): OslerBrook for everyone */
+  const COURSES = { hunt: 'Toronto Hunt', augusta: 'Augusta National', osler: 'OslerBrook', riviera: 'Palisade Country Club' }; /* PAL_PUBLIC (Neil 4 Dec): Palisade (riviera) in rooms */ /* OSLER_PUBLIC (Neil 11-22): OslerBrook for everyone */
   const RATE = { aim: [20, 30], chat: [1.2, 3], react: [5, 8], typing: [2, 4], ff: [6, 10], flyff: [6, 10], act: [2, 4], who: [2, 4], course: [2, 4], hello: [1, 3], '*': [60, 90] }; /* per second, burst */
   const ENDED = new Map(); let endedN = 0; /* MP_EMPTY_END: code -> the ended round's sids and ids (15 min), so its phones are told rather than seated in a ghost room */
   const rooms = new Map(), socks = new Set(); let msgsIn = 0, msgsOut = 0, bytesIn = 0, bytesOut = 0, bpSkip = 0, bpCut = 0, restoredN = 0;

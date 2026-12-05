@@ -9,7 +9,11 @@ const MP_EMO_LONG = true; /* Neil (11-16 16:08): an emoji reaction stays up long
 const MP_CHAT_LEFT = true;
 /* Neil (11-16 16:10): the chat button on your turn sits above the STRIKE ball instead of over the club card. false = bottom right (v374) */ __SP.$ab35a2f0 = () => { try { if (MP_CHAT_LEFT) document.getElementById('app').classList.add('chatL'); } catch (e) {}
 };
-const MP_CHAT_TOG = true;
+__SP.$7e48f8c7 = () => { try { if (typeof LIE_ROW_B !== 'undefined' && LIE_ROW_B) document.documentElement.classList.add('lieRowB'); } catch (e) {}
+};
+__SP.$10598816 = () => { try { document.documentElement.classList.add('cselFit'); } catch (e) {}
+};
+/* CSEL_FIT */ const MP_CHAT_TOG = true;
 /* Neil 4 Dec 15:06: with your chat open on your turn the chat button stays, just above the chat's top-right corner, and tapping it closes the chat (as a tap anywhere does); on a big screen the open chat sits at the bottom like a watcher's (it sat 150 px up, as other sheets do). false = as v819 */ __SP.$40754dfe = () => { try { if (MP_CHAT_TOG) document.documentElement.classList.add('mpChatTog'); } catch (e) {}
 };
 const MP_CHAT_HOME = true;
@@ -286,7 +290,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
     if (Math.abs(du) + Math.abs(dv) > 1e-5 || Math.abs(dD) > 1e-3 || Math.abs(dc) > 1e-4 || G.height !== A.h || G.spinX !== A.s) {
       const u = G.dir.u + du * k, v = G.dir.v + dv * k, L = Math.hypot(u, v) || 1; G.dir = { u: u / L, v: v / L }; G.D += dD * k; G.curve = (G.curve || 0) + dc * k; G.height = A.h; G.spinX = A.s; tracerDirty = true;
       if (performance.now() - (S.hudT || 0) > 120) { S.hudT = performance.now(); updateHUD(); } }
-    if (A.w) { G.wind = { mph: A.w[0], ang: A.w[1] }; const n = Math.round(A.w[0]); if (n !== S.windShown) { S.windShown = n; const w = el('windNum'); if (w) w.innerHTML = `${n}<small>mph</small>`; } updateWindArrow(); } }
+    if (A.w) { G.wind = { mph: Math.max(WIND_MIN, A.w[0]), ang: A.w[1] }; const n = Math.round(A.w[0]); if (n !== S.windShown) { S.windShown = n; const w = el('windNum'); if (w) w.innerHTML = `${n}<small>mph</small>`; } updateWindArrow(); } }
 
   /* ---------- shots: seeded on the shooter, replayed from the same inputs everywhere else ---------- */
   const _launch = launch, _finish = finishShot;
@@ -570,7 +574,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
   $('#quitUI').addEventListener('pointerup', e => { const b = e.target.closest('[data-q="quit"]'); if (b && S.code) leave(); }, true);
 
   /* ---------- home: the Multiplayer button and the room-code modal ---------- */
-  const btn = el('mpBtn'); btn.hidden = !!(OSLER_DEV && CID === 'osler' && !OSLER_PUBLIC) || CID === 'tut' || CID === 'riviera' /* RIV_LIVE: no rooms */ || CID === 'lab' || (OSL_BACK_LINK && CID === 'osler'); btn.classList.toggle('offline', !CAN && !MP_BTN_PINK); /* MP_BTN_PINK (Neil 11-16): the button stays pink even where there's no game server (the artifact viewer); tapping it still explains */
+  const btn = el('mpBtn'); btn.hidden = !!(OSLER_DEV && CID === 'osler' && !OSLER_PUBLIC) || CID === 'tut' || (CID === 'riviera' && !PAL_PUBLIC) /* RIV_LIVE: no rooms (PAL_PUBLIC: rooms) */ || CID === 'lab' || (OSL_BACK_LINK && CID === 'osler'); btn.classList.toggle('offline', !CAN && !MP_BTN_PINK); /* MP_BTN_PINK (Neil 11-16): the button stays pink even where there's no game server (the artifact viewer); tapping it still explains */
   const CODE_RE = /^[A-Z0-9]{1,10}$/; /* room codes: 1-10 letters or digits, case-insensitive (upper case) */
   function codeVal() { return (el('mpCodeIn').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10); }
   function tiles() { const i = el('mpCodeIn'), v = codeVal(); if (i.value !== v) i.value = v; el('mpGo').disabled = !CODE_RE.test(v) || !CAN || !!S.joining || (MP_GO_SPIN && !!S.switchTo); goSpin(MP_GO_SPIN && !!(S.joining || S.switchTo)); }
