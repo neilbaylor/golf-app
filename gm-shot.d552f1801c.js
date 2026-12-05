@@ -431,10 +431,10 @@ function updateFlight(dt) {
       for (const t of TREES) { if (t.face) continue; const tx = t.u, tz = -t.v, ex = L.x - bx, ez = L.z - bz, k = clamp(((tx - bx) * ex + (tz - bz) * ez) / (ex * ex + ez * ez || 1), 0, 1), d = Math.hypot(bx + ex * k - tx, bz + ez * k - tz); if (d < t.r * 1.1) c += k < .15 ? 3 : 1; } return c; }; /* a tree at the camera (or between it and the ball) costs */
     S.landSide = S.carry > 60 && cost(-base) < cost(base) ? -base : base; }
   const side = S.landSide;
-  const bcast = _bc.copy(L).addScaledVector(fd, 9 + S.carry * .05).addScaledVector(rgt, side * (9 + S.carry * .03)); bcast.y = groundHW(bcast.x, bcast.z) + 4.5 + S.apex * SHOT_LIFT * .08;
+  const bcast = _bc.copy(L).addScaledVector(fd, 9 + S.carry * .05).addScaledVector(rgt, side * (9 + S.carry * .03)); bcast.y = groundHW(bcast.x, bcast.z) + 4.5 + S.apex * (S.lk || SHOT_LIFT) * .08;
   if (S.nearGreen ?? (S.nearGreen = greenGap(S.land.u, S.land.v) <= 25)) { // landing by the green: stand on the far side of the ball from the pin so the green is in the shot
     const gx = PIN.u - S.land.u, gz = -PIN.v + S.land.v, gl = Math.hypot(gx, gz) || 1, back = 9 + Math.min(S.carry, 150) * .04;
-    bcast.set(L.x - gx / gl * back - gz / gl * 3.5 * side, 0, L.z - gz / gl * back + gx / gl * 3.5 * side); bcast.y = groundHW(bcast.x, bcast.z) + 4 + S.apex * SHOT_LIFT * .06; }
+    bcast.set(L.x - gx / gl * back - gz / gl * 3.5 * side, 0, L.z - gz / gl * back + gx / gl * 3.5 * side); bcast.y = groundHW(bcast.x, bcast.z) + 4 + S.apex * (S.lk || SHOT_LIFT) * .06; }
   if (CAM_SMART && S.lcam === undefined) S.lcam = pickCam(S, fd); /* a miss: the tower or the green-side reverse (chosen once, cached like landSide) */
   if (CAM_SMART && S.lcam) bcast.copy(S.lcam.pos);
   { const lim = bluffU(-bcast.z) - 3; if (bcast.x > lim) { bcast.x = lim; bcast.y = Math.max(bcast.y, groundHW(bcast.x, bcast.z) + 4.5); } } /* never film from out over the bluff */
@@ -985,6 +985,8 @@ function firstTreeHit3(pts, u0, u1, v0, v1) { /* CADDIE_FAST3: firstTreeHit with
 // shots LOOK higher than they physically fly: every height above the ground under the ball is stretched by SHOT_LIFT for the
 // on-screen flight, the aim tracer and the tree test (so what you see is what hits a tree). Carry, roll, apex stats are unchanged.
 const SHOT_LIFT = 1.35;
+const PUNCH_NOLIFT = true; /* Neil 5 Dec: "Let's not do 35% thing on punches": a punch is shown (and tree-tested) at its real physics height, so a low punch under branches goes where it looks. The caddie's punch finder, the aim tracer and MP replays all read the shot type in hand (G.mode), so they agree. false = every shot lifted as v830 */
+function liftK() { return PUNCH_NOLIFT && G.mode === 'punch' ? 1 : SHOT_LIFT; }
 /* TRACER_NOFOLD (tracerfold, Neil 16 Nov: "What is this tracer bug?", Hunt 1 tee): the lift was measured from the ground right under each point, so where the flight crosses low ground
    (Hunt 1's gully, 35 m deep under the drive) the shown line jumped up by .35 x the drop (+12 to +17 m) and back down at the far side: a step in a smooth arc. Seen from behind the ball the
    path there runs almost along the line of sight, so that step drew as a fold/hook at the top of the tracer. true: heights are stretched above the straight line from the ground at the first
@@ -993,10 +995,10 @@ const SHOT_LIFT = 1.35;
 const TRACER_NOFOLD = true;
 function liftPts(pts) {
   if (TRACER_NOFOLD && pts.length > 1) { const a = pts[0], b = pts[pts.length - 1], ga = groundHW(a.x, a.z), gb = groundHW(b.x, b.z), dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz;
-    const top = F3.memo ? PHYS.groundTop() : Infinity; /* CADDIE_FAST3: no ground on the hole is that high (fly() leans on the same bound): a point above it is above the ground, without looking */
-    for (const p of pts) { if (!(p.y > top)) { const g = groundHW(p.x, p.z); if (!(p.y > g)) continue; } const k = L2 > 1e-6 ? clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / L2, 0, 1) : 0, r = Math.min(ga + (gb - ga) * k, p.y); p.y = r + (p.y - r) * SHOT_LIFT; }
+    const LK = liftK(); if (LK === 1) return pts; const top = F3.memo ? PHYS.groundTop() : Infinity; /* CADDIE_FAST3: no ground on the hole is that high (fly() leans on the same bound): a point above it is above the ground, without looking */
+    for (const p of pts) { if (!(p.y > top)) { const g = groundHW(p.x, p.z); if (!(p.y > g)) continue; } const k = L2 > 1e-6 ? clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / L2, 0, 1) : 0, r = Math.min(ga + (gb - ga) * k, p.y); p.y = r + (p.y - r) * LK; }
     return pts; }
-  for (const p of pts) { const g = groundHW(p.x, p.z); if (p.y > g) p.y = g + (p.y - g) * SHOT_LIFT; } return pts; }
+  const LK = liftK(); if (LK === 1) return pts; for (const p of pts) { const g = groundHW(p.x, p.z); if (p.y > g) p.y = g + (p.y - g) * LK; } return pts; }
 let PLAN_TREE = null, REPLAY_FL = null; /* the tree the aimed shot will hit: it must stay drawn, even if it stands between the camera and the ball */
 function perfectFlight(pl, wind = null) { /* TRACER_TREE: the flight launch() fires for a perfect, calm strike of this plan (pin-high power, perfect tempo, no curve, no wind, a clean lie), lifted like the shown one */
   const cl = club(); let carry = G.D; if (G.mode === 'chip') carry *= pl.cf || .45; if (G.mode === 'sand' && SAND_TOTAL) carry *= pl.cf || 1;
@@ -1341,12 +1343,26 @@ __SP.trTop = () => (document.getElementById('trTop'));
 __SP.ttx = () => (trTop.getContext('2d'));
 function sizeTrTop() { if (DL_LATER) setDistLbl(null); if (LS_LATER) fitLieSlope(); /* STRIKE_FAST / HUD_FAST3 */ const d = $('#dist').getBoundingClientRect(), a = RECT.app || app.getBoundingClientRect(); TT.x = d.left - a.left; TT.y = Math.max(0, d.top - a.top - 6); TT.w = Math.max(1, d.width); TT.h = d.height + 12;
   trTop.style.transform = `translate(${TT.x}px,${TT.y}px)`; trTop.style.width = TT.w + 'px'; trTop.style.height = TT.h + 'px'; trTop.width = Math.round(TT.w * PR); trTop.height = Math.round(TT.h * PR); TT.drawn = false; }
+const TT_NOALLOC = true; /* perf827: drawTrTop projected its 65 samples through project(), a new object each (~11 KB of garbage a frame at the tee and in the aim view); the same arithmetic now runs inline into the same arrays: the same numbers. false = as v827 */
+const TT_SKIP = true; /* perf827: the readout's overlay canvas was cleared and redrawn (130 strokes) every frame even when nothing on it changed. Every stroke that can reach the canvas (sample, ends, width, colour: the draw's own expressions; one wholly more than half its width + 2 px off the canvas can't touch a pixel) and the canvas size / scale / ink weight are listed first; the same list as last frame, with last frame's drawing still on the canvas: the redraw is skipped. false = as v827 */
+__SP.TTK = () => ({ a: new Float64Array(TR.segs * 7 + 8), b: new Float64Array(TR.segs * 7 + 8), n: -1 });
+function ttSame(r) { /* TT_SKIP: true when this frame would draw exactly what the canvas already shows (it also stores this frame's list) */
+  const pxPerUnit = (r.height / 2) / Math.tan(camera.fov * Math.PI / 360), e = TT.e, A = TTK.a, W = trTop.width / PR, H = trTop.height / PR; let n = 0;
+  A[n++] = PR; A[n++] = trTop.width; A[n++] = trTop.height; A[n++] = trInk; A[n++] = TT.red || TT.wet ? 1 : 0;
+  for (let s = 0; s < TR.segs; s++) { if (TT.Z[s] >= 1 || TT.Z[s + 1] >= 1 || TT.occ[s] || TT.occ[s + 1]) continue;
+    const t = trT[s], rad = lerp(lerp(.0075, .0012, Math.sqrt(t)), .0046, e) * pxPerUnit, x0 = TT.X[s], y0 = TT.Y[s], x1 = TT.X[s + 1], y1 = TT.Y[s + 1], m = Math.abs(rad) * Math.max(1, Math.abs(1 + trInk)) + 2;
+    if (Math.max(x0, x1) < -m || Math.min(x0, x1) > W + m || Math.max(y0, y1) < -m || Math.min(y0, y1) > H + m) continue; /* wholly off the canvas: no pixel */
+    const f = ((t * TT.dashes + dashTex.offset.x) % 1 + 1) % 1; A[n++] = s; A[n++] = x0; A[n++] = y0; A[n++] = x1; A[n++] = y1; A[n++] = rad; A[n++] = TT.red || TT.wet ? 0 : e > .5 || f < .5625 ? 1 : 2; }
+  let same = TT.drawn && TTK.n === n; if (same) { const B = TTK.b; for (let i = 0; i < n; i++) if (!(A[i] === B[i])) { same = false; break; } }
+  TTK.a = TTK.b; TTK.b = A; TTK.n = n; return same; }
 function drawTrTop() {
   const clear = () => { if (TT.drawn) { ttx.setTransform(1, 0, 0, 1, 0, 0); ttx.clearRect(0, 0, trTop.width, trTop.height); TT.drawn = false; trTop.style.visibility = 'hidden'; } };
   if (!tracer.visible || G.view === 'flight' || G.mode === 'putt' || !TT.w || !RECT.canvas) return clear();
   const r = RECT.canvas, a = RECT.app, ox = r.left - a.left - TT.x, oy = r.top - a.top - TT.y; let any = false;
-  for (let s = 0; s <= TR.segs; s++) { const p = project(trPts[s]); TT.X[s] = p.x + ox; TT.Y[s] = p.y + oy; TT.Z[s] = p.z; if (p.z < 1 && TT.X[s] > -12 && TT.X[s] < TT.w + 12 && TT.Y[s] > -12 && TT.Y[s] < TT.h + 12) any = true; }
+  if (TT_NOALLOC) { for (let s = 0; s <= TR.segs; s++) { _v.copy(trPts[s]).project(camera); const px = (_v.x * .5 + .5) * r.width, py = (-_v.y * .5 + .5) * r.height, pz = _v.z; TT.X[s] = px + ox; TT.Y[s] = py + oy; TT.Z[s] = pz; if (pz < 1 && TT.X[s] > -12 && TT.X[s] < TT.w + 12 && TT.Y[s] > -12 && TT.Y[s] < TT.h + 12) any = true; } } /* TT_NOALLOC: project()'s own arithmetic, no object a sample */
+  else for (let s = 0; s <= TR.segs; s++) { const p = project(trPts[s]); TT.X[s] = p.x + ox; TT.Y[s] = p.y + oy; TT.Z[s] = p.z; if (p.z < 1 && TT.X[s] > -12 && TT.X[s] < TT.w + 12 && TT.Y[s] > -12 && TT.Y[s] < TT.h + 12) any = true; }
   if (!any) return clear();
+  if (TT_SKIP && ttSame(r)) return; /* TT_SKIP: the canvas already shows exactly this frame's strokes */
   ttx.setTransform(1, 0, 0, 1, 0, 0); ttx.clearRect(0, 0, trTop.width, trTop.height); ttx.setTransform(PR, 0, 0, PR, 0, 0); if (!TT.drawn) trTop.style.visibility = 'visible'; TT.drawn = true; ttx.lineCap = 'round';
   const pxPerUnit = (r.height / 2) / Math.tan(camera.fov * Math.PI / 360), e = TT.e;
   for (let pass = 0; pass < 2; pass++) for (let s = 0; s < TR.segs; s++) {
