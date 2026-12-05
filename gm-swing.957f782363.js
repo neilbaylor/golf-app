@@ -12,9 +12,9 @@ function updateHUD0() { if (CADDIE_FAST2 && HUD_HOLD) return;
   if (G.mode === 'putt') { const dh = (groundHeight(PIN.u, PIN.v) - groundHeight(G.ball.u, G.ball.v)) * 36, ad = Math.abs(dh); // inches to the hole (putts play off a perfect lie)
     setTx($('#lieSlope'), ad < 2 ? 'flat to the hole' : ad < 12 ? `${Math.round(ad)}" ${dh > 0 ? 'uphill' : 'downhill'} to hole` : `${(ad / 12).toFixed(1).replace(/\.0$/, '')} ft ${dh > 0 ? 'uphill' : 'downhill'} to hole`); }
   else { const ls = G.lie === 'tee' ? null : lieSlope(G.ball.u, G.ball.v, G.dir), parts = [];
-    if (ls && Math.abs(ls.up) >= 1) parts.push(`${Math.round(Math.abs(ls.up))}° ${ls.up > 0 ? 'uphill' : 'downhill'}`);
-    if (ls && Math.abs(ls.side) >= 1) { const above = G.lefty ? ls.side < 0 : ls.side > 0; parts.push(`${Math.round(Math.abs(ls.side))}° ${above ? 'above' : 'below'} feet`); }
-    setTx($('#lieSlope'), parts.join(' · ')); }
+    if (ls && Math.abs(ls.up) >= 1) parts.push(`${Math.round(Math.abs(ls.up))}° ${ls.up > 0 ? (LIE_ROW_B ? 'up' : 'uphill') : (LIE_ROW_B ? 'down' : 'downhill')}`);
+    if (ls && Math.abs(ls.side) >= 1) { const above = G.lefty ? ls.side < 0 : ls.side > 0; parts.push(`${Math.round(Math.abs(ls.side))}° ${above ? 'above' : 'below'}${LIE_ROW_B ? '' : ' feet'}`); }
+    if (ELEV_ALL && ELEV_LIE_ROW) { LIE_PARTS = parts; _elevShown = null; } else setTx($('#lieSlope'), parts.join(' · ')); } /* ELEV_LIE_ROW: updateElev2 writes the line (below, from updateShape) */
   fitLieSlope();
   setHand(false);
   setIH($('#windNum'), `${Math.round(G.wind.mph)}<small>mph</small>`);
@@ -40,8 +40,16 @@ function updateWindArrow() {
   const w = windRel(), a = Math.atan2(w.cross, w.along) * 57.3, k = a.toFixed(0);
   if (k !== G._wa) { $('#windArrow').setAttribute('transform', `rotate(${k} 15 15)`); G._wa = k; }
 }
-let _elevShown = null;
-function updateElev() { /* ELEV_PLAYER: how far the aim point sits above or below the ball, in feet of the real ground (no plays-like number: like wind, the player does the sum). Only for the shots the player must allow for it on, from 3 ft; the DOM is touched only when the reading changes */
+let _elevShown = null, LIE_PARTS = [], LS_ALTS = null; /* ELEV_LIE_ROW */
+function elevRead() { if (!ELEV_PLAYER) return null; if (G.mode === 'putt') { const ih = (groundHeight(PIN.u, PIN.v) - groundHeight(G.ball.u, G.ball.v)) * 36, a = Math.abs(ih); return a < 2 ? null : { up: ih > 0, t: a < 11.5 ? Math.round(a) + '"' : (a / 12).toFixed(1).replace(/\.0$/, '') + ' ft', k: Math.round(ih) }; } const t = targetUV(), d = (groundHeight(t.u, t.v) - groundHeight(G.ball.u, G.ball.v)) * 3, th = G.mode === 'pitch' || G.mode === 'chip' || G.mode === 'flop' || G.mode === 'sand' ? 1 : 3; return Math.abs(d) < th ? null : { up: d > 0, t: Math.round(Math.abs(d)) + ' ft', k: Math.round(d) }; } /* ELEV_ALL: the rise or drop to the target for any shot (from 3 ft on full shots, 1 ft on short ones; putts: to the hole, from 2 inches) */
+function fitLieRow() { const el = $('#lieSlope'), A = LS_ALTS || []; if (!A.length) return; const max = (HUDW && HUDW.l === $('#lie') ? HUDW.lw : $('#lie').clientWidth) - 12; if (!(max > 0)) { el.innerHTML = A[0]; _elevShown = null; return; } for (let i = 0; i < A.length; i++) { el.innerHTML = A[i]; el.style.fontSize = ''; let f = 11; while (el.scrollWidth > max && f > 8.5) { f -= .5; el.style.fontSize = f + 'px'; } if (el.scrollWidth <= max) break; } } /* ELEV_LIE_ROW: the first wording that fits the card, at 11 px down to 8.5 */
+function updateElev2() { const r = elevRead(), P = ELEV_LIE_ROW && G.mode !== 'putt' ? LIE_PARTS : null, kk = (r ? r.k + r.t : '') + '|' + (P ? P.join(',') : 'p') + '|' + G.mode; if (kk === _elevShown) return; _elevShown = kk;
+  const tri = up => `<svg viewBox="0 0 13 11" aria-hidden="true"><path d="${up ? 'M6.5 1.2 L11.8 9.8 H1.2Z' : 'M1.2 1.2 H11.8 L6.5 9.8Z'}" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`, lbl = r ? `Target ${r.t.replace('"', ' inches').replace('ft', 'feet')} ${r.up ? 'above' : 'below'} the ball` : '';
+  const b = $('#aimElev'); if (b) { const on = !!r && ELEV_HUD.includes('b'); b.innerHTML = on ? tri(r.up) + r.t : ''; b.setAttribute('aria-label', on ? lbl : ''); }
+  for (const id of ['elevA', 'lieElev', 'elevD', 'elevE']) { const e = $('#' + id); if (e && e.innerHTML) e.innerHTML = ''; }
+  if (P && LIE_ROW_B) { const e = r ? `<b class="lse">${tri(r.up)}${r.t}</b>` : '', bar = '<i class="lsb" aria-hidden="true"></i>'; LS_ALTS = P.length ? (e ? [P.join(' · ') + bar + e, P[0] + bar + e, e] : [P.join(' · '), P[0]]) : [e ? e + ' to target' : 'Flat', e || 'Flat']; $('#lieSlope').setAttribute('aria-label', P.length || lbl ? P.join(', ') + (lbl ? (P.length ? '. ' : '') + lbl : '') : 'Flat lie, level with the target'); fitLieRow(); } /* (Neil 22:29: no slope and no rise or drop: just 'Flat') */
+  else if (P) { const e = r ? tri(r.up) + r.t : '', sh = P.map(x => x.replace(' uphill', ' up').replace(' downhill', ' down').replace(' above feet', ' above').replace(' below feet', ' below')); LS_ALTS = P.length ? (e ? [P.join(' · ') + ' · ' + e, sh.join(' · ') + ' · ' + e, sh[0] + ' · ' + e, e] : [P.join(' · '), sh.join(' · '), sh[0]]) : [e ? e + ' to target' : 'Level with target', e || 'Level']; $('#lieSlope').setAttribute('aria-label', P.join(', ') + (lbl ? (P.length ? '. ' : '') + lbl : '')); fitLieRow(); } }
+function updateElev() { if (ELEV_ALL) return updateElev2(); /* ELEV_PLAYER: how far the aim point sits above or below the ball, in feet of the real ground (no plays-like number: like wind, the player does the sum). Only for the shots the player must allow for it on, from 3 ft; the DOM is touched only when the reading changes */
   let k = '';
   if (elevPlan()) { const t = targetUV(), d = (groundHeight(t.u, t.v) - groundHeight(G.ball.u, G.ball.v)) * 3; if (Math.abs(d) >= 3) k = String(Math.round(d)); }
   const dn = $('#distNum'), kk = k + (ELEV_HUD.includes('d') && k ? '|' + dn.textContent : ''); if (kk === _elevShown) return; _elevShown = kk;
