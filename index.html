@@ -4,7 +4,7 @@
      the real decision is made at the scripts' place (the tail), on the hash AUG_M will read; the fresh load's 50% pick is made there too, at the same point of
      Math.random's sequence as AUG_M's (after three.js), so on a fresh Augusta pick its data starts at the tail rather than here */
   var guess = /^#augusta/.test(h || at);
-  var N = {"hunt": "hunt.881b0e3f33.js", "crew": "crew.5ac5a7860d.js", "aug": "aug.f0c4ba56f9.js", "game": "game.e34617cf2e.js", "lab": "lab.b2ec82d832.js", "tut": "tut.8e8c92900c.js", "riviera": "riviera.ab937baa05.js", "osler": "osler.87aab70005.js", "gm-flags": "gm-flags.ead180bb20.js", "gm-holes": "gm-holes.9e56e41d71.js", "gm-cdat": "gm-cdat.2894444930.js", "gm-course": "gm-course.2debbddd3a.js", "gm-scenery": "gm-scenery.473726d0af.js", "gm-caddie": "gm-caddie.1f2a8672bc.js", "gm-swing": "gm-swing.6f914819bd.js", "gm-shot": "gm-shot.09c98bf15a.js", "gm-loop": "gm-loop.feb60a00a6.js", "gm-prof": "gm-prof.f255e1ac95.js", "gm-home": "gm-home.c649bcc24b.js", "gm-mp": "gm-mp.8a37b69522.js"}, pre = function (n) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = n; document.head.appendChild(l); };
+  var N = {"hunt": "hunt.881b0e3f33.js", "crew": "crew.5ac5a7860d.js", "aug": "aug.f0c4ba56f9.js", "game": "game.0876bf68b7.js", "lab": "lab.b2ec82d832.js", "tut": "tut.8e8c92900c.js", "riviera": "riviera.ab937baa05.js", "osler": "osler.87aab70005.js", "gm-flags": "gm-flags.ead180bb20.js", "gm-holes": "gm-holes.9e56e41d71.js", "gm-cdat": "gm-cdat.2894444930.js", "gm-course": "gm-course.2debbddd3a.js", "gm-scenery": "gm-scenery.473726d0af.js", "gm-caddie": "gm-caddie.1f2a8672bc.js", "gm-swing": "gm-swing.6f914819bd.js", "gm-shot": "gm-shot.09c98bf15a.js", "gm-loop": "gm-loop.feb60a00a6.js", "gm-prof": "gm-prof.f255e1ac95.js", "gm-home": "gm-home.c649bcc24b.js", "gm-mp": "gm-mp.d7ef5c9068.js"}, pre = function (n) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = n; document.head.appendChild(l); };
   window.__splitN = N; if (guess) pre(N.aug); if (/^#(?:osler|ob-004b22b2)(?:-hole-\d+)?$/.test(h || at)) pre(N.osler); var so = null, to = -1e9; window.__oslLoad = function () { if (so || window.__oslBoot || Date.now() - to < 3000) return; to = Date.now(); so = document.createElement('script'); so.src = N.osler; so.async = true; so.onerror = function () { so.remove(); so = null; }; document.head.appendChild(so); }; addEventListener('pointerdown', function (e) { var t = e.target; if (t && t.closest && t.closest('.course[data-id=\"osler\"]')) window.__oslLoad(); }, true); if (h === '#tutorial-hole' && N.tut) pre(N.tut); var tso = null, tcb = []; window.__tutLoad = function (cb) { if (cb) tcb.push(cb); if (tso) return; tso = document.createElement('script'); tso.src = N.tut; tso.async = true; tso.onload = function () { var a = tcb; tcb = []; a.forEach(function (f) { try { f(); } catch (e) {} }); }; tso.onerror = function () { tso.remove(); tso = null; }; document.head.appendChild(tso); }; pre(N.riviera); var sr = null, tr = -1e9; window.__rivLoad = function () { if (sr || window.__rivBoot || Date.now() - tr < 3000) return; tr = Date.now(); sr = document.createElement('script'); sr.src = N.riviera; sr.async = true; sr.onerror = function () { sr.remove(); sr = null; }; document.head.appendChild(sr); }; pre(N.hunt); pre(N.crew); pre(N['gm-flags']); pre(N['gm-holes']); pre(N['gm-cdat']); pre(N['gm-course']); pre(N['gm-scenery']); pre(N['gm-caddie']); pre(N['gm-swing']); pre(N['gm-shot']); pre(N['gm-loop']); pre(N['gm-prof']); pre(N['gm-home']); pre(N['gm-mp']); pre(N.game);
   var s = null, t0 = -1e9; window.__augLoad = function () { if (s || window.__augBoot || Date.now() - t0 < 3000) return; t0 = Date.now(); s = document.createElement('script'); s.src = N.aug; s.async = true;
     s.onerror = function () { s.remove(); s = null; }; document.head.appendChild(s); }; /* a failed fetch is tried again (at most every 3 s) the next time it's wanted */
@@ -1044,6 +1044,22 @@ html.mpChatBox #mpSend:active{transform:scale(.9);box-shadow:none}html.mpChatBox
 html.mpNoTop #mpPanel .mpTop{display:none}html.mpNoTop #mpPanel{padding-top:10px}html.mpNoTop #app:not(.mp2p) #mpPanel:not(.sheet){padding-top:16px} /* MP_NO_TOP: the strip's AIMING tag gets the room the top row gave it */
 html.mpNoTop #mpPanel>#mpConn{position:absolute;z-index:1;top:-14px;right:16px;font:12px/1 var(--font-display);letter-spacing:.05em;text-transform:uppercase;color:#fff;background:#c0306f;border:2px solid var(--ink);border-radius:8px;padding:5px 7px 2px;box-shadow:1.5px 2px 0 var(--ink);transform:rotate(2deg);white-space:nowrap} /* MP_NO_TOP: "Reconnecting…" on the panel's top edge */
 html.windPutt #app.putting #wind{visibility:hidden} /* WIND_HIDE_PUTT */
+/* WIND_IN_LIE (Neil 5 Dec 12:40, his pick '1' of 15 mock-ups): one card. The wind card moves inside the lie card as its bottom row under a dashed rule; the lie icon sits beside the lie name and percentage, the slope / elevation row under them */
+html.windIn #lie{display:grid!important;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:7px;row-gap:3px;padding-bottom:5px}
+html.windIn #lie #holeTag{grid-column:1/-1}
+html.windIn #lie #lieIcon{grid-column:1;grid-row:2/4;justify-self:end}
+html.windIn #app.onGreen #lie #lieIcon{grid-row:2}
+html.windIn #lie #lieTxt{display:contents}
+html.windIn #lie #lieName{grid-column:2;grid-row:2;justify-self:center}
+html.windIn #lie #liePct{grid-column:2;grid-row:3;justify-self:center}
+html.windIn #lie #lieSlope{grid-column:1/-1;justify-self:center}
+html.windIn #lie #lieElev{grid-column:1/-1;justify-self:center}
+html.windIn #lie #lieElev:empty{display:none}
+html.windIn #lie #wind{grid-column:1/-1;justify-self:stretch;width:auto;background:none;border:0;border-top:1.5px dashed rgba(29,42,26,.3);border-radius:0;box-shadow:none;padding:4px 0 0;margin-top:1px;gap:6px}
+html.windIn #lie #wind svg{width:30px!important;height:30px!important;border:0!important;border-radius:0!important}
+html.windIn #lie #windNum{font-size:22px;top:2px}
+html.windIn #lie #windNum small{font-size:12px;margin-left:2px}
+html.windIn.windPutt #app.putting #lie #wind{display:none}
 #app.mp2p #mpStrip{display:none}html.mpSlopeMine #app.mp.mpWatch #slopeKey{display:none} /* MP_SLOPE_MINE */html.mpBvMine #app.mp.mpWatch #ballView{opacity:0!important;pointer-events:none!important} /* MP_BV_MINE */ /* MP_STRIP_3: 2 golfers: no strip */
 #app.mpResUp.mpWatch #result{bottom:calc(var(--mpPT,150px) + 14px)}#app.mpResUp.mpWatch #result.final{bottom:auto;top:var(--mpFinTop,calc(208px + env(safe-area-inset-top,0px)))} /* MP_RES_UP: the watcher's card just above the panel (--mpPT: the panel's top, from the bottom) */
 html.mpSideUp #mpSide{left:auto;right:12px;top:var(--mpSideTop,calc(env(safe-area-inset-top,0px) + 170px));align-items:flex-end}html.mpSideUp #mpSide .mpW i{right:auto;left:-6px}html.mpSideUp.mpSideLeft #mpSide{right:auto;left:max(10px,env(safe-area-inset-left,0px));align-items:flex-start}html.mpSideUp.mpSideLeft #mpSide .mpW i{left:auto;right:-6px;bottom:auto;top:-4px}html.mpSideLeft #mpSide{gap:14px}html.mpSideLeft #mpMe{position:relative}html.mpSideLeft #mpMe .mpWs{font-size:11px;bottom:-8px;padding:3px 4px 0}html.mpSideLeft .mpWs{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%) rotate(-2deg);font:12px/1 var(--font-display);font-style:normal;letter-spacing:.02em;color:#fff;text-shadow:0 1px 0 rgba(29,42,26,.45);background:var(--pink);border:2px solid var(--ink);border-radius:7px 5px 8px 5px;padding:4px 5px 0;min-width:12px;text-align:center;white-space:nowrap} /* MP_SIDE_LEFT: the column on the left; each face's score to par in the HUD's pink pill */ /* MP_SIDE_UP: just under the top HUD, on the right */
@@ -1370,7 +1386,7 @@ if (/^#lab-n31l(?:-hole-\d+)?$/.test(location.hash)) document.write('<script src
 if (location.hash === '#tutorial-hole') document.write('<script src="' + __splitN.tut + '" onerror="__splitFail()"><\/script>'); /* the tutorial: only on its own boot */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v836';
+const BOOT = { on: true }, BUILD = 'v837';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="hunt.881b0e3f33.js" onerror="__splitFail()"></script>
 <script src="crew.5ac5a7860d.js" onerror="__splitFail()"></script>
@@ -1385,6 +1401,6 @@ const __SP = {}; /* the module files' outlined code, run by game.js in source or
 <script src="gm-loop.feb60a00a6.js" onerror="__splitFail()"></script>
 <script src="gm-prof.f255e1ac95.js" onerror="__splitFail()"></script>
 <script src="gm-home.c649bcc24b.js" onerror="__splitFail()"></script>
-<script src="gm-mp.8a37b69522.js" onerror="__splitFail()"></script>
-<script src="game.e34617cf2e.js" onerror="__splitFail()"></script>
+<script src="gm-mp.d7ef5c9068.js" onerror="__splitFail()"></script>
+<script src="game.0876bf68b7.js" onerror="__splitFail()"></script>
 
