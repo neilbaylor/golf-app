@@ -180,9 +180,9 @@ function labDryPaint(g, X, Y, ppy) { /* LAB_DRY (Neil 3 Dec, v2): Riviera's burn
   for (const D of AUGD.LAB.dry) { const P = D.p || D, a0 = D.a ?? 0, k = D.k ?? .6, dk = !!D.dk; /* dk: a dark, dense shrub-and-ivy bank (Riviera 6's hillside behind the green), the same strokes in dark greens */ let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [u, v] of P) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
     const path = () => { g.beginPath(); P.forEach(([u, v], i) => i ? g.lineTo(X(u), Y(v)) : g.moveTo(X(u), Y(v))); g.closePath(); };
     g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
-    for (const [w, al] of [[4.2, .07], [2.6, .1], [1.3, .14]]) { path(); g.lineWidth = w * ppy; g.strokeStyle = dk ? `rgba(36,62,30,${(al * 2).toFixed(3)})` : `rgba(178,158,104,${(al * (.6 + .6 * k)).toFixed(3)})`; g.stroke(); } /* the feathered edge, out past the outline */
-    path(); g.fillStyle = dk ? 'rgba(40,66,32,.82)' : `rgba(184,164,110,${(.4 + .25 * k).toFixed(3)})`; g.fill(); g.clip();
-    const area = (u1 - u0) * (v1 - v0), n = Math.min(1800, Math.ceil(area / 2.2)), cu = Math.cos(a0), sv = Math.sin(a0), DK = ['rgba(150,128,80,.28)', 'rgba(140,120,74,.22)', 'rgba(162,140,88,.26)'], LT = ['rgba(214,198,146,.26)', 'rgba(222,208,160,.22)'], GN = ['rgba(104,146,66,.3)', 'rgba(118,158,72,.26)', 'rgba(96,136,60,.24)'];
+    for (const [w, al] of [[4.2, .07], [2.6, .1], [1.3, .14]]) { path(); g.lineWidth = w * ppy; g.strokeStyle = dk ? `rgba(36,62,30,${(al * 2).toFixed(3)})` : (LAB_DRY_GOLD ? `rgba(${LAB_DRY_GOLD.edge},${(al * (.6 + .6 * k)).toFixed(3)})` : `rgba(178,158,104,${(al * (.6 + .6 * k)).toFixed(3)})`); g.stroke(); } /* the feathered edge, out past the outline */
+    path(); g.fillStyle = dk ? 'rgba(40,66,32,.82)' : (LAB_DRY_GOLD ? `rgba(${LAB_DRY_GOLD.fill},${(LAB_DRY_GOLD.a + LAB_DRY_GOLD.ak * k).toFixed(3)})` : `rgba(184,164,110,${(.4 + .25 * k).toFixed(3)})`); g.fill(); g.clip();
+    const area = (u1 - u0) * (v1 - v0), n = Math.min(1800, Math.ceil(area / 2.2)), cu = Math.cos(a0), sv = Math.sin(a0), DK = LAB_DRY_GOLD ? LAB_DRY_GOLD.DK : ['rgba(150,128,80,.28)', 'rgba(140,120,74,.22)', 'rgba(162,140,88,.26)'], LT = LAB_DRY_GOLD ? LAB_DRY_GOLD.LT : ['rgba(214,198,146,.26)', 'rgba(222,208,160,.22)'], GN = LAB_DRY_GOLD ? LAB_DRY_GOLD.GN : ['rgba(104,146,66,.3)', 'rgba(118,158,72,.26)', 'rgba(96,136,60,.24)'];
     for (let i = 0; i < n; i++) { const u = u0 + Rd() * (u1 - u0), v = v0 + Rd() * (v1 - v0), r = Rd(), L = (1.8 + Rd() * 4.5) * (r < .12 ? 2 : 1), wd = .35 + Rd() * .9, ja = (Rd() - .5) * .5, du = Math.cos(a0 + ja), dv = Math.sin(a0 + ja);
       g.beginPath(); g.moveTo(X(u - du * L / 2), Y(v - dv * L / 2)); g.lineTo(X(u + du * L / 2), Y(v + dv * L / 2)); g.lineWidth = wd * ppy; g.strokeStyle = dk ? (r < .5 ? 'rgba(22,40,20,.4)' : r < .8 ? 'rgba(58,92,44,.35)' : 'rgba(84,116,58,.3)') : r < .42 ? DK[(Rd() * 3) | 0] : r < .7 ? LT[(Rd() * 2) | 0] : GN[(Rd() * 3) | 0]; g.stroke(); } /* streaks down the slope: darker, paler, and green drifts */
     g.restore(); void cu; void sv; } }
@@ -863,7 +863,7 @@ __SP.GEESE = () => ((() => { /* TUT_SCENE: geese grazing in the drive zone. Spri
   const tex = (k, f) => T[k + f] || (T[k + f] = art(k, f));
   const _r = new THREE.Vector3();
   function build(grp, spots) { const L = []; for (const [u, v] of spots) { const m = new THREE.SpriteMaterial({ map: tex('up', 0), transparent: true, alphaTest: .05 }), s = new THREE.Sprite(m); s.center.set(.5, 0); s.scale.set(2, 1.5, 1); s.position.copy(new THREE.Vector3(u, groundHeight(u, v), -v)); grp.add(s);
-      L.push({ s, m, u, v, y: 0, st: 'graze', down: R() < .5, t: R() * 3, face: R() < .5 ? 1 : 0, wu: 0, wv: 0, wt: 0, d: 0, du: 0, dv: 0, f: 0 }); }
+      L.push({ s, m, u, v, u0: u, v0: v, y: 0, st: 'graze', down: R() < .5, t: R() * 3, face: R() < .5 ? 1 : 0, wu: 0, wv: 0, wt: 0, d: 0, du: 0, dv: 0, f: 0 }); }
     HS.ud.geese = { L, gone: false, t0: 0 }; }
   function update(dt) { const G0 = HS && HS.ud && HS.ud.geese; if (!G0 || MENU.on || !dt) return; const L = G0.L;
     _r.setFromMatrixColumn(camera.matrixWorld, 0); const bu = ball.position.x, bv = -ball.position.z, bh = ball.position.y - groundHeight(bu, bv), fl = G.view === 'flight';
@@ -878,7 +878,8 @@ __SP.GEESE = () => ((() => { /* TUT_SCENE: geese grazing in the drive zone. Spri
       const mv = g.st === 'walk' ? [g.wu, g.wv] : g.st === 'off' ? [g.du, g.dv] : null; if (mv) g.face = (mv[0] * _r.x - mv[1] * _r.z) > 0 ? 1 : 0;
       const k = g.st === 'off' && g.d <= 0 ? (Math.floor(g.f / .14) % 2 ? 'fly1' : 'fly2') : g.st === 'walk' ? (Math.floor(g.wt / .16) % 2 ? 'walk' : 'up') : g.down && g.st === 'graze' ? 'down' : 'up', t = tex(k, g.face); if (g.m.map !== t) { g.m.map = t; g.m.needsUpdate = true; }
       const bob = g.st === 'walk' ? .05 * Math.abs(Math.sin(g.wt * 9)) : 0; s.position.set(g.u, groundHeight(g.u, g.v) + g.y + bob, -g.v); } }
-  return { build, update }; })());
+  function reset() { const G0 = HS && HS.ud && HS.ud.geese; if (!G0) return; G0.gone = false; G0.t0 = 0; for (const g of G0.L) { Object.assign(g, { u: g.u0, v: g.v0, y: 0, st: 'graze', down: R() < .5, t: R() * 3, d: 0, f: 0, wt: 0 }); g.s.visible = true; g.s.position.set(g.u, groundHeight(g.u, g.v), -g.v); } } /* TUT_AGAIN_INPLACE: back grazing where they started */
+  return { build, update, reset }; })());
 function buildFountain() { const F = AUGD && AUGD.FOUNTAIN; if (!F) return; /* Hunt 5 and 6: the pond's aerating fountain. One quad, turned to the camera about the vertical in its vertex shader; no lights, no shadow, no ball contact */
   const Wd = F.h * 1.12, H = Wd * 672 / 512, gy = groundHeight(F.u, F.v), geo = new THREE.PlaneGeometry(Wd, H); geo.translate(0, H / 2 - 12 / 672 * H, 0); /* the art's foot sits 12 px off its bottom edge */ fountainMat(null, geo, F, gy); }
 function fountainMat(tex, geo, F, gy) { /* the fountain's material, and with geo its mesh into the hole (buildFountain); SHADER_WARM_HUNT takes the material alone (geo null), the very same shader */

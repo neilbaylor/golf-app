@@ -188,10 +188,13 @@ __SP.FLY = () => ((() => {
 })());
 __SP.$26c8e593 = () => { window.__FLY = FLY;
 }; /* (tests: the fly-over's state) */
-const PLAY_TX_RAND = ['d', 'e', 'f']; /* Neil 5 Dec 19:02 ('randomly choose between e, d and f... Everyone now on random'): each Play press picks clouds (d), crest (e) or pop (f) at random (reduced motion: as before, no transition). null = no transition, as v846 */
-__SP.PLAY_TX = () => (PLAY_TX_RAND && !RM ? PLAY_TX_RAND[Math.floor(Math.random() * PLAY_TX_RAND.length)] : ''); /* (Neil 19:07: the ?tx switch and the unused transitions a-c removed) */ /* PLAY_TX (Neil 5 Dec, "try some variations on a transition from the Home Screen pressing play to the golf course intro flyover"): three transitions, picked at random each press: d clouds, e crest, f pop (PLAY_TX_RAND). They start only once the hole is ready (startHole's own wait and pill come first). Reduced motion or a room: no transition */
+const PLAY_TX_ONE = 'e'; /* Neil 5 Dec 19:33 ('only do the e - crest transition rather than the random'): every Play press runs crest (reduced motion: no transition, as before). '' = no transition, as v846. (v849's random pick and the clouds/pop transitions removed) */
+__SP.PLAY_TX = () => (PLAY_TX_ONE && !RM ? PLAY_TX_ONE : ''); /* PLAY_TX (Neil 5 Dec, "try some variations on a transition from the Home Screen pressing play to the golf course intro flyover"): the crest transition (PLAY_TX_ONE). They start only once the hole is ready (startHole's own wait and pill come first). Reduced motion or a room: no transition */
+const TUT_AGAIN_INPLACE = true; /* Neil 5 Dec 19:35 ('Do it again didn't work. It just left me on the green'): v849 rebuilt the practice hole (30 s in the background build's thin slices on a slow machine) and never put the ball back (G.stroke and G.ball stayed where the putt finished). Now the hole stays and is reset where it stands, at once: stroke 1, the ball on its tee, divots and pitch marks wiped, the geese back grazing, a new tutorial straight on the tee. false = v849's rebuild */
+const PTX_PAD = true; /* Neil 5 Dec 20:22 ('the circle should still have padding when it comes to the front ... the other 3 should keep the same circle padding they have in the course selector'): the crest flying to the middle is the picker's own crest picture at the picker's own size in its circle (82%, Peach 85%, Palisade 101%); it was the course logo at 100% of the circle. Its button's crest is hidden while it flies. false = v850 */
+const PTX_ROUND = 48; /* Neil 5 Dec 19:33 ('can the crest transition center be a real circle instead of the sketch one'): the iris is a 48-gon (within a pixel of a true circle at any size) instead of 12-sided. Same overdraw: the blades get narrower as there are more of them. 12 = the v849 look */
 __SP.PTX = () => ((() => {
-  let busy = false, B = null, Z = null; /* B: the fly-over's first moments (a glide from the home camera, or a zoom), Z: the home camera's zoom-in (pop) */
+  let busy = false;
   const sm = x => x * x * x * (x * (x * 6 - 15) + 10), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion();
   const raf2 = f => requestAnimationFrame(() => requestAnimationFrame(f)); /* two frames of the fly-over drawn before anything uncovers it */
   const A = (e, k, o) => e.animate(k, Object.assign({ fill: 'both' }, o));
@@ -202,45 +205,27 @@ __SP.PTX = () => ((() => {
   const swap = (el, g) => { el.style.transition = 'none'; g(); setTimeout(() => { el.style.transition = ''; }, 700); }; /* under a cover: the home UI goes at once (no fade to show through the reveal) */
   const mk = (o, cls, w, h) => { const d = document.createElement('div'); d.className = cls; d.style.width = w + 'px'; d.style.height = h + 'px'; o.appendChild(d); return d; };
   const far = (c, W, H) => Math.max(Math.hypot(c.cx, c.cy), Math.hypot(W - c.cx, c.cy), Math.hypot(c.cx, H - c.cy), Math.hypot(W - c.cx, H - c.cy)) + 8;
-  function blades(o, Fm, sets) { /* an iris of 12-sided hole from 2 x N plain solid-colour quads (no texture, nothing to raster, only transforms move). Blade i is a strip whose inner edge sits a px from the centre, as wide as its own 1/N sector,
+  function blades(o, Fm, sets, N = 12) { /* an iris of 12-sided hole from 2 x N plain solid-colour quads (no texture, nothing to raster, only transforms move). Blade i is a strip whose inner edge sits a px from the centre, as wide as its own 1/N sector,
        so together the hole is an exact 12-gon; a second set over the first, da px further out, makes the rim. All share a and the turn, so every keyframe is linear in them */
-    const N = 12, L = Math.ceil(Fm + 80), Hb = Math.ceil(4 * (Fm + 80) * Math.tan(Math.PI / N) + 8), bl = [];
+    const L = Math.ceil(Fm + 80), Hb = Math.ceil(4 * (Fm + 80) * Math.tan(Math.PI / N) + 8), bl = [];
     for (const [col, da] of sets) for (let i = 0; i < N; i++) { const d = mk(o, 'bl', L, Hb); d.style.background = col; bl.push([d, i, da]); }
     const tf = (c, a, tw, i, da) => `translate(${c.cx.toFixed(1)}px,${c.cy.toFixed(1)}px) rotate(${(i * 360 / N + tw).toFixed(2)}deg) translate(${Math.max(0, a + da).toFixed(1)}px,${(-Hb / 2).toFixed(1)}px)`;
     return { k: 1 / Math.cos(Math.PI / N), run: (c, ks, dur) => bl.forEach(([d, i, da]) => A(d, ks.map(k => ({ transform: tf(c, k.a, k.tw, i, da), offset: k.o, easing: k.e || 'linear' })), { duration: dur })) }; }
-  function clouds(g, el) { const o = layer(el), W = o.clientWidth, H = o.clientHeight, BW = Math.round(W * .56 + 44); let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-    const f1 = v => v.toFixed(1), bank = () => { let g = ''; const col = (x0, r0, rr, op) => { let ink = '', wh = '', sh = ''; for (let y = -50 - rnd() * 40; y < H + 90;) { const r = r0 + rnd() * rr, x = x0 + (rnd() - .5) * 18; ink += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r + 3.5)}"/>`; wh += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}"/>`; sh += `<path d="M${f1(x - r * .5 + 5)} ${f1(y + r * .42)}a${f1(r * .5)} ${f1(r * .32)} 0 0 0 ${f1(r)} 0z"/>`; y += r * (1.15 + rnd() * .25); }
-        g += `<g fill="#1d2a1a" opacity="${op}">${ink}</g><g fill="#fff">${wh}</g><g fill="rgba(150,200,235,.28)">${sh}</g>`; }; /* a column of puffs in the HCL clouds' style: ink rim, white, a soft blue shade underneath */
-      let inr = ''; for (let i = 0; i < 5; i++) { const r = 50 + rnd() * 40, x = 30 + rnd() * (BW - 200), y = (i + .3 + rnd() * .4) * H / 5; inr += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}"/>`; }
-      col(BW - 150, 64, 30, .35); col(BW - 76, 56, 26, 1);
-      return `<svg width="${BW}" height="${H}" viewBox="0 0 ${BW} ${H}"><rect width="${BW - 110}" height="${H}" fill="#fff"/><g fill="#f2f8fd" stroke="rgba(29,42,26,.18)" stroke-width="2.5">${inr}</g>${g}</svg>`; };
-    const L = mk(o, 'cb', BW, H), Rb = mk(o, 'cb', BW, H); L.innerHTML = bank(); Rb.innerHTML = bank(); Rb.firstChild.style.transform = 'scaleX(-1)';
-    const sk = 1.32, yk = H / 2 * (1 - sk);
-    A(L, [{ transform: `translate(${-BW - 30}px,0px) scale(1)` }, { transform: 'translate(0px,0px) scale(1)' }], { duration: 400, easing: 'cubic-bezier(.22,.7,.3,1)' });
-    A(Rb, [{ transform: `translate(${W + 30}px,0px) scale(1)` }, { transform: `translate(${W - BW}px,0px) scale(1)` }], { duration: 400, delay: 30, easing: 'cubic-bezier(.22,.7,.3,1)' });
-    setTimeout(() => { swap(el, g); raf2(() => { A(L, [{ transform: 'translate(0px,0px) scale(1)' }, { transform: `translate(${-BW * sk - 40}px,${yk}px) scale(${sk})` }], { duration: 720, easing: 'cubic-bezier(.5,0,.3,1)' });
-      A(Rb, [{ transform: `translate(${W - BW}px,0px) scale(1)` }, { transform: `translate(${W + 40}px,${yk}px) scale(${sk})` }], { duration: 720, easing: 'cubic-bezier(.5,0,.3,1)' }); fin(o, 760); }); }, 450); }
   function crest(g, el) { const o = layer(el), W = o.clientWidth, H = o.clientHeight, sel = document.querySelector('#courses .course.sel'), im = sel && sel.querySelector('img'), r = sel ? rel(im || sel, o) : { cx: W / 2, cy: H * .8, w: 60 }, c = { cx: W / 2, cy: H * .45 };
-    const D = Math.round(Math.min(W * .5, 200)), RIM = 5, I = blades(o, far(c, W, H), [['#1d2a1a', 0], ['#fffaf0', RIM]]), R = far(c, W, H) * I.k + RIM, cr = document.createElement('div'); cr.className = 'cm'; cr.style.width = cr.style.height = D + 'px';
-    const ci = document.createElement('img'); ci.alt = ''; ci.src = im ? im.src : COURSE_LOGO; if (im && im.classList.contains('thin')) cr.classList.add('thin'); cr.appendChild(ci); o.appendChild(cr); /* drawn at its landing size: it only ever scales down from there, or a touch up as it fades */
+    const D = Math.round(Math.min(W * .5, 200)), RIM = 5, I = blades(o, far(c, W, H), [['#1d2a1a', 0], ['#fffaf0', RIM]], PTX_ROUND), R = far(c, W, H) * I.k + RIM, cr = document.createElement('div'); cr.className = 'cm'; cr.style.width = cr.style.height = D + 'px';
+    const bgc = PTX_PAD && !im && sel && sel.style.backgroundImage; if (bgc) { cr.style.backgroundImage = sel.style.backgroundImage; cr.style.backgroundSize = sel.style.backgroundSize; cr.style.backgroundPosition = '50% 50%'; cr.style.backgroundRepeat = 'no-repeat'; } else { const ci = document.createElement('img'); ci.alt = ''; ci.src = im ? im.src : COURSE_LOGO; if (im && im.classList.contains('thin')) cr.classList.add('thin'); cr.appendChild(ci); } o.appendChild(cr); /* PTX_PAD: the picker draws its crest as the button's background (CREST_BG), so the flying crest takes the same picture at the same size: the same padding in its circle as in the picker (Palisade's edge to edge) */ /* drawn at its landing size: it only ever scales down from there, or a touch up as it fades */
     const at = (x, y, s, rt) => `translate(${(x - D / 2).toFixed(1)}px,${(y - D / 2).toFixed(1)}px) rotate(${rt}deg) scale(${s.toFixed(4)})`, s0 = (r.w || 60) / D;
-    const hide = im ? A(im, [{ opacity: 0 }, { opacity: 0 }], { duration: 1500 }) : null; /* the crest leaves its button */
+    const hide = im ? A(im, [{ opacity: 0 }, { opacity: 0 }], { duration: 1500 }) : null; if (bgc) { sel.style.backgroundImage = 'none'; setTimeout(() => { if (sel.style.backgroundImage === 'none') sel.style.backgroundImage = bgc; }, 1500); } /* (the crest leaves its button) */ /* the crest leaves its button */
     A(cr, [{ transform: at(r.cx, r.cy, s0, 0), easing: 'cubic-bezier(.3,1.25,.5,1)' }, { transform: at(c.cx, c.cy, 1, 360), offset: .8 }, { transform: at(c.cx, c.cy, 1, 360) }], { duration: 560 }); /* one turn on the way up to the middle */
     I.run(c, [{ a: R, tw: 0, o: 0, e: 'cubic-bezier(.45,0,.3,1)' }, { a: D / 2 - 3, tw: 20, o: .72 }, { a: D / 2 - 3, tw: 20, o: .82, e: 'ease-in' }, { a: -RIM, tw: 26, o: 1 }], 560); /* the paper closes round the crest, then shuts behind it */
     setTimeout(() => { swap(el, g); raf2(() => { I.run(c, [{ a: -RIM, tw: 26, o: 0, e: 'cubic-bezier(.3,.55,.35,1)' }, { a: R, tw: 56, o: 1 }], 600);
       A(cr, [{ transform: at(c.cx, c.cy, 1, 360), opacity: 1 }, { transform: at(c.cx, c.cy, 1.35, 360), opacity: 0 }], { duration: 300, easing: 'cubic-bezier(.4,0,.8,.5)' }); fin(o, 640); setTimeout(() => { if (hide) hide.cancel(); }, 660); }); }, 600); }
-  function pop(g, el) { const o = layer(el), W = o.clientWidth, H = o.clientHeight, pb = document.getElementById('playBtn'), R = el.getBoundingClientRect(), k = R.width / (el.offsetWidth || 1) || 1, org = getComputedStyle(el).transformOrigin.split(' ').map(parseFloat);
-    const p = pb ? rel(pb, el) : { cx: R.width / 2, cy: R.height / 2 }, px = p.cx / k, py = p.cy / k, s = 1.24, fl = mk(o, 'fl', W, H);
-    const ea = A(el, [{ transform: 'translate(0px,0px) scale(1)', opacity: 1 }, { transform: `translate(${((px - org[0]) * (1 - s)).toFixed(1)}px,${((py - org[1]) * (1 - s)).toFixed(1)}px) scale(${s})`, opacity: 0 }], { duration: 300, easing: 'cubic-bezier(.5,0,.85,.45)' });
-    A(fl, [{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: .85 }], { duration: 300, easing: 'ease-in' }); Z = { t0: performance.now(), dur: 300 };
-    setTimeout(() => { Z = null; swap(el, g); B = { k: 'f', fov: 78, t: 0, dur: .8 }; raf2(() => { A(fl, [{ opacity: .85 }, { opacity: 0 }], { duration: 340, easing: 'cubic-bezier(.2,.6,.4,1)' }); fin(o, 380); }); setTimeout(() => ea.cancel(), 700); }, 310); }
   function run(go, el) { if (!PLAY_TX) return false; if (busy) return true; if (!el || el.hidden || !el.classList.contains('home') || !MENU.on || window.__mpRoom || ROUND.auto) return false;
-    const f = { d: clouds, e: crest, f: pop }[PLAY_TX]; if (!f) return false; busy = true; let gone = false; const g = () => { if (gone) return; gone = true; go(); };
-    try { f(g, el); return true; } catch (e) { console.error(e); busy = false; B = null; Z = null; const o = document.getElementById('ptx'); if (o) { o.hidden = true; o.textContent = ''; } return gone; } }
-  function fly(dt, pos, look, S) { if (!B) return; B.t += dt; /* the fly-over's opening, eased in from where the home camera was */
-    if (B.k === 'f') { const x = Math.min(1, B.t / B.dur), w = 1 - (1 - x) * (1 - x) * (1 - x); S.fov = lerp(B.fov, S.fov, w); if (x >= 1) B = null; } }
+    const f = { e: crest }[PLAY_TX]; if (!f) return false; busy = true; let gone = false; const g = () => { if (gone) return; gone = true; go(); };
+    try { f(g, el); return true; } catch (e) { console.error(e); busy = false; const o = document.getElementById('ptx'); if (o) { o.hidden = true; o.textContent = ''; } return gone; } }
+  function fly() {} /* (pop's zoom into the fly-over went with it) */
   const rate = () => 1, hcl = () => 0; /* (the camera glide's eased clock and cloud fade went with transitions a-c) */
-  function home(cam) { if (!Z) return; const x = Math.min(1, (performance.now() - Z.t0) / Z.dur); cam.fov = HOME_FOV * (1 - .42 * x * x * x); cam.updateProjectionMatrix(); }
+  function home() {} /* (pop's home zoom went with it) */
   return { run, fly, rate, hcl, home, get busy() { return busy; } }; })());
 __SP.$9621c939 = () => { window.__PTX = PTX;
 };
