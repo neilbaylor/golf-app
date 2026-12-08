@@ -236,7 +236,8 @@ const CAM_LEAD = true, CAM_RISE = true, CAM_ARC = true; /* ROLLBACKS (false -> a
 const CAM_LOOK_T0 = .78; /* in the air the look stays on the ball; it only leans toward the reference over the last ~22% of the flight (and fully once it's down) */
 __SP._lcd = () => (new THREE.Vector3());
 __SP._lpv = () => (new THREE.Vector3());
-function pickCam(S, fd) { /* once per shot, at the strike (S.land / S.end / S.gnd are all known): null keeps v339's broadcast angle */
+function pickCam(S, fd) { const g = pickCamG(S, fd); let r; while (!(r = g.next()).done); return r.value; } /* PICKCAM_SLICE: the search as one call (the generator straight through) */
+function* pickCamG(S, fd) { /* once per shot, at the strike (S.land / S.end / S.gnd are all known): null keeps v339's broadcast angle */
   if (S.putt || S.carry <= 60 || S.endLie === 'green' || S.lieLand === 'trees' || S.lieLand === 'water' || S.endLie === 'water') return null; /* putts, short game (no swing round), a ball that finds the green, tree knock-downs, water and the cliff keep their own cameras */
   const B = S.B, du = G.dir.u, dv = G.dir.v, T = { u: B.u + du * G.D, v: B.v + dv * G.D }; /* the aim point (targetUV() at the strike) */
   const lat = p => Math.abs((p.u - B.u) * dv - (p.v - B.v) * du), miss = Math.max(lat(S.end), lat(S.land)), onFw = l => l === 'fairway' || l === 'fringe' || l === 'green' || l === 'tee';
@@ -268,12 +269,12 @@ function pickCam(S, fd) { /* once per shot, at the strike (S.land / S.end / S.gn
     if (o.minPin && Math.hypot(C.x - PIN.u, C.z + PIN.v) < o.minPin) return false;
     return seen(C, E) && seen(C, Ld) && o.refs.every(p => seen(C, _d.copy(p).setY(p.y + .4))); };
   const cands = [];
-  for (let off = -o.span; off <= o.span; off += 10) for (const elD of o.els) { if (o.span >= 180 && off === -180) continue;
+  for (let off = -o.span; off <= o.span; off += 10) for (const elD of o.els) { yield; if (o.span >= 180 && off === -180) continue;
     const az = o.az0 + off * Math.PI / 180, el = elD * Math.PI / 180; let lo = 6, hi = o.rMax; if (!fits(at(az, el, hi, _c))) continue;
     for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (fits(at(az, el, m, _c))) hi = m; else lo = m; } /* the nearest distance that fits the FOV with the margin */
     cands.push({ az, el, R: hi * 1.04, cost: hi / 60 + (1 - Math.cos((Math.abs(off) - o.offPref) * Math.PI / 180)) * 3 + Math.abs(elD - o.el0) / (o.elW || 40) }); }
   cands.sort((a, b) => a.cost - b.cost);
-  for (const c of cands.slice(0, 40)) for (const k of [1, 1.15, 1.3]) { const C = at(c.az, c.el, c.R * k, new THREE.Vector3()); if (ok(C)) return { kind: o.kind, pos: C, ref: o.look.clone(), a: o.a, T: o.T || null, gs: o.T ? Math.max(1, C.distanceTo(o.T) / 75) : 1 }; } /* a tree or the bluff in the way: back off a little, else the next best */
+  for (const c of cands.slice(0, 40)) for (const k of [1, 1.15, 1.3]) { yield; const C = at(c.az, c.el, c.R * k, new THREE.Vector3()); if (ok(C)) return { kind: o.kind, pos: C, ref: o.look.clone(), a: o.a, T: o.T || null, gs: o.T ? Math.max(1, C.distanceTo(o.T) / 75) : 1 }; } /* a tree or the bluff in the way: back off a little, else the next best */
   return null; /* nowhere clean to stand: v339's angle */
 }
 const PIN_CAM = { ft: 7, end: 10, near: 9, nearLand: 20, hs: [1.1, 1.8, 2.6, 3.6], lead: 1, slow: .4, ease: .35, back: [7, 10, 13], side: [1.2, -1.2, 3, -3], h: 1.1, fov: 50, top: .3, fx: true }; /* Neil 11-29 ("if you hit a full shot that is going to land within 7 feet of the pin could we have a different camera angle take over and maybe some other kind of effect"; picked A, the pin cam, "also with E"): a full swing (full, power, punch) whose landing spot is within ft feet of the pin (known at the strike) cuts, lead s of flight before it lands, to a low camera (h yd up) back yd past the pin and side yd off the line, looking back up the shot (fov), level with a spot 40 yd back and 9 up, the flag a third in from the side, turning and tilting up only to keep the ball top of the frame out of the screen's top edge (top: margin, as a share of the half-height) and back down as it drops. The flight eases to slow x speed over ease s and stays slow to the touch-down, then speeds back up for the roll; cinema bars slide in. fx (E): an ink burst with yellow halftone where it lands, a sun glint on the ball in the air, and a sticker from where it finishes ("Kick in!" to 3 ft, "Stuffed!" to 6 ft, else "Dart!"; none when it goes in: that has its own stamp). Holding to fast-forward drops the slow-mo. Not in the tutorial, not off a tree or into water. The camera spot must clear the ball's roll, trees and the bluff and see the landing over the green's slopes, or there's no pin cam. null = as v669 */
@@ -444,7 +445,7 @@ function updateFlight(dt) {
   if (S.nearGreen ?? (S.nearGreen = greenGap(S.land.u, S.land.v) <= 25)) { // landing by the green: stand on the far side of the ball from the pin so the green is in the shot
     const gx = PIN.u - S.land.u, gz = -PIN.v + S.land.v, gl = Math.hypot(gx, gz) || 1, back = 9 + Math.min(S.carry, 150) * .04;
     bcast.set(L.x - gx / gl * back - gz / gl * 3.5 * side, 0, L.z - gz / gl * back + gx / gl * 3.5 * side); bcast.y = groundHW(bcast.x, bcast.z) + 4 + S.apex * (S.lk || SHOT_LIFT) * .06; }
-  if (CAM_SMART && S.lcam === undefined) S.lcam = pickCam(S, fd); /* a miss: the tower or the green-side reverse (chosen once, cached like landSide) */
+  if (CAM_SMART && S.lcam === undefined) { if (PICKCAM_SLICE && S.phase === 'air' && tau < PICKCAM_SLICE.by) { if (!S.lcG) S.lcG = pickCamG(S, fd.clone()); const t0 = performance.now(); let r; do { r = S.lcG.next(); } while (!r.done && performance.now() - t0 < PICKCAM_SLICE.ms); if (r.done) { S.lcam = r.value; S.lcG = null; } } else if (S.lcG) { let r; while (!(r = S.lcG.next()).done); S.lcam = r.value; S.lcG = null; } else S.lcam = pickCam(S, fd); } /* PICKCAM_SLICE */ /* a miss: the tower or the green-side reverse (chosen once, cached like landSide) */
   if (CAM_SMART && S.lcam) bcast.copy(S.lcam.pos);
   { const lim = bluffU(-bcast.z) - 3; if (bcast.x > lim) { bcast.x = lim; bcast.y = Math.max(bcast.y, groundHW(bcast.x, bcast.z) + 4.5); } } /* never film from out over the bluff */
   const cliff = S.lieLand === 'water' && S.land.u > bluffU(S.land.v) - 1; /* over the bluff: it falls a few hundred feet to the lake */
@@ -1730,7 +1731,8 @@ function showStamp(big, small) { const s = $('#stamp'); s.innerHTML = big + (sma
 /* ================= SOUND (Neil 16 Nov: "bring sounds back, but just when you hit the ball or when it lands, and some subtle nature bird sounds ... more like real golf") =================
    Everything is synthesized in Web Audio (no files): each sound is a handful of short-lived oscillators and filtered noise bursts scheduled on the audio clock,
    built when it plays and left for the GC once it stops. No per-frame work: birds are a setTimeout every few seconds. The old cartoon pops/ticks/whooshes stay silent. */
-const SOUND = true; /* undo switch: false = silent, exactly as v356 */
+const SOUND = true;
+const AUDIO_PREWARM = { delay: 1500 }; /* Neil 8 Dec ('Fixable?'): the audio context, bus and noise are made in an idle moment delay ms after the start-up cover lifts, not inside the session's first tap (82 ms at 4x CPU for the browser's first context); the first tap only unlocks (iOS silent sample, resume) and starts the bird timers. Nothing plays before it. null = as v871 */ /* undo switch: false = silent, exactly as v356 */
 const SND_STRIKE = true; /* undo switch: the club hitting the ball (by club, contact, power and lie) */
 const SND_LAND = true; /* undo switch: landing, bounces, trees, water, cart path, the cup */
 const SND_BIRDS = true; /* undo switch: sparse, quiet bird calls while playing a hole (never on the home screen) */
