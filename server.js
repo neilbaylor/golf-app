@@ -42,12 +42,62 @@ const cache = {}; for (const [k, [buf, type]] of Object.entries(files)) {
   if (BR_ASYNC && type !== 'image/png') zlib.brotliCompress(buf, BR_OPTS || {}, (e, out) => { if (!e) c.br = out; else console.error('[br]', k, e.message); }); }
 const PROF_LOG = true, PROFS = new Map(); /* PROF_LOG (Neil 11-18): the game's ?prof report can be sent here (POST /prof -> a 6-letter code; read at /prof/<code>, newest first at /prof/list). In memory only, the last 40; gone on a restart or deploy. ROLLBACK: false -> no /prof routes */
 const PROF_JSP = true; /* sd626 (Neil 11-28): the game's ?prof can sample its own script with Chrome's JS Self-Profiling API, which a page may only use when its response says Document-Policy: js-profiling. Sent on the page only for a ?prof address (which also sets the tp_prof=1 cookie, so a reload without it keeps it) or that cookie; ?noprof clears it. Everyone else gets the page exactly as before. ROLLBACK: false -> never sent */
+/* COURSE_RECORDS (Neil 8 Dec 13:18): the top 3 of all time per course and format, kept in records.json on the Railway volume (mounted at /data;
+   RECORDS_DIR overrides; with neither it sits next to this file and a deploy starts it over from the seed). Seeded with Neil at -1, E and +1 on every board.
+   Forgery: a round gets a one-use token (id + key, POST /api/rec/start) on its first tee; the score comes back with each hole's strokes and the ms since
+   the token, signed HMAC-SHA256 with the round's key. Checked here: the token (unused, under 12 h, same course and format), the hole count, each hole
+   at least 5 s after the last, the whole round at least 15 s a hole and no longer than the server's own clock says, plausible strokes, the signature.
+   Rate limits per address: 60 rounds and 30 scores an hour. ROLLBACK: REC_ON = false -> no /api/rec routes */
+const REC_ON = true, REC_FAST = !!process.env.REC_FAST;
+const REC_DIR = process.env.RECORDS_DIR || (fs.existsSync('/data') ? '/data' : __dirname), REC_FILE = path.join(REC_DIR, 'records.json');
+const REC_PAR = { hunt: { '9': 35 }, augusta: { f9: 36, b9: 36, '18': 72 }, osler: { f9: 35, b9: 36, '18': 71 }, riviera: { f9: 35, b9: 36, '18': 71 }, pinevalley: { f9: 35, b9: 35, '18': 70 } };
+const recToday = () => { try { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); } catch (e) { return new Date().toISOString().slice(0, 10); } };
+function recSave() { try { fs.mkdirSync(REC_DIR, { recursive: true }); const tmp = REC_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify({ v: 1, b: REC_B })); fs.renameSync(tmp, REC_FILE); } catch (e) { console.error('[rec] save failed:', e.message); } }
+let REC_B = null; try { REC_B = JSON.parse(fs.readFileSync(REC_FILE, 'utf8')).b; } catch (e) {}
+{ const seed = !REC_B, d = recToday(); REC_B = REC_B || {}; for (const c in REC_PAR) { REC_B[c] = REC_B[c] || {}; for (const f in REC_PAR[c]) if (!Array.isArray(REC_B[c][f])) { const p = REC_PAR[c][f]; REC_B[c][f] = seed ? [p - 1, p, p + 1].map(s => ({ n: 'Neil', g: 'neil', s, d })) : []; } }
+  if (seed) recSave(); console.log('[rec] records:', REC_FILE, seed ? '(seeded)' : '(loaded)'); }
+const REC_TOK = new Map(), REC_RATE = new Map();
+const recIp = req => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
+const recRate = (k, max, ms) => { const now = Date.now(), a = (REC_RATE.get(k) || []).filter(t => now - t < ms); a.push(now); REC_RATE.set(k, a); return a.length <= max; };
+setInterval(() => { const now = Date.now(); for (const [k, t] of REC_TOK) if (now - t.t0 > 12 * 3600e3) REC_TOK.delete(k); for (const [k, a] of REC_RATE) if (!a.length || now - a[a.length - 1] > 3600e3) REC_RATE.delete(k); }, 600e3).unref();
+const recJson = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
+const recName = n => [...String(n || '').normalize('NFC').replace(/[^\p{L}\p{N} .'\-_!&]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 10).join('').trim();
+function recApi(req, res, url) {
+  if (url === '/api/rec' && (req.method === 'GET' || req.method === 'HEAD')) return recJson(res, 200, { b: REC_B });
+  if (req.method !== 'POST' || (url !== '/api/rec/start' && url !== '/api/rec/submit')) return recJson(res, 404, { err: 'not found' });
+  let n = 0; const ch = []; req.on('data', d => { n += d.length; if (n > 4096) req.destroy(); else ch.push(d); });
+  req.on('end', () => { if (n > 4096) return; let q; try { q = JSON.parse(Buffer.concat(ch).toString('utf8')); } catch (e) { return recJson(res, 400, { err: 'bad request' }); }
+    if (!q || typeof q !== 'object') return recJson(res, 400, { err: 'bad request' }); const ip = recIp(req);
+    if (url === '/api/rec/start') { const c = q.c, f = q.f; if (typeof c !== 'string' || typeof f !== 'string' || !REC_PAR[c] || !REC_PAR[c][f]) return recJson(res, 400, { err: 'course' });
+      if (!recRate('s' + ip, 60, 3600e3)) return recJson(res, 429, { err: 'slow down' });
+      const id = crypto.randomBytes(12).toString('base64url'), k = crypto.randomBytes(24).toString('hex'); REC_TOK.set(id, { c, f, k, t0: Date.now() }); return recJson(res, 200, { id, k }); }
+    const no = why => { console.log('[rec] refused:', why); return recJson(res, 400, { err: 'refused' }); };
+    if (!recRate('u' + ip, 30, 3600e3)) return recJson(res, 429, { err: 'slow down' });
+    const t = typeof q.id === 'string' && REC_TOK.get(q.id); if (!t) return no('token'); REC_TOK.delete(q.id); /* one try a round */
+    const { c, f } = t, need = f === '18' ? 18 : 9, h = q.h;
+    if (q.c !== c || q.f !== f || !Array.isArray(h) || h.length !== need) return no('shape');
+    const ns = new Set(); let prev = 0, tot = 0;
+    for (const x of h) { if (!Array.isArray(x) || x.length !== 3) return no('hole'); const [hn, st, dt] = x;
+      if (!Number.isInteger(hn) || hn < 1 || hn > 18 || ns.has(hn) || !Number.isInteger(st) || st < 1 || st > 15 || !Number.isInteger(dt)) return no('hole');
+      if (!REC_FAST && dt - prev < 5000) return no('fast hole'); ns.add(hn); prev = dt; tot += st; }
+    if (!REC_FAST && (prev > Date.now() - t.t0 + 3000 || prev < need * 15000)) return no('timing');
+    const P = REC_PAR[c][f]; if (tot < P - (need === 18 ? 18 : 10)) return no('implausible');
+    const g = typeof q.g === 'string' ? q.g : ''; if (!/^[a-z]{2,12}$/.test(g)) return no('golfer');
+    const raw = typeof q.n === 'string' ? q.n : '', nm = recName(raw); if (!nm) return no('name');
+    const want = crypto.createHmac('sha256', Buffer.from(t.k, 'hex')).update([q.id, c, f, g, raw, h.map(x => x.join('.')).join(',')].join('|')).digest('hex');
+    if (typeof q.sig !== 'string' || q.sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(q.sig), Buffer.from(want))) return no('signature');
+    const L = REC_B[c][f], pos = L.filter(e => e.s <= tot).length; /* ties: the earlier score keeps its place */
+    if (pos >= 3) return recJson(res, 200, { ok: true, rank: null, b: REC_B });
+    L.splice(pos, 0, { n: nm, g, s: tot, d: recToday() }); if (L.length > 3) L.length = 3; recSave(); console.log('[rec]', c, f, tot, nm, g, '-> #' + (pos + 1));
+    return recJson(res, 200, { ok: true, rank: pos + 1, b: REC_B }); });
+}
 const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0], qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?') + 1) : '';
   if (url === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
   if (PROF_LOG && url === '/prof' && req.method === 'POST') { let n = 0; const ch = []; req.on('data', d => { n += d.length; if (n > 120000) { res.writeHead(413); res.end(); req.destroy(); } else ch.push(d); }); req.on('end', () => { if (n > 120000) return; const id = crypto.randomBytes(3).toString('hex').toUpperCase(); PROFS.set(id, { t: new Date().toISOString(), text: Buffer.concat(ch).toString('utf8') }); while (PROFS.size > 40) PROFS.delete(PROFS.keys().next().value); res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify({ id })); }); return; } /* PROF_LOG: a ?prof report sent from a phone */
   if (PROF_LOG && url === '/prof/list') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end([...PROFS].reverse().map(([k, v]) => `${k} ${v.t} ${v.text.split('\n')[0]}`).join('\n') || 'none'); }
   if (PROF_LOG && url.startsWith('/prof/')) { const r = PROFS.get(url.slice(6).toUpperCase()); res.writeHead(r ? 200 : 404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(r ? r.text : 'Not found'); }
+  if (REC_ON && url.startsWith('/api/rec')) return recApi(req, res, url); /* COURSE_RECORDS */
   if (url === '/mp/stats') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify(MP.stats())); } /* rooms, sockets, message and byte counts (for profiling) */
   const f = cache[url]; if (!f) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
   const h = { 'Content-Type': f.type, 'Cache-Control': f.type.startsWith('text/html') || url === '/sw.js' ? 'no-cache' : SPLIT_FILES && HASHED.test(url) ? 'public, max-age=31536000, immutable' : 'public, max-age=86400', ETag: f.etag, Vary: 'Accept-Encoding' };
