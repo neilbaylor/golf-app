@@ -6,6 +6,7 @@
    very same launch() from its inputs + seed (identical flight), and the server keeps the shooter's result. With MULTI off none of it runs. */
 const MP_BTN_PINK = true; /* Neil (11-16 15:58): the home MULTIPLAYER button stays pink everywhere. false = grey 'offline' look where there's no game server (v371) */
 const MP_EMO_LONG = true; /* Neil (11-16 16:08): an emoji reaction stays up longer before it fades (3.6 s, held ~2.6 s). false = the 1.5 s float */
+const MP_CARD_NOHUD = true; /* v917 (Neil 12 Dec 17:27): no HUD or swing controls behind the shared Hole done card. false = as v916 */
 const MP_CHAT_LEFT = true;
 /* Neil (11-16 16:10): the chat button on your turn sits above the STRIKE ball instead of over the club card. false = bottom right (v374) */ __SP.$ab35a2f0 = () => { try { if (MP_CHAT_LEFT) document.getElementById('app').classList.add('chatL'); } catch (e) {}
 };
@@ -740,6 +741,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
       if (C.dataset.lay === 'D' && C.classList.contains('round') && e.target.closest('.mpcL,.r18hint,.r18full')) { C.classList.toggle('full'); return; } /* 'D': the full card on tap */
       const b = e.target.closest('[data-c]'); if (!b) return; const a = b.dataset.c; if (a === 'next') { send({ t: 'nexthole' }); b.disabled = true; } else if (a === 'lobby') send({ t: 'lobby' }); else if (a === 'home') { leave(); if (!MENU.on) QUIT.home(); } });
     function tick(now) { if (C.hidden || !auto) return; const s = Math.max(0, Math.ceil((auto - now) / 1000)), t = C.querySelector('.mpcA'); if (t && t._s !== s) { t._s = s; t.textContent = `next hole in ${s}s`; } }
+    if (MP_CARD_NOHUD) try { const f = () => app.classList.toggle('mpCardUp', !C.hidden); new MutationObserver(f).observe(C, { attributes: true, attributeFilter: ['hidden'] }); f(); } catch (e) {} /* MP_CARD_NOHUD (v917): the HUD and swing controls step aside while the shared card is up */
     return { show, hide() { C.hidden = true; auto = 0; }, done: () => C.hidden || performance.now() - shownAt > 400, tick }; })();
 
   function toast(t, ms = 2200) { const x = el('mpToast'); x.textContent = t; x.hidden = false; x.classList.remove('go'); void x.offsetWidth; x.classList.add('go'); clearTimeout(x._t); x._t = setTimeout(() => { x.hidden = true; }, ms); }
