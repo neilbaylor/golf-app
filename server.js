@@ -69,7 +69,6 @@ const recJson = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'appli
 const recName = n => [...String(n || '').normalize('NFC').replace(/[^\p{L}\p{N} .'\-_!&]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 10).join('').trim();
 function recApi(req, res, url) {
   if (url === '/api/rec' && (req.method === 'GET' || req.method === 'HEAD')) return recJson(res, 200, { b: REC_B });
-  if (url === '/api/rec/where' && req.method === 'GET') { let st = null; try { st = fs.statSync(REC_FILE); } catch (e) {} return recJson(res, 200, { dir: REC_DIR, volume: REC_VOL, railwayVolume: process.env.RAILWAY_VOLUME_MOUNT_PATH || null, dataDir: fs.existsSync('/data'), file: !!st, saved: st ? st.mtime.toISOString() : null }); } /* v879: where the records live (no secrets: folder names only) */
   if (req.method !== 'POST' || (url !== '/api/rec/start' && url !== '/api/rec/submit')) return recJson(res, 404, { err: 'not found' });
   let n = 0; const ch = []; req.on('data', d => { n += d.length; if (n > 4096) req.destroy(); else ch.push(d); });
   req.on('end', () => { if (n > 4096) return; let q; try { q = JSON.parse(Buffer.concat(ch).toString('utf8')); } catch (e) { return recJson(res, 400, { err: 'bad request' }); }
