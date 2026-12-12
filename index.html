@@ -762,8 +762,8 @@ html.coachNote #coach::after{content:"\2193";background:none;border:0;width:auto
 #scrim{position:absolute;inset:0;z-index:10;background:rgba(20,32,16,.28)}
 .sheet{position:absolute;z-index:11;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom,0px));padding:12px 12px 14px;animation:rise .28s cubic-bezier(.3,1.5,.5,1)}
 @keyframes rise{from{transform:translateY(30px) scale(.96);opacity:0}}
-.sheet h3{margin:0 0 8px;font:20px/1 var(--font-display);letter-spacing:.04em;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.sheet h3 span{font:19px var(--font-hand);letter-spacing:0}
+.sheet h3{margin:0 0 8px;font:20px/1 var(--font-display);letter-spacing:.04em;display:block;text-align:center} /* (v892: stacked, centred) */
+.sheet h3 span{display:block;font:18px/1.05 var(--font-hand);letter-spacing:0;margin-top:1px;opacity:.75}
 #clubSheet.one h3{white-space:nowrap} #clubSheet.one h3 span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* HUD_CARRY_SHORT: the header never wraps */
 #clubGrid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 #clubGrid .ct{flex:0 0 calc((100% - 24px) / 4);min-width:0;box-sizing:border-box} /* 4 across; a short last row sits centred */
@@ -1555,7 +1555,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v891';
+const BOOT = { on: true }, BUILD = 'v892';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="hunt.a4804c2b4e.js" onerror="__splitFail()"></script>
 <script src="crew.9674b33491.js" onerror="__splitFail()"></script>
