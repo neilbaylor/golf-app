@@ -175,6 +175,7 @@ const MP = (() => {
   const REJOIN_GONE = true; /* mp575: a page reload that quietly rejoins its room from sessionStorage (a refresh, or Safari reloading a tab it had put away) says rejoin:1; if this server has no seat for it
     (the room is gone or the seat isn't theirs) it gets err 'gone' instead of a fresh lobby under that code, or a late joiner's seat in whoever's round now has the code (and a round with nobody
     connected isn't ended by it). ROLLBACK: false -> seated as any newcomer, as before. An older phone never sends rejoin */
+  const DEV_SEAT = true, DEV_SEAT_LIVE = true; /* mp_rejoin_v1 (Neil 11 Dec): the device that holds a seat gets it back (see hello). false = as v877 */
   const MP_AIMCAP = true;   /* ROLLBACK: false -> aim messages of any size up to FRAME_MAX are relayed (before perf2) */
   for (const k in T) if (process.env['MP_' + k]) T[k] = +process.env['MP_' + k]; /* e.g. MP_IDLE=3000 for quick tests */
   const EMO = ['❤️', '😂', '🔥', '👏', '😮', '🙈'];
@@ -265,11 +266,12 @@ const MP = (() => {
   function hello(c, m) {
     const code = String(m.code || '').toUpperCase(); if (!/^[A-Z0-9]{1,10}$/.test(code)) return send(c, { t: 'err', code: 'code', msg: 'Room codes are 1 to 10 letters or numbers' });
     if (c.room && c.room.code === code) leave(c, true); /* the same room again: a plain rejoin */
-    let R0 = rooms.get(code); const seat = R => (m.sid && R.players.some(q => q.sid === String(m.sid))) || (MP_RESTORE && typeof m.you === 'string' && R.players.some(q => q.sid === null && q.id === m.you));
+    let R0 = rooms.get(code); const dev = DEV_SEAT && typeof m.dev === 'string' && /^[A-Za-z0-9]{8,32}$/.test(m.dev) ? m.dev : null, wd = m.who, devSeat = R => dev ? R.players.find(q => q.dev === dev && !q.out && q.who === wd && (DEV_SEAT_LIVE || !q.c)) || R.players.find(q => q.dev === dev && !q.out && !q.c) : null; /* DEV_SEAT: this device's own seat: its golfer's (live or not), else a dropped one of this device's (a second tab with another golfer keeps its own seat) */
+    const seat = R => (m.sid && R.players.some(q => q.sid === String(m.sid))) || (MP_RESTORE && typeof m.you === 'string' && R.players.some(q => q.sid === null && q.id === m.you)) || !!devSeat(R);
     if (REJOIN_GONE && m.rejoin && !m.snap && !(R0 && seat(R0))) return send(c, T.EMPTY_END && wasEnded(code, m) ? { t: 'ended', msg: 'This round ended' } : { t: 'err', code: 'gone', msg: '' }); /* REJOIN_GONE: nothing here is theirs any more */
     if (T.EMPTY_END && R0 && (R0.phase === 'play' || R0.phase === 'hole') && !R0.players.some(q => q.c) && !seat(R0)) { endRoom(R0); R0 = null; } /* MP_EMPTY_END: a newcomer to a round nobody is in: it ends, a fresh lobby under the code */
     if (!R0 && MP_RESTORE && !(T.EMPTY_END && wasEnded(code, m))) R0 = restore(code, m); /* (never rebuild a round that ended for want of players) */
-    const want = /^[a-z]{2,16}$/.test(m.who || '') ? m.who : 'neil'; let p0 = R0 && ((m.sid && R0.players.find(q => q.sid === String(m.sid))) || (MP_RESTORE && typeof m.you === 'string' && R0.players.find(q => q.sid === null && q.id === m.you)));
+    const want = /^[a-z]{2,16}$/.test(m.who || '') ? m.who : 'neil'; let p0 = R0 && ((m.sid && R0.players.find(q => q.sid === String(m.sid))) || (MP_RESTORE && typeof m.you === 'string' && R0.players.find(q => q.sid === null && q.id === m.you)) || devSeat(R0)); /* (DEV_SEAT: or the seat this device holds: a lost 'leave', an app closed and opened again) */
     if (TAKE_BACK && R0 && !p0 && !m.rejoin) { const t = R0.players.find(q => q.who === want && !q.out && !q.c); if (t && (t.left || (t.discAt && now() - t.discAt > T.TAKE_MIN))) { p0 = t; t.sid = m.sid ? String(m.sid).slice(0, 32) : rid(16); t.left = false; if (t.ball && t.ball.left) delete t.ball.left; } } /* TAKE_BACK: their own empty seat */
     if (T.EMPTY_END && !p0 && wasEnded(code, m)) return send(c, { t: 'ended', msg: 'This round ended' }); /* one of the ended round's phones, back */
     if (p0 && p0.sid === null) p0.sid = m.sid ? String(m.sid).slice(0, 32) : rid(16); /* MP_RESTORE: a seat from a rebuilt room, taken back by its own player */
@@ -292,7 +294,7 @@ const MP = (() => {
     }
     if (R.players.length === 1 && R.phase === 'lobby' && COURSES[m.course]) R.course = m.course; /* a new room starts on the course its first golfer had picked */
     if (!R.players.some(q => q !== p && q.who === want && !q.out)) { p.who = want; p.name = nameFor(R, p, p.who, m.name); p.lefty = !!m.lefty; } else if (!p.name) p.name = nameFor(R, p, p.who, m.name); /* a rejoin keeps its golfer if the one asked for is now someone else's */
-    p.c = c; p.discAt = null; c.room = R; c.pid = p.id; if (TAKE_BACK) p.left = false; /* (back by any route: not a Quit's empty seat any more) */
+    p.c = c; p.discAt = null; c.room = R; c.pid = p.id; if (DEV_SEAT) { if (dev) p.dev = dev; if (p.left && p.ball && p.ball.left) delete p.ball.left; } /* DEV_SEAT: the seat is this device's (never sent to the others) */ if (TAKE_BACK) p.left = false; /* (back by any route: not a Quit's empty seat any more) */
     if (T.KICK) back(R, p, true); /* MP_KICK: a reconnect is coming back */
     if (p.pu && R.phase === 'play') { p.pu = false; if (p.ball && p.ball.done && p.ball.puNow) joinHole(R, p); } /* back from a drop: in from the next turn */
     send(c, { t: 'welcome', you: p.id, sid: p.sid, room: pubN(R), T: { IDLE: T.IDLE, RING: T.RING, HOLD_CAP: T.HOLD_CAP, RECONNECT: T.RECONNECT, CHAT_MAX: T.CHAT_MAX, CARD_AUTO: T.CARD_AUTO } });
