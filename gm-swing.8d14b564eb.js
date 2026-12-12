@@ -932,7 +932,7 @@ function launchPutt(sw) {
   setDistLbl('Feet · rolling', true); $('#distMode').hidden = true; $('#distNum').classList.add('live');
   camFollow.copy(camera.position); lookFollow.copy(camLook);
   if (tq === 'perfect' && pure) showStamp('PURE ROLL', ''); else if (tq === 'off') { const side = deg * hs, off = Math.abs(Math.tan(deg * Math.PI / 180)) * D; showStamp(quick ? 'TOO QUICK' : 'TOO SLOW', !PUTT_LINE_LBL ? (quick ? 'pulled it' : 'pushed it') : off < .06 ? '' : side < 0 ? 'pulled it' : 'pushed it'); } /* PUTT_LINE_LBL: pulled/pushed comes from where the ball actually started (pull = left for a righty, right for a lefty), not from the tempo alone; nothing when the line was within ~2 in at the hole */
-  if (SOUND) SND.strike({ mode: 'putt', p, v: v0, tq }); /* SND_STRIKE: the putter's tock, louder with pace */
+  if (SOUND) SND.strike({ mode: 'putt', p, v: v0, tq }); /* SND_STRIKE: the putter's tock, louder with pace */ if (SOUND && SND_ROLL) SND.roll(G.shot); /* SND_ROLL (proposal) */
 }
 /* ================= SHOT ================= */
 // does a point (yards, world height) touch this tree? Matches what's drawn: trunk, then a round canopy (or two stacked cones for pines)
@@ -959,6 +959,8 @@ function treeHit(t, u, v, y) {
    false = full wind on every airborne shot (v353) */
 const WIND_SHAPE = { T: 4.5, tPow: 1.25, apex: 20, aPow: .5, pitchMax: .2 };
 function windScale(f, p, m = G.mode) { if (m === 'putt') return 0; if (!WIND_SHAPE || !f) return 1; const W = WIND_SHAPE, T = f.t || 0, A = Math.max(0, (f.apex || 0) - p.y); const k = Math.pow(clamp(T / W.T, 0, 1), W.tPow) * Math.pow(clamp(A / W.apex, 0, 1), W.aPow); return m === 'pitch' ? Math.min(k, W.pitchMax) : k; } /* f: the shot's CALM flight (PHYS.fly, no wind), p: its start; m: the shot type (anything that flies a windy shot, e.g. a caddie fit, passes its own) */
+const SHAPE_MISS = { straight: 1.06, against: .8 }; /* SHAPE_MISS (v878, Neil 11 Dec 23:10: straight hitters had it easier): on full swings a draw / fade player's miss against his shape (a block or slice for a draw) is 20% smaller, his miss with it (the hook) as before, so his misses mostly go one way; a straight hitter's misses go either way, 6% bigger. null = as v877 */
+function shapeMissK(lat, full) { if (!SHAPE_MISS || !full || !lat) return 1; const sh = ME().shape; if (sh !== 'draw' && sh !== 'fade') return SHAPE_MISS.straight; const dir = sh === 'draw' ? drawSign() : -drawSign(); return Math.sign(lat) === -dir ? SHAPE_MISS.against : 1; } /* lat: the miss's side (+ right); dir: the side the shape curves to */
 const pureWin = (tight = MODES[G.mode].tight || 1) => 1.47 * tight * att('aim', 'acc') * clubK() * swingEase() * (HARDER && ['full', 'power', 'punch'].includes(G.mode) ? HARDER.pure : 1); /* HARDER */ /* the dead-straight swipe window, degrees (CLUB_DIFF: per club) */
 function launch(sw) {
   caddieSync(); /* CADDIE_SLICE: the strike (MP's too) uses the final pick */
@@ -977,7 +979,7 @@ function launch(sw) {
   let th = sw.curveDeg; const pureW = pureWin(tight), pure = Math.abs(th) < pureW; th = pure ? 0 : clamp((th - Math.sign(th) * pureW) * (1 + (risk - 1) * .6), -25, 25);
   // path physics (face square to target): ball starts a little along the path, then curves the OTHER way.
   // swipe right = in-to-out for a righty -> draw; swipe left = out-to-in -> fade/slice. Mirrored for lefties automatically.
-  const pathStart = th * .00425 * D, pathCurve = -th * .016 * D; lat += pathStart + pathCurve;
+  const pathStart = th * .00425 * D, pathCurve = -th * .016 * D; lat += pathStart + pathCurve; const smk = shapeMissK(lat, fullSw); /* SHAPE_MISS */
   if (p > 1) lat += (Math.random() * 2 - 1) * (p - 1) * .6 * D;
   // ---- strike quality → spin. 1 = flush (low spin for driver, max bite for wedges) ----
   const wob = G.lastSwing && G.lastSwing.wob ? G.lastSwing.wob.rms : 0;
@@ -992,9 +994,9 @@ function launch(sw) {
   let launchA = plan.launchL + (Math.random() - .5) * (1.2 + (1 - q) * 2.5) * risk; if (flub === 'blade') launchA *= .4; const startP = plan.p;
   if ((LIES[G.lie].f || 1) < 1 && G.mode !== 'putt') { // off a less-than-perfect lie the ball comes out a bit higher or lower: a flush strike barely varies, a poor one a little more (never wild)
     const spread = .04 + .1 * (1 - q); launchA *= 1 + clamp((Math.random() * 2 - 1) * spread, -.13, .13); }
-  const tilt = clamp(plan.tiltL - th * 1.6, -48, 48);                         // swing path: curve opposite the swipe
-  let startDeg = th * .35;                                                     // ...after starting a touch along it
-  if (terr > PERFECT) startDeg += (quick ? -1 : 1) * hs * Math.min(1, terr - PERFECT) * 3.85 * (sgT ? sgT.side : 1); /* quick = pull, slow = push */
+  const tilt = clamp(plan.tiltL - th * smk * 1.6, -48, 48);                         // swing path: curve opposite the swipe
+  let startDeg = th * smk * .35;                                                     // ...after starting a touch along it
+  if (terr > PERFECT) startDeg += (quick ? -1 : 1) * hs * Math.min(1, terr - PERFECT) * 3.85 * (sgT ? sgT.side : 1) * smk; /* quick = pull, slow = push */
   if (p > 1) startDeg += (Math.random() * 2 - 1) * (p - 1) * 22;
   if (FESCUE && G.lie === 'fescue') startDeg += (Math.random() * 2 - 1) * FESCUE_SCATTER; /* FESCUE: the grass grabs the hosel: the start line wanders, even on a perfect strike */
   // table guess + one secant correction (≈0.4 ms) instead of a full bisection at the moment of impact

@@ -542,7 +542,14 @@ function* autoAimG() {
   if (tp && tp.alt && CADDIE_CARRY && !h2w) yield* teePlanAltG(tp, F, !tpOk); /* HUNT_TEE_PLAN: the line clips a tree: the shorter lay-up, if it's clear */
   if (CADDIE_TREE_SAFE && (CADDIE_ELEV || AIM_ROLLFIT) && !h2w) yield* treeSafeG(fd0, fD0, tu === PIN.u && tv === PIN.v);
   if (tp && CADDIE_CARRY && !h2w && h2wCase(tp)) yield* h2wRescueG(tp, F); /* HUNT2_WIND_RIGHT: still into the trees or OB in the wind: the alt, then a shorter club down the left */
+  if (CADDIE_FAT && !tp && tu === PIN.u && tv === PIN.v) yield* fatSideG(pd); /* CADDIE_FAT */
 }
+const CADDIE_FAT = { d0: 120, d1: 200, k: .4, max: 4 }; /* CADDIE_FAT (v878, Neil 11 Dec 23:12: the caddie was "a bit too smart"): a full swing at the pin from d0+ yds aims a little toward the green's middle: k of the pin's distance from it, at most max yds, all of it from d1 yds (none at d0); the fitted aim is moved as a whole, and only when the moved line stays clear of the trees. null = as v877 */
+function* fatSideG(pd) { const b = G.ball, C = GREEN && GREEN.c; if (!b || !C || !['full', 'power', 'punch'].includes(G.mode) || G.lie === 'green') return;
+  const cu = C[0] - PIN.u, cv = C[1] - PIN.v, dc = Math.hypot(cu, cv), f = clamp((pd - CADDIE_FAT.d0) / (CADDIE_FAT.d1 - CADDIE_FAT.d0), 0, 1), s = Math.min(CADDIE_FAT.max, dc * CADDIE_FAT.k) * f; if (s < .5 || dc < 1) return;
+  const d1 = { ...G.dir }, D1 = G.D, T = { u: b.u + d1.u * D1 + cu / dc * s, v: b.v + d1.v * D1 + cv / dc * s }, du = T.u - b.u, dv = T.v - b.v, L = Math.hypot(du, dv) || 1;
+  G.dir = { u: du / L, v: dv / L }; G.D = clamp(L, dmin(), dmax()); try { yield* psG(); yield* ptG(); if (planShot().tree || underCrown(T.u, T.v)) { G.dir = d1; G.D = D1; yield* psG(); yield* ptG(); return; } } catch (e) { G.dir = d1; G.D = D1; return; }
+  if (G.fitT && G.fitT.ball === G.ball) { G.fitT.dir = G.dir; G.fitT.D = G.D; } G.fatS = s; }
 function autoAim() { return runG(autoAimG()); }
 /* AIM_SAFE: is the current plan wet? Aimed at OB/water, planned to fly onto it, a perfect strike finishing in it, or, across what this lie
    does to a good strike (its short end, a touch higher or lower), a tree knocking it down into it (a crown hanging over the white stakes) */

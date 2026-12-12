@@ -1529,9 +1529,9 @@ __SP.CRITTERS = () => ((() => {
     else { q.fid -= dt; if (q.fid <= 0) { const r = R(); q.fk = fo ? (r < .75 ? 2 : r < .9 ? 0 : 3) : (r < .35 ? 0 : r < .6 ? 1 : r < .8 ? 2 : 3); if (q.fk === 3) { q.face *= -1; q.ft = 0; } else { q.fd = q.ft = q.fk === 0 ? .5 : q.fk === 1 ? .6 : 1.2 + R() * 1.2; } q.fid = (fo ? .4 : 1.2) + R() * (fo ? 1 : 2.5); } }
     q.t -= dt; if (q.t > 0 || q.ft > 0) return;
     if (fo) { q.tu = q.hu + (R() - .5) * .8; q.tv = q.hv + (R() - .5) * .8; q.st = 'run'; q.nx = 'sit'; q.hop = 0; return; } /* back to its tree */
-    const c = nearTrees(q.u, q.v, 5, 16); if (c.length && R() < .5) { const tr = c[Math.floor(R() * c.length)]; q.tu = tr.u + (R() - .5) * 1.4; q.tv = tr.v + (R() - .5) * 1.4; q.st = 'run'; q.nx = 'sit'; q.hop = 0; return; }
+    const c = nearTrees(q.u, q.v, 5, 16); if (c.length && R() < .5) { const tr = c[Math.floor(R() * c.length)]; q.tu = tr.u + (R() - .5) * 1.4; q.tv = tr.v + (R() - .5) * 1.4; q.st = 'run'; q.nx = 'sit'; q.hop = 0; if (SND_SQUIRREL) try { SND.sqRun(q); } catch (e) {} return; } /* SND_SQUIRREL: a run starts */
     if (R() < .6) for (let k = 0; k < 4; k++) { const a = R() * 6.28, d = 3 + R() * 4, tu = q.hu + Math.cos(a) * d, tv = q.hv + Math.sin(a) * d; /* out onto the grass to forage, never near the ball */
-      if (Math.hypot(tu - G.ball.u, tv - G.ball.v) > 5 && SQ_GRASS[lieAt(tu, tv)]) { q.tu = tu; q.tv = tv; q.st = 'run'; q.nx = 'forage'; q.hop = 0; return; } }
+      if (Math.hypot(tu - G.ball.u, tv - G.ball.v) > 5 && SQ_GRASS[lieAt(tu, tv)]) { q.tu = tu; q.tv = tv; q.st = 'run'; q.nx = 'forage'; q.hop = 0; if (SND_SQUIRREL) try { SND.sqRun(q); } catch (e) {} return; } }
     q.t = 1 + R() * 3; };
   const _r = new THREE.Vector3(), _up = new THREE.Vector3(); const TAU = Math.PI * 2;
   function update(dt, t) {
@@ -1557,7 +1557,7 @@ __SP.CRITTERS = () => ((() => {
     if (scene.fog) { mat.uniforms.fogC.value.copy(scene.fog.color); mat.uniforms.fogR.value.set(scene.fog.near, scene.fog.far); }
     iPos.needsUpdate = true; iDat.needsUpdate = true;
   }
-  return { update, hole() { place(); for (const q of sqs) q.u = 1e9; } }; /* a new hole: the flocks move over it, the squirrels find new trees */
+  return { update, hole() { place(); for (const q of sqs) q.u = 1e9; }, sqs }; /* (sqs: SND_SQUIRREL reads where they are) */ /* a new hole: the flocks move over it, the squirrels find new trees */
 })());
 const CONFETTI_LEAN = true; /* cf585 (Neil: frame rate drops at the hole-out confetti): every frame rebuilt the matrix (Euler -> quaternion -> compose -> copy) of all 420 pieces for 5 s, even the ones not flying this time (a par flies 40: 380 at scale 0 every frame), the second pop's pieces still waiting in the cup, and pieces lying settled on the grass. Those matrices are the same as last frame, so they're skipped until they change (a waiting piece until it starts, a settled one until its fade starts); every piece is written on the first frame. The buffer the GPU draws is the same. false = as v585 */
 const HOLE_CALM = true; /* cf585: the next hole's background build (calm frames only) already waited out the roll and the card's camera move (~2.7 s from holed), then ran its slices (4.5 ms budget, single steps longer) under the confetti's last ~2.5 s. Now it also waits while the confetti is in the air (5 s from the pop). A tap on Next before it's done builds it under the loading pill exactly as before (that path ignores calm). false = as v585 */
@@ -2034,13 +2034,120 @@ __SP.SND = () => ((() => {
     if (!h || at >= h.end) return; try { h.A.cancelScheduledValues(at); h.A.setValueAtTime(h.A.value, at); h.A.linearRampToValueAtTime(0, at + .12); } catch (e) {} h.end = at;
   }
 
+  let dvO = null; /* DRIVER_V: render's override (listening only) */
+  const DRV = { a: { g: .58, pf: .844, mf: 1.33 }, b: { g: .536, pf: .927, mf: 1.38 }, c: { g: 1.04, pf: .845, mf: 1.0 } }; /* DRIVER_V: each candidate's level (post-clipper) and its perfect / mishit trims, matched to v875's driver */
+  const WOOD_C = [{ f: 1, ring: 1, rd: 1, air: 1, g: 1, turf: 0 }, { f: .95, ring: .85, rd: .9, air: .72, g: .98, turf: 0 }, { f: .93, ring: .8, rd: .85, air: .62, g: .94, turf: 0 }, { f: .99, ring: .5, rd: .6, air: .4, g: 1.1, turf: .6 }]; /* WOOD_C (DRIVER_V 'c'): driver, 3 wood, 5 wood, hybrid: pitch (f), ring level and length, air, level, and (the hybrid) an iron's turf: fairway woods a touch lower with less air, the hybrid between a fairway wood and an iron */
+  function driver(c, o, t, s, V) { /* DRIVER_V: the driver's strike. q: contact (1 flush), pf: a PERFECT strike */
+    const W = WOOD_C[K(s.club ?? 0, 0, 3)];
+    const D = DRV[V], q = K(s.q ?? 1, 0, 1), dull = 1 - q, P = K(s.p ?? 1, 0, 1.15), a = (.48 + .52 * Math.min(1, P)) * (P > 1 ? 1.05 : 1), pf = s.tq === 'perfect' && q > .9, mis = K((.8 - q) / .4, 0, 1); /* mis: 0 at q .8, 1 at q .4 and under (toe / heel) */
+    const x = shape(c, vox(c, o, D.g * W.g * (pf ? D.pf : 1) * (1 + (D.mf - 1) * mis), mis > 0 ? 9000 - 6200 * mis : 0, 0)); /* the top rolls off as the contact goes */
+    const mode = (f, g, dec, nq) => { tone(c, x, t, f, f * .994, g, .0003, dec); if (nq) nz(c, x, t, 'bandpass', f, 0, nq, g * 6, .0003, dec * .85); }; /* a body mode: a sine and (nq) the same pitch as ringing noise, for the hollow, metallic grain */
+    const md = 1 - .55 * mis, fl = 1 - .12 * mis; /* off-centre: the body's ring dies ~2x faster and sits lower */
+    if (V === 'a') { /* titanium ping */
+      nz(c, x, t, 'highpass', 2500, 0, .7, .6 * a * (pf ? .7 : 1), .0002, .004); /* the crack */
+      nz(c, x, t, 'bandpass', 3200, 2400, 1.2, .55 * a * (pf ? .8 : 1), .0003, .012);
+      const f0 = 1780 * fl * rr(.985, 1.015), R4 = pf ? [1, 2.003, 3.01, 4.02] : [1, 1.93, 2.62, 3.4], G4 = [.36, .24, .13, .08], T4 = [.2, .15, .11, .08];
+      for (let i = 0; i < 4; i++) mode(f0 * R4[i], G4[i] * a * (.5 + .5 * q), T4[i] * md * (pf ? 1.35 : 1), i < 2 ? 22 : 0);
+      tone(c, x, t, 900 * fl, 600, .14 * a, .0004, .02); /* the pop of the ball on the face */
+      tone(c, x, t, 170, 90, (.2 + (pf ? .06 : 0)) * a, .0008, .035); /* a light thump */
+      if (pf) nz(c, x, t, 'bandpass', 1100, 900, 2, .16 * a, .001, .05); /* perfect: a warm body under the ring */
+      if (q > .5) nz(c, x, t + .015, 'bandpass', 6000, 3000, 1.5, .05 * a * q, .015, .25); /* the air after it */
+    } else if (V === 'b') { /* hollow tonk */
+      nz(c, x, t, 'highpass', 2200, 0, .7, .5 * a * (pf ? .7 : 1), .0002, .0045);
+      nz(c, x, t, 'bandpass', 2800, 2000, 1.1, .5 * a * (pf ? .8 : 1), .0003, .014);
+      const f0 = 1290 * fl * rr(.985, 1.015), R4 = [1, 2.95, 4.9, 6.8], G4 = [.48, .26, .13, .06], T4 = [.16, .12, .09, .06];
+      for (let i = 0; i < 4; i++) mode(f0 * R4[i], G4[i] * a * (.5 + .5 * q), T4[i] * md * (pf ? 1.3 : 1), 18);
+      if (pf) mode(f0 * 2.002, .18 * a, .14, 0); /* perfect: the even overtone fills it out, sweeter */
+      tone(c, x, t, 780 * fl, 520, .16 * a, .0004, .025);
+      tone(c, x, t, 190, 100, (.22 + (pf ? .07 : 0)) * a, .0008, .04);
+      nz(c, x, t, 'lowpass', 900, 400, .5, .12 * a, .0006, .03);
+      if (q > .5) nz(c, x, t + .015, 'bandpass', 5200, 2600, 1.4, .05 * a * q, .015, .25);
+    } else { /* 'c' tour crack */
+      nz(c, x, t, 'bandpass', 2600 * W.f, 2000 * W.f, 1.2, 1.4 * a * (pf ? .8 : 1), .0003, .022); /* the broad crack, with body (WOOD_C: f) */
+      nz(c, x, t, 'highpass', 3500 * W.f, 0, .7, .35 * a * (pf ? .7 : 1), .0002, .003);
+      const f0 = 3350 * W.f * fl * rr(.985, 1.015), R3 = pf ? [1, 1.5, 2.0] : [1, 1.47, 2.21], G3 = [.22, .12, .07], T3 = [.09, .07, .05];
+      for (let i = 0; i < 3; i++) mode(f0 * R3[i], G3[i] * W.ring * a * (.5 + .5 * q), T3[i] * W.rd * md * (pf ? 1.5 : 1), 0);
+      if (W.turf && TURFY[s.lie] && s.lie !== 'tee') { nz(c, x, t + .011, 'lowpass', 440, 170, .6, .22 * W.turf * a, .003, .1); nz(c, x, t + .013, 'bandpass', 1800, 1200, .8, .08 * W.turf * a, .008, .13); } /* WOOD_C: the hybrid takes a little turf, like an iron */
+      tone(c, x, t, 240, 130, (.16 + (pf ? .05 : 0)) * a, .0006, .03); /* the punch (high enough for a phone) */
+      nz(c, x, t, 'bandpass', 800, 600, 1, .3 * a, .0004, .02);
+      if (pf) nz(c, x, t, 'bandpass', 520, 400, 1.4, .18 * a, .001, .045); /* perfect: a fuller low-mid */
+      if (q > .5) nz(c, x, t + .01, 'bandpass', 5000 * W.f, 2500 * W.f, 1.3, .06 * W.air * a * q, .01, .3); /* WOOD_C: air */
+    }
+    if (mis > 0) { /* toe / heel: a thin sharp click (past the roll-off), a hollow clunk and a short buzz of the head */
+      nz(c, shape(c, vox(c, o, D.g * W.g * (1 + (D.mf - 1) * mis), 0, 0)), t, 'highpass', 4200, 0, .7, .22 * a * mis, .0002, .003);
+      tone(c, x, t, 330, 240, .2 * a * mis, .0005, .03);
+      tone(c, x, t, 1420 * fl, 0, .07 * a * mis, .0005, .08); tone(c, x, t, 1462 * fl, 0, .07 * a * mis, .0005, .08);
+    }
+    if (s.lie && s.lie !== 'tee' && s.lie !== 'sand') nz(c, x, t + .004, 'bandpass', 1500, 1000, .6, .07 * a, .006, .09); /* off the deck: swept off the turf (as v875) */
+  }
+  let ivO = null, pvO = null; /* IRON_V / PUTT_V: render's overrides (listening only) */
+  const IRV = { /* IRON_V: each candidate's full-swing voice; g / pf: level and perfect trim (post-clipper); cg, bg, sg: chip, blade, bunker levels; hot: drive into the clipper */
+    a: { cf: 3300, cq: 1.5, ca: .9, cd: .014, e: .6, p0: 1250, pa: .14, bf: 2000, bq: 3, ba: .3, bd: .03, uf: 250, ua: .16, ma: .2, hot: 1, tick: 0, g: .96, pf: 1.06, cg: 2.38, bg: 1.16, sg: 1.02 },
+    b: { cf: 2900, cq: 1.0, ca: 1.1, cd: .018, e: .45, p0: 1500, pa: .2, bf: 1600, bq: 1.6, ba: .35, bd: .025, uf: 230, ua: .2, ma: .25, hot: 1.8, tick: 0, g: .59, pf: 1.03, cg: 2.38, bg: 1.16, sg: 1.02 },
+    c: { cf: 2700, cq: 1.2, ca: 1.2, cd: .016, e: .35, p0: 1100, pa: .1, bf: 2200, bq: 2, ba: .15, bd: .02, uf: 240, ua: .16, ma: .3, hot: 1, tick: 1, g: .89, pf: 1.06, cg: 2.38, bg: 1.16, sg: 1.02 } };
+  function iron(c, o, t, s, V) { /* IRON_V: irons and wedges (full, bunker, chips/pitches/flops, blade, chunk) */
+    const D = IRV[V], m = s.mode || 'full', q = K(s.q ?? 1, 0, 1), dull = 1 - q, P = K(s.p ?? 1, 0, 1.15), cl = s.club ?? 6, k = K((cl - 4) / 8, 0, 1), pf = s.tq === 'perfect' && q > .9;
+    const grass = s.lie === 'rough' || s.lie === 'deep' ? (s.lie === 'deep' ? 1 : .6) : s.lie === 'pine' ? .4 : s.lie === 'fescue' ? 1.3 : 0, turf = TURFY[s.lie] && cl >= 3 && s.lie !== 'tee';
+    if (m === 'sand' || (s.lie === 'sand' && m !== 'full' && m !== 'power')) { /* the bunker: a crisp clip through the sand, its thump (with a body a phone plays) and the spray */
+      const a = .55 + .45 * Math.min(1, P), x = vox(c, o, D.sg * a, 0, 0);
+      nz(c, x, t, 'bandpass', 2300, 1700, .9, .3, .0004, .014);
+      nz(c, x, t, 'lowpass', 520, 200, .5, .4, .004, .12); nz(c, x, t, 'bandpass', 700, 450, 1, .22, .004, .08);
+      nz(c, x, t, 'bandpass', 1700, 900, .55, .42, .016, .32); nz(c, x, t + .02, 'highpass', 3600, 2600, .4, .08, .05, .4);
+      return;
+    }
+    if (m === 'chip' || m === 'pitch' || m === 'flop') {
+      const a = (m === 'chip' ? .5 : .62) * (.4 + .6 * Math.min(1, P));
+      if (s.flub === 'blade') { /* caught thin: a thin, harsh click and clank, no turf */
+        const x = shape(c, vox(c, o, D.bg, 0, 0)); nz(c, x, t, 'highpass', 3200, 0, .5, .5 * a, .0003, .008); nz(c, x, t, 'bandpass', 3300, 2900, 2.2, .7 * a, .0004, .04); nz(c, x, t, 'bandpass', 1650, 0, 3, .3 * a, .0004, .03); tone(c, x, t, 2950, 0, .1 * a, .0004, .06); tone(c, x, t, 4650, 0, .05 * a, .0004, .045);
+        return;
+      }
+      const x = vox(c, o, D.cg, 0, 0), mu = s.flub === 'chunk' ? .3 : 1 - grass * .35;
+      nz(c, x, t, 'highpass', 4000, 0, .6, .22 * a * mu, .0002, .003);
+      nz(c, x, t, 'bandpass', (D.cf + 500) * (1 - .08 * dull), 0, 1.4, .55 * a * mu * (.55 + .45 * q), .0003, .012); /* the click */
+      tone(c, x, t, 1150, 800, .11 * a * mu, .0004, .02); nz(c, x, t, 'bandpass', 760, 560, 1.1, .16 * a, .0004, .018); /* the pop, and a body a phone plays */
+      tone(c, x, t, 270, 160, .06 * a, .001, .03);
+      if (s.flub === 'chunk') { nz(c, x, t + .004, 'lowpass', 420, 150, .6, .7 * a, .003, .16); nz(c, x, t + .01, 'bandpass', 1500, 900, .7, .22 * a, .012, .2); }
+      else if (turf || grass) { nz(c, x, t + .006, 'bandpass', 1500, 1100, .7, .11 * a, .006, .07); if (grass) nz(c, x, t + .002, 'bandpass', 2700, 1800, .6, .12 * a * grass, .012, .14); }
+      return;
+    }
+    const a = (.48 + .52 * Math.min(1, P)) * (P > 1 ? 1.05 : 1), mu = 1 - grass * .4, br = 1 + .1 * (1 - k) - .06 * k, th = .8 + .4 * k, h = D.hot * a; /* br: long irons brighter; th: wedges heavier */
+    const x = shape(c, vox(c, o, D.g * (pf ? D.pf : 1) * (1 + .25 * Math.min(1, grass)), grass ? 5600 - 1600 * Math.min(1, grass) : q < .7 ? 2500 + 9000 * q : 0, 0)); /* rough: the grass muffles it; off-centre: duller */
+    nz(c, x, t, 'highpass', 3200 * br, 0, .6, D.e * h * mu * (.4 + .6 * q) * (pf ? .65 : 1), .0002, .0025); /* the edge */
+    nz(c, x, t, 'bandpass', D.cf * br * (1 - .1 * dull), D.cf * br * .8, D.cq, D.ca * h * mu * (.5 + .5 * q) * (pf ? .85 : 1), .0003, D.cd); /* the crack */
+    tone(c, x, t, D.p0 * br, D.p0 * br * .6, D.pa * h * mu, .0004, .02); /* the pop */
+    nz(c, x, t, 'bandpass', D.bf * br, 0, D.bq, D.ba * h * th, .0004, D.bd * (pf ? 1.3 : 1)); /* the dense body (no ring) */
+    if (D.tick) { tone(c, x, t, 3900 * br, 0, .05 * q * h * mu, .0004, .012); tone(c, x, t, (pf ? 5850 : 5600) * br, 0, .03 * q * h * mu, .0004, .01); }
+    tone(c, x, t, D.uf * (1 - .08 * k), D.uf * .55, D.ua * h * th * (1 + .5 * dull), .0006, .028); /* the punch */
+    nz(c, x, t, 'bandpass', 820, 600, .9, D.ma * h * th, .0004, .02); /* a body a phone plays */
+    if (pf) nz(c, x, t, 'bandpass', 600, 480, 1.3, .16 * h, .001, .045); /* perfect: a warm low-mid, fuller */
+    if (s.lie === 'sand') nz(c, x, t + .006, 'bandpass', 1700, 1100, .55, .14 * a, .012, .2); /* picked clean from a fairway bunker */
+    else if (turf) { /* then the turf: a thump (and its mid for a phone) and a tearing "chk"; wedges take more */
+      nz(c, x, t + .011, 'lowpass', 480, 170, .6, (.24 + .2 * k) * h * (1 + .6 * dull), .003, .1); nz(c, x, t + .012, 'bandpass', 620, 420, 1, (.1 + .08 * k) * h, .003, .05);
+      nz(c, x, t + .013, 'bandpass', 1900, 1250, .8, (.08 + .07 * k) * h, .008, .13);
+    }
+    if (grass) nz(c, x, t + .002, 'bandpass', 2700, 1700, .6, .14 * grass * a, .012, .18); /* rough: grass whipping round the hosel */
+  }
+  const PUT = { a: { g: 1.08 }, b: { g: 1.1 }, c: { g: 1.16 } }; /* PUTT_V: each candidate's level */
+  function puttV(c, o, t, s, V) { /* PUTT_V: the putter. pa: pace, gently: a tap softer and duller, a lag firmer and a touch brighter */
+    const pa = K((s.v ?? 2.5) / 5, .15, 1), lo = s.tq === 'off' ? .94 : 1, x = vox(c, o, PUT[V].g * (.3 + .7 * pa), 2400 + 5000 * pa, 0);
+    if (V === 'a') { /* insert: a mellow knock, soft noise, no top */
+      tone(c, x, t, 1120 * lo * rr(.98, 1.02), 0, .17, .0006, .045); nz(c, x, t, 'bandpass', 1600 * lo, 0, 1.2, .6, .0004, .014); tone(c, x, t, 2240 * lo, 0, .03, .0004, .02); tone(c, x, t, 330, 230, .08, .001, .035);
+    } else if (V === 'b') { /* milled: a touch crisper */
+      tone(c, x, t, 1180 * lo * rr(.98, 1.02), 0, .18, .0005, .04); nz(c, x, t, 'bandpass', 2000 * lo, 0, 1.5, .5, .0003, .01); nz(c, x, t, 'highpass', 3000, 0, .6, .08, .0002, .002); tone(c, x, t, 2480 * lo, 0, .04, .0004, .018); tone(c, x, t, 300, 210, .07, .001, .03);
+    } else { /* broadcast tock (the C family) */
+      nz(c, x, t, 'bandpass', 1700 * lo, 1300 * lo, 1.1, .6, .0003, .012); tone(c, x, t, 1050 * lo * rr(.98, 1.02), 0, .16, .0005, .035); nz(c, x, t, 'bandpass', 650, 520, 1, .2, .0004, .02); tone(c, x, t, 2200 * lo, 0, .025, .0004, .012); tone(c, x, t, 320, 220, .06, .001, .03);
+    }
+  }
   /* ---------- the strike ----------
      s = { club (index into CLUBS), mode, lie, p (meter, 1 = full), q (0..1 strike quality: 1 = flush), tq ('perfect' | 'good' | 'off'), flub ('blade' | 'chunk' | null), wood, v (putt pace) } */
   const TURFY = { fairway: 1, tee: 1, fringe: 1, rough: 1, deep: 1, fescue: 1 };
   function strike(c, o, t, s) {
     const m = s.mode || 'full', q = K(s.q ?? 1, 0, 1), dull = 1 - q, P = K(s.p ?? 1, 0, 1.15);
+    { const IV = ivO || IRON_V, PV = pvO || PUTT_V; /* IRON_V / PUTT_V */
+      if (m === 'putt') { if (PV && PUT[PV]) { puttV(c, o, t, s, PV); return; } }
+      else if (IV && IRV[IV] && (m === 'sand' || m === 'chip' || m === 'pitch' || m === 'flop' || (s.lie === 'sand' && m !== 'full' && m !== 'power') || !(s.wood || (s.club ?? 6) <= 3))) { iron(c, o, t, s, IV); return; } }
     if (m === 'putt') { /* a soft, muted "tock": a short mid knock, barely any ring; louder with pace */
-      const a = K((s.v ?? 2.5) / 5, .4, 1) * (s.tq === 'off' ? .85 : 1), lo = s.tq === 'off' ? .94 : 1, x = vox(c, o, .7 + .3 * a, 0, 0);
+      const a = K((s.v ?? 2.5) / 5, .4, 1) * (s.tq === 'off' ? .85 : 1), lo = s.tq === 'off' ? .94 : 1, x = vox(c, o, (.7 + .3 * a) * (SND_BAL && SND_BAL.putt || 1), 0, 0); /* SND_BAL */
       nz(c, x, t, 'bandpass', 1500 * lo, 0, 1.1, .5 * a, .0004, .016);
       tone(c, x, t, 1040 * lo * rr(.98, 1.02), 0, .18 * a, .0006, .045);
       tone(c, x, t, 2230 * lo, 0, (s.tq === 'off' ? .025 : .05) * a, .0004, .02);
@@ -2048,7 +2155,7 @@ __SP.SND = () => ((() => {
       return;
     }
     if (m === 'sand' || (s.lie === 'sand' && m !== 'full' && m !== 'power')) { /* explosion: a muffled clip, the thump of the sand and a sandy "pfff" spraying out */
-      const a = .55 + .45 * Math.min(1, P), x = vox(c, o, 1.25 * a, 0, 0);
+      const a = .55 + .45 * Math.min(1, P), x = vox(c, o, 1.25 * a * (SND_BAL && SND_BAL.sand || 1), 0, 0); /* SND_BAL */
       nz(c, x, t, 'lowpass', 1500, 900, .6, .32, .0006, .03);
       tone(c, x, t, 150, 80, .2, .002, .08);
       nz(c, x, t, 'lowpass', 520, 200, .5, .45, .004, .14);
@@ -2073,6 +2180,7 @@ __SP.SND = () => ((() => {
       return;
     }
     const cl = s.club ?? 6, a = (.48 + .52 * Math.min(1, P)) * (P > 1 ? 1.05 : 1);
+    if (DRIVER_V !== null || dvO) { const V = dvO || DRIVER_V; if ((cl === 0 || (V === 'c' && (s.wood || cl <= 3))) && DRV[V]) { driver(c, o, t, s, V); return; } /* (WOOD_C: with 'c', the woods and hybrid too) */ } /* DRIVER_V: the driver's candidates */
     if (s.wood || cl <= 3) { /* driver, woods, hybrid: a crisp, hollow "tink-thwack": sharp click, a 3-6 kHz metallic ring dying in ~80 ms, a low body thump */
       const k = cl / 3, f0 = (3150 + 750 * k) * (1 - .08 * dull) * rr(.985, 1.015), ring = (.2 - .055 * k) * (.15 + .85 * q) * a, rd = (.12 - .045 * k) * (.45 + .55 * q);
       const x = shape(c, vox(c, o, .85, q < .7 ? 2500 + 9000 * q : 0, 0)); /* off the toe or heel: lower, shorter ring and a duller top. shape: a soft clipper, the "compressed" thwack */
@@ -2109,6 +2217,7 @@ __SP.SND = () => ((() => {
   function land(c, o, t, L, s) {
     s = K(s, .04, 1);
     if (L === 'water') { /* a splash: a slap, the body of the splash, a bubble and a few droplets falling back */
+      if (SND_BAL && SND_BAL.water) s *= SND_BAL.water; /* SND_BAL */
       nz(c, o, t, 'bandpass', 1100, 700, .9, .55 * s, .001, .09);
       nz(c, o, t, 'lowpass', 4000, 650, .5, .5 * s, .004, .6);
       tone(c, o, t, 140, 70, .2 * s, .002, .1);
@@ -2149,9 +2258,10 @@ __SP.SND = () => ((() => {
       tone(c, o, t, 180, 98, .4 * s, .0008, .06);
       nz(c, o, t, 'lowpass', 1400, 450, .7, .42 * s, .0005, .045);
       nz(c, o, t, 'bandpass', 2300, 0, 1.5, .12 * s, .0003, .012);
+      if (LAND_PHONE) nz(c, o, t, 'bandpass', LAND_PHONE.f * 1.15, LAND_PHONE.f * .8, .8, LAND_PHONE.g * s, .0006, .04); /* LAND_PHONE: a phone-speaker knock */
       return;
     }
-    if (L === 'fringe') { tone(c, o, t, 155, 85, .36 * s, .001, .065); nz(c, o, t, 'lowpass', 950, 300, .6, .42 * s, .001, .065); nz(c, o, t + .006, 'bandpass', 2800, 0, .7, .04 * s, .01, .08); return; }
+    if (L === 'fringe') { tone(c, o, t, 155, 85, .36 * s, .001, .065); nz(c, o, t, 'lowpass', 950, 300, .6, .42 * s, .001, .065); nz(c, o, t + .006, 'bandpass', 2800, 0, .7, .04 * s, .01, .08); if (LAND_PHONE) nz(c, o, t, 'bandpass', LAND_PHONE.f, LAND_PHONE.f * .75, .8, LAND_PHONE.g * .9 * s, .0008, .05); /* LAND_PHONE */ return; }
     if (L === 'pine') { /* pine straw: crunchy needles over a soft thump */
       nz(c, o, t, 'lowpass', 420, 180, .5, .4 * s, .002, .08);
       for (let i = 0; i < 7; i++) nz(c, o, t + rr(0, .08), 'bandpass', rr(2800, 5200), 0, 1.6, rr(.15, .3) * s, .002, .025);
@@ -2167,6 +2277,7 @@ __SP.SND = () => ((() => {
     tone(c, o, t, [122, 108, 96][rough], [62, 60, 55][rough], [.34, .24, .15][rough] * s, .001, .085);
     if (!rough) nz(c, o, t, 'bandpass', 1600, 0, 1, .06 * s, .0004, .016);
     else nz(c, o, t + .004, 'bandpass', [0, 3000, 2600][rough], 1900, .6, [0, .07, .08][rough] * s, .012, [0, .14, .2][rough]);
+    if (LAND_PHONE) nz(c, o, t, 'bandpass', LAND_PHONE.f * [1, .9, .8][rough], LAND_PHONE.f * [.75, .7, .65][rough], .8, LAND_PHONE.g * [1, .8, .6][rough] * s, .001, [.05, .055, .06][rough]); /* LAND_PHONE: fairway / rough / deep: a phone-speaker knock, softer in the rough */
   }
   /* ---------- PIN_CAM_SND: the pin cam's slow-motion landing ---------- */
   function slowed(p, fn) { TS.f = p; TS.d = Math.pow(p, -.85); try { fn(); } finally { TS.f = TS.d = 1; } }
@@ -2190,10 +2301,11 @@ __SP.SND = () => ((() => {
     let tt = t, dt = .075, g = s * .62; for (let i = 0; i < 5; i++) { tt += dt * rr(.92, 1.08); hit(tt, g); dt *= .72; g *= .58; }
     tone(c, o, tt + .03, 200, 170, .05 * s, .002, .06);
   }
-  function lip(c, o, t, s) { nz(c, o, t, 'bandpass', 1750, 0, 4, .4 * s, .0004, .03); tone(c, o, t, 900, 0, .07 * s, .0005, .035); tone(c, o, t, 240, 0, .06 * s, .001, .03); }
+  function lip(c, o, t, s) { if (SND_BAL && SND_BAL.lip) s *= SND_BAL.lip; /* SND_BAL */ nz(c, o, t, 'bandpass', 1750, 0, 4, .4 * s, .0004, .03); tone(c, o, t, 900, 0, .07 * s, .0005, .035); tone(c, o, t, 240, 0, .06 * s, .001, .03); }
 
   /* ---------- birds: one oscillator + one gain per call (two with a vibrato), every note drawn on the same two automation lanes ---------- */
   function bird(c, o, t, kind, pan, vol) {
+    if (BIRD_BAL && BIRD_BAL[kind]) vol *= BIRD_BAL[kind]; /* BIRD_BAL: the birds evened out */
     const P = kind !== 'thrush' ? plGet(c, o, vol, pan) : null; /* BIRD_POOL (the thrush's echo hangs off its gain: made fresh) */
     const x = P ? P.x : vox(c, o, vol, 0, pan), s = c.createOscillator(), g = P ? P.g : c.createGain(), F = s.frequency, A = g.gain; s.type = 'sine'; s.connect(g); if (!P) g.connect(x);
     A.setValueAtTime(0, t); F.setValueAtTime(3000, t); let te = t;
@@ -2228,7 +2340,49 @@ __SP.SND = () => ((() => {
 
   /* ---------- nature: rare layers under the birds (each a few nodes; the crackle and the taps are drawn on one gain's automation) ---------- */
   function loopNoise(c, t, end) { const s = c.createBufferSource(); s.buffer = noise(c); s.loop = true; s.start(t, R() * 1.5); s.stop(end + .05); return s; }
+  function windSoft(c, o, t, pan, p) { /* WIND_SOFT: a gust through the pines: low-passed noise (two in a row, the cutoff opening with the gust), a faint air on top only at the peak, one smooth envelope; level and brightness from the mph */
+    const W = WIND_SOFT, mph = p && p.mph != null ? p.mph : 8, w = K((mph - 2) / 14, 0, 1), dur = p && p.dur || rr(1.5, 3.5), up = 1.6 + .6 * R(), dn = 2.6 + .8 * R(), L = up + dur + dn;
+    const lvl = W.lvl * (.5 + .5 * w), P = plGet(c, o, lvl, pan), x = P ? P.x : vox(c, o, lvl, 0, pan), src = loopNoise(c, t, t + L); /* BIRD_POOL: x and E */
+    const E = P ? P.g : c.createGain(), l1 = c.createBiquadFilter(), l2 = c.createBiquadFilter(), ab = c.createBiquadFilter(), ag = c.createGain();
+    const n = Math.max(8, L * 30 | 0), ev = new Float32Array(n), fq = new Float32Array(n), ai = new Float32Array(n), p1 = rr(1.6, 2.6), p2 = rr(.7, 1.1), q1 = R() * 6.283, q2 = R() * 6.283, f0 = 240 + 80 * w, f1 = 560 + 520 * w, am = W.air * (.4 + .6 * w);
+    for (let i = 0; i < n; i++) { const u = i / (n - 1) * L, e = u < up ? .5 - .5 * Math.cos(Math.PI * u / up) : u < up + dur ? 1 : .5 + .5 * Math.cos(Math.PI * Math.min(1, (u - up - dur) / dn)), m = e * (1 + .16 * Math.sin(6.283 * u / p1 + q1) + .08 * Math.sin(6.283 * u / p2 + q2)); ev[i] = m; fq[i] = f0 + (f1 - f0) * Math.min(1, m); ai[i] = am * m * m; }
+    ev[0] = ev[n - 1] = ai[0] = ai[n - 1] = 0;
+    l1.type = l2.type = 'lowpass'; l1.Q.value = 1.1; l2.Q.value = .5; l1.frequency.setValueCurveAtTime(fq, t, L); l2.frequency.setValueCurveAtTime(fq, t, L);
+    ab.type = 'bandpass'; ab.frequency.value = rr(2400, 3200); ab.Q.value = .8; ag.gain.setValueCurveAtTime(ai, t, L);
+    src.connect(l1); l1.connect(l2); l2.connect(E); src.connect(ab); ab.connect(ag); ag.connect(E); if (!P) E.connect(x);
+    E.gain.setValueCurveAtTime(ev, t, L); if (P) P.free = t + L + .3;
+    return L;
+  }
+  function honkAt(c, o, t, v, lp, pan) { /* a goose's "ha-ronk" (TUT_SCENE / GEESE_ROAM): a buzzy tone through a nasal band; HONK_NASAL: and a second, higher one */
+    const x = vox(c, o, v, lp, pan);
+    const s = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); s.type = 'sawtooth'; f.type = 'bandpass'; f.frequency.value = 950; f.Q.value = 3.5; s.connect(f); f.connect(g); g.connect(x);
+    if (HONK_NASAL) { const f2 = c.createBiquadFilter(), g2 = c.createGain(); f2.type = 'bandpass'; f2.frequency.value = HONK_NASAL.f; f2.Q.value = 5; g2.gain.value = HONK_NASAL.g; s.connect(f2); f2.connect(g2); g2.connect(g); }
+    const F = s.frequency, A = g.gain, f0 = rr(330, 390); A.setValueAtTime(0, t);
+    const note = (t0, a, b, d, v) => { F.setValueAtTime(a, t0); F.exponentialRampToValueAtTime(b, t0 + d); A.setValueAtTime(0, t0); A.linearRampToValueAtTime(v, t0 + .025); A.setValueAtTime(v, t0 + d - .05); A.linearRampToValueAtTime(0, t0 + d); };
+    note(t, f0 * .85, f0, .09, .5); note(t + .1, f0 * 1.05, f0 * .9, .2, .8); s.start(t); s.stop(t + .34);
+  }
+  function extra(c, o, t, s, force) { /* SND_TEE / SND_ZIP (proposals): built a task after the strike; times never in the past */
+    const m = s.mode || 'full', full = m === 'full' || m === 'power', q = K(s.q ?? 1, 0, 1), a = .48 + .52 * Math.min(1, K(s.p ?? 1, 0, 1.15)), T = d => Math.max(t + d, c.currentTime + .004);
+    if ((SND_TEE || force === true || force === 'tee') && full && s.lie === 'tee' && (s.wood || (s.club ?? 6) <= 3)) { /* the tee peg: a tiny wooden tick, then it tumbles in the grass a few feet away */
+      const x = vox(c, o, 2.5, 0, rr(-.2, .2)); nz(c, x, T(.008), 'bandpass', 2300, 0, 6, .3, .0004, .02); tone(c, x, T(.008), 1750, 1600, .035, .0005, .025);
+      const tl = T(rr(.38, .55)); nz(c, x, tl, 'bandpass', 2900, 0, 4, .09, .0004, .012); nz(c, x, tl + rr(.09, .14), 'bandpass', 3200, 0, 4, .04, .0004, .01);
+    }
+    if ((SND_ZIP || force === true || force === 'zip') && full && q > .45 && s.lie !== 'sand') { /* the ball leaving: an airy zip falling away over ~0.7 s */
+      const x = vox(c, o, 1.4, 0, 0); nz(c, x, T(.012), 'bandpass', 4200, 1500, 2, .055 * a * q, .04, .7); nz(c, x, T(.012), 'bandpass', 950, 520, 1, .03 * a * q, .05, .45);
+    }
+  }
+  function roll(c, o, t, S) { /* SND_ROLL (proposal): the putt rolling, a soft low rumble that follows the ball's speed (the roll plays back x2.7), until it stops or drops */
+    const P = S.gnd.pts, sp = S.putt ? 2.7 : 1.25; let te = P[P.length - 1].t; for (const e of S.gnd.events) if (e.type === 'holed' || e.type === 'water') { te = Math.min(te, e.t); break; }
+    const L = te / sp; if (L < .15 || P.length < 2) return; const n = Math.max(4, L * 40 | 0), g = new Float32Array(n), f = new Float32Array(n); let j = 1;
+    for (let i = 0; i < n; i++) { const u = i / (n - 1) * te; while (j < P.length - 1 && P[j].t < u) j++; const a = P[j - 1], b = P[j], v = Math.hypot(b.x - a.x, b.z - a.z) / Math.max(1e-4, b.t - a.t), k = K(v / 4, 0, 1); g[i] = Math.pow(k, .7) * Math.min(1, i / 3); f[i] = 260 + 700 * k; }
+    g[n - 1] = 0;
+    const x = vox(c, o, .042, 0, 0), src = loopNoise(c, t, t + L), b = c.createBiquadFilter(), A = c.createGain(); b.type = 'lowpass'; b.Q.value = 1.4; b.frequency.setValueCurveAtTime(f, t, L); A.gain.setValueCurveAtTime(g, t, L); src.connect(b); b.connect(A); A.connect(x);
+  }
+  function rollS(r) { /* (render only) a putt that starts at v0 yd/s and slows at dec yd/s/s, as rollPutt would hand it over */
+    const pts = [], T = r.v0 / r.dec; for (let u = 0; u <= T + 1e-9; u += 1 / 120) pts.push({ t: u, x: r.v0 * u - .5 * r.dec * u * u, y: 0, z: 0 }); return { putt: true, gnd: { pts, events: r.holed ? [{ t: T * .97, type: 'holed' }] : [] } };
+  }
   function nature(c, o, t, kind, pan, p) { /* returns its length (s) */
+    if (kind === 'wind' && WIND_SOFT) return windSoft(c, o, t, pan, p); /* WIND_SOFT */
     if (kind === 'wind') { /* a gust through the pines: a slow low whoosh with a needle hiss on top, swelling and easing; p = { dur (the game gust's hold), mph } */
       const dur = p && p.dur || rr(1.5, 4), L = 1.2 + dur + 2.4, lvl = K(.03 + (p && p.mph || 10) * .0018, .03, .055), P = plGet(c, o, lvl, pan), x = P ? P.x : vox(c, o, lvl, 0, pan), src = loopNoise(c, t, t + L); /* BIRD_POOL: x and E */
       const b1 = c.createBiquadFilter(), m1 = c.createGain(), b2 = c.createBiquadFilter(), m2 = c.createGain(), E = P ? P.g : c.createGain();
@@ -2239,9 +2393,9 @@ __SP.SND = () => ((() => {
       return L;
     }
     if (kind === 'leaves') { /* a breath of air through leaves: a crackly rustle that swells and fades */
-      const d = rr(1.6, 3), n = d * 80 | 0, cv = new Float32Array(n), lv = rr(.05, .08), P = plGet(c, o, lv, pan), x = P ? P.x : vox(c, o, lv, 0, pan), src = loopNoise(c, t, t + d), b = c.createBiquadFilter(), A = P ? P.g : c.createGain(); /* BIRD_POOL: x and A */
+      const d = rr(1.6, 3), n = d * 80 | 0, cv = new Float32Array(n), lv = rr(.05, .08) * (LEAVES_SOFT ? LEAVES_SOFT.g : 1), P = plGet(c, o, lv, pan), x = P ? P.x : vox(c, o, lv, 0, pan), src = loopNoise(c, t, t + d), b = c.createBiquadFilter(), A = P ? P.g : c.createGain(); /* BIRD_POOL: x and A */
       for (let i = 0; i < n; i++) cv[i] = Math.pow(Math.abs(Math.sin(Math.PI * i / (n - 1))), 1.5) * (R() < .35 ? rr(.4, 1) : rr(0, .15));
-      b.type = 'bandpass'; b.frequency.value = rr(3500, 5000); b.Q.value = .5; A.gain.setValueCurveAtTime(cv, t, d); src.connect(b); b.connect(A); if (!P) A.connect(x); else P.free = t + d + .3;
+      b.type = 'bandpass'; b.frequency.value = LEAVES_SOFT ? rr(LEAVES_SOFT.f0, LEAVES_SOFT.f1) : rr(3500, 5000); b.Q.value = LEAVES_SOFT ? LEAVES_SOFT.q : .5; A.gain.setValueCurveAtTime(cv, t, d); /* LEAVES_SOFT */ src.connect(b); b.connect(A); if (!P) A.connect(x); else P.free = t + d + .3;
       return d;
     }
     if (kind === 'woodpecker') { /* distant: a fast drum roll, or a few slow foraging taps */
@@ -2270,6 +2424,54 @@ __SP.SND = () => ((() => {
     s.start(t); s.stop(t + L + .1); return L;
   }
 
+  /* ---------- SND_SQUIRREL: a squirrel close by (an exception to the strike / landing / birds rule, like the honk). One oscillator and one noise source on one envelope, every chip drawn on its automation (like the birds) ---------- */
+  const SQV = { a: .091, b: .167, c: .18, d: .153 }; /* SND_SQUIRREL: each candidate's level */
+  function squirrel(c, o, t, kind, pan, g) { /* returns its length (s) */
+    if (kind === 'b') return scamper(c, o, t, pan, g, 1);
+    if (kind === 'd') { const L = scamper(c, o, t, pan, g * .85, .55); return L + chatter(c, o, t + L - .05, -pan * .3 + pan * .7, g, 3, 7); }
+    if (kind === 'c') return kuk(c, o, t, pan, g);
+    return chatter(c, o, t, pan, g, 5 + (R() * 3 | 0), 12 + (R() * 5 | 0));
+  }
+  function chatter(c, o, t, pan, g, n, nt) { /* 'a': n harsh "chk"s quickening, then a "chrrr" of nt fast chips fading: a sawtooth through a nasal band plus a noise band, one envelope */
+    const x = vox(c, o, SQV.a * g, 6500, pan), s = c.createOscillator(), b = c.createBiquadFilter(), b2 = c.createBiquadFilter(), E = c.createGain(), nzs = loopNoise(c, t, t + 2.5), nb = c.createBiquadFilter(), ng = c.createGain();
+    s.type = 'sawtooth'; b.type = 'bandpass'; b.frequency.value = 2400; b.Q.value = 2.2; b2.type = 'bandpass'; b2.frequency.value = 3600; b2.Q.value = 3; nb.type = 'bandpass'; nb.frequency.value = 3100; nb.Q.value = 1.4; ng.gain.value = .55;
+    s.connect(b); s.connect(b2); b.connect(E); b2.connect(E); nzs.connect(nb); nb.connect(ng); ng.connect(E); E.connect(x);
+    const F = s.frequency, A = E.gain; A.setValueAtTime(0, t); let tt = t, dt = rr(.1, .12);
+    const chip = (t0, f0, f1, d, a) => { F.setValueAtTime(f0, t0); F.exponentialRampToValueAtTime(f1, t0 + d); A.setValueAtTime(0, t0); A.linearRampToValueAtTime(a, t0 + .003); A.setValueAtTime(a * .7, t0 + d * .5); A.linearRampToValueAtTime(0, t0 + d); };
+    for (let i = 0; i < n; i++) { const f = rr(1250, 1450); chip(tt, f, f * .72, rr(.035, .045), (.7 + .3 * R()) * (i ? 1 : .8)); tt += dt; dt *= .9; }
+    tt += .03; for (let i = 0; i < nt; i++) { const f = rr(1150, 1300); chip(tt, f, f * .85, .016, .75 * (1 - i / nt * .7)); tt += .028; }
+    s.start(t); s.stop(tt + .05); return tt - t;
+  }
+  function scamper(c, o, t, pan, g, len) { /* 'b': a dry leaf-litter rustle (crackle on one gain's curve) and claw patter on bark (taps in fours: the gallop), running off: duller and further to one side as it goes */
+    const L = (.7 + .3 * R()) * len + .25, x = vox(c, o, SQV.b * g, 0, 0), p = c.createStereoPanner ? c.createStereoPanner() : null, lp = c.createBiquadFilter(), src = loopNoise(c, t, t + L + .1);
+    lp.type = 'lowpass'; lp.Q.value = .5; lp.frequency.setValueAtTime(7500, t); lp.frequency.exponentialRampToValueAtTime(2600, t + L); if (p) { p.pan.setValueAtTime(K(pan, -1, 1), t); p.pan.linearRampToValueAtTime(K(pan + (pan >= 0 ? .35 : -.35), -1, 1), t + L); lp.connect(p); p.connect(x); } else lp.connect(x);
+    const rb = c.createBiquadFilter(), ra = c.createGain(), n = Math.max(8, L * 90 | 0), cv = new Float32Array(n); rb.type = 'bandpass'; rb.frequency.value = rr(3000, 3800); rb.Q.value = .8;
+    for (let i = 0; i < n; i++) { const u = i / (n - 1); cv[i] = Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.15)), .8) * (1 - .55 * u) * (R() < .4 ? rr(.35, 1) : rr(0, .12)); } ra.gain.setValueCurveAtTime(cv, t, L);
+    src.connect(rb); rb.connect(ra); ra.connect(lp);
+    const cb = c.createBiquadFilter(), ca = c.createGain(); cb.type = 'bandpass'; cb.frequency.value = rr(1900, 2400); cb.Q.value = 4; src.connect(cb); cb.connect(ca); ca.connect(lp); const G0 = ca.gain; G0.setValueAtTime(0, t);
+    let tt = t + .02; while (tt < t + L - .1) { for (let k = 0; k < 4; k++) { const a = rr(.9, 1.6) * (1 - .5 * (tt - t) / L); G0.setValueAtTime(a, tt); G0.exponentialRampToValueAtTime(5e-3, tt + .012); tt += rr(.022, .034); } tt += rr(.07, .1); }
+    return L;
+  }
+  function kuk(c, o, t, pan, g) { /* 'c': one or two soft "kuk"s and now and then a short "quaa": a buzzy tone through two nasal bands */
+    const x = vox(c, o, SQV.c * g, 5000, pan), s = c.createOscillator(), b = c.createBiquadFilter(), b2 = c.createBiquadFilter(), g2 = c.createGain(), E = c.createGain(), v = c.createOscillator(), vg = c.createGain();
+    s.type = 'sawtooth'; b.type = 'bandpass'; b.frequency.value = 1500; b.Q.value = 3; b2.type = 'bandpass'; b2.frequency.value = 2700; b2.Q.value = 4; g2.gain.value = .6; v.frequency.value = rr(24, 32); vg.gain.value = 14; v.connect(vg); vg.connect(s.frequency);
+    s.connect(b); s.connect(b2); b2.connect(g2); b.connect(E); g2.connect(E); E.connect(x);
+    const F = s.frequency, A = E.gain; A.setValueAtTime(0, t); let tt = t;
+    const note = (t0, f0, f1, d, a, at) => { F.setValueAtTime(f0, t0); F.linearRampToValueAtTime(f1, t0 + d); A.setValueAtTime(0, t0); A.linearRampToValueAtTime(a, t0 + at); A.setValueAtTime(a, t0 + d * .6); A.linearRampToValueAtTime(0, t0 + d); };
+    const nk = 1 + (R() < .6 ? 1 : 0); for (let i = 0; i < nk; i++) { const f = rr(560, 640); note(tt, f, f * .82, .07, .9, .006); tt += rr(.16, .22); }
+    if (R() < .6) { const f = rr(470, 530); note(tt + .08, f, f * 1.12, .12, .7, .03); note(tt + .2, f * 1.12, f * .86, .18, .7, .01); tt += .4; }
+    s.start(t); v.start(t); s.stop(tt + .05); v.stop(tt + .05); return tt - t;
+  }
+  let sqHK = '', sqDone = false; const sqSeen = new Set();
+  function sqNear(q) { /* SND_SQUIRREL: { d, pan } when q is near (camera or ball) and on screen, else null */
+    try { if (!q || q.u > 1e8) return null; const cp = camera.position, d = Math.min(Math.hypot(cp.x - q.u, cp.z + q.v), Math.hypot(G.ball.u - q.u, G.ball.v - q.v)); if (d > SQ_RULES.near) return null;
+      _sv.set(q.u, groundHeight(q.u, q.v) + .3, -q.v).project(camera); if (_sv.z >= 1 || Math.abs(_sv.x) > 1.15 || Math.abs(_sv.y) > 1.15) return null; return { d, pan: K(_sv.x * .6, -.7, .7) }; } catch (e) { return null; } }
+  function sqCalm() { try { return on && ac && armed && ac.state === 'running' && !document.hidden && playing() && (G.view === 'swing' || G.view === 'aim') && SW.phase !== 'back' && SW.phase !== 'down' && document.getElementById('result').hidden; } catch (e) { return false; } }
+  function sqTry(q) { /* one roll per squirrel per hole, at most one sound a hole */
+    const hk = (typeof CID !== 'undefined' ? CID : '') + ':' + (typeof HOLE !== 'undefined' && HOLE ? HOLE.n : ''); if (hk !== sqHK) { sqHK = hk; sqDone = false; sqSeen.clear(); }
+    if (sqDone || sqSeen.has(q) || !sqCalm()) return false; const w = sqNear(q); if (!w) return false; sqSeen.add(q); if (R() >= SQ_RULES.chance) return false;
+    sqDone = true; N.sq = (N.sq || 0) + 1; squirrel(ac, bus, ac.currentTime + .05, SND_SQUIRREL, w.pan, K(1.15 - w.d / 40, .6, 1)); return true; }
+  const SQ_CALL = k => k === 'a' || k === 'c'; /* the calls ride the bird timer; the scamper ('b', 'd') rides a squirrel's run */
   /* ---------- live context ---------- */
   let armed = false; /* AUDIO_PREWARM: the first tap has armed it (the gesture's unlock and the timers) */
   function sndMk() { /* AUDIO_PREWARM: make the context, bus and noise (no gesture needed: a context made outside one starts suspended) */
@@ -2305,16 +2507,17 @@ __SP.SND = () => ((() => {
         const ks = (SND_BIRDS_MORE ? BIRDS : BIRDS.slice(0, 4)).map(k => [k, R()]).sort((a, b) => a[1] - b[1]).map(a => a[0]), n = SND_BIRDS_MORE ? 3 + (R() < .5 ? 1 : 0) : 3;
         flock = ks.slice(0, n).map((k, i) => ({ k, pan: (i / (n - 1) * 2 - 1) * rr(.5, .75) + rr(-.12, .12), v: rr(.03, .055) })); flockT = now; flockL = rr(55000, 95000); }
       let b = flock[R() * flock.length | 0]; if (b === lastB) b = flock[(flock.indexOf(b) + 1 + (R() * (flock.length - 1) | 0)) % flock.length]; lastB = b; /* never the same bird twice running */
+      if (SND_SQUIRREL && SQ_CALL(SND_SQUIRREL)) { let hit = false; try { for (const q of CRITTERS.sqs) if (sqTry(q)) { hit = true; break; } } catch (e) {} if (hit) { birdTO = setTimeout(birdTick, rr(3500, 9500)); return; } } /* SND_SQUIRREL: a call instead of this bird */
       const t = ac.currentTime + .05, d = bird(ac, bus, t, b.k, b.pan, b.v); N.bird++;
       if (R() < .3) { const b2 = flock.find(f => f !== b && f.k === b.k) || b; bird(ac, bus, t + d + rr(.6, 1.5), b.k, b2 === b ? -b.pan * .8 : b2.pan, b.v * rr(.6, .9)); } /* now and then another answers from across the way */
     } else if (!live && ac.state === 'running' && performance.now() - last > 6000) ac.suspend().catch(() => {}); /* nothing to play: let the audio hardware sleep */
     birdTO = setTimeout(birdTick, live ? rr(3500, 9500) : 3000);
   }
-  const NAT = () => { const L = [['leaves', SND_LEAVES, 3], ['woodpecker', SND_WOODPECKER, 2], ['insects', SND_INSECTS, 2], ['crow', SND_CROW, 1.5], ['wind', SND_WIND && performance.now() - gustT > 40000, 1]].filter(a => a[1]); return L.length > 1 ? L.filter(a => a[0] !== lastN) : L; };
+  const NAT = () => { const L = [['leaves', SND_LEAVES, 3], ['woodpecker', SND_WOODPECKER, 2], ['insects', SND_INSECTS, 2], ['crow', SND_CROW, 1.5], ['wind', SND_WIND && performance.now() - gustT > 40000 && !(WIND_SOFT && G.wind && G.wind.mph < 3), 1]].filter(a => a[1]); return L.length > 1 ? L.filter(a => a[0] !== lastN) : L; };
   function natTick() { /* every 14-32 s one of the layers, at random (never the same one twice running); same quiet rules as the birds */
     if (!ac || !SND_NATURE) return;
     if (on && !document.hidden && playing() && ac.state === 'running' && G.view !== 'flight') { const L = NAT(); let w = L.reduce((a, b) => a + b[2], 0) * R(); const k = L.find(a => (w -= a[2]) < 0) || L[0];
-      if (k) { lastN = k[0]; nature(ac, bus, ac.currentTime + .05, k[0], rr(-.7, .7), null); N.nature++; } }
+      if (k) { lastN = k[0]; nature(ac, bus, ac.currentTime + .05, k[0], rr(-.7, .7), WIND_SOFT && k[0] === 'wind' ? { mph: G.wind ? G.wind.mph : 8 } : null); N.nature++; /* WIND_SOFT: at the wind's own mph */ } }
     setTimeout(natTick, rr(14000, 32000));
   }
   document.addEventListener('visibilitychange', () => { if (!ac || !armed) return; try { if (document.hidden) ac.suspend().catch(() => {}); else if (on && playing()) ac.resume().catch(() => {}); } catch (e) {} });
@@ -2334,16 +2537,12 @@ __SP.SND = () => ((() => {
     get on() { return on; }, get n() { return { ...N, state: ac ? ac.state : 'none' }; },
     set(v) { on = !!v && SOUND; store.set('sound', on); if (on) unlock(); else if (ac) { try { ac.suspend().catch(() => {}); } catch (e) {} } },
     gust(dur, mph) { /* SND_WIND: the game's wind gusts (WIND.update), most of them heard through the pines */
-      if (!SND_NATURE || !SND_WIND || !ac || !on || document.hidden || !playing() || ac.state !== 'running' || R() > .75) return; gustT = performance.now(); N.gust++; nature(ac, bus, ac.currentTime + .05, 'wind', rr(-.5, .5), { dur, mph });
+      if (!SND_NATURE || !SND_WIND || !ac || !on || document.hidden || !playing() || ac.state !== 'running' || (WIND_SOFT && G.view === 'flight') || R() > (WIND_SOFT ? K(.25 + (mph || 0) / 24, .3, .75) : .75)) return; gustT = performance.now(); N.gust++; const pan = rr(-.5, .5); /* WIND_SOFT: 30-75% of gusts by mph, none while the ball is in the air */ if (WIND_SOFT && WIND_SOFT.idle) { const f = () => { try { if (on && ac && ac.state === 'running' && !document.hidden) nature(ac, bus, ac.currentTime + .05, 'wind', pan, { dur, mph }); } catch (e) {} }; if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 400 }); else setTimeout(f, 0); } /* WIND_SOFT.idle: out of the frame */ else nature(ac, bus, ac.currentTime + .05, 'wind', pan, { dur, mph });
     },
-    strike(s) { if (!SND_STRIKE) return; quench(fireH, ac ? ac.currentTime : 0); go((c, o, t) => { N.strike++; strike(c, o, t, s);
+    strike(s) { if (!SND_STRIKE) return; quench(fireH, ac ? ac.currentTime : 0); go((c, o, t) => { N.strike++; strike(c, o, t, s); if (SND_TEE || SND_ZIP) setTimeout(() => { try { if (on && ac) extra(c, o, t, s, false); } catch (e) {} }, 0); /* SND_TEE / SND_ZIP (proposals): a task later */
       if (SND_PERFECT && s.fire > 0) setTimeout(() => { try { if (!on || !ac) return; const t2 = Math.max(t, ac.currentTime + .004); ignite(c, o, t2); fireH = fire(c, o, t2, s.fire - (t2 - t)); N.fire++; } catch (e) {} }, 0); }); }, /* (built a task later, so the launch frame only pays for the strike) */ /* fire: the planned air time (s) of a PERFECT (flame-trail) shot */
     honk(pos, k) { /* TUT_SCENE (Neil 3 Dec 10:39: "would a quiet honk as they take off - yes"): a goose's "ha-ronk", quiet and a little muffled with distance: a buzzy tone through a nasal band */
-      if (!SND_NATURE || !ac || !on || document.hidden) return; const w = where(pos); go((c, o, t) => { N.honk = (N.honk || 0) + 1; const x = vox(c, o, .3 * w.g * (k || 1), Math.min(w.lp || 4200, 4200), w.pan);
-        const s = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); s.type = 'sawtooth'; f.type = 'bandpass'; f.frequency.value = 950; f.Q.value = 3.5; s.connect(f); f.connect(g); g.connect(x);
-        const F = s.frequency, A = g.gain, f0 = rr(330, 390); A.setValueAtTime(0, t);
-        const note = (t0, a, b, d, v) => { F.setValueAtTime(a, t0); F.exponentialRampToValueAtTime(b, t0 + d); A.setValueAtTime(0, t0); A.linearRampToValueAtTime(v, t0 + .025); A.setValueAtTime(v, t0 + d - .05); A.linearRampToValueAtTime(0, t0 + d); };
-        note(t, f0 * .85, f0, .09, .5); note(t + .1, f0 * 1.05, f0 * .9, .2, .8); s.start(t); s.stop(t + .34); }); },
+      if (!SND_NATURE || !ac || !on || document.hidden) return; const w = where(pos); go((c, o, t) => { N.honk = (N.honk || 0) + 1; honkAt(c, o, t, .3 * w.g * (k || 1), Math.min(w.lp || 4200, 4200), w.pan); }); }, /* (honkAt: the honk itself, also used by render) */
     land(S, pos) { /* the air -> ground moment */
       if (fireH) { quench(fireH, ac ? ac.currentTime : 0); fireH = null; }
       if (!SND_LAND || !ac || !on) return; const A = S.air, w = where(pos);
@@ -2352,6 +2551,8 @@ __SP.SND = () => ((() => {
       const sp = pcP(S); go((c, o, t) => { N.land++; const x = vox(c, o, w.g, w.lp, w.pan); if (sp) { slowLand(c, x, t, L === 'trees' ? 'trees' : surf(L, S.land.u, S.land.v), s, sp); return; } /* PIN_CAM_SND */ land(c, x, t, L === 'trees' ? 'trees' : surf(L, S.land.u, S.land.v), s);
         if (L === 'trees' && S.gnd && S.gnd.lie !== 'water') land(c, x, t + .56, surf(S.gnd.lie, S.end.u, S.end.v), .4); }); /* knocked down: it drops to the ground (into water, the water event splashes) */
     },
+    roll(S) { if (!SND_ROLL || !SND_LAND || !ac || !on || !S || !S.gnd || !S.gnd.pts) return; setTimeout(() => go((c, o, t) => { try { roll(c, o, t, S); } catch (e) {} }), 0); }, /* SND_ROLL (proposal): the putt's roll, scheduled once, a task after the stroke */
+    sqRun(q) { if (SND_SQUIRREL && !SQ_CALL(SND_SQUIRREL) && ac) sqTry(q); }, /* SND_SQUIRREL: a squirrel starts a run (the scamper) */
     pcPre(pos, len) { if (!SND_LAND || !PIN_CAM_SND || !ac || !on) return; const w = where(pos); go((c, o, t) => swell(c, vox(c, o, Math.max(.8, w.g), 0, w.pan), t, Math.max(.15, len - .004))); }, /* PIN_CAM_SND: the breath in */
     ev(S, i, ty, pos) { /* ground events as the roll plays back */
       if (!SND_LAND || !ac || !on) return; N.ev++;
@@ -2364,15 +2565,19 @@ __SP.SND = () => ((() => {
     },
     render(spec) { /* offline render for listening: __SND.render({ k: 'strike', s: {...} }) -> { sr, L, R } */
       const sr = 44100, dur = spec.dur || 1.6, c = new OfflineAudioContext(2, sr * dur | 0, sr), o = c.createGain(); o.gain.value = .9; o.connect(c.destination); const t = .03;
-      if (spec.k === 'strike') { strike(c, o, t, spec.s); if (spec.s.fire) { ignite(c, o, t); fire(c, o, t, spec.s.fire); } }
+      dvO = spec.dv || null; ivO = spec.iv || null; pvO = spec.pv || null; /* DRIVER_V / IRON_V / PUTT_V: listening ('off': as v875) */
+      if (spec.k === 'strike') { strike(c, o, t, spec.s); if (spec.s.fire) { ignite(c, o, t); fire(c, o, t, spec.s.fire); } if (spec.extra) extra(c, o, t, spec.s, spec.extra); if (spec.roll) roll(c, o, t + .004, rollS(spec.roll)); }
       else if (spec.k === 'land') { const x = vox(c, o, spec.g ?? 1, spec.lp || 0, 0); (spec.seq || [[0, spec.L, spec.s ?? 1]]).forEach(([dt, L, s]) => land(c, x, t + dt, L, s)); }
       else if (spec.k === 'cup') cup(c, o, t, 1);
       else if (spec.k === 'pcland') { const pre = spec.pre ?? .5, x = vox(c, o, 1, 0, 0); if (PIN_CAM_SND && spec.p) { swell(c, x, t, pre); slowLand(c, x, t + pre, spec.L || 'green', spec.s ?? .8, spec.p); } else land(c, x, t + pre, spec.L || 'green', spec.s ?? .8); (spec.b || []).forEach(([dt, s2, p2]) => { if (p2 && p2 < 1) slowed(p2, () => land(c, x, t + pre + dt, spec.L || 'green', s2)); else land(c, x, t + pre + dt, spec.L || 'green', s2); }); } /* PIN_CAM_SND: listening */
       else if (spec.k === 'lip') lip(c, o, t, 1);
+      else if (spec.k === 'squirrel') squirrel(c, o, t, spec.kind, spec.pan || 0, spec.g ?? 1);
+      else if (spec.k === 'honk') for (const [dt, k] of spec.seq) honkAt(c, o, t + dt, .3 * k, 4200, 0);
       else if (spec.k === 'bird') bird(c, o, t, spec.kind, spec.pan || 0, spec.v || .05);
-      else if (spec.k === 'mix') { let fh = null; for (const [dt, sp] of spec.seq) { if (sp.k === 'strike') { strike(c, o, t + dt, sp.s); if (sp.s.fire) { ignite(c, o, t + dt); fh = fire(c, o, t + dt, sp.s.fire); } } else if (sp.k === 'quench') quench(fh, t + dt); else if (sp.k === 'land') land(c, vox(c, o, sp.g ?? 1, sp.lp || 0, sp.pan || 0), t + dt, sp.L, sp.s); else if (sp.k === 'cup') cup(c, o, t + dt, 1); else if (sp.k === 'bird') bird(c, o, t + dt, sp.kind, sp.pan || 0, sp.v || .045); else if (sp.k === 'nature') nature(c, o, t + dt, sp.kind, sp.pan || 0, sp.p || null); } }
+      else if (spec.k === 'mix') { let fh = null; for (const [dt, sp] of spec.seq) { if (sp.k === 'strike') { strike(c, o, t + dt, sp.s); if (sp.s.fire) { ignite(c, o, t + dt); fh = fire(c, o, t + dt, sp.s.fire); } } else if (sp.k === 'quench') quench(fh, t + dt); else if (sp.k === 'land') land(c, vox(c, o, sp.g ?? 1, sp.lp || 0, sp.pan || 0), t + dt, sp.L, sp.s); else if (sp.k === 'cup') cup(c, o, t + dt, 1); else if (sp.k === 'bird') bird(c, o, t + dt, sp.kind, sp.pan || 0, sp.v || .045); else if (sp.k === 'nature') nature(c, o, t + dt, sp.kind, sp.pan || 0, sp.p || null); else if (sp.k === 'squirrel') squirrel(c, o, t + dt, sp.kind, sp.pan || 0, sp.g ?? 1); } }
       else if (spec.k === 'nature') nature(c, o, t, spec.kind, spec.pan || 0, spec.p || null);
       else if (spec.k === 'birds') { let tt = t; for (const [dt, kind, pan, v] of spec.seq) bird(c, o, tt += dt, kind, pan, v); }
+      dvO = ivO = pvO = null;
       return c.startRendering().then(b => ({ sr, L: Array.from(b.getChannelData(0)), R: Array.from(b.getChannelData(1)) }));
     }
   };
