@@ -47,11 +47,15 @@ const PROF_JSP = true; /* sd626 (Neil 11-28): the game's ?prof can sample its ow
    Forgery: a round gets a one-use token (id + key, POST /api/rec/start) on its first tee; the score comes back with each hole's strokes and the ms since
    the token, signed HMAC-SHA256 with the round's key. Checked here: the token (unused, under 12 h, same course and format), the hole count, each hole
    at least 5 s after the last, the whole round at least 15 s a hole and no longer than the server's own clock says, plausible strokes, the signature.
-   Rate limits per address: 60 rounds and 30 scores an hour. ROLLBACK: REC_ON = false -> no /api/rec routes */
+   Rate limits per address: 60 rounds and 30 scores an hour. ROLLBACK: REC_ON = false -> no /api/rec routes
+   REC_LATER (v902, Neil 12 Dec): a spare token ({ spare: 1 }, no course) lives 7 days and is kept on disk (rec_tokens.json beside records.json, so a deploy
+   keeps every token); one spare covers up to 10 rounds sent together ({ id, r: [{ c, f, g, n, a, h, sig }] }, a = the round's start in ms since the token):
+   each round at least 5 s a hole and 15 s a hole overall, no round starting before the last one ended, the last ending before now; dated by when it was played. */
 const REC_ON = true, REC_FAST = !!process.env.REC_FAST;
 const REC_DIR = process.env.RECORDS_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || (fs.existsSync('/data') ? '/data' : __dirname), REC_FILE = path.join(REC_DIR, 'records.json'); /* v879: Railway's own volume path first (it isn't always /data) */
 const REC_VOL = !!(process.env.RECORDS_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || REC_DIR === '/data'); if (!REC_VOL) console.warn('[rec] WARNING: no volume found: records are kept next to server.js and a deploy starts them over');
 const REC_PAR = { hunt: { '9': 35 }, augusta: { f9: 36, b9: 36, '18': 72 }, osler: { f9: 35, b9: 36, '18': 71 }, riviera: { f9: 35, b9: 36, '18': 71 }, pinevalley: { f9: 35, b9: 35, '18': 70 } };
+const recDay = ms => { try { return new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); } catch (e) { return new Date(ms).toISOString().slice(0, 10); } };
 const recToday = () => { try { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); } catch (e) { return new Date().toISOString().slice(0, 10); } };
 function recSave() { try { fs.mkdirSync(REC_DIR, { recursive: true }); const tmp = REC_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify({ v: 2, b: REC_B })); fs.renameSync(tmp, REC_FILE); } catch (e) { console.error('[rec] save failed:', e.message); } }
 let REC_B = null; try { REC_B = JSON.parse(fs.readFileSync(REC_FILE, 'utf8')).b; } catch (e) {}
@@ -62,23 +66,47 @@ let REC_V = 1; try { REC_V = JSON.parse(fs.readFileSync(REC_FILE, 'utf8')).v || 
   if (!seed && REC_V < 2) { let n = 0; for (const c in REC_PAR) for (const f in REC_PAR[c]) { const p = REC_PAR[c][f]; REC_B[c][f] = REC_B[c][f].map(e => e && e.n === 'Neil' && e.g === 'neil' && e.d === '2026-12-08' && Math.abs(e.s - p) <= 1 ? (n++, recSeedRow(e.s, e.d)) : e); } console.log('[rec] v2: seeded lines swapped for random golfers:', n); REC_V = 2; recSave(); }
   if (seed) recSave(); console.log('[rec] records:', REC_FILE, seed ? '(seeded)' : '(loaded)'); }
 const REC_TOK = new Map(), REC_RATE = new Map();
+const REC_TTL = 7 * 864e5, REC_MAXR = 10, REC_TOK_FILE = path.join(REC_DIR, 'rec_tokens.json'), recLife = t => (t.c ? 12 * 3600e3 : REC_TTL); /* REC_LATER (v902) */
+let recTokT = null; const recTokSave = () => { if (recTokT) return; recTokT = setTimeout(() => { recTokT = null; try { fs.mkdirSync(REC_DIR, { recursive: true }); const tmp = REC_TOK_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify([...REC_TOK])); fs.renameSync(tmp, REC_TOK_FILE); } catch (e) { console.error('[rec] token save failed:', e.message); } }, 1000); };
+try { const now = Date.now(); for (const [k, t] of JSON.parse(fs.readFileSync(REC_TOK_FILE, 'utf8'))) if (t && typeof t.k === 'string' && now - t.t0 < recLife(t)) REC_TOK.set(k, t); console.log('[rec] tokens kept:', REC_TOK.size); } catch (e) {}
 const recIp = req => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
 const recRate = (k, max, ms) => { const now = Date.now(), a = (REC_RATE.get(k) || []).filter(t => now - t < ms); a.push(now); REC_RATE.set(k, a); return a.length <= max; };
-setInterval(() => { const now = Date.now(); for (const [k, t] of REC_TOK) if (now - t.t0 > 12 * 3600e3) REC_TOK.delete(k); for (const [k, a] of REC_RATE) if (!a.length || now - a[a.length - 1] > 3600e3) REC_RATE.delete(k); }, 600e3).unref();
+setInterval(() => { const now = Date.now(); let tk = 0; for (const [k, t] of REC_TOK) if (now - t.t0 > recLife(t)) { REC_TOK.delete(k); tk++; } if (tk) recTokSave(); for (const [k, a] of REC_RATE) if (!a.length || now - a[a.length - 1] > 3600e3) REC_RATE.delete(k); }, 600e3).unref();
 const recJson = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
 const recName = n => [...String(n || '').normalize('NFC').replace(/[^\p{L}\p{N} .'\-_!&]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 10).join('').trim();
+function recRound(t, id, x, end) { /* REC_LATER: one queued round's checks (as a single round's, from its own start a) */
+  if (!x || typeof x !== 'object') return { err: 'shape' }; const { c, f, h, a } = x; if (typeof c !== 'string' || typeof f !== 'string' || !REC_PAR[c] || !REC_PAR[c][f]) return { err: 'course' };
+  const need = f === '18' ? 18 : 9; if (!Array.isArray(h) || h.length !== need || !Number.isInteger(a) || a < 0) return { err: 'shape' }; if (!REC_FAST && a < end) return { err: 'overlap' };
+  const ns = new Set(); let prev = a, tot = 0;
+  for (const y of h) { if (!Array.isArray(y) || y.length !== 3) return { err: 'hole' }; const [hn, st, dt] = y;
+    if (!Number.isInteger(hn) || hn < 1 || hn > 18 || ns.has(hn) || !Number.isInteger(st) || st < 1 || st > 15 || !Number.isInteger(dt)) return { err: 'hole' };
+    if (!REC_FAST && dt - prev < 5000) return { err: 'fast hole' }; ns.add(hn); prev = dt; tot += st; }
+  const now = Date.now(); if (!REC_FAST && (prev > now - t.t0 + 3000 || prev - a < need * 15000)) return { err: 'timing' };
+  if (tot < REC_PAR[c][f] - (need === 18 ? 18 : 10)) return { err: 'implausible' };
+  const g = typeof x.g === 'string' ? x.g : ''; if (!/^[a-z]{2,12}$/.test(g)) return { err: 'golfer' };
+  const raw = typeof x.n === 'string' ? x.n : '', nm = recName(raw); if (!nm) return { err: 'name' };
+  const want = crypto.createHmac('sha256', Buffer.from(t.k, 'hex')).update([id, c, f, g, raw, a, h.map(y => y.join('.')).join(',')].join('|')).digest('hex');
+  if (typeof x.sig !== 'string' || x.sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(x.sig), Buffer.from(want))) return { err: 'signature' };
+  return { c, f, g, nm, tot, end: prev, d: recDay(Math.min(now, t.t0 + prev)), late: now - (t.t0 + prev) > 120e3 }; }
 function recApi(req, res, url) {
   if (url === '/api/rec' && (req.method === 'GET' || req.method === 'HEAD')) return recJson(res, 200, { b: REC_B });
   if (req.method !== 'POST' || (url !== '/api/rec/start' && url !== '/api/rec/submit')) return recJson(res, 404, { err: 'not found' });
-  let n = 0; const ch = []; req.on('data', d => { n += d.length; if (n > 4096) req.destroy(); else ch.push(d); });
-  req.on('end', () => { if (n > 4096) return; let q; try { q = JSON.parse(Buffer.concat(ch).toString('utf8')); } catch (e) { return recJson(res, 400, { err: 'bad request' }); }
+  let n = 0; const ch = []; req.on('data', d => { n += d.length; if (n > 32768) req.destroy(); else ch.push(d); }); /* (v902: room for 10 queued rounds) */
+  req.on('end', () => { if (n > 32768) return; let q; try { q = JSON.parse(Buffer.concat(ch).toString('utf8')); } catch (e) { return recJson(res, 400, { err: 'bad request' }); }
     if (!q || typeof q !== 'object') return recJson(res, 400, { err: 'bad request' }); const ip = recIp(req);
-    if (url === '/api/rec/start') { const c = q.c, f = q.f; if (typeof c !== 'string' || typeof f !== 'string' || !REC_PAR[c] || !REC_PAR[c][f]) return recJson(res, 400, { err: 'course' });
+    if (url === '/api/rec/start') { const sp = q.spare === 1, c = q.c, f = q.f; if (!sp && (typeof c !== 'string' || typeof f !== 'string' || !REC_PAR[c] || !REC_PAR[c][f])) return recJson(res, 400, { err: 'course' }); /* REC_LATER: a spare has no course */
       if (!recRate('s' + ip, 60, 3600e3)) return recJson(res, 429, { err: 'slow down' });
-      const id = crypto.randomBytes(12).toString('base64url'), k = crypto.randomBytes(24).toString('hex'); REC_TOK.set(id, { c, f, k, t0: Date.now() }); return recJson(res, 200, { id, k }); }
+      const id = crypto.randomBytes(12).toString('base64url'), k = crypto.randomBytes(24).toString('hex'); REC_TOK.set(id, sp ? { k, t0: Date.now() } : { c, f, k, t0: Date.now() }); while (REC_TOK.size > 50000) REC_TOK.delete(REC_TOK.keys().next().value); recTokSave(); return recJson(res, 200, { id, k }); }
     const no = why => { console.log('[rec] refused:', why); return recJson(res, 400, { err: 'refused' }); };
     if (!recRate('u' + ip, 30, 3600e3)) return recJson(res, 429, { err: 'slow down' });
-    const t = typeof q.id === 'string' && REC_TOK.get(q.id); if (!t) return no('token'); REC_TOK.delete(q.id); /* one try a round */
+    const t = typeof q.id === 'string' && REC_TOK.get(q.id); if (!t) return no('token'); REC_TOK.delete(q.id); recTokSave(); /* one try a round (REC_LATER: one send a token) */
+    if (Array.isArray(q.r)) { /* REC_LATER: the rounds queued on a phone under one token, in the order played */
+      if (t.c || !q.r.length || q.r.length > REC_MAXR) return no('shape'); if (Date.now() - t.t0 > REC_TTL) return no('old token');
+      let end = 0, ch = false; const ranks = [];
+      for (const x of q.r) { const v = recRound(t, q.id, x, end); if (v.err) { console.log('[rec] refused:', v.err); ranks.push(null); continue; } end = v.end;
+        const L = REC_B[v.c][v.f], pos = L.filter(e => e.s <= v.tot).length; if (pos >= 3) { ranks.push(null); continue; }
+        L.splice(pos, 0, { n: v.nm, g: v.g, s: v.tot, d: v.d }); if (L.length > 3) L.length = 3; ch = true; ranks.push(pos + 1); console.log('[rec]', v.c, v.f, v.tot, v.nm, v.g, '-> #' + (pos + 1), v.late ? '(sent later)' : ''); }
+      if (ch) recSave(); return recJson(res, 200, { ok: true, ranks, b: REC_B }); }
     const { c, f } = t, need = f === '18' ? 18 : 9, h = q.h;
     if (q.c !== c || q.f !== f || !Array.isArray(h) || h.length !== need) return no('shape');
     const ns = new Set(); let prev = 0, tot = 0;
