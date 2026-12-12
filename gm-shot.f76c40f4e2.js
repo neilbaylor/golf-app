@@ -752,10 +752,11 @@ __SP.camLook = () => (new THREE.Vector3());
 __SP.SP = () => ({ pos: new THREE.Vector3(), look: new THREE.Vector3(), f: new THREE.Vector3() });
 const OSL_TEE_TILT = true;
 const OSL_TEE_TILT_DEG = { 10: 4 }; /* osler10 (Neil 28 Nov, hole 10's very downhill drive: 'Yes, slight tilt'): on the tee of these OslerBrook holes the swing camera looks down this many degrees more (raised, same distance back; the ball stays just above the dial), so the drop to the landing zone reads. false = as v618 */
+const CAM_Z_SNAP = 1e-5; /* CAM_Z_SNAP (perf2 agent, Neil's v876 tablet log): the shot camera's distance ease lands on its target once within this of it (camera step under 0.2 mm), instead of creeping on by ever smaller steps for ~7 s, which kept the camera 'moving' at address: a full tree-culling pass every frame and no horizon test. null = as before */
 function swingPose() {
   const f = SP.f.set(G.dir.u, 0, -G.dir.v).normalize();
   // long shots pull the camera back and up so more of the tracer shows; short shots stay close (eased so club changes glide)
-  const zt = G.mode === "putt" ? -1 : smooth(60, 240, G.D); SP.z = SP.z == null ? zt : lerp(SP.z, zt, 1 - Math.pow(.92, (SP.dt ?? 1 / 60) * 60)); /* 8% per 1/60 s, frame-rate independent */
+  const zt = G.mode === "putt" ? -1 : smooth(60, 240, G.D); SP.z = SP.z == null ? zt : lerp(SP.z, zt, 1 - Math.pow(.92, (SP.dt ?? 1 / 60) * 60)); /* 8% per 1/60 s, frame-rate independent */ if (CAM_Z_SNAP && Math.abs(zt - SP.z) < CAM_Z_SNAP) SP.z = zt; /* CAM_Z_SNAP */
   let back = SP.z >= 0 ? 4.1 + 18.6 * SP.z : 3.7 - .9 * SP.z, up = SP.z >= 0 ? 1.4 + 8.2 * SP.z : 1.3 + .05 * SP.z; if (tutZoomOn()) { back *= TUT_PITCH_ZOOM.back; up *= TUT_PITCH_ZOOM.up; } /* TUT_PITCH_ZOOM */
   const pos = SP.pos.set(G.ball.u, 0, -G.ball.v).addScaledVector(f, -back); const bg = groundHeight(G.ball.u, G.ball.v); pos.y = Math.max(bg, groundHW(pos.x, pos.z) + .5) + up;
   if (OSL_TEE_TILT && CID === 'osler' && G.lie === 'tee' && HOLE && OSL_TEE_TILT_DEG[HOLE.n]) { const b0 = Math.atan2(pos.y - ball.position.y, back); pos.y = ball.position.y + back * Math.tan(b0 + OSL_TEE_TILT_DEG[HOLE.n] * Math.PI / 180); } /* OSL_TEE_TILT */
