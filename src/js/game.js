@@ -397,6 +397,7 @@ __SP.$625db3b8();
 __SP.$2440fe32();
 const COURSES = __SP.COURSES();
 const MENU = __SP.MENU();
+const REC = __SP.REC();
 const _hp0 = __SP._hp0(), _hl0 = __SP._hl0();
 const HOME_FOV = __SP.HOME_FOV();
 const HCL = __SP.HCL();
