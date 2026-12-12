@@ -358,6 +358,7 @@ const PINK_FEWER = [[32.7, 267.8], [115.5, 265.4], [36.2, 53.3], [28.4, 359.4]];
 const H6_TEE_OPEN = true; /* undo switch (Neil picked B, 11-16): the 5-tree clump just right of Augusta 6's tee taken out (his tee photo is open there). false = option A, the clump as the lidar and the plan have it */
 const H6_TEE_OPEN2 = true; /* undo switch (Neil, 11-16 11:48: 'keep the pines that are more to the right but remove the left clump'): the inner pine right of the line at ~75 yd off Augusta 6's tee, (16.5, 75), taken out (the only tree in that clump); the pine at (27, 76) and the trees further right stay. false = it stays */
 const HUNT2_RED = true; /* Neil (11-16 14:02): Hunt 2 is played as red stakes (a penalty area: drop where it crossed, +1, as the game already plays it), so its stakes along the cart path are red. false = white, as before */
+const TUT_FLAG_NUM_WHITE = true; /* (v888, Neil 12 Dec: the tutorial flag's number white, ink-outlined; false = the ink number in a cream ring) */
 const TUT_FLAG_PINK = true; /* Neil 5 Dec 10:04 (his pick from six: 'Pink flag with white pin is good for Tutorial'): the tutorial hole's flag is Tee Party pink with the ink number, on a white pin. false = yellow flag and pin, as v832 */
 const TEE_CUBE = { w: .612, h: .54, col: 0xfbfaf4, ink: 1.1 }; /* (Neil 5 Dec 11:52 '10% smaller and just a bit further apart': was .68 x .60) */
 const TEE_SPREAD = 1.12; /* Neil 5 Dec 11:52: the pair's usual half-width 12% wider (4.2 -> 4.7 yds), still kept on the tee box by the same edge rules. 1 = as v835 */
