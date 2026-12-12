@@ -17,4 +17,4 @@
 - Hat logos (v877): Darren's cap wears the Peach National peach (no words), Piggy's an iced strawberry drink (tilted). Sources in `tools/art/`, swapped in by `tools/patches/v877_peach_hat.py`.
 - Shipping (Neil 12 Dec): when a change is ready and tested, commit and push it (Railway deploys main) without asking first; then tell him what shipped.
 - Splash title (v879, `TITLE_PIN`): held where it first appears; the course row's stand-in under the splash is the real card's own markup, transparent (`CO_SKEL`).
-- Low Power Mode (Neil 12 Dec): v913's INST_SPARSE (sparse instance uploads) made iPhone Low Power Mode feel slower and is off (null) since v924 (that fixed it); don't bring it back without a test on his phone. FPS_CAP (30/30 reading) was rolled back in v921 too, then turned back on alone in v925 to test it.
+- Low Power Mode (Neil 12 Dec): v913's INST_SPARSE (sparse instance uploads) made iPhone Low Power Mode feel slower and is off (null) since v924 (that fixed it); don't bring it back without a test on his phone. FPS_CAP (30/30 reading) is off too: v925 tried it again alone and Neil found Low Power Mode better without it (v926). Keep both off.
