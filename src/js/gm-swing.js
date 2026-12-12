@@ -477,6 +477,7 @@ function knobSling(s) {
     ${launchBall(s, 110, 52, 8.5)}</g>`;
 }
 // PLUNGER: pinball launcher. Chrome spring, red rubber knob; the rod strikes the ball sitting in the lane ---- */
+const PLUNGER_SPRING = false; /* perf_hud_v1, NEEDS NEIL: the Plunger's spring coils are built as d="M" + a path that already starts with M ("MM99.0 ..."), which browsers reject: the coils have never been drawn and every change of the knob logs an error. true draws them (a visible change). false = as before */
 function knobPlunger(s) {
   const p = clamp(s.pull, -.3, P_MAX), over = Math.max(0, p - 1);
   const jit = over > 0 && !RM ? Math.sin(s.t * 75) * over * 14 : 0;
@@ -499,9 +500,9 @@ function knobPlunger(s) {
     ${impactBurst(s, 110, ballY, SUN)}
     ${ballIn ? golfBallSvg(110, ballY, 8) : ''}
     <g transform="rotate(${f1(lean)} 110 ${collar})">
-      <path d="M${back}" stroke="${INK}" stroke-width="4.5" fill="none" stroke-linecap="round" opacity=".9"/><path d="M${back}" stroke="#7d8a93" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="${PLUNGER_SPRING ? back : 'M' + back}" stroke="${INK}" stroke-width="4.5" fill="none" stroke-linecap="round" opacity=".9"/><path d="${PLUNGER_SPRING ? back : 'M' + back}" stroke="#7d8a93" stroke-width="2" fill="none" stroke-linecap="round"/>
       <rect x="107" y="${f1(ballY + 8 + strike)}" width="6" height="${f1(Math.max(4, cy - ballY - 16 - strike))}" rx="3" fill="url(#gChrome)" stroke="${INK}" stroke-width="2"/>
-      <path d="M${front}" stroke="${INK}" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M${front}" stroke="${hot || 'url(#gChrome)'}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="${PLUNGER_SPRING ? front : 'M' + front}" stroke="${INK}" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="${PLUNGER_SPRING ? front : 'M' + front}" stroke="${hot || 'url(#gChrome)'}" stroke-width="3" fill="none" stroke-linecap="round"/>
       <rect x="95" y="${collar - 3}" width="30" height="9" rx="3" fill="url(#gChrome)" stroke="${INK}" stroke-width="2.5"/>
       <g transform="translate(${f1(cx)} ${f1(cy)})">
         <rect x="-8" y="-16" width="16" height="6" rx="2" fill="url(#gChrome)" stroke="${INK}" stroke-width="2"/>
@@ -836,7 +837,14 @@ function kgpu(st) { /* MOCK_KNOB_GPU: true when it drew the knob (idle on its ow
   const c = L.chev.style, box = c.left + c.top + c.width + c.height; if (box !== KG.box) { KG.box = box; for (const e of [KG.div, KG.div2]) { const d = e.style; d.left = c.left; d.top = c.top; d.width = c.width; d.height = c.height; } }
   if (!KG.on) { KG.on = true; KG.div.style.display = ''; KG.div2.style.display = ''; elKnob.innerHTML = ''; DC.knob = null; for (let n = elKnob.nextSibling; n;) { const nx = n.nextSibling; KG.mv.push(n); KG.svg2.appendChild(n); n = nx; } } /* everything drawn above the knob in the dial (target badge, cup and ball, the aim veil) moves to the still layer above it, in the same order: the same stacking as v830 */
   if (KG.k !== G.knob) { KG.k = G.knob; if (KG.a) { KG.a.cancel(); KG.a = null; } const M = KG_MOT[G.knob]; if (M) { const [T, N, f, piv] = M, kf = []; for (let i = 0; i <= N; i++) kf.push({ offset: i / N, ...f(i / N * T) }); KG.div.style.transformOrigin = piv ? `${(st.cx / 2.2).toFixed(3)}% ${(st.cy / 2.2).toFixed(3)}%` : ''; KG.a = KG.div.animate(kf, { duration: T * 1000, iterations: Infinity }); KG.a.startTime = 0; } } /* (on the layer's div: an HTML box, so the compositor runs it; startTime 0: in phase with the frame clock, as DIAL_CSS_ANIM) */
-  const kh = KNOBS[G.knob].draw({ ...st, frz: true }); if (kh !== KG.h) { KG.g.innerHTML = kh; KG.h = kh; } return true; }
+  const kh = KNOBS[G.knob].draw({ ...st, frz: true }); if (kh !== KG.h) { if (KG_FAST) kgSet(KG.g, kh); else KG.g.innerHTML = kh; KG.h = kh; } return true; }
+const KG_FAST = true; /* perf_hud_v1 (traced: the Critter knob's idle layer was re-parsed with innerHTML every frame for minutes after each swing, its raw numbers drifting by ~1e-7 as the tilt and the meter's spring decay; 140 frames in 3 s against 180 with the other knobs, unthrottled): the idle knob layer is updated the KNOB_FAST way, with its own state: while its skeleton (elements, attribute names, text) is the one on screen only the attribute values that differ are written, the very values innerHTML would have set; another skeleton is parsed as before. false = as before */
+const KGF = { kf: { el: null, skel: null, nodes: null, first: null, n: 0, vals: null }, kfs: { segs: null, T: null } };
+function kgSet(el, kh) { /* KG_FAST: KNOB_FAST's tokenise / patch / bind on the idle knob layer, with KF and KFS swapped to the layer's own state for the call */
+  const a = { ...KF }, b = { ...KFS }; Object.assign(KF, KGF.kf); Object.assign(KFS, KGF.kfs);
+  try { const T = KF_SPLIT ? kfTokS(kh) : kfTok(kh); if (!(T && kfPatch(el, T))) { el.innerHTML = kh; kfBind(el, T); } }
+  catch (e) { el.innerHTML = kh; KF.el = null; KF.nodes = null; KFS.T = null; KFS.segs = null; }
+  finally { Object.assign(KGF.kf, KF); Object.assign(KGF.kfs, KFS); Object.assign(KF, a); Object.assign(KFS, b); } }
 function renderDial(dt, t) {
   if (BOIL_PARK && DIALBAKE.park && !boilUnseen()) boilWake(); /* BOIL_PARK: in view again: the boil's current frame */
   if (SW.phase === 'release' || SW.phase === 'idle') {

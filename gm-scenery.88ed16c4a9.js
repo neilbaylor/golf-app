@@ -2474,11 +2474,15 @@ __SP.SND = () => ((() => {
   const SQ_CALL = k => k === 'a' || k === 'c'; /* the calls ride the bird timer; the scamper ('b', 'd') rides a squirrel's run */
   /* ---------- live context ---------- */
   let armed = false; /* AUDIO_PREWARM: the first tap has armed it (the gesture's unlock and the timers) */
+  function sndWarm(c0) { /* SND_WARM: the strike / putt / landing graphs built once, silently (into a gain connected to nothing), in an idle moment */
+    setTimeout(() => { const f = () => { try { if (ac !== c0) return; const sink = c0.createGain(), t = c0.currentTime + .5;
+      strike(c0, sink, t, { club: 0, mode: 'full', lie: 'tee', p: 1, q: 1, tq: 'perfect', flub: null, wood: true }); strike(c0, sink, t, { club: 6, mode: 'full', lie: 'fairway', p: 1, q: .8, tq: 'good', flub: null, wood: false }); strike(c0, sink, t, { mode: 'putt', p: .5, v: 2.5, tq: 'good' });
+      land(c0, sink, t, 'fairway', .7); land(c0, sink, t, 'green', .5); } catch (e) {} }; if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 3000 }); else f(); }, SND_WARM.delay); }
   function sndMk() { /* AUDIO_PREWARM: make the context, bus and noise (no gesture needed: a context made outside one starts suspended) */
         const C = window.AudioContext || window.webkitAudioContext; if (!C) return false;
         try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {} /* iOS 17+: mixes with the player's own music and follows the silent switch, like a game should */
         try { ac = new C({ latencyHint: 'interactive' }); } catch (e) { ac = new C(); }
-        bus = ac.createGain(); bus.gain.value = .9; bus.connect(ac.destination); noise(ac); return true;
+        bus = ac.createGain(); bus.gain.value = .9; bus.connect(ac.destination); noise(ac); if (SND_WARM) sndWarm(ac); return true;
   }
   function unlock() { /* every tap: make (once) and wake the context. iOS only lets audio start inside a gesture */
     if (!SOUND || !on) return;

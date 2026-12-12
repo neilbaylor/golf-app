@@ -1377,6 +1377,7 @@ __SP.trTop = () => (document.getElementById('trTop'));
 __SP.ttx = () => (trTop.getContext('2d'));
 function sizeTrTop() { if (DL_LATER) setDistLbl(null); if (LS_LATER) fitLieSlope(); /* STRIKE_FAST / HUD_FAST3 */ const d = $('#dist').getBoundingClientRect(), a = RECT.app || app.getBoundingClientRect(); TT.x = d.left - a.left; TT.y = Math.max(0, d.top - a.top - 6); TT.w = Math.max(1, d.width); TT.h = d.height + 12;
   trTop.style.transform = `translate(${TT.x}px,${TT.y}px)`; trTop.style.width = TT.w + 'px'; trTop.style.height = TT.h + 'px'; trTop.width = Math.round(TT.w * PR); trTop.height = Math.round(TT.h * PR); TT.drawn = false; }
+const TT_CLIP = true; /* perf_hud_v1: drawTrTop strokes only the aim-line pieces that can reach its small canvas over the distance readout (the same off-canvas test as TT_SKIP); every pixel the same. false = as before */
 const TT_NOALLOC = true; /* perf827: drawTrTop projected its 65 samples through project(), a new object each (~11 KB of garbage a frame at the tee and in the aim view); the same arithmetic now runs inline into the same arrays: the same numbers. false = as v827 */
 const TT_SKIP = true; /* perf827: the readout's overlay canvas was cleared and redrawn (130 strokes) every frame even when nothing on it changed. Every stroke that can reach the canvas (sample, ends, width, colour: the draw's own expressions; one wholly more than half its width + 2 px off the canvas can't touch a pixel) and the canvas size / scale / ink weight are listed first; the same list as last frame, with last frame's drawing still on the canvas: the redraw is skipped. false = as v827 */
 __SP.TTK = () => ({ a: new Float64Array(TR.segs * 7 + 8), b: new Float64Array(TR.segs * 7 + 8), n: -1 });
@@ -1402,6 +1403,7 @@ function drawTrTop() {
   for (let pass = 0; pass < 2; pass++) for (let s = 0; s < TR.segs; s++) {
     if (TT.Z[s] >= 1 || TT.Z[s + 1] >= 1 || TT.occ[s] || TT.occ[s + 1]) continue;
     const t = trT[s], rad = lerp(lerp(.0075, .0012, Math.sqrt(t)), .0046, e) * pxPerUnit;
+    if (TT_CLIP) { const m = Math.abs(rad) * Math.max(1, Math.abs(1 + trInk)) + 2, x0 = TT.X[s], y0 = TT.Y[s], x1 = TT.X[s + 1], y1 = TT.Y[s + 1], W = trTop.width / PR, H = trTop.height / PR; if (Math.max(x0, x1) < -m || Math.min(x0, x1) > W + m || Math.max(y0, y1) < -m || Math.min(y0, y1) > H + m) continue; } /* TT_CLIP: wholly off the canvas: no pixel (each stroke sets its own width and colour, so skipping one changes nothing else) */
     ttx.beginPath(); ttx.moveTo(TT.X[s], TT.Y[s]); ttx.lineTo(TT.X[s + 1], TT.Y[s + 1]);
     if (pass === 0) { ttx.lineWidth = 2 * rad * (1 + trInk); ttx.strokeStyle = 'rgba(29,42,26,.9)'; }
     else { const f = ((t * TT.dashes + dashTex.offset.x) % 1 + 1) % 1; ttx.lineWidth = 2 * rad; ttx.strokeStyle = TT.red || TT.wet ? '#ff6a55' : e > .5 || f < .5625 ? SUN : '#ffb000'; }
@@ -1732,6 +1734,7 @@ function showStamp(big, small) { const s = $('#stamp'); s.innerHTML = big + (sma
    Everything is synthesized in Web Audio (no files): each sound is a handful of short-lived oscillators and filtered noise bursts scheduled on the audio clock,
    built when it plays and left for the GC once it stops. No per-frame work: birds are a setTimeout every few seconds. The old cartoon pops/ticks/whooshes stay silent. */
 const SOUND = true;
+const SND_WARM = { delay: 400 }; /* SND_WARM (perf agent, Neil 11 Dec 'the first sound might cause a stutter': the first strike's script was 24 ms in the launch frame on a cold page, later ones 5-10): delay ms after the audio context is made, in an idle moment, a driver, an iron, a putt and two landings are built once into a gain that goes nowhere (silent, nothing reaches the speakers), so the first real strike doesn't pay for its graph's first build. null = as before */
 const AUDIO_PREWARM = { delay: 1500 }; /* Neil 8 Dec ('Fixable?'): the audio context, bus and noise are made in an idle moment delay ms after the start-up cover lifts, not inside the session's first tap (82 ms at 4x CPU for the browser's first context); the first tap only unlocks (iOS silent sample, resume) and starts the bird timers. Nothing plays before it. null = as v871 */ /* undo switch: false = silent, exactly as v356 */
 const SND_STRIKE = true; /* undo switch: the club hitting the ball (by club, contact, power and lie) */
 const SND_LAND = true; /* undo switch: landing, bounces, trees, water, cart path, the cup */
