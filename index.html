@@ -143,7 +143,7 @@ const SA_FIT_EARLY = true, SA_INSET_MEMO = true;
 </script>
 <script>
 /* LAYOUT_PROBE (Neil 17 Nov 10:33, v407: "on iOS the splash's Tee Party shifts up ~40px after a second"): a record of the page's geometry over the first seconds (sizes, scroll, safe area, where the title sits), shown by tapping the version label in the home screen's corner 3 times. Nothing on screen changes otherwise. false = none */
-(function () { const LAYOUT_PROBE = true; if (!LAYOUT_PROBE) return; const t0 = performance.now(), L = window.__lp = []; let env = null;
+(function () { const LAYOUT_PROBE = false; /* (v899, Neil 12 Dec: the title is steady now) */ if (!LAYOUT_PROBE) { try { localStorage.removeItem('tp_lp'); } catch (e) {} return; } const t0 = performance.now(), L = window.__lp = []; let env = null;
   const snap = why => { try { const b = document.body, tt = document.getElementById('bootTitle'), vv = window.visualViewport; if (b && !env) { env = document.createElement('div'); env.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)'; b.appendChild(env); }
     const cs = env && getComputedStyle(env), r = tt && tt.getBoundingClientRect(), a = document.getElementById('app'), ar = a && a.getBoundingClientRect();
     L.push([Math.round(performance.now() - t0), why, innerHeight, screen.height, document.documentElement.clientHeight, vv ? Math.round(vv.height) + '/' + Math.round(vv.offsetTop) : '-', scrollY, cs ? parseInt(cs.paddingTop) + '/' + parseInt(cs.paddingBottom) : '-', r ? Math.round(r.top) : '-', ar ? Math.round(ar.top) + '/' + Math.round(ar.height) : '-'].join(' ')); if (L.length > 60) L.splice(20, 1); } catch (e) {} };
@@ -1565,7 +1565,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v898';
+const BOOT = { on: true }, BUILD = 'v899';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="hunt.a4804c2b4e.js" onerror="__splitFail()"></script>
 <script src="crew.9674b33491.js" onerror="__splitFail()"></script>
