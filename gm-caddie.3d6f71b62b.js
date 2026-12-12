@@ -262,10 +262,11 @@ function apexFor(D, h) { return (12 + club().loft * .36 + D * .045) * (1 + .32 *
 // aim curve (middle ring) and strike spin are separate; they add together or cancel out
 const noCurve = () => G.mode === 'putt' || G.mode === 'chip' || Math.hypot(PIN.u - G.ball.u, PIN.v - G.ball.v) <= (G.mode === 'punch' ? 50 : 70); // no curve on chips; inside 70 yds (50 for a punch): straight shots only
 const totalCurve = () => G.mode === 'putt' ? 0 : clamp((noCurve() ? 0 : G.curve) - G.spinX * .8, -1.6, 1.6); // with no curve allowed the handle is hidden (strike spin still shapes it)
+const HOOK_SLICE = true;
 function shapeName(c = totalCurve(), h = G.height) {
   const L = c < -.18, Rt = c > .18, strong = Math.abs(c) > .65;
   const isDraw = G.lefty ? Rt : L, isFade = G.lefty ? L : Rt;
-  const cw = isDraw ? (strong ? 'Big Draw' : 'Draw') : isFade ? (strong ? 'Big Fade' : 'Fade') : '';
+  const cw = isDraw ? (strong ? (HOOK_SLICE ? 'Hook' : 'Big Draw') : 'Draw') : isFade ? (strong ? (HOOK_SLICE ? 'Slice' : 'Big Fade') : 'Fade') : ''; /* HOOK_SLICE (v891, Neil 12 Dec: "Instead of big draw or big fade let's switch to hook and slice"); false = Big Draw / Big Fade */
   const hw = h > .3 ? 'High' : h < -.3 ? 'Low' : '';
   if (!cw && !hw) return 'Straight'; if (!cw && h < -.6) return 'Stinger'; if (!cw) return hw; return (hw ? hw + ' ' : '') + cw;
 }
