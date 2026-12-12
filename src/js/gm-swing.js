@@ -148,8 +148,8 @@ __SP.$5bc59af1 = () => { (() => {
 const HUD_CARRY_SHORT = true; /* ROLLBACK: false -> the club sheet header reads "carry distance · <lie> <%>" again and may wrap (before v345). On: short words on one line (Neil, 14 Nov): "Carry · fringe 92–95%", "Putt" for putts ("Putt · fringe 92–95%" off the green; Neil, 14 Nov), "Total" for the sand explosion (SAND_TOTAL: its numbers are the whole run, untouched by the lie); it shrinks to fit, an ellipsis only as a last resort */
 function clubNote() { const L = LIES[G.lie] || {}, lie = (L.name || '').toLowerCase();
   if (G.mode === 'putt') return G.lie === 'green' || (L.f || 1) >= 1 ? 'Putt' : `Putt · ${lie} ${$('#liePct').textContent}`;
-  if (G.mode === 'sand' && (SAND_TOTAL || SAND_CARRY)) return (SAND_TOTAL ? 'Total' : 'Carry') + (SPLASH_PCT && G.lie === 'sand' ? ` · ${lie} ${$('#liePct').textContent}` : ''); /* SAND_CARRY: the explosion's numbers are untouched by the lie's 52-70%; SPLASH_PCT: its own 74-100% shows */
-  return (L.f || 1) < 1 ? `Carry · ${lie} ${$('#liePct').textContent}` : 'Carry'; }
+  if (G.mode === 'sand' && (SAND_TOTAL || SAND_CARRY)) return (SAND_TOTAL ? 'Total' : 'Carry Distance') + (SPLASH_PCT && G.lie === 'sand' ? ` · ${lie} ${$('#liePct').textContent}` : ''); /* SAND_CARRY: the explosion's numbers are untouched by the lie's 52-70%; SPLASH_PCT: its own 74-100% shows */
+  return (L.f || 1) < 1 ? `Carry Distance · ${lie} ${$('#liePct').textContent}` : 'Carry Distance'; } /* (v895: Carry -> Carry Distance) */
 function fitClubNote() { const el = $('#clubLieNote'); el.style.fontSize = ''; let f = 19; while (f > 14 && el.scrollWidth > el.clientWidth + 1) { f -= .5; el.style.fontSize = f + 'px'; } }
 __SP.$17d445af = () => { if (HUD_CARRY_SHORT) $('#clubSheet').classList.add('one');
 };
