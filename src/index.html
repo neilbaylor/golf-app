@@ -1553,6 +1553,11 @@ html.uiS #app #flyUI .fbug .recPace{transform-origin:0 100%}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>(function () { var h = location.hash; if (!h && window.__openPick === undefined) { var r = Math.random(); window.__openPick = r < .2 ? 'augusta' : r < .4 ? 'osler' : r < .6 ? 'riviera' : r < .8 ? 'pinevalley' : 'hunt'; } /* OPEN_PICK's rule (OPEN3: any of the courses), on the hash it will see */
   window.__augBoot = true; /* BOOT_ALL: every course's data in the boot */ })();
+(function () { /* MAPC_SYNC (v898): the device's kept map for the first hole of the course this page opens on, read now (localStorage has its last key), so it's in memory when the boot builds that hole; the boot checks the key against its own painting's */
+  try { var h = location.hash, c = !h ? window.__openPick : h === '#hole-1' ? 'hunt' : (/^#(augusta|osler|riviera|pinevalley)$/.exec(h) || [])[1]; if (!c || !window.indexedDB) return; var E = JSON.parse(localStorage.getItem('tp_mapc_s') || 'null'), e = E && E[c]; if (!e || typeof e.k !== 'string') return;
+    var P = window.__mapcPF = { c: c, h: e.h, k: e.k, v: null, t0: performance.now(), t1: 0 }, rq = indexedDB.open('tp-mapc', 1);
+    rq.onupgradeneeded = function () { var db = rq.result; if (!db.objectStoreNames.contains('m')) db.createObjectStore('m'); if (!db.objectStoreNames.contains('i')) db.createObjectStore('i'); };
+    rq.onsuccess = function () { var db = rq.result; try { var g = db.transaction(['m'], 'readonly').objectStore('m').get(e.k); g.onsuccess = function () { if (window.__mapcPF === P) { P.v = g.result || null; P.t1 = performance.now(); } db.close(); }; g.onerror = function () { P.t1 = performance.now(); db.close(); }; } catch (x) { db.close(); } }; } catch (x) {} })();
 if (window.__augBoot) document.write('<script src="' + __splitN.aug + '" onerror="__splitFail()"><\/script>');
 if (true /* BOOT_ALL */) { window.__oslBoot = true; document.write('<script src="' + __splitN.osler + '" onerror="__splitFail()"><\/script>'); } /* OslerBrook: in the boot only on its own boot (else on demand, __oslLoad) */
 if (/^#lab-n31l(?:-hole-\d+)?$/.test(location.hash)) document.write('<script src="' + __splitN.lab + '" onerror="__splitFail()"><\/script>'); /* the lab course: only on its own link */
@@ -1560,7 +1565,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v897';
+const BOOT = { on: true }, BUILD = 'v898';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>
