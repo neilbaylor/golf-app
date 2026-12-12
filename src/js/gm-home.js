@@ -63,7 +63,7 @@ __SP.REC = () => ((() => {
       const now = performance.now(), dt = Math.max(8, now - p.lt); p.vx = .6 * p.vx + .4 * (e.clientX - p.lx) / dt; p.vy = .6 * p.vy + .4 * (e.clientY - p.ly) / dt; p.lx = e.clientX; p.ly = e.clientY; p.lt = now; p.dx = dx; p.dy = dy;
       card.style.transform = `translate(${dx}px,${dy}px) rotate(${base + dx * .05}deg)`; }, { passive: true });
     const up = e => { if (!p || e.pointerId !== p.id) return; const q = p; p = null; if (!q.on) return;
-      card.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true });
+      const eat = ev => { ev.stopPropagation(); ev.preventDefault(); }; card.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => card.removeEventListener('click', eat, { capture: true }), 0); /* (v875: only the drag's own click) */
       const sp = Math.hypot(q.vx, q.vy), far = Math.hypot(q.dx, q.dy);
       if (sp > .55 || far > 150) { const ux = sp > .55 ? q.vx / sp : q.dx / far, uy = sp > .55 ? q.vy / sp : q.dy / far, D = Math.max(innerWidth, innerHeight) * 1.1, tx = q.dx + ux * D, ty = q.dy + uy * D;
         card.style.transition = 'transform .3s cubic-bezier(.3,.5,.5,1),opacity .3s'; card.style.transform = `translate(${tx}px,${ty}px) rotate(${base + tx * .04}deg)`; card.style.opacity = '0';
