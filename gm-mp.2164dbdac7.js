@@ -6,6 +6,7 @@
    very same launch() from its inputs + seed (identical flight), and the server keeps the shooter's result. With MULTI off none of it runs. */
 const MP_BTN_PINK = true; /* Neil (11-16 15:58): the home MULTIPLAYER button stays pink everywhere. false = grey 'offline' look where there's no game server (v371) */
 const MP_EMO_LONG = true; /* Neil (11-16 16:08): an emoji reaction stays up longer before it fades (3.6 s, held ~2.6 s). false = the 1.5 s float */
+const MP_CARD_TOSS = true; /* v923 (Neil 12 Dec 18:37): the shared Hole done card can be thrown away = Next hole. false = as v922 */
 const MP_CHAT_COVER = true; /* v919 (Neil 12 Dec 17:45, 'Just cover it'): on your turn the open chat covers the chat button and HOME in place; nothing moves. false = the button rides above the chat (MP_CHAT_TOG), as v918 */
 const MP_CD_BTN = true; /* v919 (Neil 12 Dec 17:46, option B): the shared card's countdown lives in its button, Next hole in 8 over a draining band. false = the line under the table, as v918 */
 try { if (MP_CHAT_COVER) document.documentElement.classList.add('mpChatCover'); } catch (e) {}
@@ -746,6 +747,8 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
     function tick(now) { if (C.hidden || !auto) return; const s = Math.max(0, Math.ceil((auto - now) / 1000)), t = C.querySelector('.mpcA');
       if (MP_CD_BTN) { const g = C.querySelector('.mpcB .btn.cdB'); if (g) { const L = g.querySelector('.cdL'), bar = g.querySelector('.cdBar'); if (L && L._s !== s) { L._s = s; L.textContent = `Next hole in ${s}`; } if (bar && C._tot) { const w = (Math.max(0, Math.min(1, (auto - now) / C._tot)) * 100).toFixed(1) + '%'; if (bar.style.width !== w) bar.style.width = w; } if (t && t.textContent) t.textContent = ''; return; } } /* MP_CD_BTN: in the button */
       if (t && t._s !== s) { t._s = s; t.textContent = `next hole in ${s}s`; } }
+    if (MP_CARD_TOSS) { const nx = () => C.querySelector('.mpcB [data-c="next"]:not([disabled])'); new MutationObserver(() => { if (!C.hidden) { C.style.transition = C.style.transform = C.style.opacity = ''; C.style.touchAction = nx() ? 'none' : ''; } }).observe(C, { attributes: true, attributeFilter: ['hidden'] }); /* (a fresh card: back in place) */
+      const go = () => { if (typeof REC === 'undefined' || !REC.fling) { setTimeout(go, 400); return; } REC.fling(C, () => (C.hidden || !nx() ? null : C), () => { const b = nx(); if (!b) return; b.click(); C.hidden = true; return 'keep'; }); }; go(); } /* MP_CARD_TOSS (v923): thrown away = Next hole */
     if (MP_CARD_NOHUD) try { const f = () => app.classList.toggle('mpCardUp', !C.hidden); new MutationObserver(f).observe(C, { attributes: true, attributeFilter: ['hidden'] }); f(); } catch (e) {} /* MP_CARD_NOHUD (v917): the HUD and swing controls step aside while the shared card is up */
     return { show, hide() { C.hidden = true; auto = 0; }, done: () => C.hidden || performance.now() - shownAt > 400, tick }; })();
 
