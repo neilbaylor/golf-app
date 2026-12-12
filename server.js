@@ -49,7 +49,8 @@ const PROF_JSP = true; /* sd626 (Neil 11-28): the game's ?prof can sample its ow
    at least 5 s after the last, the whole round at least 15 s a hole and no longer than the server's own clock says, plausible strokes, the signature.
    Rate limits per address: 60 rounds and 30 scores an hour. ROLLBACK: REC_ON = false -> no /api/rec routes */
 const REC_ON = true, REC_FAST = !!process.env.REC_FAST;
-const REC_DIR = process.env.RECORDS_DIR || (fs.existsSync('/data') ? '/data' : __dirname), REC_FILE = path.join(REC_DIR, 'records.json');
+const REC_DIR = process.env.RECORDS_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || (fs.existsSync('/data') ? '/data' : __dirname), REC_FILE = path.join(REC_DIR, 'records.json'); /* v879: Railway's own volume path first (it isn't always /data) */
+const REC_VOL = !!(process.env.RECORDS_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || REC_DIR === '/data'); if (!REC_VOL) console.warn('[rec] WARNING: no volume found: records are kept next to server.js and a deploy starts them over');
 const REC_PAR = { hunt: { '9': 35 }, augusta: { f9: 36, b9: 36, '18': 72 }, osler: { f9: 35, b9: 36, '18': 71 }, riviera: { f9: 35, b9: 36, '18': 71 }, pinevalley: { f9: 35, b9: 35, '18': 70 } };
 const recToday = () => { try { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); } catch (e) { return new Date().toISOString().slice(0, 10); } };
 function recSave() { try { fs.mkdirSync(REC_DIR, { recursive: true }); const tmp = REC_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify({ v: 2, b: REC_B })); fs.renameSync(tmp, REC_FILE); } catch (e) { console.error('[rec] save failed:', e.message); } }
@@ -68,6 +69,7 @@ const recJson = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'appli
 const recName = n => [...String(n || '').normalize('NFC').replace(/[^\p{L}\p{N} .'\-_!&]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 10).join('').trim();
 function recApi(req, res, url) {
   if (url === '/api/rec' && (req.method === 'GET' || req.method === 'HEAD')) return recJson(res, 200, { b: REC_B });
+  if (url === '/api/rec/where' && req.method === 'GET') { let st = null; try { st = fs.statSync(REC_FILE); } catch (e) {} return recJson(res, 200, { dir: REC_DIR, volume: REC_VOL, railwayVolume: process.env.RAILWAY_VOLUME_MOUNT_PATH || null, dataDir: fs.existsSync('/data'), file: !!st, saved: st ? st.mtime.toISOString() : null }); } /* v879: where the records live (no secrets: folder names only) */
   if (req.method !== 'POST' || (url !== '/api/rec/start' && url !== '/api/rec/submit')) return recJson(res, 404, { err: 'not found' });
   let n = 0; const ch = []; req.on('data', d => { n += d.length; if (n > 4096) req.destroy(); else ch.push(d); });
   req.on('end', () => { if (n > 4096) return; let q; try { q = JSON.parse(Buffer.concat(ch).toString('utf8')); } catch (e) { return recJson(res, 400, { err: 'bad request' }); }
