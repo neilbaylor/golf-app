@@ -56,20 +56,25 @@ __SP.REC = () => ((() => {
     const e = L[0], k = c + '|' + f + '|' + e.n + '|' + e.g + '|' + e.s + '|' + e.d; if (hl._k === k) return; hl._k = k;
     hl.innerHTML = `${face(e.g)}<span class="rl"><em>Course Record</em><span><b>${e.s}</b><i>${tp(e.s - par(c, f))}</i><span class="who">${esc(e.n)} · ${day(e.d)}</span></span></span><span class="go">View all</span>`;
     hl.setAttribute('aria-label', `Course Record ${e.s} by ${e.n}. View all`); }
-  function fling(host, cardOf, done) { /* v874 (Neil 11 Dec): a modal card can be thrown away to close it; a short drag springs back. host: where the drag starts (once per modal); cardOf(): its card now */
-    let p = null, card = null; const base = -.6;
-    host.addEventListener('pointerdown', e => { card = cardOf(); if (!card || !card.contains(e.target) || e.button > 0 || (e.target.closest && e.target.closest('input,textarea'))) return; p = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, lt: performance.now(), vx: 0, vy: 0, dx: 0, dy: 0, on: false }; });
-    addEventListener('pointermove', e => { if (!p || e.pointerId !== p.id) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; if (!p.on) { if (Math.hypot(dx, dy) < 8) return; p.on = true; try { card.setPointerCapture(p.id); } catch (er) {} card.style.transition = 'none'; }
+  function fling(host, cardOf, done) { /* v874 (Neil 11 Dec): a modal card can be thrown away to close it; a short drag springs back. host: where the drag starts (once per modal); cardOf(e): its card now (or null: not this drag); done(): returns 'keep' to leave the card hidden (it resets the card itself) */
+    let p = null, card = null, base = '';
+    host.addEventListener('pointerdown', e => { card = cardOf(e); if (!card || !card.contains(e.target) || e.button > 0 || (e.target.closest && e.target.closest('input,textarea'))) return; p = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, lt: performance.now(), vx: 0, vy: 0, dx: 0, dy: 0, on: false }; });
+    addEventListener('pointermove', e => { if (!p || e.pointerId !== p.id) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; if (!p.on) { if (Math.hypot(dx, dy) < 8) return; p.on = true; try { card.setPointerCapture(p.id); } catch (er) {} const t = getComputedStyle(card).transform; base = t && t !== 'none' ? ' ' + t : ''; card.style.transition = 'none'; }
       const now = performance.now(), dt = Math.max(8, now - p.lt); p.vx = .6 * p.vx + .4 * (e.clientX - p.lx) / dt; p.vy = .6 * p.vy + .4 * (e.clientY - p.ly) / dt; p.lx = e.clientX; p.ly = e.clientY; p.lt = now; p.dx = dx; p.dy = dy;
-      card.style.transform = `translate(${dx}px,${dy}px) rotate(${base + dx * .05}deg)`; }, { passive: true });
-    const up = e => { if (!p || e.pointerId !== p.id) return; const q = p; p = null; if (!q.on) return;
-      const eat = ev => { ev.stopPropagation(); ev.preventDefault(); }; card.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => card.removeEventListener('click', eat, { capture: true }), 0); /* (v875: only the drag's own click) */
+      card.style.transform = `translate(${dx}px,${dy}px) rotate(${dx * .05}deg)${base}`; }, { passive: true });
+    const reset = () => { card.style.transition = card.style.transform = card.style.opacity = ''; };
+    const up = e => { if (!p || e.pointerId !== p.id) return; const q = p; p = null; if (!q.on) return; const c = card;
+      const eat = ev => { ev.stopPropagation(); ev.preventDefault(); }; c.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => c.removeEventListener('click', eat, { capture: true }), 0); /* (v875: only the drag's own click) */
       const sp = Math.hypot(q.vx, q.vy), far = Math.hypot(q.dx, q.dy);
       if (sp > .55 || far > 150) { const ux = sp > .55 ? q.vx / sp : q.dx / far, uy = sp > .55 ? q.vy / sp : q.dy / far, D = Math.max(innerWidth, innerHeight) * 1.1, tx = q.dx + ux * D, ty = q.dy + uy * D;
-        card.style.transition = 'transform .3s cubic-bezier(.3,.5,.5,1),opacity .3s'; card.style.transform = `translate(${tx}px,${ty}px) rotate(${base + tx * .04}deg)`; card.style.opacity = '0';
-        setTimeout(() => { done(); card.style.transition = card.style.transform = card.style.opacity = ''; }, 300); }
-      else { card.style.transition = 'transform .35s cubic-bezier(.3,1.5,.5,1)'; card.style.transform = ''; setTimeout(() => { card.style.transition = ''; }, 380); } };
+        c.style.transition = 'transform .3s cubic-bezier(.3,.5,.5,1),opacity .3s'; c.style.transform = `translate(${tx}px,${ty}px) rotate(${tx * .04}deg)${base}`; c.style.opacity = '0';
+        setTimeout(() => { if (done() !== 'keep') reset(); }, 300); }
+      else { c.style.transition = 'transform .35s cubic-bezier(.3,1.5,.5,1)'; c.style.transform = ''; setTimeout(() => { c.style.transition = ''; }, 380); } };
     addEventListener('pointerup', up); addEventListener('pointercancel', up); }
+  function tossHole() { /* v876: the end-of-hole card thrown away = its go button (Next hole, Finish round, Play again) */
+    const r = $('#result'), g = r.querySelector('#resBtns .btn.go:not([hidden])'); if (!g) return; const a = g.dataset.a; g.click();
+    if (r.classList.contains('round') || r.hidden) { r.style.animation = 'none'; void r.offsetWidth; r.style.animation = ''; return; } /* (Finish round: the round card drops in where it was) */
+    const t0 = performance.now(), wait = () => { if (r.hidden || !r.classList.contains('final') || performance.now() - t0 > 20000) { r.style.transition = r.style.transform = r.style.opacity = ''; return; } setTimeout(wait, 120); }; wait(); return 'keep'; } /* (Next hole: stays hidden while the next hole loads) */
   function open(c, f) { if (!mb) { mb = document.createElement('div'); mb.id = 'recBoard'; mb.hidden = true; mb.setAttribute('role', 'dialog'); mb.setAttribute('aria-modal', 'true'); mb.setAttribute('aria-label', 'Course Record'); document.body.appendChild(mb); fling(mb, () => mb.firstChild, close);
       mb.addEventListener('click', e => { const t = e.target; if (t === mb || t.closest('.rbX')) { sfx('pop'); return close(); } const k = t.closest('[data-f]'); if (k) tab(k.dataset.f); }); }
     mc = c; mf = f; build(); mb.hidden = false; }
@@ -119,6 +124,7 @@ __SP.REC = () => ((() => {
     k.busy = false; k.done = true; if (st === S) { st = null; save(); } if (j && j.ok) { keepB(j); relist(); } }
   function flush() { if (card && !card.done) submit(); }
   addEventListener('pagehide', flush);
+  try { const rs = $('#result'); fling(rs, e => { if (!rs.classList.contains('final') || rs.classList.contains('round') || rs.hidden || mp() || !rs.querySelector('#resBtns .btn.go:not([hidden])')) return null; const sc = e.target.closest && e.target.closest('.sc'); if (sc && sc.scrollHeight > sc.clientHeight + 2) return null; return rs; }, tossHole); } catch (e) {} /* v876 (Neil 11 Dec): toss the end-of-hole card = Next hole (not in a room; a shot list that scrolls still scrolls) */
   try { const mc2 = $('#mpCode .mpCodeCard'); if (mc2) fling(mc2, () => mc2, () => { const x = $('#mpCodeX'); if (x) x.click(); }); } catch (e) {} /* v874 (Neil 11 Dec): the room-code modal can be thrown away too */
   if (REC_ON) setTimeout(load, 300);
   return { load, home, open, close, tee, hole, fly, cardHtml, wire, flush, get st() { return st; }, get B() { return B; } };

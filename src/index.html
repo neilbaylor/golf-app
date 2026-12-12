@@ -1221,7 +1221,7 @@ html.mpChatTog #app.mp.mpMine.mpComp #mpChatBtn.mpFloat{display:flex;position:ab
 #recBoard .recTabs button{position:relative;z-index:1;height:38px;border:0;border-radius:999px;background:transparent;font:18px var(--font-hand);color:var(--ink);padding:0;transition:color .2s}
 #recBoard .recTabs button.on{color:#fff}
 .recList{display:flex;flex-direction:column;border:2.5px solid var(--ink);border-radius:14px;overflow:hidden;background:var(--paper);color:var(--ink)}
-.recRow{display:grid;grid-template-columns:28px 44px minmax(0,1fr) auto 30px;gap:8px;align-items:center;padding:9px 10px;border-bottom:1.5px dashed #c9b98f;text-align:left}
+.recRow{display:grid;grid-template-columns:28px 44px minmax(0,1fr) auto 25px;gap:8px;align-items:center;padding:9px 10px;border-bottom:1.5px dashed #c9b98f;text-align:left}
 .recRow:last-child{border-bottom:0}
 .recRow.you{background:#fff3b8}
 .recRow.np{grid-template-columns:28px 44px minmax(0,1fr) auto}
@@ -1232,7 +1232,8 @@ html.mpChatTog #app.mp.mpMine.mpComp #mpChatBtn.mpFloat{display:flex;position:ab
 .recRow .nm b{font:21px/1.05 var(--font-hand);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .recRow .nm small{font-size:14px;line-height:1.15;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .recRow .rsc{font:26px/1 var(--font-display);text-align:right;padding-top:3px}
-.recRow .rtp{font:15px/1 var(--font-display);color:#c41f62;padding-top:2px;text-align:right}
+.recRow .rtp{font:19px/1 var(--font-display);color:#c41f62;padding-top:2px;text-align:right}
+.recRow:not(.np) .rsc{margin-right:-4px}
 .recRow .new{font-size:13px;line-height:1.2;background:var(--pink);border:1.5px solid var(--ink);border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:2px}
 .recEmpty{padding:14px;text-align:center;font-size:18px;opacity:.75}
 html #boot .courses.cs2 .cinfo.recOn{flex-wrap:wrap;row-gap:4px}
@@ -1254,13 +1255,13 @@ html.uiS #app #flyUI .recFly{scale:var(--ui)}
 #flyUI .recFly .rfH b{font:16px/1 var(--font-display);letter-spacing:.03em;padding-top:2px}
 #flyUI .recFly .rfH span{font-size:15px;line-height:1;opacity:.8}
 #flyUI .recFly .recList{border:0;border-radius:0}
-#flyUI .recFly .recRow{grid-template-columns:22px 34px minmax(0,1fr) auto 24px;padding:6px 12px 6px 10px}
+#flyUI .recFly .recRow{grid-template-columns:22px 34px minmax(0,1fr) auto 22px;padding:6px 12px 6px 10px}
 #flyUI .recFly .rrk{width:22px;height:22px;font-size:12px}
 #flyUI .recFly .mpFace{width:34px;height:34px}
 #flyUI .recFly .nm b{font-size:19px}
 #flyUI .recFly .nm small{font-size:13px}
 #flyUI .recFly .rsc{font-size:22px}
-#flyUI .recFly .rtp{font-size:13px}
+#flyUI .recFly .rtp{font-size:17px}
 #flyUI .fbug .recPace{position:absolute;left:0;bottom:calc(100% + 10px);display:flex;flex-direction:column;gap:6px;background:var(--ink);color:var(--paper);border-radius:14px;box-shadow:3px 4px 0 rgba(0,0,0,.35);padding:8px 12px 9px 10px;font-family:var(--font-hand);white-space:nowrap;animation:recPaceIn .5s cubic-bezier(.2,1.2,.4,1) 1.2s both}
 @keyframes recPaceIn{from{opacity:0;translate:-24px 0}}
 @keyframes recPaceNum{0%{scale:.6}70%{scale:1.15}100%{scale:1}}
@@ -1300,6 +1301,7 @@ html.uiS #app #flyUI .fbug .recPace{transform-origin:0 100%}
 #result.round .recSign input::placeholder{color:rgba(29,42,26,.4)}
 #result.round .recSign .cnt{font-size:15px;opacity:.65;flex:none}
 .mpCodeCard{touch-action:none}
+#result.final:not(.round){touch-action:none}#result.final .sc{touch-action:pan-y}
 </style>
 
 <div id="app" data-nosnippet>
@@ -1536,7 +1538,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v875';
+const BOOT = { on: true }, BUILD = 'v876';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>
