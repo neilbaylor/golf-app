@@ -1585,13 +1585,14 @@ function edgePanStep(dt) {
   const A = aimPose(); A.pan.x += g1.u - g0.u; A.pan.z -= g1.v - g0.v; clampPan(A);
   if (EDGE.kind === 'target') dragTarget({ clientX: x, clientY: y }); else DROP.dragTo(x, y); // keep it under the finger as the ground slides
 }
+const AIM_PIN_SNAP = 0; /* v903 (Neil 12 Dec: "when you drag near the pin it snaps on it. I don't like that"): the aim ring stays under the finger near the pin. 4.5 (yd, full shots) = as v902 */
 function dragTarget(e) {
   if (AIM_NOSYNC && CJ.g && !e.g) { const q = groundAt(e.clientX, e.clientY); if (q) AIMQ.g = q; AIMQ.rush = true; return; } /* AIM_NOSYNC: the set-up is still running: hold the drag (the latest wins), applied in caddieDone */
   caddieSync();
   if (!G.aimUsed) { G.aimUsed = true; store.set('aimUsed', true); }
   const g = e.g || groundAt(e.clientX, e.clientY); if (!g) return; /* (AIM_NOSYNC: e.g, a held drag's point) */
   let du = g.u - G.ball.u, dv = g.v - G.ball.v;
-  const snap = ['putt', 'pitch', 'flop', 'sand'].includes(G.mode) ? 0 : 4.5; // short game: aim exactly where you drag // putts read the break: aim anywhere, only a tiny snap onto the cup
+  const snap = ['putt', 'pitch', 'flop', 'sand'].includes(G.mode) ? 0 : AIM_PIN_SNAP; // short game: aim exactly where you drag // putts read the break: aim anywhere, only a tiny snap onto the cup
   if (Math.hypot(g.u - PIN.u, g.v - PIN.v) < snap) { du = PIN.u - G.ball.u; dv = PIN.v - G.ball.v; }
   const L = Math.hypot(du, dv); if (L < 1) return;
   G.dir = { u: du / L, v: dv / L }; if (G.mode === 'putt') { G.D = clamp(L, .5, 60); G.puttMax = G.Feff = G.D / PUTT_AT; updateShape(); tracerDirty = true; return; }

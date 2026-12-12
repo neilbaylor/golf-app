@@ -116,6 +116,8 @@ const DRIVE_TINT = true; /* Neil 11-21: the result card's Drive stat. Off the te
 const TUT_READ = true; /* Neil 11-21: the tutorial's putt read comes from the real slope between the ball and the hole (false = the fixed line, as v491) */
 const TUT_AIM_KEEP = true; /* Neil 11-21: in the tutorial the tap that opens aim view never re-aims: it opens on the caddie's line at the green (false = the tap re-aims, as v492) */
 const TUT_PITCH_ONLY = true; /* Neil 11-21: at the tutorial's shot picker only Pitch can be picked, and only Pitch is spotlit (false = the whole row, as v492) */
+const TUT_AIM2_FREE = true; /* v903 (Neil 12 Dec 14:39): on the tutorial's 2nd shot, once the aim view has been up, back in the ball view there's no spotlight (no dimming, no rings; anything can be touched). false = as v902 */
+const TUT_PUTT_FT = 30; /* v903 (Neil 12 Dec 14:39, "about 30 feet (it's maybe 23 now)"): the tutorial's set putt, moved back along the same line from the hole. null = as v902 (~23 ft) */
 const TUT_FREE = true; /* Neil 11-21: no spotlight and touch anywhere once the aim view is up, and for chips and putts (the chip selector keeps its spotlight); false = spotlight on every step, as v491 */
 const TUT_NO_FRINGE = true; /* Neil 11-21: a 2nd shot that finishes on the fringe isn't kept for the pitch: the ball moves to the set pitch spot (false = a fringe lie is kept, as v494) */
 const TUT_TO_COURSE = true; /* Neil 11-21: the tutorial's last card goes straight to the first tee of the course they picked (the last course tapped on the main screen, else the Hunt); its button says Tee off (false = back to the main screen, as v495) */
