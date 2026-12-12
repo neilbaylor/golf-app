@@ -116,7 +116,8 @@ const DRIVE_TINT = true; /* Neil 11-21: the result card's Drive stat. Off the te
 const TUT_READ = true; /* Neil 11-21: the tutorial's putt read comes from the real slope between the ball and the hole (false = the fixed line, as v491) */
 const TUT_AIM_KEEP = true; /* Neil 11-21: in the tutorial the tap that opens aim view never re-aims: it opens on the caddie's line at the green (false = the tap re-aims, as v492) */
 const TUT_PITCH_ONLY = true; /* Neil 11-21: at the tutorial's shot picker only Pitch can be picked, and only Pitch is spotlit (false = the whole row, as v492) */
-const TUT_SKIP_B = true; /* v905 (Neil 12 Dec 14:58, option B): a Skip tutorial pill just under Neil's bubble on every step, bright over the spotlight; it asks first (Skip it / Keep going). false = none, as v904 */
+const TUT_SKIP_HOME = true; /* v908 (Neil 12 Dec 15:07): in the tutorial the Home button reads SKIP and asks "Skip the tutorial?" (a card you can also throw away = Keep going); never dimmed by the spotlight. false = Home / Quit this round?, as v907 */
+const TUT_SKIP_B = false; /* v905 (Neil 12 Dec 14:58, option B): a Skip tutorial pill just under Neil's bubble on every step, bright over the spotlight; it asks first (Skip it / Keep going). false = none, as v904 */
 const TUT_END2 = true; /* v904 (Neil 12 Dec 14:42): the tutorial's end card: taller buttons, more room under You're ready!, and it can be thrown away (= Hit the Course). false = as v903 */
 const TUT_AIM2_FREE = true; /* v903 (Neil 12 Dec 14:39): on the tutorial's 2nd shot, once the aim view has been up, back in the ball view there's no spotlight (no dimming, no rings; anything can be touched). false = as v902 */
 const TUT_PUTT_FT = 30; /* v903 (Neil 12 Dec 14:39, "about 30 feet (it's maybe 23 now)"): the tutorial's set putt, moved back along the same line from the hole. null = as v902 (~23 ft) */
