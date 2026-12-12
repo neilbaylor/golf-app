@@ -54,7 +54,7 @@ __SP.PHYS = () => ((() => {
       const L = LIE[lie] || LIE.rough, gu0 = x / YD, gv0 = -z / YD; let g = CADDIE_FAST ? null : grad(gu0, gv0); // dh/du, dh/dv (unitless)
       const gh = (CADDIE_FAST ? gH(x / YD, z / YD) : groundH(x / YD, z / YD)) * YD;
       if (!rolling) {
-        if (air) { vy -= GR * dt; x += vx * dt; y += vy * dt; z += vz * dt; if (y <= gh && vy < 0) { air = false; if (WATER_HOP && lieAt(x / YD, -z / YD) === 'water') { t += dt; out.push({ t, x: x / YD, y: gh / YD, z: z / YD }); events.push({ t, type: 'water' }); break; } } else { t += dt; out.push({ t, x: x / YD, y: y / YD, z: z / YD }); continue; } } /* WATER_HOP: it comes down in the water */
+        if (air) { vy -= GR * dt; x += vx * dt; y += vy * dt; z += vz * dt; if (cup && hoSw()) { const da = Math.hypot(x / YD - PIN.u, -z / YD - PIN.v); if (da < CUP.R * HOLE_OUT.air && y - gh < HOLE_OUT.airH * YD && Math.hypot(vx, vz) / YD < HOLE_OUT.airV) { holed = true; t += dt; out.push({ t, x: x / YD, y: y / YD, z: z / YD }); events.push({ t, type: 'holed' }); out.push(...cupDrop(t, x / YD, -z / YD, Math.hypot(vx, vz) / YD)); break; } } /* HOLE_OUT: down onto the flagstick */ if (y <= gh && vy < 0) { air = false; if (WATER_HOP && lieAt(x / YD, -z / YD) === 'water') { t += dt; out.push({ t, x: x / YD, y: gh / YD, z: z / YD }); events.push({ t, type: 'water' }); break; } } else { t += dt; out.push({ t, x: x / YD, y: y / YD, z: z / YD }); continue; } } /* WATER_HOP: it comes down in the water */
         if (!g) g = grad(gu0, gv0); /* CADDIE_FAST: (the step's own spot, from before the move) */
         // impact
         const hs = Math.hypot(vx, vz), vn = Math.abs(vy), th = Math.atan2(vn, hs);
@@ -66,7 +66,7 @@ __SP.PHYS = () => ((() => {
         spin *= first ? (lie === 'green' || lie === 'fringe' ? .86 : .7) : .95; first = false; y = gh; // a receptive green keeps most of the spin
         events.push({ t, type: 'bounce', lie });
         if (cup) { const dcb = Math.hypot(x / YD - PIN.u, -z / YD - PIN.v), hsb = Math.hypot(vx, vz) / YD;
-          if (CUP_OFF ? dcb < CUP.R * CUP_SHOT.land && hsb < CUP_SHOT.landV : dcb < CUP.R && hsb < 4) { holed = true; events.push({ t, type: 'holed' }); out.push(...cupDrop(t, x / YD, -z / YD, hsb)); break; } /* straight in on the bounce */
+          if (CUP_OFF ? (dcb < CUP.R * CUP_SHOT.land && hsb < CUP_SHOT.landV) || (hoSw() && ((dcb < CUP.R * HOLE_OUT.land && hsb < HOLE_OUT.landV) || (dcb < CUP.R * HOLE_OUT.stick && hsb < HOLE_OUT.stickV))) : dcb < CUP.R && hsb < 4) { /* (HOLE_OUT: the lip, the flagstick) */ holed = true; events.push({ t, type: 'holed' }); out.push(...cupDrop(t, x / YD, -z / YD, hsb)); break; } /* straight in on the bounce */
           if (CUP_OFF && dcb < CUP.R && vy >= .7 && lie !== 'sand') events.push({ t, type: 'lip' }); } /* landed in the hole too firm or on the edge: it pops back out */
         if (vy < .7 || lie === 'sand') { rolling = true; vy = 0; } else air = true;
         t += dt; out.push({ t, x: x / YD, y: y / YD, z: z / YD }); continue;

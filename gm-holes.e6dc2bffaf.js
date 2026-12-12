@@ -994,8 +994,10 @@ __SP.CLUBS = () => ([
   { id: '9i', name: '9 Iron', full: 144, loft: 42 }, { id: 'PW', name: 'Pitching W', full: 130, loft: 46 },
   { id: 'GW', name: 'Gap Wedge', full: 115, loft: 50 }, { id: 'SW', name: 'Sand Wedge', full: 95, loft: 56 },
   { id: 'LW', name: 'Lob Wedge', full: 75, loft: 60, min: 65 }]); /* min: shortest full swing, where .88 of full would leave a gap under the pitch range */
+const DRIVE_LV = [233, 241, 250]; /* DRIVE_LV (v890, Neil 12 Dec 09:03, "Make driver carry 233/241/250"): a perfect full driver's carry for Average / Good / Great power; the other clubs unchanged. null = 236 / 246 / 256 as v889 */
 const CARRY_K = 246 / 250;
 __SP.$ff4ef81a = () => { if (CARRY_K) for (const c of CLUBS) { c.full = Math.round(c.full * CARRY_K); if (c.min) c.min = Math.round(c.min * CARRY_K); }
+  if (DRIVE_LV) try { Object.defineProperty(CLUBS[0], 'full', { configurable: true, enumerable: true, get() { try { return DRIVE_LV[ME().pow] / att('pow'); } catch (e) { return DRIVE_LV[1]; } } }); } catch (e) { console.error(e); } /* DRIVE_LV */
 }; /* CARRY_K (Neil 30 Nov 15:55, "actually make it 256/246/236"): every club's full carry (a Good-power golfer's) x 246/250, so the driver is 246 and the rest move in step (3W 226, 7i 162, PW 128, LW 74); the caddie's listed carries move with them. null = the table above, as v724 */
 /* ===== BALL PHYSICS (SI units inside; yards outside) =====
    Flight: gravity + drag + Magnus lift from a tilted spin axis, spin decays slowly.
@@ -1010,6 +1012,8 @@ const CUP = { R: .16, tf: .18 };
 // on the fly it only drops landing well inside (land) and soft (landV), else it pops out. Putts keep CUP.
 const CUP_OFF = true; /* rollback flag: false = off-green shots use the putt-style cup (v327) */
 const CHIP_EASIER = true; /* Neil 17 Nov 12:05 (v412): "we made it harder to chip in, which is good, but now it's too hard": the off-green cup goes about halfway back toward the old putt-style one: a rolling ball drops at a bit more pace (tf .4 -> .3), can come in nearer the edge (core .5 -> .65) and at more pace before an edge-clip lips out (crawl .45 -> .6); on the fly it drops landing within .75 of the radius (was .6) and a little firmer (3.2, was 2.5). false = v411 */
+const HOLE_OUT = { land: .8, landV: 3.6, stick: .3, stickV: 4, air: .15, airH: 1, airV: 2.5, roll: .25, rollV: 3.5 }; /* HOLE_OUT (v890, Neil 12 Dec: "Do A and B but very subtle"): full-swing shots only (hoSw). A, the flagstick: dead-centre at modest pace drops (stick: landing within .3 of the radius under stickV yd/s; roll: rolling in within .25 of it under rollV; air: dropping onto the stick within .15, under airH yd up, under airV). B: landing on the lip at a crawl drops (land, landV: the chip-in cup's .75 / 3.2 widened). Simulated: full-shot hole-outs x1.23. null = as v889 */
+const hoSw = () => !!HOLE_OUT && (G.mode === 'full' || G.mode === 'power' || G.mode === 'punch');
 __SP.CUP_SHOT = () => (CHIP_EASIER ? { tf: .3, core: .65, crawl: .6, land: .75, landV: 3.2 } : { tf: .4, core: .5, crawl: .45, land: .6, landV: 2.5 });
 const POWER_COPY = 'DIALED IN'; /* (Neil 11-24: 'PERFECT POWER' clashed with the big PERFECT stamp and PERFECT TEMPO; he picked DIALED IN) */ /* Neil 11-24 (got 'PIN HIGH' and still came up short of the green): the call is made at the swing and only means the power snapped to the exact number; tempo, the lie, a chunk, wind or a slope can still cost distance, so it now says what it knows. null = 'PIN HIGH' / 'ON THE NUMBER' as v579 */
 const PH_RULE = { win: .006, pinYd: 5 }; /* rollback (Neil): full-swing 'pin high' power window tightened from .009 to .006 of the meter; it is only called PIN HIGH when the target is within pinYd of the pin, otherwise ON THE NUMBER. null = v342 behaviour */
@@ -1032,6 +1036,7 @@ function cupStep(u, v, vu, vv, st) { // → 'holed' | 'lip' | 'hop' | null; may 
   if (st.inCup) return null; st.inCup = true;
   const off = CUP_OFF && !soft, b = s > 1e-4 ? Math.abs((u - PIN.u) * vv - (v - PIN.v) * vu) / s : 0, L = 2 * Math.sqrt(Math.max(0, RR * RR - b * b)) + .06, vmax = L / (off ? CUP_SHOT.tf : CUP.tf);
   const edge = off && b > RR * CUP_SHOT.core && s > CUP_SHOT.crawl; /* off the green: clipping the edge with any pace lips out */
+  if (off && hoSw() && b < RR * HOLE_OUT.roll && s < HOLE_OUT.rollV) return 'holed'; /* HOLE_OUT: rolled into the flagstick */
   if (s <= vmax && !edge) return 'holed';
   if (b > RR * .5 || edge) { // catches the lip: spun away from the hole, loses pace
     const side = Math.sign((u - PIN.u) * vv - (v - PIN.v) * vu) || 1, a = side * clamp(1.3 * (1 - vmax / s) + .15, .15, 1.0), c = Math.cos(a), sn = Math.sin(a);

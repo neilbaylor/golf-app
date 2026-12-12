@@ -4,7 +4,7 @@
      the real decision is made at the scripts' place (the tail), on the hash AUG_M will read; the fresh load's 50% pick is made there too, at the same point of
      Math.random's sequence as AUG_M's (after three.js), so on a fresh Augusta pick its data starts at the tail rather than here */
   var guess = /^#augusta/.test(h || at);
-  var N = {"hunt": "hunt.a4804c2b4e.js", "crew": "crew.9674b33491.js", "aug": "aug.f0c4ba56f9.js", "game": "game.1defec1919.js", "lab": "lab.2d62af5d72.js", "tut": "tut.a2880d961f.js", "pinevalley": "pinevalley.88bdf1371a.js", "riviera": "riviera.ab937baa05.js", "osler": "osler.e71a4af4cb.js", "gm-flags": "gm-flags.212098422e.js", "gm-holes": "gm-holes.cd37a421a7.js", "gm-cdat": "gm-cdat.2482e35e79.js", "gm-course": "gm-course.96931c10a2.js", "gm-scenery": "gm-scenery.545656db2e.js", "gm-caddie": "gm-caddie.40dea4b60b.js", "gm-swing": "gm-swing.419ce824c8.js", "gm-shot": "gm-shot.7d72568e92.js", "gm-loop": "gm-loop.b3ec9e4ba1.js", "gm-prof": "gm-prof.fcbe668255.js", "gm-home": "gm-home.919a86092b.js", "gm-mp": "gm-mp.0af34ac8f4.js"}, pre = function (n) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = n; document.head.appendChild(l); };
+  var N = {"hunt": "hunt.a4804c2b4e.js", "crew": "crew.9674b33491.js", "aug": "aug.f0c4ba56f9.js", "game": "game.1defec1919.js", "lab": "lab.2d62af5d72.js", "tut": "tut.a2880d961f.js", "pinevalley": "pinevalley.88bdf1371a.js", "riviera": "riviera.ab937baa05.js", "osler": "osler.e71a4af4cb.js", "gm-flags": "gm-flags.543955c154.js", "gm-holes": "gm-holes.e6dc2bffaf.js", "gm-cdat": "gm-cdat.2482e35e79.js", "gm-course": "gm-course.e5a97dacdf.js", "gm-scenery": "gm-scenery.545656db2e.js", "gm-caddie": "gm-caddie.40dea4b60b.js", "gm-swing": "gm-swing.419ce824c8.js", "gm-shot": "gm-shot.7d72568e92.js", "gm-loop": "gm-loop.b3ec9e4ba1.js", "gm-prof": "gm-prof.fcbe668255.js", "gm-home": "gm-home.44b038a77e.js", "gm-mp": "gm-mp.0af34ac8f4.js"}, pre = function (n) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = n; document.head.appendChild(l); };
   window.__splitN = N; pre(N.aug); /* BOOT_PRELOAD: in every boot (BOOT_ALL) */ pre(N.osler); var so = null, to = -1e9; window.__oslLoad = function () { if (so || window.__oslBoot || Date.now() - to < 3000) return; to = Date.now(); so = document.createElement('script'); so.src = N.osler; so.async = true; so.onerror = function () { so.remove(); so = null; }; document.head.appendChild(so); }; addEventListener('pointerdown', function (e) { var t = e.target; if (t && t.closest && t.closest('.course[data-id=\"osler\"]')) window.__oslLoad(); }, true); if (h === '#tutorial-hole' && N.tut) pre(N.tut); var tso = null, tcb = []; window.__tutLoad = function (cb) { if (cb) tcb.push(cb); if (tso) return; tso = document.createElement('script'); tso.src = N.tut; tso.async = true; tso.onload = function () { var a = tcb; tcb = []; a.forEach(function (f) { try { f(); } catch (e) {} }); }; tso.onerror = function () { tso.remove(); tso = null; }; document.head.appendChild(tso); }; pre(N.riviera); var sr = null, tr = -1e9; window.__rivLoad = function () { if (sr || window.__rivBoot || Date.now() - tr < 3000) return; tr = Date.now(); sr = document.createElement('script'); sr.src = N.riviera; sr.async = true; sr.onerror = function () { sr.remove(); sr = null; }; document.head.appendChild(sr); }; pre(N.pinevalley); var spv = null, tpv = -1e9; window.__pvLoad = function () { if (spv || window.__pvBoot || Date.now() - tpv < 3000) return; tpv = Date.now(); spv = document.createElement('script'); spv.src = N.pinevalley; spv.async = true; spv.onerror = function () { spv.remove(); spv = null; }; document.head.appendChild(spv); }; pre(N.hunt); pre(N.crew); pre(N['gm-flags']); pre(N['gm-holes']); pre(N['gm-cdat']); pre(N['gm-course']); pre(N['gm-scenery']); pre(N['gm-caddie']); pre(N['gm-swing']); pre(N['gm-shot']); pre(N['gm-loop']); pre(N['gm-prof']); pre(N['gm-home']); pre(N['gm-mp']); pre(N.game);
   var s = null, t0 = -1e9; window.__augLoad = function () { if (s || window.__augBoot || Date.now() - t0 < 3000) return; t0 = Date.now(); s = document.createElement('script'); s.src = N.aug; s.async = true;
     s.onerror = function () { s.remove(); s = null; }; document.head.appendChild(s); }; /* a failed fetch is tried again (at most every 3 s) the next time it's wanted */
@@ -915,7 +915,7 @@ html.coachNote #coach::after{content:"\2193";background:none;border:0;width:auto
 #quitUI .qcard{width:min(320px,100%);box-sizing:border-box;padding:14px 14px 15px;text-align:center;transform:rotate(-1deg);animation:qIn .22s cubic-bezier(.3,1.3,.5,1) both}
 #quitUI b{display:block;font:24px/1.05 var(--font-display);margin-top:2px}
 #quitUI p{margin:6px 0 14px;font-size:15px;opacity:.75}
-#quitUI .qb{display:flex;gap:10px}
+#quitUI .qb{display:flex;gap:10px;margin-top:16px}
 #quitUI .btn{font-size:15px;white-space:nowrap;padding-left:6px;padding-right:6px}
 @keyframes qIn{from{opacity:0;transform:scale(.9) rotate(-1deg)}to{opacity:1;transform:scale(1) rotate(-1deg)}}
 .btn:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--ink)}
@@ -1310,6 +1310,7 @@ html.uiS #app #flyUI .fbug .recPace{transform-origin:0 100%}
 #result.round .recSign input::placeholder{color:rgba(29,42,26,.4)}
 #result.round .recSign .cnt{font-size:15px;opacity:.65;flex:none}
 .mpCodeCard{touch-action:none}
+#quitUI.tossQ .qcard{touch-action:none;animation-fill-mode:backwards}
 #result.final:not(.round){touch-action:none}#result.final .sc{touch-action:pan-y}
 </style>
 
@@ -1499,7 +1500,7 @@ html.uiS #app #flyUI .fbug .recPace{transform-origin:0 100%}
     <div id="strikeTotal"></div>
     <div id="presets"></div>
   </div>
-  <div id="quitUI" hidden><div class="qcard card" role="dialog" aria-modal="true" aria-labelledby="quitT"><b id="quitT">Quit this round?</b><p>Your score on this hole won't be kept.</p><div class="qb"><button type="button" class="btn" data-q="stay">Cancel</button><button type="button" class="btn quit" data-q="quit">Quit</button></div></div></div>
+  <div id="quitUI" hidden><div class="qcard card" role="dialog" aria-modal="true" aria-labelledby="quitT"><b id="quitT">Quit this round?</b><div class="qb"><button type="button" class="btn" data-q="stay">Cancel</button><button type="button" class="btn quit" data-q="quit">Quit</button></div></div></div>
   <div id="flyUI" hidden><div class="fbug"><div class="fhead"><span class="cl fcl"><img class="flogo" alt=""><span class="glint"></span></span><div class="fname"><span class="fc">Toronto Hunt</span><b>Hole 1</b><span class="fhn" hidden></span><span class="fpinL" hidden><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M2 13.5V1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M2.6 1.4 10.6 4.2 2.6 7Z" fill="var(--pink)" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>Front pin</span></span></div></div><span class="fpin" hidden>Front pin</span><div class="fstats"><span><i>Par</i><b>4</b></span><span><i>Yards</i><b>300</b></span><span><i>Handicap</i><b>7</b></span><span class="fpinS" hidden><i>Pin</i><b>Front</b></span></div></div><button type="button" class="btn fskip">Skip ›</button></div>
   <div id="dropUI" class="card" hidden><div class="dmini"></div><div class="dmain"><b class="dt">Take a drop<span>+1 stroke</span></b><p class="dg">Drag the ball into the <em class="z">pink patch</em> or <em class="l">back on the line</em>.</p><div class="db"><button type="button" class="btn" data-a="replay">Replay shot</button><button type="button" class="btn go" data-a="drop">Drop here</button></div></div></div>
   <div class="dlbl" id="dLblZ" hidden>2 club lengths</div><div class="dlbl" id="dLblL" hidden>Back on the line</div><div class="dlbl x" id="dLblX" hidden>Went in here</div>
@@ -1553,21 +1554,21 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v889';
+const BOOT = { on: true }, BUILD = 'v890';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="hunt.a4804c2b4e.js" onerror="__splitFail()"></script>
 <script src="crew.9674b33491.js" onerror="__splitFail()"></script>
-<script src="gm-flags.212098422e.js" onerror="__splitFail()"></script>
-<script src="gm-holes.cd37a421a7.js" onerror="__splitFail()"></script>
+<script src="gm-flags.543955c154.js" onerror="__splitFail()"></script>
+<script src="gm-holes.e6dc2bffaf.js" onerror="__splitFail()"></script>
 <script src="gm-cdat.2482e35e79.js" onerror="__splitFail()"></script>
-<script src="gm-course.96931c10a2.js" onerror="__splitFail()"></script>
+<script src="gm-course.e5a97dacdf.js" onerror="__splitFail()"></script>
 <script src="gm-scenery.545656db2e.js" onerror="__splitFail()"></script>
 <script src="gm-caddie.40dea4b60b.js" onerror="__splitFail()"></script>
 <script src="gm-swing.419ce824c8.js" onerror="__splitFail()"></script>
 <script src="gm-shot.7d72568e92.js" onerror="__splitFail()"></script>
 <script src="gm-loop.b3ec9e4ba1.js" onerror="__splitFail()"></script>
 <script src="gm-prof.fcbe668255.js" onerror="__splitFail()"></script>
-<script src="gm-home.919a86092b.js" onerror="__splitFail()"></script>
+<script src="gm-home.44b038a77e.js" onerror="__splitFail()"></script>
 <script src="gm-mp.0af34ac8f4.js" onerror="__splitFail()"></script>
 <script src="game.1defec1919.js" onerror="__splitFail()"></script>
 
