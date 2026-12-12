@@ -913,7 +913,9 @@ function buildTutDecor() { /* TUT_SCENE: the practice hole's extras, in the hole
     P.forEach(([u, y, v, rx, ry], i) => { q.setFromEuler(e.set(rx, ry, 0)); const p = W(u, y, v); m.compose(p, q, one); ballI.setMatrixAt(i, m); strI.setMatrixAt(i, m); m.compose(p, q, big); inkI.setMatrixAt(i, m); });
     grp.add(ballI, inkI, strI);
     const mat = new THREE.Mesh(new THREE.BoxGeometry(1.3, .04, 1.3), toon('#3c8a4a')); mat.position.copy(W(u0, yT + .02, v0)); const mi = new THREE.Mesh(mat.geometry, inkMat); mi.scale.setScalar(1.02); mat.add(mi); grp.add(mat); }
-  if (S.geese) GEESE.build(grp, [[-3, 182], [1.5, 185], [4, 179], [-1, 189], [6.5, 186], [2.5, 192], [-6, 186], [9, 181]].map(([u, v]) => TUT_SCENE.geeseAt ? tutSceneXY(u, v + TUT_SCENE.geeseAt) : [u, v + D + 10])); /* (geeseAt: TUT_SCENE) */
+  if (S.geese) { let gs = [[-3, 182], [1.5, 185], [4, 179], [-1, 189], [6.5, 186], [2.5, 192], [-6, 186], [9, 181]].map(([u, v]) => TUT_SCENE.geeseAt ? tutSceneXY(u, v + TUT_SCENE.geeseAt) : [u, v + D + 10]); /* (geeseAt: TUT_SCENE) */
+    const TUT_GEESE_FW = true; /* TUT_GEESE_FW (v889): the flock centred across the fairway's width at its distance */ if (TUT_GEESE_FW) { const cu = gs.reduce((a, p) => a + p[0], 0) / gs.length, cv = gs.reduce((a, p) => a + p[1], 0) / gs.length; let a = null, b = null; try { for (let u = -70; u <= 90; u += 1) if (lieAt(u, cv) === 'fairway') { if (a === null) a = u; b = u; } } catch (e) {} if (a !== null && b - a > 12) { const dx = (a + b) / 2 - cu; gs = gs.map(([u, v]) => [u + dx, v]); } }
+    GEESE.build(grp, gs); }
   HS.add(grp); }
 __SP.GEESE = () => ((() => { /* TUT_SCENE: geese grazing in the drive zone. Sprites (one draw each); each grazes (head down, head up), now and then waddles a few steps, and the flock takes off,
      with a quiet honk or two, when a ball comes past or lands near: up and away from the ball, wings beating, then gone for the rest of the hole */
