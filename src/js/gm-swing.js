@@ -477,7 +477,7 @@ function knobSling(s) {
     ${launchBall(s, 110, 52, 8.5)}</g>`;
 }
 // PLUNGER: pinball launcher. Chrome spring, red rubber knob; the rod strikes the ball sitting in the lane ---- */
-const PLUNGER_SPRING = false; /* perf_hud_v1, NEEDS NEIL: the Plunger's spring coils are built as d="M" + a path that already starts with M ("MM99.0 ..."), which browsers reject: the coils have never been drawn and every change of the knob logs an error. true draws them (a visible change). false = as before */
+const PLUNGER_SPRING = true; /* (v887, Neil 12 Dec: yes) */ /* perf_hud_v1, NEEDS NEIL: the Plunger's spring coils are built as d="M" + a path that already starts with M ("MM99.0 ..."), which browsers reject: the coils have never been drawn and every change of the knob logs an error. true draws them (a visible change). false = as before */
 function knobPlunger(s) {
   const p = clamp(s.pull, -.3, P_MAX), over = Math.max(0, p - 1);
   const jit = over > 0 && !RM ? Math.sin(s.t * 75) * over * 14 : 0;
