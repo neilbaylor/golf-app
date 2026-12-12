@@ -146,10 +146,17 @@ const SA_FIT_EARLY = true, SA_INSET_MEMO = true;
   const snap = why => { try { const b = document.body, tt = document.getElementById('bootTitle'), vv = window.visualViewport; if (b && !env) { env = document.createElement('div'); env.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)'; b.appendChild(env); }
     const cs = env && getComputedStyle(env), r = tt && tt.getBoundingClientRect(), a = document.getElementById('app'), ar = a && a.getBoundingClientRect();
     L.push([Math.round(performance.now() - t0), why, innerHeight, screen.height, document.documentElement.clientHeight, vv ? Math.round(vv.height) + '/' + Math.round(vv.offsetTop) : '-', scrollY, cs ? parseInt(cs.paddingTop) + '/' + parseInt(cs.paddingBottom) : '-', r ? Math.round(r.top) : '-', ar ? Math.round(ar.top) + '/' + Math.round(ar.height) : '-'].join(' ')); if (L.length > 60) L.splice(20, 1); } catch (e) {} };
-  snap('start'); [50, 150, 300, 500, 750, 1000, 1250, 1500, 2000, 3000, 5000].forEach(ms => setTimeout(() => snap('t'), ms)); addEventListener('resize', () => snap('resize')); addEventListener('scroll', () => snap('scroll')); document.addEventListener('DOMContentLoaded', () => snap('dcl')); addEventListener('load', () => snap('load'));
+  snap('start'); [50, 150, 300, 500, 750, 1000, 1250, 1500, 2000, 3000, 5000].forEach(ms => setTimeout(() => snap('t'), ms));
+  const W = [], cut = s => s.length > 400 ? s.slice(0, 400) : s; let wt = null, wl = '', sp = null; try { const o = JSON.parse(localStorage.getItem('tp_lp') || '[]'); W.prev = Array.isArray(o) ? o.slice(-2) : []; } catch (e) { W.prev = []; }
+  const keep = () => { try { localStorage.setItem('tp_lp', JSON.stringify(W.prev.concat([{ at: new Date().toISOString().slice(5, 19), sa: !!window.__SA, w: W.slice(0, 40) }]))); } catch (e) {} };
+  const watch = () => { try { const B = document.getElementById('boot'), t = document.getElementById('bootTitle'); if (B && t) { if (!sp && document.body) { sp = document.createElement('div'); sp.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)'; document.body.appendChild(sp); }
+    const y = Math.round(t.getBoundingClientRect().top * 2) / 2, cs = getComputedStyle(B), sc = sp && getComputedStyle(sp), H = document.documentElement, hs = k => { const e = B.querySelector(k); return e ? Math.round(e.getBoundingClientRect().height) : '-'; };
+    const st = 'ih' + innerHeight + ' bh' + B.offsetHeight + ' pt' + parseInt(cs.paddingTop) + ' pb' + parseInt(cs.paddingBottom) + ' gap' + parseInt(cs.rowGap) + ' sa' + (sc ? parseInt(sc.paddingTop) + '/' + parseInt(sc.paddingBottom) : '-') + ' s0' + (H.style.getPropertyValue('--sat0') || '-') + ' tt' + Math.round(t.offsetHeight) + ' bw' + hs('.bunchW') + ' st' + hs('#stats') + ' co' + hs('#courses') + ' pl' + hs('#playBtn') + ' ap' + hs('.appBtns') + ' v' + (getComputedStyle(t).visibility[0]) + ' F' + (document.fonts ? (document.fonts.check('20px "Luckiest Guy"') ? 'L' : 'l') + (document.fonts.check('20px "Patrick Hand"') ? 'P' : 'p') : '?') + ' [' + B.className + ']';
+    if (wt === null || y !== wt || st !== wl) { const ms = Math.round(performance.now() - t0); W.push(cut(ms + 'ms y' + y + (wt === null ? '' : ' (' + (y - wt > 0 ? '+' : '') + (y - wt) + ')') + ' ' + st)); if (wt !== null && y !== wt) keep(); wt = y; wl = st; } } } catch (e) {} if (performance.now() - t0 < 8000 && W.length < 120) requestAnimationFrame(watch); else keep(); };
+  requestAnimationFrame(watch); window.__lpw = W; addEventListener('resize', () => snap('resize')); addEventListener('scroll', () => snap('scroll')); document.addEventListener('DOMContentLoaded', () => snap('dcl')); addEventListener('load', () => snap('load'));
   let n = 0, nt = 0; addEventListener('pointerup', e => { if (!e.target || e.target.id !== 'ver') return; const now = Date.now(); n = now - nt < 1500 ? n + 1 : 1; nt = now; if (n < 3) return; n = 0;
     let d = document.getElementById('lpOut'); if (d) { d.remove(); return; } d = document.createElement('pre'); d.id = 'lpOut'; d.style.cssText = 'position:fixed;left:6px;right:6px;top:calc(env(safe-area-inset-top,0px) + 6px);bottom:80px;z-index:99999;overflow:auto;margin:0;padding:8px;background:rgba(255,255,255,.95);color:#111;font:10px/1.35 ui-monospace,Menlo,monospace;border:2px solid #111;border-radius:8px;white-space:pre-wrap;user-select:text;-webkit-user-select:text';
-    d.textContent = 'ms why innerH screenH clientH vv(h/top) scrollY safe(top/bot) titleTop app(top/h)\nSA ' + window.__SA + ' ' + navigator.userAgent.replace(/^.*?(iPhone OS [\d_]+|Android [\d.]+).*$/, '$1') + '\n' + L.join('\n'); d.addEventListener('click', () => d.remove()); document.body.appendChild(d); }, true); })(); /* (pointerup on the window, first in line: iOS sends no click to a plain div, and the home screen's own handlers can't swallow it) */
+    d.textContent = 'ms why innerH screenH clientH vv(h/top) scrollY safe(top/bot) titleTop app(top/h)\nSA ' + window.__SA + ' ' + navigator.userAgent.replace(/^.*?(iPhone OS [\d_]+|Android [\d.]+).*$/, '$1') + '\n' + L.join('\n') + '\n\nTITLE WATCH (this launch)\n' + W.join('\n') + W.prev.slice().reverse().map(p => '\n\nearlier launch ' + p.at + ' SA ' + p.sa + '\n' + p.w.join('\n')).join(''); d.addEventListener('click', () => d.remove()); document.body.appendChild(d); }, true); })(); /* (pointerup on the window, first in line: iOS sends no click to a plain div, and the home screen's own handlers can't swallow it) */
 </script>
 <script>
 /* TABLET_FILL (tablet): wider than a phone, the game fills the whole window (no 520px phone column); on a tablet-sized screen the
@@ -818,7 +825,7 @@ html.coachNote #coach::after{content:"\2193";background:none;border:0;width:auto
 #result.round .rst i{font-style:normal;font-size:15px}
 #result.round .rst b{font:20px var(--font-display);color:var(--ink)}
 #result.round #resBtns{display:flex;gap:8px}
-#result.round #resBtns .btn,#result.final.round #resBtns .btn.quit,#result.final.round #resBtns .btn.go{flex:1 1 0;min-width:0;font-size:18px} /* Home and Play again the same width (Neil) */
+#result.round #resBtns .btn,#result.final.round #resBtns .btn.quit,#result.final.round #resBtns .btn.go{flex:1 1 0;min-width:0;font-size:18px}#result.round:not([hidden]){touch-action:none} /* Home and Play again the same width (Neil) */
 #result.final{top:calc(208px + env(safe-area-inset-top,0px));bottom:auto;width:min(340px,calc(100% - 32px));padding:12px 14px 14px;transform:translateX(-50%) rotate(-1deg)}
 #result.final #resWord{font-size:44px;margin-top:2px}
 #result.final #resSub{font-size:17px;margin:-5px 0 7px}
@@ -1247,7 +1254,7 @@ html #boot .courses.cs2 .cinfo .recL .rl>span{display:flex;align-items:baseline;
 html #boot .courses.cs2 .cinfo .recL .rl b{display:inline;font:22px/1 var(--font-display);text-transform:none;letter-spacing:0;padding-top:2px;overflow:visible}
 html #boot .courses.cs2 .cinfo .recL .rl i{font:16px/1 var(--font-display);font-style:normal;color:#c41f62}
 html #boot .courses.cs2 .cinfo .recL .rl .who{font:18px/1 var(--font-hand);overflow:hidden;text-overflow:ellipsis}
-html #boot .courses.cs2 .cinfo .recL .go{flex:none;font:17px/1 var(--font-hand);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px;padding:8px 2px}
+html #boot .courses.cs2 .cinfo .recL .go{flex:none;font:18px/1 var(--font-hand);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px;padding:0}html #boot .courses.cs2 .cinfo .recL .vsep{flex:none;align-self:center;width:1.5px;height:15px;border-radius:1px;background:currentColor;opacity:.35;margin:0 1px}
 #flyUI .recFly{position:absolute;left:50%;top:calc(50% - 150px);width:min(262px,calc(100% - 68px));transform:translate(-50%,-50%);background:var(--paper);border:2.5px solid var(--ink);border-radius:16px;box-shadow:3px 4px 0 var(--ink);overflow:hidden;pointer-events:none;color:var(--ink);font-family:var(--font-hand);animation:recFly 6.3s ease-in-out 1.8s both}
 @keyframes recFly{0%{opacity:0;translate:0 10px}12%,84%{opacity:1;translate:0 0}100%{opacity:0;translate:0 -6px}}
 html.uiS #app #flyUI .recFly{scale:var(--ui)}
@@ -1267,12 +1274,12 @@ html.uiS #app #flyUI .recFly{scale:var(--ui)}
 @keyframes recPaceNum{0%{scale:.6}70%{scale:1.15}100%{scale:1}}
 #flyUI .recPace .pt{font:14px/1 var(--font-display);letter-spacing:.06em;color:var(--sun);padding-top:2px}
 #flyUI .recPace .pr{display:flex;align-items:center;gap:8px}
-#flyUI .recPace .mpFace{width:32px;height:32px;border:2px solid var(--paper)}
+#flyUI .recPace .mpFace{width:40px;height:40px;border:2px solid var(--paper)}
 #flyUI .recPace .pc{display:flex;flex-direction:column;gap:2px}
 #flyUI .recPace .pc small{font-size:12px;line-height:1;opacity:.8}
 #flyUI .recPace .pc b{font:21px/1 var(--font-display);padding-top:2px}
 #flyUI .recPace .pc b.py{display:inline-block;font-size:27px;line-height:.9;padding-top:3px;color:var(--sun);animation:recPaceNum .45s cubic-bezier(.3,1.6,.5,1) 1.6s both}
-#flyUI .recPace svg{width:14px;height:14px;flex:none;margin:0 2px;color:#cfd8c8}
+#flyUI .recPace .pr>svg{width:14px;height:14px;flex:none;margin:0 2px;color:#cfd8c8}
 #flyUI .recPace .pcap{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1;color:#cfd8c8}
 #flyUI .recPace .pcap i{width:1px;height:12px;background:currentColor}
 html.uiS #app #flyUI .fbug .recPace{transform-origin:0 100%}
@@ -1285,7 +1292,7 @@ html.uiS #app #flyUI .fbug .recPace{transform-origin:0 100%}
 #result.round .recRos i{position:absolute;top:29px;width:14px;height:23px;border:2px solid var(--ink);box-sizing:border-box;clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
 #result.round .recRos i.a{left:8px;background:#8fb8d8;rotate:14deg}#result.round .recRos i.b{left:24px;background:var(--pink);rotate:-14deg}
 #result.round .recRos b{position:absolute;left:3px;top:0;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--ink);box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--ink);display:grid;place-items:center;font:14px/1 var(--font-display);padding-top:3px}
-#result.round .recRos b.m1{background:var(--sun)}#result.round .recRos b.m2{background:#dfe6ea}#result.round .recRos b.m3{background:#f3c79b}
+@supports (text-box:trim-both cap alphabetic){#result.round .recRos b{padding-top:0;text-box:trim-both cap alphabetic}}#result.round .recRos b.m1{background:var(--sun)}#result.round .recRos b.m2{background:#dfe6ea}#result.round .recRos b.m3{background:#f3c79b}
 #result.round .recBan .bt{display:flex;flex-direction:column;gap:2px;min-width:0}
 #result.round .recBan .bt b{font:19px/1.05 var(--font-display);letter-spacing:.02em;padding-top:2px}
 #result.round .recBan .bt span{font-size:17px;line-height:1.15}
@@ -1356,6 +1363,8 @@ html.uiS #app #flyUI .fbug .recPace{transform-origin:0 100%}
     if (st && !st.firstChild) { var row = '<span class="k">Power</span><span class="v"><span class="pips l1"><i class="on"></i><i class="on"></i><i></i></span><b>Good</b></span>'; if (H.classList.contains('sBelt')) { var c = '<span class="c"><span class="k">Power</span><span class="pw"><span class="pips l1 cur"><i class="on"></i><i class="on"></i><i></i></span></span></span>'; st.innerHTML = '<span style="display:contents;visibility:hidden">' + c + c + c + c + '</span>'; } else /* (BELT_EARLY: the stand-in has the pill's shape) */ st.innerHTML = '<span style="display:contents;visibility:hidden">' + row + row + row + row + '<span class="shape">Draws it · Righty</span></span>'; }
     try { var pb = document.getElementById('playBtn'); if (pb && TUT_FIRST && !localStorage.getItem('tp_tut_done') && !window.__mpRoom && !sessionStorage.getItem('tp_mp') && !/^#(tutorial-hole|osler|ob-004b22b2)/.test(location.hash) && !TUT_BTN_PLAY) pb.textContent = 'Tutorial'; } catch (e) {} /* TUT_FIRST: the button reads Tutorial from the first paint (it used to switch over once the game had loaded) */
     var cr = document.getElementById('courses'); if (cr && !cr.firstChild && typeof CSEL2 !== 'undefined' && CSEL2) { cr.classList.add('cs2'); cr.innerHTML = '<span aria-hidden="true" style="display:block;visibility:hidden;width:1px;height:' + (document.documentElement.classList.contains('cselCard') ? 161 : 144) + 'px"></span>'; } /* (CSEL_CARD: the card is 161 px tall) */ /* CSEL2: crest row + slim card */ if (cr && !cr.firstChild) { cr.classList.add('two', 'nineOn'); cr.innerHTML = '<span aria-hidden="true" style="display:block;visibility:hidden;width:1px;height:calc(var(--cardH) + 1px)"></span>'; } /* the course cards' row: a card-tall stand-in, with the F9/B9 room under it */
+    var SPLASH_CO_MEMO = true; if (SPLASH_CO_MEMO && cr) { var ck = innerWidth + 'x' + innerHeight + (H.classList.contains('cselCard') ? 'c' : ''); try { var cm = JSON.parse(localStorage.getItem('tp_co_h') || 'null'); if (cm && cm.k === ck && cm.h > 60 && cm.h < 600) { cr.style.minHeight = cm.h + 'px'; var BO = document.getElementById('boot'), mo = BO && window.MutationObserver ? new MutationObserver(function () { if (BO.classList.contains('home')) { cr.style.minHeight = ''; mo.disconnect(); } }) : null; if (mo) mo.observe(BO, { attributes: true, attributeFilter: ['class'] }); } } catch (e) {} /* (the early crest row and then the full card with its record line replace the stand-in under the splash: the row keeps the remembered height until home) */
+      var coSave = function () { try { var B = document.getElementById('boot'); if (!B || !B.classList.contains('home') || B.classList.contains('done') || innerWidth + 'x' + innerHeight + (H.classList.contains('cselCard') ? 'c' : '') !== ck || !cr.offsetHeight) return; localStorage.setItem('tp_co_h', JSON.stringify({ k: ck, h: cr.offsetHeight })); } catch (e) {} }; [6000, 12000, 25000].forEach(function (ms) { setTimeout(coSave, ms); }); } /* SPLASH_CO_MEMO */
   } catch (e) {} })();</script>
   <script>(function () { var b = document.getElementById('boot'), t = document.getElementById('bootTitle'), ok = function () { b.classList.add('fontOk'); }; /* the title waits for its logo font, so it never swaps fonts in front of you (3 s cap) */
     if (!b || !t || !document.fonts || !document.fonts.load) { if (b) ok(); return; }
@@ -1538,7 +1547,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v876';
+const BOOT = { on: true }, BUILD = 'v877';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>
