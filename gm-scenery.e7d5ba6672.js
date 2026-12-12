@@ -1109,6 +1109,7 @@ function buildHuntGroynes() { /* HUNT_GROYNES: lines of boulders from the beach 
   for (let k = 0; k < K.n; k++) { const v = K.v0 + k * K.dv + (Rg() - .5) * 10, a = (Rg() - .5) * .25; for (let s = 0; s < K.len; s += K.step * (.8 + Rg() * .4)) { const u = bluffU(v) + 19.5 + s, vv = v + s * a + (Rg() - .5) * .6, r = (.55 + Rg() * .4) * (K.r || 1) * (1 - s / K.len * .35), y = BLUFF_D - .7 + r * .25 - s * .02;
       e.set(Rg() * 3, Rg() * 3, Rg() * 3); q.setFromEuler(e); const p = new THREE.Vector3(u, y, -vv); L.push({ p, m: new THREE.Matrix4().compose(p, q, new THREE.Vector3(r, r * .7, r)), c: new THREE.Color(cols[(Rg() * cols.length) | 0]), r: r + .3 }); I.push({ p, m: new THREE.Matrix4().compose(p, q, new THREE.Vector3(r + .12, r * .7 + .1, r + .12)), r: r + .3 }); } }
   cullInst(geo, toon(0xffffff), L); cullInst(geo, inkMat, I); }
+const BIRDS_OVER_CLOUDS = true; /* v874: false = birds can pass behind clouds, as before */
 /* ---- hills, tufts, clouds, flag, tee markers ---- */
 function buildScenery() { const it = buildSceneryG(); while (!it.next().done); } /* (all at once) */
 function labClubDraw(x, CW, CH, GL, INKC) { /* LAB_BACKDROP: the Pinehurst clubhouse, hand-inked (Neil's photo; no flags, logos or text): the two-storey white clapboard main block (centre-right) under a big hipped terracotta roof, two rows of white sash windows with dark shutters, a small lantern on the ridge; the lower left wing with its own hipped roof, arched porch and white chimney; the long one-storey colonnade of rounded arches, deep shade in each, the full front; dark box hedges along the base. Drawn in metres: M px a metre, x = 0 the card's left edge, y up from the ground line */
@@ -1501,7 +1502,7 @@ __SP.CRITTERS = () => ((() => {
     fragmentShader: `uniform sampler2D map; uniform vec3 fogC; uniform vec2 fogR; varying vec2 vUv; varying float vA; varying float vD;
       void main(){ vec4 t=texture2D(map,vUv); float a=t.a*vA; float w=max(fwidth(a),1e-3); a=clamp((a-.45)/w+.5,0.0,1.0); if(a<.02) discard; gl_FragColor=vec4(mix(t.rgb,fogC,smoothstep(fogR.x,fogR.y,vD)),a); }`, /* the same haze as the course: far birds sit back in the sky */ /* alpha-to-coverage: soft, anti-aliased edges that still sort in depth like solid stickers (clouds and trees cover them correctly) */
     alphaToCoverage: true, extensions: { derivatives: true } });
-  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.userData.ink = false; scene.add(mesh);
+  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.userData.ink = false; if (BIRDS_OVER_CLOUDS) { mat.transparent = true; mat.blending = THREE.NoBlending; mesh.renderOrder = 5; } /* BIRDS_OVER_CLOUDS (Neil 10 Dec, a bird went behind a cloud): the birds draw after the cloud stickers (which don't write depth), so they're always in front of them; still unblended (alpha-to-coverage edges), so they look the same */ scene.add(mesh);
   const R = rng(99), P = iPos.array, D = iDat.array; window.__birdP = P;
   // birds: two loose flocks on big slow loops ~25-40 yd up
   const flocks = [{ cu: -20, cv: 170, ru: 120, rv: 190, w: .045, ph: 0, h: 34 }, { cu: -35, cv: 140, ru: 90, rv: 150, w: -.06, ph: 2.6, h: 26 },

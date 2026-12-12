@@ -52,9 +52,13 @@ const REC_ON = true, REC_FAST = !!process.env.REC_FAST;
 const REC_DIR = process.env.RECORDS_DIR || (fs.existsSync('/data') ? '/data' : __dirname), REC_FILE = path.join(REC_DIR, 'records.json');
 const REC_PAR = { hunt: { '9': 35 }, augusta: { f9: 36, b9: 36, '18': 72 }, osler: { f9: 35, b9: 36, '18': 71 }, riviera: { f9: 35, b9: 36, '18': 71 }, pinevalley: { f9: 35, b9: 35, '18': 70 } };
 const recToday = () => { try { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); } catch (e) { return new Date().toISOString().slice(0, 10); } };
-function recSave() { try { fs.mkdirSync(REC_DIR, { recursive: true }); const tmp = REC_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify({ v: 1, b: REC_B })); fs.renameSync(tmp, REC_FILE); } catch (e) { console.error('[rec] save failed:', e.message); } }
+function recSave() { try { fs.mkdirSync(REC_DIR, { recursive: true }); const tmp = REC_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify({ v: 2, b: REC_B })); fs.renameSync(tmp, REC_FILE); } catch (e) { console.error('[rec] save failed:', e.message); } }
 let REC_B = null; try { REC_B = JSON.parse(fs.readFileSync(REC_FILE, 'utf8')).b; } catch (e) {}
-{ const seed = !REC_B, d = recToday(); REC_B = REC_B || {}; for (const c in REC_PAR) { REC_B[c] = REC_B[c] || {}; for (const f in REC_PAR[c]) if (!Array.isArray(REC_B[c][f])) { const p = REC_PAR[c][f]; REC_B[c][f] = seed ? [p - 1, p, p + 1].map(s => ({ n: 'Neil', g: 'neil', s, d })) : []; } }
+const REC_CREW = [['neil', 'Neil'], ['hunter', 'Hunter'], ['sean', 'Sean'], ['sherbo', 'Sherbo'], ['darren', 'Darren'], ['henry', 'Henry'], ['nyz', 'Nyz'], ['marsh', 'Marsh'], ['piggy', 'Piggy'], ['mae', 'Mae'], ['jt', 'JT']]; /* v874 (Neil 11 Dec): the seeded records are random golfers, each playing as themselves */
+const recSeedRow = (s, d) => { const [g, n] = REC_CREW[crypto.randomInt(REC_CREW.length)]; return { n, g, s, d }; };
+let REC_V = 1; try { REC_V = JSON.parse(fs.readFileSync(REC_FILE, 'utf8')).v || 1; } catch (e) {}
+{ const seed = !REC_B, d = recToday(); REC_B = REC_B || {}; for (const c in REC_PAR) { REC_B[c] = REC_B[c] || {}; for (const f in REC_PAR[c]) if (!Array.isArray(REC_B[c][f])) { const p = REC_PAR[c][f]; REC_B[c][f] = seed ? [p - 1, p, p + 1].map(s => recSeedRow(s, d)) : []; } }
+  if (!seed && REC_V < 2) { let n = 0; for (const c in REC_PAR) for (const f in REC_PAR[c]) { const p = REC_PAR[c][f]; REC_B[c][f] = REC_B[c][f].map(e => e && e.n === 'Neil' && e.g === 'neil' && e.d === '2026-12-08' && Math.abs(e.s - p) <= 1 ? (n++, recSeedRow(e.s, e.d)) : e); } console.log('[rec] v2: seeded lines swapped for random golfers:', n); REC_V = 2; recSave(); }
   if (seed) recSave(); console.log('[rec] records:', REC_FILE, seed ? '(seeded)' : '(loaded)'); }
 const REC_TOK = new Map(), REC_RATE = new Map();
 const recIp = req => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
