@@ -403,7 +403,7 @@ function frame(now) {
   if (BALL_SKIN === 'triple' && !MENU.on && (G.dir.u !== _bAim.u || G.dir.v !== _bAim.v) && G.view !== 'flight' && SW.phase === 'idle' && !/\b(flying|settling|resulting|droning)\b/.test(app.className)) ballAim(); /* BALL_SKIN: the ball at rest turns its tracks to follow the aim */
   if (!MENU.on) { const _ph = PLAY_TX ? PTX.hcl() : 0; if (_ph > 0) HCL.update(true, t, _ph); else HCL.update(false); } /* HOME_CLOUDS: only behind the home screen (PLAY_TX glide: fading out as it lands) */
   if (MENU.on) { // menu up: just the fly-over (no swing UI, tracer, dial or avatar work)
-    homeCam(dt); HCL.update(true, t); CRITTERS.update(dt, t); HOMEAV.update(dt);
+    homeCam(dt); HCL.update(true, t); CRITTERS.update(dt, t); HOMEAV.update(dt); if (HOME_NO_READ) READ.update(dt, false); /* HOME_NO_READ (v914): no green-reading arrows on the home fly-over */
     flag.wave(t); if (HOME_BG_WARM) try { HOMESNAP.frame(now); } catch (e) {} /* HOME_BG_WARM: a still of this course's home view, once */
     if (!HOME_CULL_DRAWN) updateCull(); { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; } HLOOK.set(true); /* HOME_LOOK */
     const _hd = !(COVER_SKIP && glCovered()) && hfpsOK(now); if (HOME_CULL_DRAWN && _hd) updateCull(); /* HOME_CULL_DRAWN: only for a frame that is drawn */ if (_hd && FULL_WARM_BG && !FULL_WARM_BG.done && HOLESYS.homeReady()) { try { if (HOLESYS.warmAll()) FULL_WARM_BG.done = true; } catch (e) { FULL_WARM_BG.done = true; } } /* FULL_WARM_BG: one course a drawn frame, before the frame's own draw covers it */
