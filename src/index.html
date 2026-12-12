@@ -768,6 +768,7 @@ html.coachNote #coach::after{content:"\2193";background:none;border:0;width:auto
 #clubGrid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 #clubGrid .ct{flex:0 0 calc((100% - 24px) / 4);min-width:0;box-sizing:border-box} /* 4 across; a short last row sits centred */
 #modeRow{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+#app #modeRow{padding-bottom:10px;margin-bottom:16px;border-bottom:2px dashed rgba(29,42,26,.35)} /* MODE_DIV (v911, Neil 12 Dec: option A): a dashed line between the shot types and the clubs */
 #modeRow .mc{flex:1 1 0;min-width:0;white-space:nowrap;padding-left:3px;padding-right:3px} /* the shot types share the full width */
 .mc{font:14px/1 var(--font-display);letter-spacing:.04em;padding:7px 10px 5px;border:2.5px solid var(--ink);border-radius:999px;background:var(--paper);box-shadow:2px 2px 0 var(--ink);color:var(--ink)}
 .mc.sel{background:var(--ink);color:var(--paper)}
@@ -1566,7 +1567,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v910';
+const BOOT = { on: true }, BUILD = 'v911';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>
