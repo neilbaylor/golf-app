@@ -1147,6 +1147,7 @@ html.mpChatTog #app.mp.mpMine.mpComp #mpChatBtn.mpFloat{display:flex;position:ab
 @keyframes mpDot{0%,60%,100%{transform:none;opacity:.35}30%{transform:translateY(-4px);opacity:1}}
 .mpEmo{position:absolute;font-size:30px;line-height:1;transform:translate(-50%,0);animation:mpFloat 1.5s ease-out forwards;filter:drop-shadow(1.5px 2px 0 rgba(29,42,26,.6))}
 @keyframes mpFloat{0%{opacity:0;translate:0 10px;scale:.5}15%{opacity:1;scale:1.15}100%{opacity:0;translate:0 -90px;scale:1}}
+.mpEmo .mpX{position:absolute;left:78%;top:-7px;font:13px/1 var(--font-display);color:#fff;text-shadow:0 1px 0 rgba(29,42,26,.45);background:var(--pink);border:2px solid var(--ink);border-radius:7px 5px 8px 5px;padding:3px 5px 0;transform:rotate(-6deg);white-space:nowrap;filter:none} /* MP_REACT_BATCH: the count on someone's burst of reactions */
 .mpEmo.long{animation:mpFloatL 3.6s ease-out forwards}@keyframes mpFloatL{0%{opacity:0;translate:0 10px;scale:.5}7%{opacity:1;translate:0 0;scale:1.15}12%{scale:1}72%{opacity:1;translate:0 -50px}100%{opacity:0;translate:0 -90px;scale:1}} /* MP_EMO_LONG (Neil 11-16): a reaction stays up about 2.6 s before it fades */
 .mpRing{position:absolute;inset:-10px;border-radius:50%;pointer-events:none;--k:1}
 .mpRing::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--pink) calc(var(--k) * 1turn),rgba(29,42,26,.3) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6.5px))}
@@ -1552,7 +1553,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v885';
+const BOOT = { on: true }, BUILD = 'v886';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>

@@ -141,6 +141,9 @@ const MP = (() => {
     MIN_PLAYERS: 2,         // MP_MIN2 (Neil 12:24): a round starts only with this many golfers in the room (1 = off: anyone can tee off alone, as before). Only starting is gated: a round carries on if golfers leave
     FRAME_MAX: 16384,       // bytes per message
     HOLD_MAX: 3000,         // NEXT_HOLD: the most a 'next' may hold off the next golfer's idle clock (the result card is 2.75 s)
+    REACT_N_MAX: 20,        // REACT_BATCH: the most taps one reaction message may count
+    REACT_N_RATE: 8,        // REACT_BATCH: counted taps relayed per second per socket (burst REACT_N_BURST); over it the count is cut, then the message dropped
+    REACT_N_BURST: 24,
     AIM_MAX: 1024,         // MP_AIMCAP: bytes per aim message (a real one is ~150): bigger ones are dropped, not relayed to three phones 20 times a second
     BP_SOFT: 65536,         // MP_BP: a socket with this much unsent: aim updates to it are skipped (the next one supersedes them anyway)
     BP_HARD: 1048576,       // MP_BP: ...and with this much it is cut (a phone that hasn't read 1 MB isn't reading): it reconnects and resyncs from the welcome
@@ -176,6 +179,8 @@ const MP = (() => {
     (the room is gone or the seat isn't theirs) it gets err 'gone' instead of a fresh lobby under that code, or a late joiner's seat in whoever's round now has the code (and a round with nobody
     connected isn't ended by it). ROLLBACK: false -> seated as any newcomer, as before. An older phone never sends rejoin */
   const DEV_SEAT = true, DEV_SEAT_LIVE = true; /* mp_rejoin_v1 (Neil 11 Dec): the device that holds a seat gets it back (see hello). false = as v877 */
+  const MP_FRAME_ONCE = true; /* mpperf: a broadcast's frame (header + JSON) is built once and the same Buffer written to each socket (was one Buffer.concat per golfer). Same bytes. false = as before */
+  const REACT_BATCH = true; /* mpperf (Neil 11 Dec 21:47): see 'react' (false = as before) */
   const MP_AIMCAP = true;   /* ROLLBACK: false -> aim messages of any size up to FRAME_MAX are relayed (before perf2) */
   for (const k in T) if (process.env['MP_' + k]) T[k] = +process.env['MP_' + k]; /* e.g. MP_IDLE=3000 for quick tests */
   const EMO = ['❤️', '😂', '🔥', '👏', '😮', '🙈'];
@@ -217,13 +222,15 @@ const MP = (() => {
       return kill(c, 1002);
     }
   }
-  function frame(c, op, data) {
-    if (c.closed || c.sock.destroyed) return; const n = data.length; let h;
+  function frameBuf(op, data) { const n = data.length; let h;
     if (n < 126) { h = Buffer.from([0x80 | op, n]); } else if (n < 65536) { h = Buffer.alloc(4); h[0] = 0x80 | op; h[1] = 126; h.writeUInt16BE(n, 2); } else { h = Buffer.alloc(10); h[0] = 0x80 | op; h[1] = 127; h.writeUInt32BE(0, 2); h.writeUInt32BE(n, 6); }
-    try { c.sock.write(Buffer.concat([h, data])); } catch (e) {}
+    return Buffer.concat([h, data]); }
+  function frame(c, op, data, fb) {
+    if (c.closed || c.sock.destroyed) return;
+    try { c.sock.write(fb || frameBuf(op, data)); } catch (e) {} /* (MP_FRAME_ONCE: fb = an already framed broadcast) */
     if (MP_BP && c.sock.writableLength > T.BP_HARD) { bpCut++; c.closed = true; try { c.sock.destroy(); } catch (e) {} } /* MP_BP: not reading at all: cut (its 'close' event runs gone(), as for any drop) */
   }
-  function send(c, o, buf) { if (!c || c.closed) return; if (MP_BP && o.t === 'aim' && c.sock.writableLength > T.BP_SOFT) { bpSkip++; return; } /* MP_BP: behind: skip aim frames */ const s = buf || Buffer.from(JSON.stringify(o)); msgsOut++; bytesOut += s.length; frame(c, 0x1, s); }
+  function send(c, o, buf, fb) { if (!c || c.closed) return; if (MP_BP && o.t === 'aim' && c.sock.writableLength > T.BP_SOFT) { bpSkip++; return; } /* MP_BP: behind: skip aim frames */ const s = buf || Buffer.from(JSON.stringify(o)); msgsOut++; bytesOut += s.length; frame(c, 0x1, s, fb); }
   function kill(c, code = 1000) { if (c.closed) return; const d = Buffer.alloc(2); d.writeUInt16BE(code, 0); frame(c, 0x8, d); c.closed = true; try { c.sock.end(); } catch (e) {} setTimeout(() => { try { c.sock.destroy(); } catch (e) {} }, 1000); gone(c); }
   setInterval(() => { for (const c of socks) { if (!c.alive) { kill(c, 1001); continue; } c.alive = false; frame(c, 0x9, Buffer.alloc(0)); } }, 25000).unref(); /* dead sockets: no pong within 25 s */
   function rate(c, t) { /* token buckets: one per message type and one overall */
@@ -233,7 +240,7 @@ const MP = (() => {
   /* ---------- rooms ---------- */
   const pub = R => ({ code: R.code, course: R.course, phase: R.phase, hole: R.hole, nHoles: R.pars.length || 0, pars: R.pars, seed: R.seed, turn: R.turn, tstate: R.tstate, shotN: R.shotN, auto: R.autoFor || null, away: R.away || null,
     players: R.players.map(p => ({ id: p.id, seat: p.seat, name: p.name, who: p.who, conn: !!p.c, pu: !!p.pu, wait: !!p.wait, ball: p.ball, scores: p.scores, lefty: !!p.lefty, ...(p.out ? { out: true } : {}) })), cardAt: R.cardAt ? Math.max(0, R.cardAt - now()) : null });
-  const broadcast = (R, o, except) => { let buf = null; for (const p of R.players) if (p.c && p !== except) send(p.c, o, buf || (buf = Buffer.from(JSON.stringify(o)))); }; /* the message is serialised once, not once per golfer */
+  const broadcast = (R, o, except) => { let buf = null, fb = null; for (const p of R.players) if (p.c && p !== except) { if (!buf) { buf = Buffer.from(JSON.stringify(o)); if (MP_FRAME_ONCE) fb = frameBuf(0x1, buf); } send(p.c, o, buf, fb); } }; /* the message is serialised once, not once per golfer (MP_FRAME_ONCE: framed once too) */
   const sync = R => broadcast(R, { t: 'room', room: pubN(R) });
   const NINES_PICK = true, NINES = ['18', 'f9', 'b9']; /* undo switch (Neil 11-16): the room's F9 / B9 / 18 pick (R.nine; the client sends that nine's pars at TEE OFF, so R.hole / R.pars are the round's own 1..9). false = no 'nine' in the room, as before */
   const pubN = R => NINES_PICK ? { ...pub(R), nine: R.nine || '18' } : pub(R);
@@ -430,7 +437,8 @@ const MP = (() => {
         return broadcast(R, { t: 'chat', from: p.id, text: s, id: rid(6) }); }
       case 'typing': return broadcast(R, { t: 'typing', from: p.id, on: !!m.on }, p);
       case 'ff': if (R.tstate === 'flight' && R.shot && R.shot.by === p.id) broadcast(R, { t: 'ff', from: R.shot.as, n: R.shotN, on: !!m.on }, p); return; /* MP_FF_SHARE (Neil 11-17): the shooter holding fast-forward: the others' replay speeds up too */
-      case 'react': if (EMO.includes(m.e)) broadcast(R, { t: 'react', from: p.id, e: m.e }); return;
+      case 'react': if (!EMO.includes(m.e)) return; if (REACT_BATCH && m.n != null) { const B = c.rn || (c.rn = { n: T.REACT_N_BURST, t: now() }), t = now(); B.n = Math.min(T.REACT_N_BURST, B.n + (t - B.t) / 1000 * T.REACT_N_RATE); B.t = t; const n = Math.min(int(m.n, 1, T.REACT_N_MAX, 1), Math.floor(B.n)); if (n < 1) return; B.n -= n; return broadcast(R, { t: 'react', from: p.id, e: m.e, n }, p); } /* REACT_BATCH: a counted burst, capped per socket; not echoed to its sender */
+        broadcast(R, { t: 'react', from: p.id, e: m.e }); return;
     }
   }
   function stats() { let players = 0, conn = 0; for (const R of rooms.values()) { players += R.players.length; conn += R.players.filter(p => p.c).length; }
