@@ -434,7 +434,7 @@ ACT.payday = () => showScr(scrPayday());
 
 /* ---------- in the round: the pink box is the tournament total, a medal with your place, the leaderboard on a tap, the fly-over card, the ticker ---------- */
 let med = null, panel = null, sheet = null, lastPos = null;
-function medal(R) { const p = $('#player'); if (!p) return; if (!med) { med = document.createElement('span'); med.className = 'seaMed'; med.setAttribute('aria-hidden', 'true'); } if (med.parentNode !== p) p.appendChild(med); const r = R.find(x => x.me), tie = r.lbl.startsWith('T'), k = tie ? r.lbl : ord(r.pos); if (med._t !== k) { med._t = k; if (tie) med.textContent = k; else med.innerHTML = `${r.pos}<small>${k.slice(String(r.pos).length)}</small>`; med.classList.toggle('ord', !tie); } /* (v977: no pink when leading; 1st / 2nd ... when not tied) */
+function medal(R) { const p = $('#player'); if (!p) return; if (!med) { med = document.createElement('span'); med.className = 'seaMed'; med.setAttribute('aria-hidden', 'true'); } if (med.parentNode !== p) p.appendChild(med); const r = R.find(x => x.me), k = r.lbl; if (med._t !== k) { med._t = k; med.textContent = k; med.classList.toggle('one', k.length === 1); } /* (v977: no pink when leading) (v979: plain numbers again; one digit bigger) */
   const nt = p.querySelector('.nametag'); if (nt && S && S.name && nt.textContent !== S.name) { if (!nt._own) nt._own = nt.textContent; nt.textContent = S.name; } } /* v977: the tour name on the HUD in a tour round */
 function nameBack() { const nt = document.querySelector('#player .nametag'); if (!nt) return; try { nt.textContent = CHARS[G.who] ? CHARS[G.who].name : (nt._own || nt.textContent); } catch (e) {} nt._own = null; } /* v977: the golfer's own name again after a tour round */
 function parText() { if (!liveOk()) return null; const t = myToday(), R = liveRows(); try { medal(R); } catch (e) {} if (panel && !panel.hidden && panel._k !== t.m + '|' + t.d) fillPanel(); return tp((S.live.day === 2 ? S.f.me[0] : 0) + t.d); }
@@ -716,7 +716,7 @@ html.seaHome #installBtn svg{width:17px;height:17px}
 html.seaRound #hudPar{pointer-events:auto;cursor:pointer}
 html.seaRound #flyUI .recFly,html.seaRound #flyUI .recPace{display:none!important}
 .seaMed{position:absolute;left:-10px;top:-8px;width:30px;height:30px;box-sizing:border-box;border-radius:50%;background:#ffd23f;border:2.5px solid var(--ink,#1d2a1a);box-shadow:2px 2px 0 var(--ink,#1d2a1a);display:flex;align-items:center;justify-content:center;font:12px/1 var(--font-display,'Luckiest Guy',system-ui);letter-spacing:.02em;color:var(--ink,#1d2a1a);padding-top:2px;transform:rotate(-8deg);pointer-events:none;z-index:4}
-.seaMed.ord{width:auto;min-width:30px;padding:0 6px;border-radius:15px}.seaMed small{font-size:.72em;margin-left:1px;align-self:flex-start;margin-top:2px} /* v977: 1st / 2nd ... as a pill; always yellow (was pink when leading) */
+.seaMed.one{font-size:16px} /* v979: a single digit fills the circle */ /* (v977: always yellow, was pink when leading) */
 html:not(.seaRound) .seaMed{display:none}
 #seaPanel{position:fixed;z-index:60;width:220px;display:flex;flex-direction:column;background:#fffaf0;border:2.5px solid #1d2a1a;border-radius:16px;box-shadow:3px 5px 0 rgba(29,42,26,.85);overflow:hidden;font-family:var(--font-hand,'Patrick Hand',system-ui);color:#1d2a1a}
 #seaPanel[hidden],#seaSheet[hidden]{display:none}
