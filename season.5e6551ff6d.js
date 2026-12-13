@@ -131,8 +131,8 @@ function mount() { if (root) return root; root = document.createElement('div'); 
   root.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b || !root.contains(b)) return; e.preventDefault(); if (root._navEnd) { root._navEnd(); const top = root.querySelector(':scope > .sea-scr:last-of-type'); if (top && !top.contains(b) && !b.closest('.sea-modal')) return; } if (performance.now() - (root._navAt || 0) < 300 && b.dataset.go !== 'line') return; /* (QA: a double tap during or just after a slide doesn't count twice) */ const f = ACT[b.dataset.go]; nav = b.dataset.nav || 'push'; try { if (f) f(b.dataset.v, b); } finally { nav = null; } }); /* a tap's screen change slides like iOS (push; data-nav="pop" back) */
   return root; }
 let nav = null;
-let musNext = 'tour', musSt = null; /* v933 MUSIC: the track the next screen wants, and a sting for it */
-function seaMus() { try { window.__seaMus = musNext; if (typeof SND !== 'undefined' && SND.mus) { SND.mus(); if (musSt) SND.sting(musSt); } } catch (e) {} musSt = null; musNext = 'tour'; }
+let musNext = 'home', musSt = null; /* (v948: the tour plays the home song) */ /* v933 MUSIC: the track the next screen wants, and a sting for it */
+function seaMus() { try { window.__seaMus = musNext; if (typeof SND !== 'undefined' && SND.mus) { SND.mus(); if (musSt) SND.sting(musSt); } } catch (e) {} musSt = null; musNext = 'home'; }
 const musTalk = () => { try { return ev(S.f ? S.f.ev : S.ev).major ? 'peach' : 'bed'; } catch (e) { return 'bed'; } }; /* (Neil 13 Dec: Spring Major under The Peach's booth and interview) */
 function fitRoom(sc) { const L = sc.classList.contains('sea-scr') ? [sc] : [...sc.querySelectorAll(':scope > .sea-scr')]; /* v942 (Neil 11:57-11:58): rows as tall, and the hub's events as roomy, as the screen leaves room for */
   for (const x of L) { const s = x.querySelector('.sea-s'); if (!s || !s.lastElementChild) continue; const go = x.querySelector(':scope > .sea-go'), lim = (go ? go.getBoundingClientRect().top : x.getBoundingClientRect().bottom) - 14, end = () => lim - s.lastElementChild.getBoundingClientRect().bottom;

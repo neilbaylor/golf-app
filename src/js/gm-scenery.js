@@ -2519,13 +2519,13 @@ __SP.SND = () => ((() => {
     const golf = !want && on && armed && !document.hidden; musDrop(musCur, false, golf ? MUSIC.fadeGolf : 0); if (golf) musGolf = true; /* v937: into a round, the long fade out */
     musCur = null; if (!want || MUSIC.T[want].k === 'song') for (const k in musBuf) if (MUSIC.T[k] || (MUS_FIX && !musSea())) delete musBuf[k]; /* (MUS_FIX: the stings too, once Season has closed) */ /* (the tour's loops stay decoded while the tour is open, and go when it closes) */
     const T = want && MUSIC.T[want]; if (!T) return; const fin = musGolf ? MUSIC.fadeIn : 0; musGolf = false; musCur = T.k === 'song' ? musSong(want, T, fin) : musLoop(want, T, fin); /* (v937: back from a round, the long fade in) */
-    if (want === 'tour') for (const k in MUSIC.S) musGet(k); } /* (the stings are small: fetched with the tour's music so they play on time) */
+    if (document.documentElement.classList.contains('seaOpen')) for (const k in MUSIC.S) musGet(k); } /* (v948: with the tour open) */ /* (the stings are small: fetched with the tour's music so they play on time) */
   function musSting(n) { if (!MUSIC || !MUSIC.S[n] || !on || !ac || !armed || document.hidden) return; musGet(n).then(b => { if (!b || !on || document.hidden) return;
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = MUSIC.v * MUSIC.S[n]; s.connect(g); g.connect(ac.destination); s.start(ac.currentTime + .02);
     if (musG) { musRamp(musG, MUSIC.v * MUSIC.duck, .15); const t = ac.currentTime + b.duration - .6; musG.gain.setValueAtTime(MUSIC.v * MUSIC.duck, Math.max(t, ac.currentTime + .2)); musG.gain.linearRampToValueAtTime(MUSIC.v, Math.max(t, ac.currentTime + .2) + 1.2); }
     s.onended = () => { try { g.disconnect(); } catch (e) {} }; }); }
   if (MUSIC && MUSIC_PRE) (function musPre(n) { setTimeout(() => { let busy = true; try { const bt = document.getElementById('boot'); busy = (BOOT.on && !(bt && bt.classList.contains('home'))) || (typeof HOLESYS !== 'undefined' && HOLESYS.busy); /* (the home screen counts as loaded: BOOT.on stays up under it) */ } catch (e) {} if (busy && n < 60) return musPre(n + 1); /* v934 MUSIC_PRE: after start-up, in an idle moment */
-    const go = () => { let sea = false; try { sea = localStorage.getItem('tp_season_on') === '1'; } catch (e) {} const L = ['home'].concat(sea ? ['tour', 'bed', 'peach', 'payday', 'board', 'moneyleader', 'seasonover'] : []); let i = 0;
+    const go = () => { let sea = false; try { sea = localStorage.getItem('tp_season_on') === '1'; } catch (e) {} const L = ['home'].concat(sea ? ['bed', 'peach', 'payday', 'board', 'moneyleader', 'seasonover'] : []); let i = 0;
       const next = () => { if (i >= L.length) return; const u = musUrl(L[i++]); if (!u) return next(); fetch(u, { priority: 'low' }).then(r => r.arrayBuffer()).catch(() => {}).then(() => setTimeout(next, 400)); }; next(); }; /* (one at a time; the service worker keeps each) */
     if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 5000 }); else go(); }, n ? 3000 : MUSIC_PRE.wait); })(0);
   /* ---------- live context ---------- */
