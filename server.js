@@ -33,13 +33,15 @@ if (fs.existsSync(path.join(__dirname, 'sw.js'))) files['/sw.js'] = [fs.readFile
    a cache-forever header (a new build means new names), compressed like the page (gzip at start, brotli off the main thread). ROLLBACK: false (or a --single build) -> as before. */
 const SPLIT_FILES = true, HASHED = /^\/(game|crew|hunt|aug|osler|tut|pinevalley|riviera|lab|season|gm-[a-z0-9]+)\.[0-9a-f]{10}\.js$/; /* (osler: OslerBrook, Neil's secret link only; gm-*: the game code's parts, SPLIT_MORE) */
 if (SPLIT_FILES) for (const n of fs.readdirSync(__dirname)) if (HASHED.test('/' + n)) files['/' + n] = [fs.readFileSync(path.join(__dirname, n)), 'text/javascript; charset=utf-8'];
+const MUSIC_RX = /^\/music\/[a-z0-9-]+\.[0-9a-f]{10}\.m4a$/; /* v933 MUSIC: the menu music (build.py's hashed names): cache forever, sent as is (AAC doesn't compress) */
+if (fs.existsSync(path.join(__dirname, 'music'))) for (const n of fs.readdirSync(path.join(__dirname, 'music'))) if (MUSIC_RX.test('/music/' + n)) files['/music/' + n] = [fs.readFileSync(path.join(__dirname, 'music', n)), 'audio/mp4'];
 /* BR_ASYNC (Neil 11-16 14:12, "can't load the page" after a deploy): the 4 MB page's brotli (quality 11) ran synchronously before listen(), tens of seconds of CPU on a small box, so a new
    deploy started slowly. Now gzip is made at start (well under a second) and the server listens straight away; brotli is made off the main thread and served once it's ready (gzip until then).
    ROLLBACK: BR_ASYNC = false -> both made synchronously before listening, as before. */
 const BR_ASYNC = true, BR_OPTS = process.env.TP_FAST_BR ? { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } } : undefined; /* TP_FAST_BR: quick local test starts only */
 const cache = {}; for (const [k, [buf, type]] of Object.entries(files)) {
-  const c = cache[k] = { buf, type, gz: zlib.gzipSync(buf, { level: 9 }), br: BR_ASYNC ? null : zlib.brotliCompressSync(buf, BR_OPTS), etag: '"' + crypto.createHash('sha1').update(buf).digest('hex').slice(0, 16) + '"' };
-  if (BR_ASYNC && type !== 'image/png') zlib.brotliCompress(buf, BR_OPTS || {}, (e, out) => { if (!e) c.br = out; else console.error('[br]', k, e.message); }); }
+  const raw = type === 'audio/mp4'; /* (v933: music is sent as is) */ const c = cache[k] = { buf, type, gz: raw ? null : zlib.gzipSync(buf, { level: 9 }), br: BR_ASYNC ? null : zlib.brotliCompressSync(buf, BR_OPTS), etag: '"' + crypto.createHash('sha1').update(buf).digest('hex').slice(0, 16) + '"' };
+  if (BR_ASYNC && type !== 'image/png' && !raw) zlib.brotliCompress(buf, BR_OPTS || {}, (e, out) => { if (!e) c.br = out; else console.error('[br]', k, e.message); }); }
 const PROF_LOG = true, PROFS = new Map(); /* PROF_LOG (Neil 11-18): the game's ?prof report can be sent here (POST /prof -> a 6-letter code; read at /prof/<code>, newest first at /prof/list). In memory only, the last 40; gone on a restart or deploy. ROLLBACK: false -> no /prof routes */
 const PROF_JSP = true; /* sd626 (Neil 11-28): the game's ?prof can sample its own script with Chrome's JS Self-Profiling API, which a page may only use when its response says Document-Policy: js-profiling. Sent on the page only for a ?prof address (which also sets the tp_prof=1 cookie, so a reload without it keeps it) or that cookie; ?noprof clears it. Everyone else gets the page exactly as before. ROLLBACK: false -> never sent */
 /* COURSE_RECORDS (Neil 8 Dec 13:18): the top 3 of all time per course and format, kept in records.json on the Railway volume (mounted at /data;
@@ -133,11 +135,13 @@ const server = http.createServer((req, res) => {
   if (REC_ON && url.startsWith('/api/rec')) return recApi(req, res, url); /* COURSE_RECORDS */
   if (url === '/mp/stats') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify(MP.stats())); } /* rooms, sockets, message and byte counts (for profiling) */
   const f = cache[url]; if (!f) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
-  const h = { 'Content-Type': f.type, 'Cache-Control': f.type.startsWith('text/html') || url === '/sw.js' ? 'no-cache' : SPLIT_FILES && HASHED.test(url) ? 'public, max-age=31536000, immutable' : 'public, max-age=86400', ETag: f.etag, Vary: 'Accept-Encoding' };
+  const h = { 'Content-Type': f.type, 'Cache-Control': f.type.startsWith('text/html') || url === '/sw.js' ? 'no-cache' : (SPLIT_FILES && HASHED.test(url)) || MUSIC_RX.test(url) ? 'public, max-age=31536000, immutable' : 'public, max-age=86400', ETag: f.etag, Vary: 'Accept-Encoding' };
   if (PROF_JSP && f.type.startsWith('text/html')) { const q = /(?:^|&)prof(?:[=&]|$)/.test(qs), off = /(?:^|&)noprof(?:[=&]|$)/.test(qs), ck = /(?:^|;\s*)tp_prof=1(?:;|$)/.test(req.headers.cookie || '');
     if (q || (ck && !off)) h['Document-Policy'] = 'js-profiling'; if (q) h['Set-Cookie'] = 'tp_prof=1; Path=/; Max-Age=2592000; SameSite=Lax'; else if (off) h['Set-Cookie'] = 'tp_prof=; Path=/; Max-Age=0'; } /* PROF_JSP (on the 304 too: a revalidated page keeps the header) */
   if (req.headers['if-none-match'] === f.etag) { res.writeHead(304, h); return res.end(); }
-  const ae = req.headers['accept-encoding'] || '', pngish = f.type === 'image/png';
+  if (f.type === 'audio/mp4') { h['Accept-Ranges'] = 'bytes'; const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || ''); if (m) { const len = f.buf.length, a = m[1] === '' ? len - +m[2] : +m[1], b = m[1] === '' || m[2] === '' ? len - 1 : Math.min(+m[2], len - 1); /* v933: Safari's <audio> asks for byte ranges */
+    if (!(a >= 0 && a <= b)) { res.writeHead(416, { 'Content-Range': `bytes */${len}` }); return res.end(); } h['Content-Range'] = `bytes ${a}-${b}/${len}`; h['Content-Length'] = b - a + 1; res.writeHead(206, h); return res.end(req.method === 'HEAD' ? undefined : f.buf.subarray(a, b + 1)); } }
+  const ae = req.headers['accept-encoding'] || '', pngish = f.type === 'image/png' || f.type === 'audio/mp4';
   const [body, enc] = !pngish && f.br && /\bbr\b/.test(ae) ? [f.br, 'br'] : !pngish && /\bgzip\b/.test(ae) ? [f.gz, 'gzip'] : [f.buf, null];
   if (enc) h['Content-Encoding'] = enc;
   res.writeHead(200, h); res.end(req.method === 'HEAD' ? undefined : body);

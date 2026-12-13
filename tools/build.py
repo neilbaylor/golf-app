@@ -9,6 +9,7 @@ import hashlib, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
 HASHED = re.compile(r'^([a-z0-9-]+)\.[0-9a-f]{10}\.js$')
+MUSIC = re.compile(r'^([a-z0-9-]+)\.[0-9a-f]{10}\.m4a$') # v933: src/music/<n>.m4a -> music/<n>.<hash>.m4a, named in the page as %%music/<n>%%
 
 def build(check=False):
     page = open(os.path.join(SRC, 'index.html'), encoding='utf-8').read()
@@ -18,11 +19,25 @@ def build(check=False):
         name = fn[:-3]; data = open(os.path.join(SRC, 'js', fn), 'rb').read()
         h = hashlib.sha256(data).hexdigest()[:10]; out[f'{name}.{h}.js'] = data
         page = page.replace(f'%%{name}%%', f'{name}.{h}.js')
+    mus = {}
+    mdir = os.path.join(SRC, 'music')
+    for fn in sorted(os.listdir(mdir)) if os.path.isdir(mdir) else []:
+        if not fn.endswith('.m4a'): continue
+        name = fn[:-4]; data = open(os.path.join(mdir, fn), 'rb').read(); h = hashlib.sha256(data).hexdigest()[:10]
+        mus[f'{name}.{h}.m4a'] = data; page = page.replace(f'%%music/{name}%%', f'music/{name}.{h}.m4a')
+    assert not re.findall(r'%%music/[a-z0-9-]+%%', page), 'unknown music names in src/index.html'
     left = re.findall(r'%%[a-z0-9-]+%%', page)
     assert not left, f'unknown script names in src/index.html: {left}'
     used = set(re.findall(r'[a-z0-9-]+\.[0-9a-f]{10}\.js', page))
     missing = used - set(out); assert not missing, missing
-    if check: print('build check ok:', len(used), 'files'); return
+    mused = set(re.findall(r'music/([a-z0-9-]+\.[0-9a-f]{10}\.m4a)', page)); assert not (mused - set(mus)), mused - set(mus)
+    if check: print('build check ok:', len(used), 'files,', len(mused), 'music'); return
+    md = os.path.join(ROOT, 'music'); os.makedirs(md, exist_ok=True)
+    for k in mused:
+        p = os.path.join(md, k)
+        if not os.path.exists(p): open(p, 'wb').write(mus[k])
+    for f in os.listdir(md):
+        if MUSIC.match(f) and f not in mused: os.remove(os.path.join(md, f))
     for k in used:
         p = os.path.join(ROOT, k)
         if not os.path.exists(p): open(p, 'wb').write(out[k])

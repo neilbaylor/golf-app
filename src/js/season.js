@@ -111,7 +111,7 @@ function play(day) {
   try { localStorage.setItem('tp_tut_done', '1'); } catch (er) {} /* (Play would be the tutorial on a device that never did it) */
   try { if (G.who !== S.who && CHARS[S.who]) pickGolfer(S.who); } catch (er) { console.error(er); }
   document.documentElement.classList.add('seaRound'); hidePanel();
-  nav = null; showScr(teeing(day)); /* the cover stays up until the hole is on screen (no slide: it's the way into golf) */
+  nav = null; musNext = null; showScr(teeing(day)); /* the cover stays up until the hole is on screen (no slide: it's the way into golf) */
   const card = document.querySelector(`#courses .course[data-id="${cid}"]`); try { if (card) card.click(); } catch (er) { console.error(er); }
   setTimeout(() => { try { $('#playBtn').click(); } catch (er) { console.error(er); } }, 60);
   const t0 = Date.now(), iv = setInterval(() => { if (!BOOT.on || Date.now() - t0 > 45000) { clearInterval(iv); if (!BOOT.on) { close(); if (S.live) { S.live.started = true; save(); } } else { endLive(false); resume(); toast('The round didn\'t start. Try again'); } try { hudPar(); } catch (er) {} } }, 150); }
@@ -129,7 +129,10 @@ function mount() { if (root) return root; root = document.createElement('div'); 
   root.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b || !root.contains(b)) return; e.preventDefault(); if (root._navEnd) { root._navEnd(); const top = root.querySelector(':scope > .sea-scr:last-of-type'); if (top && !top.contains(b) && !b.closest('.sea-modal')) return; } if (performance.now() - (root._navAt || 0) < 300 && b.dataset.go !== 'line') return; /* (QA: a double tap during or just after a slide doesn't count twice) */ const f = ACT[b.dataset.go]; nav = b.dataset.nav || 'push'; try { if (f) f(b.dataset.v, b); } finally { nav = null; } }); /* a tap's screen change slides like iOS (push; data-nav="pop" back) */
   return root; }
 let nav = null;
-function showScr(h) { mount(); clearTimeout(talkTO); if (root._navEnd) root._navEnd(); const old = !root.hidden && nav && root.querySelector(':scope > .sea-scr'), dir = nav; nav = null;
+let musNext = 'tour', musSt = null; /* v933 MUSIC: the track the next screen wants, and a sting for it */
+function seaMus() { try { window.__seaMus = musNext; if (typeof SND !== 'undefined' && SND.mus) { SND.mus(); if (musSt) SND.sting(musSt); } } catch (e) {} musSt = null; musNext = 'tour'; }
+const musTalk = () => { try { return ev(S.f ? S.f.ev : S.ev).major ? 'peach' : 'bed'; } catch (e) { return 'bed'; } }; /* (Neil 13 Dec: Spring Major under The Peach's booth and interview) */
+function showScr(h) { mount(); clearTimeout(talkTO); seaMus(); if (root._navEnd) root._navEnd(); const old = !root.hidden && nav && root.querySelector(':scope > .sea-scr'), dir = nav; nav = null;
   if (old && !matchMedia('(prefers-reduced-motion: reduce)').matches && old.animate) { /* NAV_SLIDE (Neil 12 Dec): iOS-style push / pop between the tour's screens; none when the tour opens from home or comes back from a round */
     root._navAt = performance.now(); const t = document.createElement('template'); t.innerHTML = h; const nw = t.content.firstElementChild; root.querySelectorAll(':scope > :not(.sea-scr)').forEach(x => x.remove()); root.appendChild(t.content);
     const push = dir !== 'pop', E = 'cubic-bezier(.2,.8,.2,1)', D = 380, top = push ? nw : old, under = push ? old : nw; top.style.zIndex = 2; under.style.zIndex = 1; top.style.boxShadow = '-8px 0 24px rgba(0,0,0,.25)';
@@ -138,7 +141,7 @@ function showScr(h) { mount(); clearTimeout(talkTO); if (root._navEnd) root._nav
     const end = root._navEnd = () => { if (root._navEnd !== end) return; root._navEnd = null; clearTimeout(tid); old.remove(); nw.getAnimations().forEach(a => a.cancel()); nw.style.zIndex = nw.style.boxShadow = ''; root.classList.remove('nav'); }, tid = setTimeout(end, D + 20); /* a tap mid-slide finishes it at once, then counts (QA: a busy phone could otherwise eat the tap) */
     const s2 = nw.querySelector('.sea-s'); if (s2) s2.scrollTop = 0; if (onPop) { const f = onPop; onPop = null; f(); } return; }
   root.innerHTML = h; root.hidden = false; root.scrollTop = 0; document.documentElement.classList.add('seaOpen'); const s = root.querySelector('.sea-s'); if (s) s.scrollTop = 0; if (onPop) { const f = onPop; onPop = null; f(); } }
-function close() { if (!root) return; clearTimeout(talkTO); root.hidden = true; root.innerHTML = ''; document.documentElement.classList.remove('seaOpen'); }
+function close() { if (!root) return; clearTimeout(talkTO); root.hidden = true; root.innerHTML = ''; document.documentElement.classList.remove('seaOpen'); try { if (typeof SND !== 'undefined' && SND.mus) SND.mus(); } catch (e) {} }
 function toast(t) { mount(); const d = document.createElement('div'); d.className = 'seaToast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 const goBtn = (txt, act, v, pop) => `<button type="button" class="sea-go" data-go="${act}"${v != null ? ` data-v="${v}"` : ''}${pop ? ' data-nav="pop"' : ''}${txt.length > 16 ? ' style="font-size:calc(var(--btnF) * .8)"' : ''}>${txt}</button>`;
 const skipBtn = act => `<button type="button" class="sea-pill" data-go="${act}">Skip ›</button>`;
@@ -202,7 +205,7 @@ function boothLines(day) {
     const G2 = teeDay2(), mg = G2.find(x => x.includes(S.who)), mate = mg.find(w => w !== S.who); save();
     L.push({ s: 'chip', t: `${mate ? `${S.name} goes off with ${nm(mate)}${G2.indexOf(mg) === G2.length - 1 ? ' in the final group' : ''}. ` : `${S.name} goes off first, on their own. `}I still think ${tp(g)} wins it. Here we go!` }); }
   return L; }
-function scrBooth(day) {
+function scrBooth(day) { musNext = musTalk();
   const e = ev(), se = innerHeight < 720, anc = se ? 150 : 190, lines = boothLines(day);
   onPop = () => speak(lines, 0); root._lines = lines; root._li = 0; root._day = day;
   return `<div class="sea-scr sea-booth">
@@ -220,7 +223,7 @@ function windowArt(e) { const trees = e.pines ? '<g fill="#245c2c" stroke="#1d2a
   const water = e.cid === 'osler' ? '<path d="M0 292 q60-10 120 0 t130 0 t150 0 v60 h-400z" fill="#4aa3df" stroke="#1d2a1a" stroke-width="2.5"/>' : e.cid === 'riviera' ? '<path d="M0 214 h400 v14 h-400z" fill="#4aa3df" opacity=".85"/>' : '';
   return `<svg role="img" aria-label="The booth window onto ${esc(e.club)}" viewBox="0 0 346 250" preserveAspectRatio="xMidYMax slice" width="100%" height="100%" style="display:block"><g transform="translate(-22 -70)"><rect x="0" y="0" width="400" height="330" fill="#9fd8ff"/><g fill="#fff" stroke="#1d2a1a" stroke-width="2.5"><path d="M60 128 q10-20 30-14 q12-16 30-6 q16-6 24 10 q14 2 12 16 h-96z"/><path d="M250 112 q8-16 26-12 q10-12 24-4 q14-4 18 10 q12 2 10 14 h-78z"/></g>${water.includes('214') ? water : ''}<path d="M0 250 q70-40 172-16 t228-14 v120 h-400z" fill="#5cb043" stroke="#1d2a1a" stroke-width="3"/><path d="M0 282 q90-24 202-6 t198-4 v80 h-400z" fill="#4c9a37"/>${water.includes('292') ? water : ''}${trees}<ellipse cx="196" cy="262" rx="44" ry="9" fill="#7fd05c" stroke="#1d2a1a" stroke-width="2.5"/><path d="M200 262 v-46" stroke="#1d2a1a" stroke-width="3"/><path d="M200 216 l24 7 -24 8z" fill="${e.flag}" stroke="#1d2a1a" stroke-width="2.5"/></g><path d="M173 0 v250 M0 120 h346" stroke="#1d2a1a" stroke-width="3" opacity=".2"/></svg>`; }
 
-function scrPeach() {
+function scrPeach() { musNext = 'peach';
   const M = moneyRows().slice(0, 3), e = EV[4];
   return `<div class="sea-scr sea-peach"><div class="sea-s">
     <div class="sea-head"><button type="button" class="sea-pill" data-go="hub" data-nav="pop" aria-label="Back to the tour">‹</button></div>
@@ -233,7 +236,7 @@ function scrPeach() {
 
 function lbRows(R, day, opts = {}) {
   return R.map(r => `<div class="sea-lb${r.me ? ' me' : ''}"><span class="p">${r.lbl}</span><img src="${face(r.w)}" alt=""><b>${esc(nm(r.w))}${r.me ? ' <small>You</small>' : ''}</b><span class="n">${day === 1 ? S.f.par + r.today : S.f.par + r.d1}</span><span class="n"${day === 1 ? ' style="opacity:.35"' : ''}>${day === 1 ? '–' : S.f.par + r.today}</span><span class="t${r.tot < 0 ? ' u' : ''}">${tp(r.tot)}</span></div>`).join(''); }
-function scrBoard(fin) { /* after Day 1, and (Neil 12 Dec) the final board after Day 2, before Fern's interview */
+function scrBoard(fin) { if (fin) musSt = 'board'; /* after Day 1, and (Neil 12 Dec) the final board after Day 2, before Fern's interview */
   const e = ev(fin ? S.f.ev : S.ev), R = fin ? finalBoard() : board(1, S.f.n, S.f.me[0]), lead = R[0], mine = R.find(r => r.me);
   const quip = fin ? (lead.me ? (lead.playoff ? 'Won it in a playoff!' : 'Fern\'s waiting for you.') : (lead.playoff ? 'Won it in a playoff.' : pickQ(['Two good days. That\'s all it takes.', 'The putter carried me this week.', 'I just tried to stay patient out there.']))) : lead.me ? 'You\'re the one they\'re chasing.' : pickQ(['Kept it in the short stuff and let the putter work.', 'Hit a lot of greens. Made a few.', 'The wind laid down and I took advantage.', 'Just trying to keep it simple out there.']);
   const sub = fin ? `Final · You ${mine.pos === 1 ? 'Won' : 'Finished ' + (mine.lbl.startsWith('T') ? 'T' + mine.pos : ord(mine.pos))} · Chip Said ${tp(S.f.guess)}` : `After Day 1 of 2 · Chip Thinks ${tp(S.f.guess)} Wins`;
@@ -277,7 +280,7 @@ function pickQs(R, mine) {
   out.forEach(q => { S.asked = S.asked.filter(x => x !== q.id).concat(q.id).slice(-8); }); return out; }
 function fill(t, R, mine) { const e = ev(S.f.ev), second = R.find(r => r !== mine && !r.me) || R[1], ws = S.f.me[0] > S.f.me[1] ? 1 : 2;
   return t.replace(/\{(\w+)\}/g, (m, k) => ({ tot: tp(mine.tot), club: e.club, second: nm(second.w), guess: tp(S.f.guess), mpos: myMoneyLbl(1), place: (mine.lbl.startsWith('T') ? 'Tied ' : '') + ord(mine.pos), pay: usd(mine.pay), back: String(mine.tot - R[0].tot), winner: nm(R[0].w), worst: String(ws) })[k] ?? m); }
-function scrInterview(qi) {
+function scrInterview(qi) { musNext = musTalk();
   const R = finalBoard(), mine = R.find(r => r.me), e = ev(S.f.ev), won = mine.pos === 1, QQ = root._qs || (root._qs = pickQs(R, mine)), q = QQ[qi];
   const title = won ? 'Champion!' : mine.pos <= 5 ? 'Top 5!' : mine.pos <= 8 ? 'Post-Round' : 'Tough Week';
   const badge = `${esc(e.name)} <span class="sea-pkb">${tp(mine.tot)}</span> ${won ? (mine.playoff ? 'In a Playoff' : R[1] ? 'Won by ' + (R[1].tot - mine.tot) : 'Won') : R[0].playoff && mine.tot === R[0].tot ? 'Lost in a Playoff' : mine.lbl}`;
@@ -297,7 +300,7 @@ function settle() { /* the event's over: money, wins, the result row. Once (S.f.
   R.forEach(r => { if (r.pay) S.money[r.w] = (S.money[r.w] || 0) + r.pay; if (r.pos === 1 && r === R[0]) S.wins[r.w] = (S.wins[r.w] || 0) + 1; });
   S.res[S.f.ev] = { tot: mine.tot, pos: mine.pos, lbl: mine.lbl, pay: mine.pay, d: [S.f.me[0], S.f.me[1]], winner: R[0].w, wtot: R[0].tot };
   S.f.paid = true; save(); }
-function scrPayday() {
+function scrPayday() { musSt = 'payday';
   const R = finalBoard(), mine = R.find(r => r.me), e = ev(S.f.ev), was = (S.money[S.who] || 0) - mine.pay, M = moneyRows(), pos = M.find(r => r.me).pos, prev = S.f.mpos0 || pos, up = prev - pos;
   const words = n => { const o = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], t = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'], teen = ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
     const h = x => { let s = ''; if (x >= 100) { s += o[Math.floor(x / 100)] + ' hundred'; x %= 100; if (x) s += ' '; } if (x >= 20) { s += t[Math.floor(x / 10)]; if (x % 10) s += '-' + o[x % 10]; } else if (x >= 10) s += teen[x - 10]; else if (x) s += o[x]; return s; };
@@ -327,7 +330,7 @@ function seasonClose() { /* after The Peach: the money title, the trophy shelf, 
   S.hist.unshift({ season: S.season, money: S.money[S.who] || 0, pos: me.pos, tied: M.filter(r => r.m === me.m).length > 1, title: M[0].me, leader: M[0].w, wins: S.res.map((r, i) => r && r.pos === 1 ? EV[i].cid : null).filter(Boolean), res: S.res.map(r => r && { lbl: r.lbl, tot: r.tot, pay: r.pay }), podium: M.slice(0, 3).map(r => ({ w: r.w, m: r.m })) });
   S.career = (S.career || 0) + (S.money[S.who] || 0); S.closed = S.season; save(); }
 function scrFinale() { /* Neil 12 Dec: a green stage under the podium (no white line); a computer golfer on top: their photo and the cup, then where you finished */
-  seasonClose(); const h = S.hist[0], P = h.podium, mine = h.title, wins = h.wins.length, top = P[0], tw = S.hist[0].leader;
+  seasonClose(); const h = S.hist[0], P = h.podium, mine = h.title; musSt = mine ? 'moneyleader' : 'seasonover'; const wins = h.wins.length, top = P[0], tw = S.hist[0].leader;
   const pd = (r, k) => r ? `<div class="sea-pd"><img src="${face(r.w)}" alt="${esc(nm(r.w))}" style="width:var(--f${k});height:var(--f${k})${k === 1 ? ';border-color:#ffd23f;box-shadow:0 0 0 3px #1d2a1a' : ''}"><div style="color:#fffaf0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${esc(nm(r.w))}</div><div class="sea-blk" style="height:var(--b${k});background:${['', '#ffd23f', '#dfe6ea', '#f3c79b'][k]}"><span class="sea-dsp" style="font-size:${[0, 34, 28, 24][k]}px">${k}</span><span class="sea-dsp" style="font-size:13px">${usdK(r.m)}</span></div></div>` : '<div></div>';
   const tWins = S.wins[tw] || 0, tUnd = S.res[4] && S.res[4].winner === tw;
   const mid = mine ? `<div class="sea-cupw">${cupArt(h.season, S.who, '100%', '100%')}</div>
