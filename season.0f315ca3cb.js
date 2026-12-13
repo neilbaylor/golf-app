@@ -419,6 +419,9 @@ function chipSays(R) { const me = R.find(r => r.me), back = me.tot - R[0].tot, h
   if (myToday().m === 0) return S.live.day === 1 ? `Here we go! The first tee at ${theEv(ev(S.live.ev))}.` : me.pos === 1 ? (R[1] && R[1].tot === me.tot ? `${S.name} starts Day 2 tied for the lead.` : `${S.name} starts Day 2 in front. Let's see if they hold on.`) : `${S.name} starts Day 2 ${back} back.`;
   if (me.pos === 1 && R[1] && R[1].tot > me.tot) return `${S.name} leads by ${R[1].tot - me.tot}. Keep it rolling.`;
   if (me.pos === 1) return 'Tied at the top. Every shot counts now.';
+  const left = S.f.n - myToday().m; /* (QA 13 Dec: the last holes of Day 2 got "Plenty of golf left") */
+  if (S.live.day === 2 && left === 1) return back === 1 ? '1 back. A birdie here forces a playoff.' : back === 2 ? (par === 5 ? '2 back. Needs an eagle here to force a playoff.' : '2 back. Needs a miracle on the last.') : `${back} back. One last hole. Finish strong.`;
+  if (S.live.day === 2 && left <= 3 && back <= 2) return `${back} back with ${left} to play. Running out of holes.`;
   if (back <= 2) return `${back} back${par === 5 ? ', and this par 5 is a birdie chance' : par === 3 ? '. Hit the green and give yourself a look' : '. Plenty of golf left'}.`;
   if (back <= 5) return `${back} back. Needs a run of birdies.`;
   return `${back} back. Time to go for broke.`; }
@@ -437,8 +440,8 @@ function ticker(before) { /* TPTV: a line when the board moves in a big way (you
   else if (me.pos === 1 && was.pos === 1 && before.filter(r => r.tot === was.tot).length > 1 && !(R[1] && R[1].tot === me.tot)) msg = `${S.name} takes the outright lead at ${tp(me.tot)}.`;
   else if (me.pos <= 3 && was.pos > 3) msg = `${S.name} climbs into ${me.lbl.startsWith('T') ? 'a tie for ' + ord(me.pos) : ord(me.pos)}.`;
   else if (was.pos === 1 && me.pos !== 1) { msg = `${nm(lead.w)} passes ${S.name} for the lead.`; who = lead.w; }
-  else if (!lead.me && lead.w !== lead0.w) { msg = `${nm(lead.w)} takes the lead at ${tp(lead.tot)}.`; who = lead.w; }
-  if (!msg) return; let n = 0; const iv = setInterval(() => { n++; const busy = document.getElementById('app')?.classList.contains('droning') || !$('#flyUI').hidden; if (!liveOk() || n > 60) return clearInterval(iv); if (busy) return; clearInterval(iv); showTicker(who, msg); }, 500); }
+  else if (!lead.me && lead.w !== lead0.w && !(R[1] && R[1].tot === lead.tot)) { /* (QA 13 Dec: only an outright new leader; a tie, or a tie re-ordered by holes played, says nothing) */ msg = `${nm(lead.w)} takes the lead at ${tp(lead.tot)}.`; who = lead.w; }
+  if (!msg) return; let n = 0; let calm = 0; const iv = setInterval(() => { n++; const pill = $('#holePill'), busy = document.getElementById('app')?.classList.contains('droning') || !$('#flyUI').hidden || !$('#result').hidden || (typeof HOLESYS !== 'undefined' && HOLESYS.busy) || (pill && !pill.hidden) || $('#holeLdr')?.classList.contains('on'); if (!liveOk() || n > 80) return clearInterval(iv); if (busy) { calm = 0; return; } if (++calm < 3) return; clearInterval(iv); showTicker(who, msg); }, 500); } /* (QA 13 Dec: waits for the hole card to go, the next hole to be built and its fly-over to be done, then 1.5 s of calm, so it never sits over the hole card or the fly-over's leaderboard) */
 function showTicker(who, msg) { mountCss(); if (panel) panel.hidden = true; const t = document.createElement('div'); t.className = 'seaTk'; t.setAttribute('role', 'status'); t.innerHTML = `<span class="tv sea-dsp">TPTV</span><span class="msg"><img src="${face(who)}" alt=""><span>${esc(msg)}</span></span>`; const r = $('#player')?.getBoundingClientRect(), tr = $('#tr')?.getBoundingClientRect(); t.style.top = (Math.max(r ? r.bottom + 24 : 100, tr && tr.height ? tr.bottom : 0) + 10) + 'px'; document.body.appendChild(t); requestAnimationFrame(() => t.classList.add('on')); setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 400); }, 4500); }
 function mountCss() { mount(); }
 
