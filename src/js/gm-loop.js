@@ -378,6 +378,7 @@ function animWakeHud() { if (!ANIM_PARK || !PARK.hud) return; document.querySele
 const COVER_SKIP = true;
 const _cov = {};
 function glCovered() {
+  if (document.documentElement.classList.contains('seaOpen')) return true; /* SEA_COVER (v927): the Season overlay (season.js) covers the whole screen */
   const B = _cov.b || (_cov.b = document.getElementById('boot')); if (!B || B.hidden || B.classList.contains('done')) return false;
   const L = _cov.l || (_cov.l = document.getElementById('mpLobby')), F = _cov.f || (_cov.f = document.getElementById('homeFade')), c = L && !L.hidden ? L : F && F.classList.contains('on') ? F : null; if (!c) return false;
   const sb = getComputedStyle(B), sc = getComputedStyle(c); if (sb.opacity !== '1' || sb.visibility !== 'visible' || sc.opacity !== '1' || sc.visibility !== 'visible' || sc.display === 'none' || (c === F && !/^rgb\(/.test(sc.backgroundColor))) return false; /* (the dip: its own solid sky colour under any still) */

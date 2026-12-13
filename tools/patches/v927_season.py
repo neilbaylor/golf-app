@@ -24,3 +24,11 @@ rep("let n = String(name || who || 'Golfer').replace(/[^\\p{L}\\p{N} .'-]/gu, ''
 rep("name: String(q.name || 'Golfer').replace(/[^\\p{L}\\p{N} .'-]/gu, '').slice(0, 14) || 'Golfer',", "name: recName(q.name || 'Golfer') || 'Golfer',")
 f.write_text(s)
 print('v927 season wired; BUILD v' + str(int(B) + 1))
+
+# v927 (perf agent): the Season overlay is opaque, so the 3D home under it is not drawn while it's open (glCovered)
+f = R / 'src' / 'js' / 'gm-loop.js'; s = f.read_text()
+a = "function glCovered() {\n"
+if "classList.contains('seaOpen')" not in s:
+    assert s.count(a) == 1
+    s = s.replace(a, a + "  if (document.documentElement.classList.contains('seaOpen')) return true; /* SEA_COVER (v927): the Season overlay (season.js) covers the whole screen */\n")
+    f.write_text(s)
