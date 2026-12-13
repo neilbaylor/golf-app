@@ -2475,37 +2475,38 @@ __SP.SND = () => ((() => {
     sqDone = true; N.sq = (N.sq || 0) + 1; squirrel(ac, bus, ac.currentTime + .05, SND_SQUIRREL, w.pan, K(1.15 - w.d / 40, .6, 1)); return true; }
   const SQ_CALL = k => k === 'a' || k === 'c'; /* the calls ride the bird timer; the scamper ('b', 'd') rides a squirrel's run */
   /* ---------- MUSIC (v933): menu music; songs stream through one <audio> element, loops are decoded and loop gapless ---------- */
-  let tkLast = 0; /* sound_v1_tick */
+  let tkLast = 0, musGolf = false; /* sound_v1_tick; v937: the music went out for a round */
   let musG = null, musCur = null, musEl = null, musElN = null, musOwn = null, musIV = 0; const musBuf = {}, musLd = {}, musPos = {};
   const musUrl = n => { const m = window.__MUS; return m && m[n] && !/%%/.test(m[n]) ? m[n] : null; };
   function musOut() { if (!musG) { musG = ac.createGain(); musG.gain.value = MUSIC.v; musG.connect(ac.destination); } return musG; }
   function musPick() { if (!MUSIC || !on || !ac || !armed || document.hidden) return null; try { if (document.documentElement.classList.contains('seaOpen')) return window.__seaMus || null; if (MENU.on) return 'home'; } catch (e) {} return null; }
   function musRamp(g, to, sec) { const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(to, t + sec); }
-  function musDrop(m, now) { if (!m || m.dead) return; m.dead = true; clearTimeout(m.to); const f = now ? .05 : MUSIC.fade; try { musRamp(m.g, 0, f); } catch (e) {}
+  function musDrop(m, now, sec) { if (!m || m.dead) return; m.dead = true; clearTimeout(m.to); const f = now ? .05 : sec || MUSIC.fade; try { musRamp(m.g, 0, f); } catch (e) {}
     setTimeout(() => { try { if (m.src) { m.src.onended = null; m.src.stop(); } if (m.el && musOwn === m) { musPos[m.n] = m.el.currentTime; m.el.pause(); musOwn = null; } m.g.disconnect(); } catch (e) {} }, f * 1000 + 60); }
   function musPlay(m) { try { const p = m.el.play(); if (p && p.catch) p.catch(() => { m.blocked = true; }); } catch (e) { m.blocked = true; } }
-  function musSong(n, T) { const url = musUrl(n); if (!url) return null;
+  function musSong(n, T, fin) { const url = musUrl(n); if (!url) return null;
     if (!musEl) { try { musEl = new Audio(); musEl.preload = 'auto'; musEl.setAttribute('playsinline', ''); musElN = ac.createMediaElementSource(musEl); } catch (e) { musEl = null; return null; } }
     if (musOwn) { const o = musOwn; musOwn = null; musDrop(o, true); } /* (one element: a song still fading out stops at once) */
     const g = ac.createGain(); g.gain.value = T.v; g.connect(musOut()); try { musElN.disconnect(); } catch (e) {} musElN.connect(g);
     const m = { n, g, el: musEl }; musOwn = m; const at = musPos[n] || 0, back = at > 2; /* v934 (Neil 13 Dec): back from a round, the song fades in where it left off; the first time it starts from its start */
-    if (back) { g.gain.value = 0; musRamp(g, T.v, MUSIC.fadeIn || 1.5); } const seek = () => { try { musEl.currentTime = back && (!musEl.duration || at < musEl.duration - 4) ? at : 0; } catch (e) {} };
+    if (fin || back) { g.gain.value = 0; musRamp(g, T.v, fin || MUSIC.fadeBack || 1.5); } /* (v937: fin = back from a round) */ const seek = () => { try { musEl.currentTime = back && (!musEl.duration || at < musEl.duration - 4) ? at : 0; } catch (e) {} };
     if (musEl.getAttribute('src') !== url) { musEl.src = url; if (back) musEl.addEventListener('loadedmetadata', seek, { once: true }); } else seek();
     musEl.onended = () => { if (m.dead || musOwn !== m) return; musPos[n] = 0; m.to = setTimeout(() => { if (m.dead || musOwn !== m) return; try { musEl.currentTime = 0; } catch (e) {} musPlay(m); }, T.gap * 1000); };
     musPlay(m); return m; }
   function musGet(n) { if (musBuf[n]) return Promise.resolve(musBuf[n]); if (musLd[n]) return musLd[n]; const url = musUrl(n); if (!url) return Promise.resolve(null);
     return (musLd[n] = (async () => { try { const a = await (await fetch(url)).arrayBuffer(); let dc = ac; try { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (O && MUSIC.rate) dc = new O(2, 1, MUSIC.rate); } catch (e) {}
       const b = await new Promise((ok, no) => { const r = dc.decodeAudioData(a, ok, no); if (r && r.then) r.then(ok, no); }); musBuf[n] = b; return b; } catch (e) { return null; } finally { delete musLd[n]; } })()); }
-  function musLoop(n, T) { const g = ac.createGain(); g.gain.value = 0; g.connect(musOut()); const m = { n, g };
+  function musLoop(n, T, fin) { const g = ac.createGain(); g.gain.value = 0; g.connect(musOut()); const m = { n, g };
     musGet(n).then(b => { if (!b || m.dead || !ac) return; const s = ac.createBufferSource(); s.buffer = b; s.loop = true;
       const off = b.duration - (T.pre + T.L + 1) > .012 ? 1024 / 48000 : 0; /* (a decoder that keeps the AAC priming: the loop points move with it; the file's 0.5 s / 1 s margins keep the seam right either way) */
-      s.loopStart = T.pre + off; s.loopEnd = T.pre + T.L + off; s.connect(g); s.start(ac.currentTime + .02, s.loopStart); m.src = s; musRamp(g, T.v, .8); });
+      s.loopStart = T.pre + off; s.loopEnd = T.pre + T.L + off; s.connect(g); s.start(ac.currentTime + .02, s.loopStart); m.src = s; musRamp(g, T.v, fin || .8); });
     return m; }
   function musTick() { if (!MUSIC || !ac) return; const want = musPick(), cur = musCur && !musCur.dead ? musCur.n : null;
     if (want === cur) { if (musCur && musCur.blocked) { musCur.blocked = false; musPlay(musCur); } return; } /* (blocked: tried again on the next tap, inside its gesture) */
     if (want && ac.state !== 'running') ac.resume().catch(() => {}); /* (the birds' idle sleep may have put the context to sleep) */
-    musDrop(musCur); musCur = null; if (!want || MUSIC.T[want].k === 'song') for (const k in musBuf) if (MUSIC.T[k]) delete musBuf[k]; /* (the tour's loops stay decoded while the tour is open, and go when it closes) */
-    const T = want && MUSIC.T[want]; if (!T) return; musCur = T.k === 'song' ? musSong(want, T) : musLoop(want, T);
+    const golf = !want && on && armed && !document.hidden; musDrop(musCur, false, golf ? MUSIC.fadeGolf : 0); if (golf) musGolf = true; /* v937: into a round, the long fade out */
+    musCur = null; if (!want || MUSIC.T[want].k === 'song') for (const k in musBuf) if (MUSIC.T[k]) delete musBuf[k]; /* (the tour's loops stay decoded while the tour is open, and go when it closes) */
+    const T = want && MUSIC.T[want]; if (!T) return; const fin = musGolf ? MUSIC.fadeIn : 0; musGolf = false; musCur = T.k === 'song' ? musSong(want, T, fin) : musLoop(want, T, fin); /* (v937: back from a round, the long fade in) */
     if (want === 'tour') for (const k in MUSIC.S) musGet(k); } /* (the stings are small: fetched with the tour's music so they play on time) */
   function musSting(n) { if (!MUSIC || !MUSIC.S[n] || !on || !ac || !armed || document.hidden) return; musGet(n).then(b => { if (!b || !on || document.hidden) return;
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = MUSIC.v * MUSIC.S[n]; s.connect(g); g.connect(ac.destination); s.start(ac.currentTime + .02);
