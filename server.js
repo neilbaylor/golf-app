@@ -31,7 +31,7 @@ files['/index.html'] = files['/'];
 if (fs.existsSync(path.join(__dirname, 'sw.js'))) files['/sw.js'] = [fs.readFileSync(path.join(__dirname, 'sw.js')), 'text/javascript; charset=utf-8']; /* SW_ON (v406): the service worker; served no-cache so a new one is picked up at once */
 /* SPLIT_FILES (perf2, Neil 16 Nov): tools/split_build.py writes the page as index.html plus content-hashed scripts (game/crew/hunt/aug.<hash>.js). They are served with
    a cache-forever header (a new build means new names), compressed like the page (gzip at start, brotli off the main thread). ROLLBACK: false (or a --single build) -> as before. */
-const SPLIT_FILES = true, HASHED = /^\/(game|crew|hunt|aug|osler|tut|pinevalley|riviera|lab|gm-[a-z0-9]+)\.[0-9a-f]{10}\.js$/; /* (osler: OslerBrook, Neil's secret link only; gm-*: the game code's parts, SPLIT_MORE) */
+const SPLIT_FILES = true, HASHED = /^\/(game|crew|hunt|aug|osler|tut|pinevalley|riviera|lab|season|gm-[a-z0-9]+)\.[0-9a-f]{10}\.js$/; /* (osler: OslerBrook, Neil's secret link only; gm-*: the game code's parts, SPLIT_MORE) */
 if (SPLIT_FILES) for (const n of fs.readdirSync(__dirname)) if (HASHED.test('/' + n)) files['/' + n] = [fs.readFileSync(path.join(__dirname, n)), 'text/javascript; charset=utf-8'];
 /* BR_ASYNC (Neil 11-16 14:12, "can't load the page" after a deploy): the 4 MB page's brotli (quality 11) ran synchronously before listen(), tens of seconds of CPU on a small box, so a new
    deploy started slowly. Now gzip is made at start (well under a second) and the server listens straight away; brotli is made off the main thread and served once it's ready (gzip until then).
@@ -276,7 +276,7 @@ const MP = (() => {
   function room(code) { let R = rooms.get(code); if (!R) { R = { code, players: [], course: 'hunt', phase: 'lobby', hole: 0, pars: [], seed: crypto.randomBytes(4).readUInt32BE(0), turn: null, tstate: null, shotN: 0, timers: {}, made: now() }; rooms.set(code, R); } return R; }
   function clearT(R, k) { if (R.timers[k]) { clearTimeout(R.timers[k]); delete R.timers[k]; } }
   function setT(R, k, ms, fn) { clearT(R, k); R.timers[k] = setTimeout(() => { delete R.timers[k]; fn(); }, Math.max(0, ms)); }
-  function nameFor(R, p, who, name) { let n = String(name || who || 'Golfer').replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 14) || 'Golfer'; const same = R.players.filter(q => q !== p && q.name.replace(/ \d$/, '') === n).length; return same ? n + ' ' + (same + 1) : n; }
+  function nameFor(R, p, who, name) { let n = recName(name || who || 'Golfer') || 'Golfer'; /* NAME_10 (v927): the course-record name's rule */ const same = R.players.filter(q => q !== p && q.name.replace(/ \d$/, '') === n).length; return same ? n + ' ' + (same + 1) : n; }
 
   const int = (x, lo, hi, d) => typeof x === 'number' && isFinite(x) ? Math.max(lo, Math.min(hi, Math.round(x))) : d;
   function endRoom(R) { for (const k in R.timers) clearT(R, k); for (const [k, e] of ENDED) if (now() - e.at > 900000) ENDED.delete(k); /* forget rounds ended over 15 min ago (wasEnded ignores them anyway) */ ENDED.set(R.code, { at: now(), sids: new Set(R.players.map(p => p.sid).filter(Boolean)), ids: new Set(R.players.map(p => p.id)) }); if (rooms.get(R.code) === R) rooms.delete(R.code); endedN++;
@@ -292,7 +292,7 @@ const MP = (() => {
     const ball = b => b && typeof b === 'object' ? { u: num(b.u, -2000, 2000) ? b.u : 0, v: num(b.v, -2000, 2000) ? b.v : 0, lie: String(b.lie || 'tee').slice(0, 12), stroke: int(b.stroke, 1, 40, 1), toPin: num(b.toPin, 0, 1e4) ? b.toPin : 1e4, done: !!b.done, holed: !!b.holed, ...(b.wait ? { wait: true } : {}), ...(b.puNow ? { puNow: true } : {}), ...(b.left ? { left: true } : {}), ...(b.out ? { out: true } : {}) } : null;
     const seen = new Set(); R.players = [];
     for (const q of s.players) { if (!q || typeof q.id !== 'string' || !/^[A-Za-z0-9]{1,12}$/.test(q.id) || seen.has(q.id)) continue; seen.add(q.id);
-      R.players.push({ id: q.id, sid: null, seat: int(q.seat, 0, T.MAX - 1, R.players.length), name: String(q.name || 'Golfer').replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 14) || 'Golfer', who: /^[a-z]{2,16}$/.test(q.who || '') ? q.who : 'neil', lefty: !!q.lefty, c: null, discAt: now(), scores: sc(q.scores), ball: ball(q.ball), pu: !!q.pu, wait: !!q.wait, ...(q.out ? { out: true } : {}) }); }
+      R.players.push({ id: q.id, sid: null, seat: int(q.seat, 0, T.MAX - 1, R.players.length), name: recName(q.name || 'Golfer') || 'Golfer', who: /^[a-z]{2,16}$/.test(q.who || '') ? q.who : 'neil', lefty: !!q.lefty, c: null, discAt: now(), scores: sc(q.scores), ball: ball(q.ball), pu: !!q.pu, wait: !!q.wait, ...(q.out ? { out: true } : {}) }); }
     R.players.sort((a, b) => a.seat - b.seat);
     R.turn = R.phase === 'play' && R.players.some(p => p.id === s.turn) ? s.turn : null; R.tstate = R.turn ? 'aim' : null; R.shot = null; R.autoFor = null; R.idle = { start: now(), held: 0, holdAt: null };
     if (R.phase === 'play' && !R.turn) { const live = R.players.filter(p => p.ball && !p.ball.done); if (!live.length) R.phase = 'hole'; }
