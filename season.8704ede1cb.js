@@ -201,11 +201,17 @@ function scrHub() {
 let talkTO = 0;
 const rig = (who, sz, talk, opts = {}) => { const tall = opts.head ? sz : Math.round(sz * 1.25), vb = who === 'chip' ? (opts.head ? '-62 -72 124 124' : '-80 -76 160 200') : (opts.head ? '-62 -70 124 124' : '-80 -76 160 200');
   return `<svg role="img" aria-label="${who === 'chip' ? 'Chip Doyle, TPTV play-by-play' : 'Fern Birdwell, TPTV on-course reporter'}" width="${sz}" height="${tall}" viewBox="${vb}" class="tpr tp-live tp-${talk} rig-${who}" style="display:block;overflow:hidden">${who === 'chip' ? SA_CHIP() : SA_FERN(!!opts.headset, !opts.headset && !opts.head)}</svg>`; };
+const SEA_TYPE = { cps: 30, read: 1500, perCh: 14 }; /* v957: the booth's lines type out (letters a second); then at least read ms (or perCh ms a letter) to read before the next. null = as v956 */
+let typeRAF = 0;
+const typeMs = l => SEA_TYPE ? l.t.length / SEA_TYPE.cps * 1000 : Math.min(4200, 700 + l.t.length * 42), readMs = l => SEA_TYPE ? Math.max(SEA_TYPE.read, l.t.length * SEA_TYPE.perCh) : 900;
+function typeLine(p, t) { cancelAnimationFrame(typeRAF); root._typing = null; if (!SEA_TYPE) { p.textContent = t; return; } p.innerHTML = '<span></span><span style="opacity:0"></span>'; const a = p.firstChild, b = p.lastChild; b.textContent = t; const t0 = performance.now(); let n = 0; root._typing = { p, t };
+  const step = now => { if (!root._typing || root._typing.p !== p) return; const k = Math.min(t.length, Math.floor((now - t0) * SEA_TYPE.cps / 1000)); if (k !== n) { n = k; a.textContent = t.slice(0, n); b.textContent = t.slice(n); } if (n < t.length) typeRAF = requestAnimationFrame(step); else root._typing = null; }; typeRAF = requestAnimationFrame(step); } /* v957: typed into the bubble's own size (the rest of the line laid out, unseen) */
+function typeDone() { const T = root._typing; if (!T) return false; cancelAnimationFrame(typeRAF); root._typing = null; T.p.textContent = T.t; if (root._mouth) root._mouth(); return true; } /* v957: a tap finishes the line */
 function speak(lines, i) { /* the booth: one line at a time, the speaker's mouth moving while it reads */
   const sc = root.querySelector(':scope > .sea-scr:last-of-type') || root, l = lines[i], c = sc.querySelector('.rig-chip'), f = sc.querySelector('.rig-fern'), tag = sc.querySelector('.sea-who2'), p = sc.querySelector('.sea-bub p'), b = sc.querySelector('.sea-bub');
-  if (!l || !p) return; p.textContent = l.t; tag.textContent = l.s === 'chip' ? 'Chip Doyle' : 'Fern Birdwell'; tag.style.background = l.s === 'chip' ? '#2a4a7a' : '#c45a2a'; b.classList.toggle('fern', l.s === 'fern');
+  if (!l || !p) return; typeLine(p, l.t); tag.textContent = l.s === 'chip' ? 'Chip Doyle' : 'Fern Birdwell'; tag.style.background = l.s === 'chip' ? '#2a4a7a' : '#c45a2a'; b.classList.toggle('fern', l.s === 'fern');
   const set = (el, t) => { if (el) el.setAttribute('class', `tpr tp-live tp-${t} rig-${el === c ? 'chip' : 'fern'}`); };
-  set(c, l.s === 'chip' ? 'always' : 'listen'); set(f, l.s === 'fern' ? 'always' : 'listen'); clearTimeout(talkTO); talkTO = setTimeout(() => { set(c, 'listen'); set(f, 'listen'); }, Math.min(4200, 700 + l.t.length * 42)); }
+  set(c, l.s === 'chip' ? 'always' : 'listen'); set(f, l.s === 'fern' ? 'always' : 'listen'); clearTimeout(talkTO); root._mouth = () => { clearTimeout(talkTO); set(c, 'listen'); set(f, 'listen'); }; talkTO = setTimeout(root._mouth, typeMs(l)); }
 function boothLines(day) {
   const e = ev(), F = S.f, g = F.guess, me = myMoneyPos(), seasonOpen = S.ev === 0, L = [];
   if (day === 1) {
@@ -234,8 +240,8 @@ function scrBooth(day) { musNext = musTalk();
     <div class="sea-talk" data-go="line"><span class="sea-dsp sea-who2">Chip Doyle</span><div class="sea-bub"><p></p></div></div>
     ${goBtn(`Tee Off · Day ${day}`, 'tee').replace('class="sea-go"', 'class="sea-go sea-wait"')}</div>`; }
 let lineTO = 0; /* v943 (Neil 13 Dec): the booth's lines move on by themselves; Tee Off fades in when they're done */
-const lineMs = l => Math.min(4200, 700 + l.t.length * 42) + 900;
-function autoLine() { clearTimeout(lineTO); const L = root._lines, i = root._li, l = L && L[i]; if (!l) return; lineTO = setTimeout(() => { if (root._lines !== L || root._li !== i) return; if (i + 1 < L.length) { root._li = i + 1; speak(L, i + 1); autoLine(); } else teeIn(); }, lineMs(l)); }
+const lineMs = l => typeMs(l) + readMs(l); /* (v957: the typing, then a read) */
+function autoLine(ms) { clearTimeout(lineTO); const L = root._lines, i = root._li, l = L && L[i]; if (!l) return; lineTO = setTimeout(() => { if (root._lines !== L || root._li !== i) return; if (i + 1 < L.length) { root._li = i + 1; speak(L, i + 1); autoLine(); } else teeIn(); }, ms || lineMs(l)); }
 function teeIn() { const b = root.querySelector(':scope > .sea-scr:last-of-type .sea-go.sea-wait'); if (b) b.classList.add('in'); }
 const FLAG_COL = { riviera: '#fffaf0', pinevalley: '#8a1c33' }; /* v943: the course's own pin flag (as the game paints it: yellow, Palisade white, Coniferous burgundy) */
 function flagArt(e) { const c = FLAG_COL[e.cid] || '#ffcf2e', cr = crest(e.cid), oval = e.cid === 'hunt';
@@ -400,7 +406,7 @@ const ACT = {
     S = fresh(); S.name = n; S.who = w; save(); tpaT('tour_career_start', { golfer: w }); if (i && i.dataset.t) try { localStorage.setItem(NAME_K, n); } catch (e) {} /* the shared name: whichever box you typed it in last fills the others next time (only a typed name, never a golfer's) */ showScr(scrHub()); },
   hub() { S.stage = 'hub'; root._peach = false; save(); showScr(scrHub()); },
   booth(d) { const day = +d || 1; if (!S.f || S.f.ev !== S.ev) newField(); if (day === 1 && S.ev === 4 && !root._peach) { root._peach = true; return showScr(scrPeach()); } root._peach = false; S.stage = 'hub'; save(); showScr(scrBooth(day)); },
-  line() { const L = root._lines || []; if (root._li + 1 < L.length) { root._li++; speak(L, root._li); autoLine(); } else { clearTimeout(lineTO); teeIn(); } }, /* (v943: a tap on the bubble moves on sooner) */
+  line() { const L = root._lines || []; if (typeDone()) { const l = L[root._li]; if (l) autoLine(readMs(l)); return; } /* v957: the first tap finishes the typing */ if (root._li + 1 < L.length) { root._li++; speak(L, root._li); autoLine(); } else { clearTimeout(lineTO); teeIn(); } }, /* (v943: a tap on the bubble moves on sooner) */
   tee() { play(root._day || 1); },
   answer(v) { const [qi, ai] = v.split(':').map(Number); S.rep[['h', 's', 'c'][ai]]++; save(); if (root._qs && qi + 1 < root._qs.length) showScr(scrInterview(qi + 1)); else { root._qs = null; after(); } },
   after() { root._qs = null; after(); },
