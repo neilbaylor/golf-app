@@ -518,7 +518,7 @@ const CSS = `
 #season .sea-sub2{font-size:18px;opacity:.85;text-align:center}
 #season .sea-note{font-size:15px;line-height:1.2;opacity:.8}
 #season .sea-pk{font-family:var(--font-display,'Luckiest Guy',system-ui);font-weight:400;font-size:14px;letter-spacing:.02em;color:#c41f62}
-#season .sea-bgsky{position:absolute;inset:0;background:linear-gradient(#8fd0f5 0,#bfe6ff 46%,#6cbf4a 46%,#5cb043 100%)}
+#season .sea-bgsky{position:absolute;inset:0;background:repeating-linear-gradient(135deg,#246f3e 0 26px,#20663a 26px 52px)} /* v959 (Neil 13 Dec, H3): club green, mown stripes (was sky over grass) */
 #season .sea-me{position:relative;display:flex;align-items:center;gap:12px;background:#1d2a1a;color:#fffaf0;border:3px solid #1d2a1a;border-radius:18px;padding:10px 14px 10px 12px;box-shadow:3px 5px 0 #ff5fa2;transform:rotate(-1deg);font:inherit;text-align:left;cursor:pointer;flex:none}
 #season .sea-me img{width:62px;height:62px;border-radius:14px;border:3px solid #ffd23f;flex:none;background:#bfe6ff;box-sizing:border-box}
 @media (max-height:720px){#season .sea-me{padding:7px 12px}#season .sea-me img{width:50px;height:50px}}
@@ -632,7 +632,7 @@ const CSS = `
 #season .sea-also{background:rgba(0,0,0,.18);border:3px dashed rgba(255,250,240,.6);border-radius:16px;padding:10px 12px;color:#fffaf0;display:flex;flex-direction:column;gap:6px;flex:none}
 #season .sea-ar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:17px}
 #season .sea-ar img{width:26px;height:26px;border-radius:50%;border:2px solid #fffaf0;box-sizing:border-box;background:#bfe6ff}
-#season .sea-money{background:linear-gradient(#bfe6ff 0,#bfe6ff 80%,#5cb043 80%)}
+#season .sea-money{background:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%3E%3Ctext%20x%3D%2214%22%20y%3D%2228%22%20font-family%3D%22Arial%20Black%2CArial%2Csans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2220%22%20fill%3D%22%231f6b3a%22%20fill-opacity%3D%22.09%22%20transform%3D%22rotate%28-14%2020%2020%29%22%3E%24%3C%2Ftext%3E%3Ctext%20x%3D%2244%22%20y%3D%2260%22%20font-family%3D%22Arial%20Black%2CArial%2Csans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2220%22%20fill%3D%22%231f6b3a%22%20fill-opacity%3D%22.09%22%20transform%3D%22rotate%2810%2050%2050%29%22%3E%24%3C%2Ftext%3E%3C%2Fsvg%3E\") 0 0/64px 64px,linear-gradient(#d9f0d0,#bfe3b3)} /* v959 (Neil 13 Dec, M3): mint with faint $ signs */
 #season .sea-pill2{font-size:12px;background:#fffaf0;border:3px solid #1d2a1a;border-radius:999px;padding:5px 10px 2px;white-space:nowrap}
 #season .sea-strip{display:flex;align-items:center;justify-content:center;gap:6px;background:#fffaf0;border:3px solid #1d2a1a;border-radius:999px;padding:5px 8px;box-shadow:2px 4px 0 #1d2a1a;flex:none}
 #season .sea-strip i{width:10px;height:3px;background:#1d2a1a;display:block}
