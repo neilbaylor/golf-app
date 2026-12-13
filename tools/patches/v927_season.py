@@ -32,3 +32,11 @@ if "classList.contains('seaOpen')" not in s:
     assert s.count(a) == 1
     s = s.replace(a, a + "  if (document.documentElement.classList.contains('seaOpen')) return true; /* SEA_COVER (v927): the Season overlay (season.js) covers the whole screen */\n")
     f.write_text(s)
+
+# v927 (QA): the link also works in a tab that's already open (hashchange: set or clear the flag, then reload)
+f = R / 'src' / 'index.html'; s = f.read_text()
+a = "history.replaceState(null, '', location.pathname + location.search); } } catch (e) {} /* SEASON: Neil's link (the hash comes off before anything reads it) */"
+if "addEventListener('hashchange', function () { var h = location.hash; if (h !== '#season-n31l'" not in s:
+    assert s.count(a) == 1
+    s = s.replace(a, a + " addEventListener('hashchange', function () { var h = location.hash; if (h !== '#season-n31l' && h !== '#season-off') return; try { if (h === '#season-off') localStorage.removeItem('tp_season_on'); else { localStorage.setItem('tp_season_on', '1'); sessionStorage.setItem('tp_season_open', '1'); } } catch (e) {} history.replaceState(null, '', location.pathname + location.search); location.reload(); }); /* (the link typed into a tab that's already open) */")
+    f.write_text(s)
