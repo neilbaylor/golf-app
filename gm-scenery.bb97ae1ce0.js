@@ -2475,20 +2475,22 @@ __SP.SND = () => ((() => {
     sqDone = true; N.sq = (N.sq || 0) + 1; squirrel(ac, bus, ac.currentTime + .05, SND_SQUIRREL, w.pan, K(1.15 - w.d / 40, .6, 1)); return true; }
   const SQ_CALL = k => k === 'a' || k === 'c'; /* the calls ride the bird timer; the scamper ('b', 'd') rides a squirrel's run */
   /* ---------- MUSIC (v933): menu music; songs stream through one <audio> element, loops are decoded and loop gapless ---------- */
-  let musG = null, musCur = null, musEl = null, musElN = null, musOwn = null, musIV = 0; const musBuf = {}, musLd = {};
+  let musG = null, musCur = null, musEl = null, musElN = null, musOwn = null, musIV = 0; const musBuf = {}, musLd = {}, musPos = {};
   const musUrl = n => { const m = window.__MUS; return m && m[n] && !/%%/.test(m[n]) ? m[n] : null; };
   function musOut() { if (!musG) { musG = ac.createGain(); musG.gain.value = MUSIC.v; musG.connect(ac.destination); } return musG; }
   function musPick() { if (!MUSIC || !on || !ac || !armed || document.hidden) return null; try { if (document.documentElement.classList.contains('seaOpen')) return window.__seaMus || null; if (MENU.on) return 'home'; } catch (e) {} return null; }
   function musRamp(g, to, sec) { const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(to, t + sec); }
   function musDrop(m, now) { if (!m || m.dead) return; m.dead = true; clearTimeout(m.to); const f = now ? .05 : MUSIC.fade; try { musRamp(m.g, 0, f); } catch (e) {}
-    setTimeout(() => { try { if (m.src) { m.src.onended = null; m.src.stop(); } if (m.el && musOwn === m) { m.el.pause(); musOwn = null; } m.g.disconnect(); } catch (e) {} }, f * 1000 + 60); }
+    setTimeout(() => { try { if (m.src) { m.src.onended = null; m.src.stop(); } if (m.el && musOwn === m) { musPos[m.n] = m.el.currentTime; m.el.pause(); musOwn = null; } m.g.disconnect(); } catch (e) {} }, f * 1000 + 60); }
   function musPlay(m) { try { const p = m.el.play(); if (p && p.catch) p.catch(() => { m.blocked = true; }); } catch (e) { m.blocked = true; } }
   function musSong(n, T) { const url = musUrl(n); if (!url) return null;
     if (!musEl) { try { musEl = new Audio(); musEl.preload = 'auto'; musEl.setAttribute('playsinline', ''); musElN = ac.createMediaElementSource(musEl); } catch (e) { musEl = null; return null; } }
     if (musOwn) { const o = musOwn; musOwn = null; musDrop(o, true); } /* (one element: a song still fading out stops at once) */
     const g = ac.createGain(); g.gain.value = T.v; g.connect(musOut()); try { musElN.disconnect(); } catch (e) {} musElN.connect(g);
-    const m = { n, g, el: musEl }; musOwn = m; if (musEl.getAttribute('src') !== url) musEl.src = url; else try { musEl.currentTime = 0; } catch (e) {}
-    musEl.onended = () => { if (m.dead || musOwn !== m) return; m.to = setTimeout(() => { if (m.dead || musOwn !== m) return; try { musEl.currentTime = 0; } catch (e) {} musPlay(m); }, T.gap * 1000); };
+    const m = { n, g, el: musEl }; musOwn = m; const at = musPos[n] || 0, back = at > 2; /* v934 (Neil 13 Dec): back from a round, the song fades in where it left off; the first time it starts from its start */
+    if (back) { g.gain.value = 0; musRamp(g, T.v, MUSIC.fadeIn || 1.5); } const seek = () => { try { musEl.currentTime = back && (!musEl.duration || at < musEl.duration - 4) ? at : 0; } catch (e) {} };
+    if (musEl.getAttribute('src') !== url) { musEl.src = url; if (back) musEl.addEventListener('loadedmetadata', seek, { once: true }); } else seek();
+    musEl.onended = () => { if (m.dead || musOwn !== m) return; musPos[n] = 0; m.to = setTimeout(() => { if (m.dead || musOwn !== m) return; try { musEl.currentTime = 0; } catch (e) {} musPlay(m); }, T.gap * 1000); };
     musPlay(m); return m; }
   function musGet(n) { if (musBuf[n]) return Promise.resolve(musBuf[n]); if (musLd[n]) return musLd[n]; const url = musUrl(n); if (!url) return Promise.resolve(null);
     return (musLd[n] = (async () => { try { const a = await (await fetch(url)).arrayBuffer(); let dc = ac; try { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (O && MUSIC.rate) dc = new O(2, 1, MUSIC.rate); } catch (e) {}
@@ -2508,6 +2510,10 @@ __SP.SND = () => ((() => {
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = MUSIC.v * MUSIC.S[n]; s.connect(g); g.connect(ac.destination); s.start(ac.currentTime + .02);
     if (musG) { musRamp(musG, MUSIC.v * MUSIC.duck, .15); const t = ac.currentTime + b.duration - .6; musG.gain.setValueAtTime(MUSIC.v * MUSIC.duck, Math.max(t, ac.currentTime + .2)); musG.gain.linearRampToValueAtTime(MUSIC.v, Math.max(t, ac.currentTime + .2) + 1.2); }
     s.onended = () => { try { g.disconnect(); } catch (e) {} }; }); }
+  if (MUSIC && MUSIC_PRE) (function musPre(n) { setTimeout(() => { let busy = true; try { const bt = document.getElementById('boot'); busy = (BOOT.on && !(bt && bt.classList.contains('home'))) || (typeof HOLESYS !== 'undefined' && HOLESYS.busy); /* (the home screen counts as loaded: BOOT.on stays up under it) */ } catch (e) {} if (busy && n < 60) return musPre(n + 1); /* v934 MUSIC_PRE: after start-up, in an idle moment */
+    const go = () => { let sea = false; try { sea = localStorage.getItem('tp_season_on') === '1'; } catch (e) {} const L = ['home'].concat(sea ? ['tour', 'bed', 'peach', 'payday', 'board', 'moneyleader', 'seasonover'] : []); let i = 0;
+      const next = () => { if (i >= L.length) return; const u = musUrl(L[i++]); if (!u) return next(); fetch(u, { priority: 'low' }).then(r => r.arrayBuffer()).catch(() => {}).then(() => setTimeout(next, 400)); }; next(); }; /* (one at a time; the service worker keeps each) */
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 5000 }); else go(); }, n ? 3000 : MUSIC_PRE.wait); })(0);
   /* ---------- live context ---------- */
   let armed = false; /* AUDIO_PREWARM: the first tap has armed it (the gesture's unlock and the timers) */
   function sndWarm(c0) { /* SND_WARM: the strike / putt / landing graphs built once, silently (into a gain connected to nothing), in an idle moment */
@@ -2578,7 +2584,7 @@ __SP.SND = () => ((() => {
     prewarm() { try { if (AUDIO_PREWARM && SOUND && on && !ac) sndMk(); } catch (e) { ac = null; } }, /* AUDIO_PREWARM */
     get on() { return on; }, get n() { return { ...N, state: ac ? ac.state : 'none' }; },
     set(v) { on = !!v && SOUND; store.set('sound', on); if (on) unlock(); else if (ac) { try { musDrop(musCur, true); musCur = null; ac.suspend().catch(() => {}); } catch (e) {} } },
-    mus() { try { musTick(); } catch (e) {} }, sting(n) { try { musSting(n); } catch (e) {} }, get musNow() { return musCur && !musCur.dead ? musCur.n + (musCur.blocked ? ':blocked' : '') + (musCur.src || (musCur.el && !musCur.el.paused) ? '' : ':waiting') : null; }, /* v933 MUSIC: a screen changed; a sting; what's playing (for tests) */
+    mus() { try { musTick(); } catch (e) {} }, sting(n) { try { musSting(n); } catch (e) {} }, get musNow() { return musCur && !musCur.dead ? musCur.n + (musCur.blocked ? ':blocked' : '') + (musCur.src || (musCur.el && !musCur.el.paused) ? '' : ':waiting') + (musCur.el ? '@' + Math.round(musCur.el.currentTime) : '') : null; }, /* v933 MUSIC: a screen changed; a sting; what's playing (for tests) */
     gust(dur, mph) { /* SND_WIND: the game's wind gusts (WIND.update), most of them heard through the pines */
       if (!SND_NATURE || !SND_WIND || !ac || !on || document.hidden || !playing() || ac.state !== 'running' || (WIND_SOFT && G.view === 'flight') || R() > (WIND_SOFT ? K(.25 + (mph || 0) / 24, .3, .75) : .75)) return; gustT = performance.now(); N.gust++; const pan = rr(-.5, .5); /* WIND_SOFT: 30-75% of gusts by mph, none while the ball is in the air */ if (WIND_SOFT && WIND_SOFT.idle) { const f = () => { try { if (on && ac && ac.state === 'running' && !document.hidden) nature(ac, bus, ac.currentTime + .05, 'wind', pan, { dur, mph }); } catch (e) {} }; if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 400 }); else setTimeout(f, 0); } /* WIND_SOFT.idle: out of the frame */ else nature(ac, bus, ac.currentTime + .05, 'wind', pan, { dur, mph });
     },
