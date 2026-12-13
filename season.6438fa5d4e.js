@@ -724,7 +724,7 @@ html:not(.seaRound) .seaMed{display:none}
 #seaPanel .sp-h>.sea-dsp{flex:1;font-size:13px;padding:7px 0 4px 10px}
 #seaPanel .sp-td{display:flex;align-items:center;gap:5px;font-size:13px}
 #seaPanel .sp-td i{font-style:normal;font-size:12px;background:#ff4f9a;color:#fff;border:2px solid #1d2a1a;border-radius:6px;padding:3px 5px 0}
-#seaPanel .sp-full{display:flex;align-items:center;justify-content:center;width:100%;border:0;border-top:2.5px solid #1d2a1a;background:#1d2a1a;color:#ffd23f;font-size:12px;height:30px;padding-top:0;padding-bottom:1px;cursor:pointer;pointer-events:auto} /* (v984: padding 3 px top -> 1 px bottom: the label sat ~2 px low in the band, on Neil's phone) */
+#seaPanel .sp-full{display:flex;align-items:center;justify-content:center;width:100%;border:0;border-top:2.5px solid #1d2a1a;background:#1d2a1a;color:#ffd23f;font-size:12px;height:30px;padding-top:7px;cursor:pointer;pointer-events:auto} /* (v984/v985: padding-top 3 -> 7 px: the panel's dark shadow runs on below the band, so the label read high) */
 .sea-dsp{font-family:var(--font-display,'Luckiest Guy',system-ui);letter-spacing:.03em;font-weight:400}
 .sea-fr{display:grid;grid-template-columns:24px 24px minmax(0,1fr) 32px 28px;gap:6px;align-items:center;height:29px;padding:0 9px;border-bottom:1.5px dashed #c9b98f}
 .sea-fr.me{background:#fff3b8;box-shadow:inset 0 0 0 2.5px #ff5fa2}
