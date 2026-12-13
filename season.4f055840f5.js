@@ -181,7 +181,7 @@ function evRow(i) {
   if (r) { cls += ' played'; sub += ` · <b class="sea-pk">${tp(r.tot)}</b> · ${r.lbl}`; right = (r.pos === 1 ? `<span class="sea-won">Won</span>` : '') + `<span class="sea-dsp sea-cash">${r.pay ? usdK(r.pay) : '–'}</span>`; }
   else { right = `<span class="sea-purse"><i>Purse</i><b class="sea-dsp">${e.major ? '$1M' : '$500K'}</b></span>`; if (next) cls += ' next'; if (later) cls += ' later'; if (e.major) cls += ' major'; }
   if (next && S.f && S.f.ev === i && S.f.me[0] != null) sub += ` · Day 1 <b class="sea-pk">${tp(S.f.me[0])}</b>`;
-  return `<div class="${cls}">${next ? '<span class="sea-tag">Up Next</span>' : e.major && !r ? '<span class="sea-tag maj">Major</span>' : ''}${crestEl(e.cid, 'var(--crest)')}<div class="sea-evt"><div class="sea-dsp sea-evn">${esc(e.name)}</div><div class="sea-sub">${sub}</div></div><div class="sea-evr">${right}</div></div>`; }
+  return `<div class="${cls}">${crestEl(e.cid, 'var(--crest)')}<div class="sea-evt"><div class="sea-dsp sea-evn">${esc(e.name)}</div><div class="sea-sub">${next ? '<span class="sea-tag">Up Next</span>' : e.major && !r ? '<span class="sea-tag maj">Major</span>' : ''}${sub}</div></div><div class="sea-evr">${right}</div></div>`; }
 function scrHub() {
   const M = moneyRows(), me = M.find(r => r.me), lead = M[0], def = S.defending === S.who && me.pos === 1;
   const day2 = S.f && S.f.ev === S.ev && S.f.me[0] != null;
@@ -532,7 +532,7 @@ const CSS = `
 #season .sea-ev.major.next{background:#ffe3cf}
 #season .sea-ev.major .sea-evn{color:#1f6b3a}
 #season .sea-tag{position:absolute;left:12px;top:-13px;font:12px/1 var(--font-display,'Luckiest Guy',system-ui);letter-spacing:.03em;background:#ff5fa2;color:#fff;border:2.5px solid #1d2a1a;border-radius:8px;padding:4px 8px 1px;transform:rotate(-3deg);box-shadow:2px 3px 0 #1d2a1a;z-index:1}
-#season .sea-tag.maj{background:#1f6b3a;color:#ffd23f}
+#season .sea-tag.maj{background:#1f6b3a;color:#ffd23f}#season .sea-ev .sea-tag,#season .sea-ev .sea-tag[class]{position:relative;left:auto;top:-1px;display:inline-block;vertical-align:middle;margin-right:7px;font-size:11px;padding:3px 6px 0;border-width:2px;transform:rotate(-2deg);box-shadow:1.5px 2px 0 #1d2a1a;-webkit-text-stroke:0;opacity:1}#season .sea-ev.next,#season .sea-ev.major:not(.played){padding-top:9px}@media (max-height:720px){#season .sea-ev.next,#season .sea-ev.major:not(.played){padding-top:5px}} /* v953: the tags inside the tile, before the course name */
 #season .sea-crest{border-radius:50%;background:#fffaf0;border:3px solid #1d2a1a;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden;box-sizing:border-box;width:var(--crest);height:var(--crest)}
 #season .sea-crest img{width:78%;height:78%;object-fit:contain}
 #season .sea-evt{flex:1;min-width:0}

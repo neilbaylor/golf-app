@@ -1,0 +1,128 @@
+Tee Party perf · v950 · 2026-12-13T18:27 · 369 s logged
+(Linux; Android 10; K) Chrome/158.0.0.0 Safari/537.36
+screen 800x1106 @1.5 · render scale 1 · browser · now riviera 10 · display ~90 Hz (median frame 11.1 ms)
+render scale changes: 43s 0.75->1 (aim) · 57s 1->1.25 (result) · 71s 1.25->1 (step up failed: next wait 16 s) · 71s 1.25->1 (result) · 102s 1->1.25 (result) · 112s 1.25->1 (step up failed: next wait 32 s) · 112s 1.25->1 (result) · 129s 1->0.75 (result) · 289s 0.75->1 (swing) · 302s 1->0.75 (step up failed: next wait 16 s) · 302s 1->0.75 (swing) · 369s 0.75->1 (swing) · held down (a step up had to come back down)
+
+view       frames   fps  p50  p95  max >25ms >50ms | js avg  p95 | render cull caddie | tris  calls
+boot          436    45 16.6 33.2  414    26    16 |    1.0  5.2 |    0.3  0.1    0.0 |   17k     7
+home         4897    83 11.1 16.6  155    36     8 |    1.3  3.7 |    0.5  0.2    0.0 |   70k    11
+flyover      2798    85 11.1 16.6   66    20     3 |    4.2  6.1 |    2.1  1.1    0.0 |  263k    62
+swing        7244    73 11.1 16.6  155    23     9 |    3.6  5.7 |    2.2  0.3    0.0 |  198k    55
+aim           643    90 11.1 11.1   22     0     0 |    3.5  5.3 |    1.5  0.6    0.0 |  182k    40
+flight       5719    90 11.1 11.1   66     4     1 |    3.1  4.6 |    1.5  0.8    0.0 |  113k    35
+putt         5048    78 11.1 16.6   77     7     1 |    2.6  3.4 |    1.4  0.2    0.0 |   64k    20
+
+slowest frames: gap-ms view @s-since-open js-ms-of-the-frame-before-the-gap [what happened the frame before | the next]
+   414 boot     @  7.9s   8.3  build:courseSteps+paintCourseSteps+greenTexG+terrainSteps+buildOuterG+buildBridgesG+buildLake+buildFountain+buildSceneryG,getImageData 1,outside 402ms (402: timeout bootPump) | build:buildSceneryG+buildCup+READ.make+MINI.makeG+makeAugCam+makeHomePath+caddieWarmG+upload small textures+upload map texture 2048x768+upload compile+greenTexG+courseSteps+paintCourseSteps,gl tex 59 54.1MB,gl buf 308 7.1MB,gl shader 4/2,getImageData 2,outside 292ms (292: timeout bootPump)
+         js: labPVPaintG:419 17, (anon):65 14, occInst:1367 9
+   399 boot     @  5.6s   0.2  build:courseSteps+paintCourseSteps+greenTexG+terrainSteps+buildOuterG+buildBridgesG+buildLake+buildFountain+buildSceneryG+buildCup+READ.make+MINI.makeG+makeAugCam+makeHomePath+caddieWarmG+upload small textures+upload map texture 2048x768+upload compile,newHole,gl tex 51 47.1MB,gl buf 36 1.2MB,gl shader 6/3,getImageData 1,outside 402ms (402: timeout bootPump) | newHole
+         js: (anon):69 8, inPoly:869 4, (anon):64 4
+   365 boot     @  9.1s  45.3  build:courseSteps+paintCourseSteps+terrainSteps+buildOuterG+buildBridgesG+buildLake+buildFountain+buildSceneryG+buildCup+READ.make+MINI.makeG+makeAugCam+makeHomePath+caddieWarmG+upload small textures+upload compile,tex+3,js,gl tex 52 36.9MB,gl buf 306 4.2MB,gl shader 6/3,getImageData 1,outside 316ms (316: timeout bootPump) | gl buf 26 0.0MB
+         js: (anon):64 4, (anon):69 4, terrainH:169 3
+   332 boot     @  5.2s   0.2  build:courseSteps+paintCourseSteps+terrainSteps+buildOuterG+buildBridgesG+buildLake+buildFountain+buildSceneryG+buildCup+READ.make+MINI.makeG+makeAugCam+makeHomePath+caddieWarmG+upload small textures+upload compile+holeAUGDg+courseGeom+holeMap+greenTexG,newHole,gl tex 52 41.9MB,gl buf 212 4.6MB,gl shader 2/1,getImageData 1,outside 340ms (340: timeout bootPump) | build:courseSteps+paintCourseSteps,newHole
+         js: groundHeight:208 3, step:93 3, (anon):64 3
+   282 boot     @  8.2s   0.3  build:buildSceneryG+buildCup+READ.make+MINI.makeG+makeAugCam+makeHomePath+caddieWarmG+upload small textures+upload map texture 2048x768+upload compile+greenTexG+courseSteps+paintCourseSteps,gl tex 59 54.1MB,gl buf 308 7.1MB,gl shader 4/2,getImageData 2,outside 292ms (292: timeout bootPump) | build:courseSteps+paintCourseSteps
+         js: (anon):69 6, terrainH:169 3, polyIdx:864 2
+   182 boot     @ 10.5s   0.1  newHole | newHole,gl tex 3 0.0MB,gl buf 5 0.0MB,gl shader 4/2
+         js: (anon):70 13
+   155 swing    @232.0s   2.9  gl buf 4 0.0MB | js,gl buf 4 0.0MB
+   155 home     @356.6s   0.3  newHole | newHole,gl buf 9 0.0MB
+   155 swing    @232.2s  44.7  js,gl buf 4 0.0MB | gl buf 4 0.0MB
+         js: (anon):70 2
+   149 boot     @  5.8s   0.2  build:greenTexG+courseSteps+paintCourseSteps+holeAUGDg+courseGeom+holeMap,newHole,gl tex 1 0.0MB,gl buf 161 2.7MB,outside 161ms (161: timeout bootPump) | build:courseSteps+paintCourseSteps,newHole
+         js: (anon):70 1, inPoly:869 1, polyIdx:864 1
+
+profiler: 36639 samples at 10 ms (10372 in our script); most often on top:
+  (anon):70 2232, tick:1421 1455, (anon):13 1208, updateCull:1598 1026, frame:397 301, frame:74 282, (anon):241 171, (anon):244 150, lfPick:1574 134, updateCull:14 131
+
+hole-build steps, slowest slice (worst ms / total ms / slices): step
+   138   2227 18020  courseSteps
+   110    391    14  upload compile
+    44    722 11767  terrainSteps
+    44    182    16  terrainSteps (1st slice)
+    23    821  6047  paintCourseSteps
+    17     77    64  buildBridgesG
+    14    174   347  buildOuterG
+    12    765   500  buildSceneryG
+    12     27    16  buildSceneryG (1st slice)
+    11    915 19305  READ.make
+
+boot timeline (ms from page start): game script 1220 · builds 1370 · builds done 2340 · warm-up start 3066 · fonts 3094 · "Warming up" shown 3708 · dials baked 4216 · physics warm 4222 · augusta:1 built 9063 · riviera:10 built 9063 · pinevalley:1 built 9063 · osler:1 built 9063 · all builds done 9063 · practice swing 9493 · settled, cover lifts 9808 · rehearsed 10119 · page 445 · DOM ready 3239
+
+map worker: on · maps painted there 32 (straight to the GPU 32) · fell back 0 · the boot's own map: painted (none kept; 36+24 ms to write down + hash)
+
+work outside the frame over 4 ms (worst ms / total ms / times): what
+   402   1988   10  timeout bootPump
+    39     65    6  timeout run
+    24     40    2  idle f
+    19     62    4  timeout () => { swap(el, g); raf2(() => { I.run(c, [{ a: -RIM, tw: 26, o
+    13     13    1  timeout () => { if (G.firstSwing) AV.say(line('greet'), { mood: 'happy',
+    12     50    6  timeout finishShot
+    11     79   22  frame finishShot (the result card)
+     9      9    1  timeout relist
+     5      5    1  timeout line
+
+hole swaps: hole / built before asked? / waited ms / swap ms (old hole freed ms) / after-swap ms / next 3 frame gaps ms
+  hunt:1      built      0     1 (0)    21  33 17 17
+  augusta:1   built    269     2 (0)     3  11 22 11
+  augusta:10  NOT built   1776     4 (3)     2  11 33 33
+  augusta:11  built      0     2 (0)    10  11 33 22
+  augusta:12  built      0     5 (2)     9  11 33 22
+  augusta:13  NOT built     37     3 (1)    11  11 33 11
+  augusta:14  built      0     4 (2)    10  11 33 22
+  augusta:15  built      0     4 (2)     8  11 33 22
+  augusta:10  built      0     5 (2)     3  11 55 55
+  osler:1     built    271     2 (0)     3  11 11 11
+  riviera:10  built    272     2 (0)     3  11 22 22
+  pinevalley:1 built    265     1 (0)     3  11 11 11
+  pinevalley:10 NOT built   3496     2 (1)     2  17 33 17
+  pinevalley:11 built      0     1 (0)    10  11 33 11
+  pinevalley:10 built      0     6 (3)     2  11 55 44
+  augusta:10  built    264     1 (0)     2  11 11 11
+  osler:1     built    263     1 (0)     3  11 11 11
+  pinevalley:10 built    271     1 (0)     3  11 11 11
+  riviera:10  built    264     1 (0)     2  11 11 11
+  augusta:10  built    263     2 (0)     2  11 11 11
+  hunt:1      built    264     1 (0)     3  11 11 11
+  riviera:10  built    272     1 (0)     2  11 11 11
+
+caddie set-ups (40): wall ms / cpu ms / slices / mode / hole
+     27     8    3  full · osler 1
+     76    32    7  full · riviera 10
+     34    17    5  full · pinevalley 1
+     54    12    4  full · pinevalley 10
+     56    17    6  full · pinevalley 10
+     23     2    3  sand · pinevalley 10
+     84    24    7  full · pinevalley 11
+     44    13    5  full · pinevalley 11
+    111    20    5  full · pinevalley 10
+     13     8    3  full · augusta 10
+     15     9    3  full · osler 1
+     24    13    4  full · pinevalley 10
+     25    14    4  full · riviera 10
+     23    12    4  full · augusta 10
+     27    14    4  full · hunt 1
+     27    15    4  full · riviera 10
+  median 40 ms · worst 266 ms
+
+pin cam skipped (shots landing within 30 ft): time / hole / mode / landed ft / why
+  17:02:48  osler 1  full  15 ft  distance: landed 15 ft, finished 14 ft
+  17:03:13  osler 2  pitch  4 ft  not a full swing (pitch)
+  17:03:33  osler 3  pitch  5 ft  not a full swing (pitch)
+  17:03:33  osler 3  pitch  4 ft  not a full swing (pitch)
+  22:45:25  riviera 10  pitch  11 ft  not a full swing (pitch)
+  22:45:48  riviera 11  pitch  2 ft  not a full swing (pitch)
+  22:45:48  riviera 11  pitch  2 ft  not a full swing (pitch)
+  22:46:50  riviera 14  pitch  10 ft  not a full swing (pitch)
+  22:47:59  riviera 17  pitch  1 ft  not a full swing (pitch)
+  22:47:59  riviera 17  pitch  1 ft  not a full swing (pitch)
+  18:21:16  augusta 10  pitch  1 ft  not a full swing (pitch)
+  18:21:16  augusta 10  pitch  3 ft  not a full swing (pitch)
+  18:21:36  augusta 11  full  9 ft  distance: landed 9 ft, finished 9 ft
+  18:21:36  augusta 11  full  18 ft  distance: landed 18 ft, finished 23 ft
+  18:21:54  augusta 12  full  30 ft  distance: landed 30 ft, finished 47 ft
+  18:21:59  augusta 12  flop  3 ft  not a full swing (flop)
+  18:21:59  augusta 12  flop  1 ft  not a full swing (flop)
+  18:26:28  pinevalley 10  full  29 ft  distance: landed 29 ft, finished 41 ft
+  18:26:33  pinevalley 10  sand  22 ft  not a full swing (sand)
+  18:26:33  pinevalley 10  sand  24 ft  not a full swing (sand)
