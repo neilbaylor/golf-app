@@ -346,7 +346,7 @@ function scrPayday() { musSt = 'payday';
   </div>${goBtn('Money List ›', 'money', 'after')}</div>`; }
 function scrMoney(from) {
   const M = moneyRows(), done = S.res.filter(Boolean).length, last = done >= 5;
-  const strip = EV.map((e, i) => `${i ? `<i style="${i > done ? 'opacity:.3' : ''}"></i>` : ''}<span class="sea-cr" style="${i >= done ? 'opacity:.45;' : ''}${e.major ? 'border-color:#1f6b3a' : ''}"><img src="${crest(e.cid)}" alt="${esc(e.name)}, ${i < done ? 'played' : i === done ? 'next' : 'later'}"></span>`).join('');
+  const strip = EV.map((e, i) => `${i ? `<i style="${i > done ? 'opacity:.3' : ''}"></i>` : ''}<span class="sea-cr${i === done && !last ? ' nx' : ''}" style="${i > done || (i === done && last) ? 'opacity:.45;' : ''}${e.major && i !== done ? 'border-color:#1f6b3a' : ''}"><img src="${crest(e.cid)}" alt="${esc(e.name)}, ${i < done ? 'played' : i === done ? 'next' : 'later'}"></span>`).join('');
   const btn = from === 'after' && last ? goBtn('Season Final ›', 'finale') : '', back = from === 'final' ? '<button type="button" class="sea-pill" data-go="finale" data-nav="pop">‹ Back</button>' : '<button type="button" class="sea-pill" data-go="hub" data-nav="pop">‹ Tour</button>'; /* (v942: a back button top left instead of the big yellow one) */
   return `<div class="sea-scr sea-money${btn ? '' : ' nob'}"><div class="sea-s">
     <div class="sea-head">${back}</div>
@@ -639,7 +639,7 @@ const CSS = `
 #season .sea-strip{display:flex;align-items:center;justify-content:center;gap:6px;background:#fffaf0;border:3px solid #1d2a1a;border-radius:999px;padding:5px 8px;box-shadow:2px 4px 0 #1d2a1a;flex:none}
 #season .sea-strip i{width:10px;height:3px;background:#1d2a1a;display:block}
 #season .sea-cr{width:30px;height:30px;border-radius:50%;background:#fffaf0;border:2.5px solid #1d2a1a;display:flex;align-items:center;justify-content:center;box-sizing:border-box;overflow:hidden;flex:none}
-#season .sea-cr img{width:80%;height:80%;object-fit:contain}
+#season .sea-cr img{width:80%;height:80%;object-fit:contain}#season .sea-money .sea-pill2{background:none;border:0;padding:0;font:15px var(--font-hand,'Patrick Hand',system-ui);letter-spacing:0;color:#1d2a1a;opacity:.75}#season .sea-money .sea-strip{background:none;border:0;box-shadow:none;padding:2px 0;gap:4px}#season .sea-money .sea-strip i{width:18px;height:0;background:none;border-top:3px dotted #1d2a1a;opacity:.6}#season .sea-money .sea-cr{width:40px;height:40px;border-width:3px;box-shadow:2px 3px 0 #1d2a1a}#season .sea-money .sea-cr.nx{border-color:#ff5fa2;box-shadow:0 0 0 2.5px #1d2a1a,2px 3px 0 2.5px #1d2a1a} /* v963: the Money List header, option 2 */
 #season .sea-peach{background:#ffe3cf}
 #season .sea-maj{font-size:15px;background:#1f6b3a;color:#ffd23f;border:3px solid #1d2a1a;border-radius:10px;padding:6px 16px 3px;transform:rotate(-3deg);box-shadow:3px 4px 0 #1d2a1a}
 #season .sea-race{background:#1d2a1a;color:#fffaf0;border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;flex:none}
