@@ -657,10 +657,11 @@ __SP.$1be93c5f = () => { (() => {
   let ask = null; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; if (!standalone) inst.hidden = false; });
   inst.addEventListener('click', async e => { e.stopPropagation(); if (!ask) return; ask.prompt(); try { await ask.userChoice; } catch (err) {} ask = null; inst.hidden = true; });
   window.addEventListener('appinstalled', () => { inst.hidden = true; });
-  const root = document.documentElement, canFs = !standalone && document.fullscreenEnabled && root.requestFullscreen;
-  const sync = () => { const on = !!document.fullscreenElement; fs.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen'); fs.querySelector('path').setAttribute('d', on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'); };
-  if (canFs) { fs.hidden = false; document.addEventListener('fullscreenchange', sync);
-    fs.addEventListener('click', e => { e.stopPropagation(); (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen({ navigationUI: 'hide' })).catch(() => {}); }); }
+  const root = document.documentElement, D = document, fsStd = !!(D.fullscreenEnabled && root.requestFullscreen), fsWk = !fsStd && !!(D.webkitFullscreenEnabled && root.webkitRequestFullscreen), canFs = !standalone && (fsStd || fsWk); /* v936: Safari on iPhone has it under the webkit names */
+  const fsEl = () => D.fullscreenElement || D.webkitFullscreenElement || null;
+  const sync = () => { const on = !!fsEl(); fs.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen'); fs.querySelector('path').setAttribute('d', on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'); };
+  if (canFs) { fs.hidden = false; document.addEventListener('fullscreenchange', sync); document.addEventListener('webkitfullscreenchange', sync);
+    fs.addEventListener('click', e => { e.stopPropagation(); try { const p = fsEl() ? (fsStd ? D.exitFullscreen() : D.webkitExitFullscreen()) : (fsStd ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen()); if (p && p.catch) p.catch(() => {}); } catch (er) {} }); }
 })();
 };
 // the golfer board (option F): one row that loops round both ways, and whoever is in the middle is the pick (Neil). The crew is laid out K times over (K odd); when the scrolling settles the view is quietly moved back whole laps to the middle copy (identical layout, so nothing jumps) and the live face is handed to the copy in view
