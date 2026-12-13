@@ -100,24 +100,26 @@ const myMoneyLbl = (sp) => { const M = moneyRows(), me = M.find(r => r.me), t = 
 
 /* ---------- the round: started from the hub, read back from the round card ---------- */
 const inRoom = () => !!(window.__mpRoom || (typeof MPX !== 'undefined' && MPX && MPX.on) || (document.getElementById('mpLobby') && !document.getElementById('mpLobby').hidden));
-const liveOk = () => !!(S && S.live && S.f && !S.live.done && CID === ev(S.live.ev).cid && !inRoom());
+const liveOk = () => !!(S && S.live && S.f && !S.live.done && CID === ev(S.live.ev).cid && !inRoom() && document.documentElement.classList.contains('seaRound')); /* (v944: only a round Season teed off itself) */
 const myToday = () => { const H = ROUND.holes || [], P = typeof PAR_AT_CARD !== 'undefined' && PAR_AT_CARD && G.parPend, pend = P && P.n === HOLE_N && P.len === H.length; return { d: H.reduce((a, h) => a + h.strokes - h.par, 0) + (pend ? P.d : 0), m: H.length + (pend ? 1 : 0) }; };
 function liveRows() { const t = myToday(); return board(S.live.day, t.m, t.d); }
+const tpaT = (n, p) => { try { if (typeof tpa === 'function') tpa(n, p); } catch (e) {} }; /* v942 ANALYTICS: a few tour pings (tour_open, tour_career_start, tour_round_start / _end, tour_event_end, tour_season_end, tour_career_end) */
+let seaPlay = false; /* v944 */
 function play(day) {
   const e = ev(), cid = e.cid; if (inRoom() || !COURSE_DEF[cid]) { toast('That course isn\'t ready yet'); return; }
   if (!S.f || S.f.ev !== S.ev) newField();
   let nine0 = '18'; try { nine0 = NINE.get(cid); if (NINE.has(cid)) NINE.set(cid, '18'); } catch (e) {}
-  S.live = { ev: S.ev, day, nine0, at: Date.now() }; S.stage = 'play' + day; save(); try { sessionStorage.setItem('tp_season_round', String(S.live.at)); } catch (er) {}
+  S.live = { ev: S.ev, day, nine0, at: Date.now() }; S.stage = 'play' + day; save(); tpaT('tour_round_start', { season: S.season, event: ev().cid, day }); try { sessionStorage.setItem('tp_season_round', String(S.live.at)); } catch (er) {}
   try { localStorage.setItem('tp_tut_done', '1'); } catch (er) {} /* (Play would be the tutorial on a device that never did it) */
   try { if (G.who !== S.who && CHARS[S.who]) pickGolfer(S.who); } catch (er) { console.error(er); }
   document.documentElement.classList.add('seaRound'); hidePanel();
   nav = null; musNext = null; showScr(teeing(day)); /* the cover stays up until the hole is on screen (no slide: it's the way into golf) */
   const card = document.querySelector(`#courses .course[data-id="${cid}"]`); try { if (card) card.click(); } catch (er) { console.error(er); }
-  setTimeout(() => { try { $('#playBtn').click(); } catch (er) { console.error(er); } }, 60);
+  setTimeout(() => { try { seaPlay = true; $('#playBtn').click(); } catch (er) { console.error(er); } finally { seaPlay = false; } }, 60); /* (v944: seaPlay = this Play is Season's own) */
   const t0 = Date.now(), iv = setInterval(() => { if (!BOOT.on || Date.now() - t0 > 45000) { clearInterval(iv); if (!BOOT.on) { close(); if (S.live) { S.live.started = true; save(); } } else { endLive(false); resume(); toast('The round didn\'t start. Try again'); } try { hudPar(); } catch (er) {} } }, 150); }
 function finishDay() { /* the round card of a season round: its score is the day's, and one button: Continue */
   const L = S.live, H = ROUND.holes || [], n = S.f.n; if (H.length < n) return false;
-  const d = H.reduce((a, h) => a + h.strokes - h.par, 0); S.f.me[L.day - 1] = d; L.done = true; S.stage = L.day === 1 ? 'board' : 'final'; save(); return true; }
+  const d = H.reduce((a, h) => a + h.strokes - h.par, 0); S.f.me[L.day - 1] = d; L.done = true; tpaT('tour_round_end', { season: S.season, event: ev(S.f.ev).cid, day: L.day, score: d }); S.stage = L.day === 1 ? 'board' : 'final'; save(); return true; }
 function endLive(done) { const L = S.live; if (!L) return; try { const cid = ev(L.ev).cid; if (L.nine0 && L.nine0 !== '18' && NINE.has(cid)) { NINE.set(cid, L.nine0); if (NINEUI && NINEUI.drawHome) NINEUI.drawHome(); } } catch (e) {}
   if (!done && S.stage.startsWith('play')) S.stage = 'hub'; S.live = null; save(); document.documentElement.classList.remove('seaRound'); hidePanel(); try { sessionStorage.removeItem('tp_season_round'); } catch (e) {} }
 
@@ -132,15 +134,22 @@ let nav = null;
 let musNext = 'tour', musSt = null; /* v933 MUSIC: the track the next screen wants, and a sting for it */
 function seaMus() { try { window.__seaMus = musNext; if (typeof SND !== 'undefined' && SND.mus) { SND.mus(); if (musSt) SND.sting(musSt); } } catch (e) {} musSt = null; musNext = 'tour'; }
 const musTalk = () => { try { return ev(S.f ? S.f.ev : S.ev).major ? 'peach' : 'bed'; } catch (e) { return 'bed'; } }; /* (Neil 13 Dec: Spring Major under The Peach's booth and interview) */
-function showScr(h) { mount(); clearTimeout(talkTO); seaMus(); if (root._navEnd) root._navEnd(); const old = !root.hidden && nav && root.querySelector(':scope > .sea-scr'), dir = nav; nav = null;
+function fitRoom(sc) { const L = sc.classList.contains('sea-scr') ? [sc] : [...sc.querySelectorAll(':scope > .sea-scr')]; /* v942 (Neil 11:57-11:58): rows as tall, and the hub's events as roomy, as the screen leaves room for */
+  for (const x of L) { const s = x.querySelector('.sea-s'); if (!s || !s.lastElementChild) continue; const go = x.querySelector(':scope > .sea-go'), lim = (go ? go.getBoundingClientRect().top : x.getBoundingClientRect().bottom) - 14, end = () => lim - s.lastElementChild.getBoundingClientRect().bottom;
+    const tab = s.querySelector('.sea-tab'), rows = tab ? tab.querySelectorAll('.sea-mr:not(.hd),.sea-lb:not(.hd)') : []; if (rows.length) { x.style.removeProperty('--row'); const sp = end(); if (sp > 4) x.style.setProperty('--row', Math.min(46, Math.floor(rows[0].getBoundingClientRect().height + sp / rows.length)) + 'px'); }
+    const evs = s.querySelector('.sea-evs'); if (evs) { const E = [...evs.querySelectorAll('.sea-ev')]; evs.style.gap = ''; E.forEach(e => { e.style.paddingTop = e.style.paddingBottom = ''; }); const sp = end(); if (sp > 4 && E.length > 1) { const g = Math.min(10, sp * .6 / (E.length - 1)), g0 = parseFloat(getComputedStyle(evs).rowGap) || 0; evs.style.gap = (g0 + g) + 'px'; const p = Math.min(5, (sp - g * (E.length - 1)) / (2 * E.length)); if (p > .5) E.forEach(e => { const cs = getComputedStyle(e); e.style.paddingTop = parseFloat(cs.paddingTop) + p + 'px'; e.style.paddingBottom = parseFloat(cs.paddingBottom) + p + 'px'; }); } } } }
+function fitTtl(sc) { const bt = document.getElementById('bootTitle'), br = bt && bt.getBoundingClientRect(), hfs = br && br.height > 10 ? parseFloat(getComputedStyle(bt).fontSize) : 0; /* the home screen's TEE PARTY, under the tour: its size and its top, read off it */
+  sc.querySelectorAll('.sea-ttl').forEach((t, i) => { t.style.fontSize = hfs ? hfs + 'px' : ''; const w = (t.parentElement || t).clientWidth - 8; if (w > 0 && t.scrollWidth > w) t.style.fontSize = Math.floor(parseFloat(getComputedStyle(t).fontSize) * w / t.scrollWidth) + 'px';
+    const tc = t.closest('.sea-tc'); if (!i && hfs && tc && tc.parentElement && tc.parentElement.classList.contains('sea-s')) { tc.style.marginTop = ''; const dy = br.top - t.getBoundingClientRect().top; if (Math.abs(dy) > .5) tc.style.marginTop = Math.max(0, parseFloat(getComputedStyle(tc).marginTop) + dy) + 'px'; } }); } /* v942: the title the home title's size and height (one too wide steps down just enough) */
+function showScr(h) { mount(); clearTimeout(talkTO); clearTimeout(lineTO); seaMus(); if (root._navEnd) root._navEnd(); const old = !root.hidden && nav && root.querySelector(':scope > .sea-scr'), dir = nav; nav = null;
   if (old && !matchMedia('(prefers-reduced-motion: reduce)').matches && old.animate) { /* NAV_SLIDE (Neil 12 Dec): iOS-style push / pop between the tour's screens; none when the tour opens from home or comes back from a round */
     root._navAt = performance.now(); const t = document.createElement('template'); t.innerHTML = h; const nw = t.content.firstElementChild; root.querySelectorAll(':scope > :not(.sea-scr)').forEach(x => x.remove()); root.appendChild(t.content);
     const push = dir !== 'pop', E = 'cubic-bezier(.2,.8,.2,1)', D = 380, top = push ? nw : old, under = push ? old : nw; top.style.zIndex = 2; under.style.zIndex = 1; top.style.boxShadow = '-8px 0 24px rgba(0,0,0,.25)';
     root.classList.add('nav'); top.animate(push ? [{ transform: 'translateX(100%)' }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'translateX(100%)' }], { duration: D, easing: E, fill: 'forwards' });
     under.animate(push ? [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'translateX(-30%)', filter: 'brightness(.8)' }] : [{ transform: 'translateX(-30%)', filter: 'brightness(.8)' }, { transform: 'none', filter: 'brightness(1)' }], { duration: D, easing: E, fill: 'forwards' });
     const end = root._navEnd = () => { if (root._navEnd !== end) return; root._navEnd = null; clearTimeout(tid); old.remove(); nw.getAnimations().forEach(a => a.cancel()); nw.style.zIndex = nw.style.boxShadow = ''; root.classList.remove('nav'); }, tid = setTimeout(end, D + 20); /* a tap mid-slide finishes it at once, then counts (QA: a busy phone could otherwise eat the tap) */
-    const s2 = nw.querySelector('.sea-s'); if (s2) s2.scrollTop = 0; if (onPop) { const f = onPop; onPop = null; f(); } return; }
-  root.innerHTML = h; root.hidden = false; root.scrollTop = 0; document.documentElement.classList.add('seaOpen'); const s = root.querySelector('.sea-s'); if (s) s.scrollTop = 0; if (onPop) { const f = onPop; onPop = null; f(); } }
+    const s2 = nw.querySelector('.sea-s'); if (s2) s2.scrollTop = 0; fitTtl(nw); fitRoom(nw); if (onPop) { const f = onPop; onPop = null; f(); } return; }
+  root.innerHTML = h; root.hidden = false; root.scrollTop = 0; document.documentElement.classList.add('seaOpen'); const s = root.querySelector('.sea-s'); if (s) s.scrollTop = 0; fitTtl(root); fitRoom(root); if (onPop) { const f = onPop; onPop = null; f(); } }
 function close() { if (!root) return; clearTimeout(talkTO); root.hidden = true; root.innerHTML = ''; document.documentElement.classList.remove('seaOpen'); try { if (typeof SND !== 'undefined' && SND.mus) SND.mus(); } catch (e) {} }
 function toast(t) { mount(); const d = document.createElement('div'); d.className = 'seaToast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 const goBtn = (txt, act, v, pop) => `<button type="button" class="sea-go" data-go="${act}"${v != null ? ` data-v="${v}"` : ''}${pop ? ' data-nav="pop"' : ''}${txt.length > 16 ? ' style="font-size:calc(var(--btnF) * .8)"' : ''}>${txt}</button>`;
@@ -154,7 +163,7 @@ function scrStart() {
   root._who = cur; const tiles = roster().map(w => `<button type="button" class="sea-g${w === cur ? ' on' : ''}" data-go="pick" data-v="${w}" aria-pressed="${w === cur}"><img src="${face(w)}" alt=""><span>${esc(cname(w))}</span></button>`).join('');
   return `<div class="sea-scr sea-start"><div class="sea-s">
     <div class="sea-head"><button type="button" class="sea-pill" data-go="home">‹ Home</button></div>
-    <div class="sea-tc"><div class="sea-ttl" style="font-size:var(--tt)">New Career</div><div class="sea-sub2">The Tee Party Tour · 5 Events · 1 Major</div></div>
+    <div class="sea-tc"><div class="sea-ttl">New Career</div></div>
     <div class="sea-card"><div class="sea-dsp" style="font-size:18px">Who's Playing?</div><div class="sea-grid">${tiles}</div><div class="sea-who sea-dsp">${whoLine(cur)}</div></div>
     <div class="sea-card"><label for="seaNm" class="sea-dsp" style="font-size:18px">Your Name on the Leaderboard</label>
       <input id="seaNm" type="text" maxlength="10" oninput="this.dataset.t=1" autocomplete="off" autocapitalize="words" spellcheck="false" value="${nmv}"><div class="sea-note">Saved on the device, no account.</div></div>
@@ -173,13 +182,13 @@ function scrHub() {
   const day2 = S.f && S.f.ev === S.ev && S.f.me[0] != null;
   const btn = S.ev >= EV.length ? goBtn('Season Final ›', 'finale') : goBtn(`Tee Off · Day ${day2 ? 2 : 1}`, 'booth', day2 ? 2 : 1);
   return `<div class="sea-scr sea-hub"><div class="sea-bgsky"></div><div class="sea-s">
-    <div class="sea-head"><span class="sea-hl"><button type="button" class="sea-pill" data-go="home" aria-label="Back to the home screen">‹</button><button type="button" class="sea-pill sea-endb" data-go="endask">End Career</button></span>
-      <button type="button" class="sea-pill sea-tro" data-go="trophies">${cupIco()}Trophy Room</button></div>
-    <div class="sea-tc"><div class="sea-ttl" style="font-size:var(--tt)">Tee Party</div><div class="sea-dsp sea-tour">${S.season > 1 ? 'Tour · Season ' + S.season : 'Tour'}</div></div>
-    <button type="button" class="sea-me" data-go="money" data-v="hub" aria-label="${esc(S.name)}, ${ord(me.pos)} on the money list with ${usd(me.m)}. Open the money list">
-      <img src="${face(S.who)}" alt=""><span class="sea-mel"><span class="sea-dsp" style="font-size:22px;line-height:1">${esc(S.name)}${S.defending === S.who && !def ? ` <span title="Defending Champ" aria-label="Defending Champ">${cupIco(14, 16)}</span>` : ''}</span><span class="sea-sub" style="opacity:1">Money List · ${me.m ? myMoneyLbl() : '–'}</span><span class="sea-dsp sea-mlink">Money List ›</span></span>
+    <div class="sea-head"><button type="button" class="sea-pill" data-go="home" aria-label="Back to the home screen">‹ Home</button><span class="sea-hl"><button type="button" class="sea-pill" data-go="money" data-v="hub">Money List</button><button type="button" class="sea-pill" data-go="trophies">${cupIco()}Trophy Room</button></span></div>
+    <div class="sea-tc"><div class="sea-ttl">Tee Party</div><div class="sea-dsp sea-tour">${S.season > 1 ? 'Tour · Season ' + S.season : 'Tour'}</div></div>
+    <div class="sea-me"><button type="button" class="sea-meb" data-go="money" data-v="hub" aria-label="${esc(S.name)}, ${ord(me.pos)} on the money list with ${usd(me.m)}. Open the money list">
+      <img src="${face(S.who)}" alt=""><span class="sea-mel"><span class="sea-dsp" style="font-size:22px;line-height:1">${esc(S.name)}${S.defending === S.who && !def ? ` <span title="Defending Champ" aria-label="Defending Champ">${cupIco(14, 16)}</span>` : ''}</span><span class="sea-sub" style="opacity:1">Money List · ${me.m ? myMoneyLbl() : '–'}</span></span>
       <span class="sea-mer"><span class="sea-dsp sea-big">${usd(me.m)}</span><span class="sea-sub">${!lead.m ? 'Season Opener' : lead.me ? 'Leading' : 'Leader ' + usd(lead.m)}</span></span>
-      <span class="sea-dsp sea-you">You</span>${def ? '<span class="sea-dsp sea-def">Defending Champ</span>' : ''}</button>
+      </button><div class="sea-mep"><button type="button" class="sea-pill sea-mp" data-go="endask">End Career</button></div>
+      ${def ? '<span class="sea-dsp sea-def">Defending Champ</span>' : ''}</div>
     <div class="sea-evs">${EV.map((e, i) => evRow(i)).join('')}</div>
   </div>${btn}</div>`; }
 
@@ -197,7 +206,7 @@ function boothLines(day) {
     L.push({ s: 'chip', t: `Welcome to ${e.club}${e.major ? ' for The Peach, the year\'s only major' : ''}! ${FLAVOR[e.cid]}.` });
     L.push({ s: 'fern', t: seasonOpen ? (S.season > 1 && S.defending === S.who ? `Season ${S.season} starts today, and ${S.name} is the defending champ. Chip, what's the number this week?` : `First event of ${S.season > 1 ? 'Season ' + S.season : 'the season'}, and ${S.name} is on the tee. Chip, what's the number this week?`) : `${S.name} comes in ${myMoneyLbl(1)} on the money list. Chip, what's the number this week?` });
     const mate1 = (F.tee[0].find(x => x.includes(S.who)) || []).find(w => w !== S.who);
-    L.push({ s: 'chip', t: `I think ${tp(g)} wins it.${mate1 ? ` ${S.name} is out with ${nm(mate1)}.` : ''} ${S.season > 1 && S.ev === 0 ? 'The tour plays tougher every year, so go low.' : e.cid === 'pinevalley' ? 'This is the hardest course of the year.' : 'Somebody always goes low here.'}` });
+    L.push({ s: 'chip', t: `I think ${tp(g)} wins it.${mate1 ? ` ${S.name} is out with ${nm(mate1)}.` : ''} ${S.season > 1 && S.ev === 0 ? `The tour plays tougher every year, so ${S.name} will need to go low.` : e.cid === 'pinevalley' ? 'This is the hardest course of the year.' : 'Somebody always goes low here.'}` });
   } else {
     const R = board(1, F.n, F.me[0]), lead = R[0], mine = R.find(r => r.me), back = mine.tot - lead.tot;
     L.push({ s: 'chip', t: `Day 2 at ${theEv(e)}! ${lead.me ? `${S.name} leads at ${tp(lead.tot)}.` : `${nm(lead.w)} leads at ${tp(lead.tot)}.`}` });
@@ -207,7 +216,7 @@ function boothLines(day) {
   return L; }
 function scrBooth(day) { musNext = musTalk();
   const e = ev(), se = innerHeight < 720, anc = se ? 150 : 190, lines = boothLines(day);
-  onPop = () => speak(lines, 0); root._lines = lines; root._li = 0; root._day = day;
+  onPop = () => { speak(lines, 0); autoLine(); }; root._lines = lines; root._li = 0; root._day = day;
   return `<div class="sea-scr sea-booth">
     <div class="sea-room"><svg aria-hidden="true" width="100%" height="100%" style="position:absolute;inset:0"><defs><pattern id="seaWall" width="26" height="26" patternUnits="userSpaceOnUse"><rect width="26" height="26" fill="#4a1c22"/><path d="M0 0 h26 M0 13 h26" stroke="#3a1419" stroke-width="2"/></pattern></defs><rect width="100%" height="100%" fill="url(#seaWall)"/></svg>
       <div class="sea-win">${windowArt(e)}</div>
@@ -216,12 +225,19 @@ function scrBooth(day) { musNext = musTalk();
       <div class="sea-dsp sea-plq">TPTV</div>
       <div class="sea-head sea-bh"><span class="sea-hl"><button type="button" class="sea-pill" data-go="hub" data-nav="pop" aria-label="Back to the tour">‹</button><span class="sea-dsp sea-live"><i></i>Live</span></span>${skipBtn('tee')}</div></div>
     <div class="sea-chy"><div class="sea-dsp sea-chd">Day ${day}</div><div class="sea-chm" style="background:${e.col}"><img src="${crest(e.cid)}" alt=""><div style="min-width:0"><div class="sea-dsp" style="font-size:15px;line-height:1;padding-top:3px">${esc(e.name)}</div><div class="sea-chs">${esc(e.club)} · Purse ${e.major ? '$1,000,000' : '$500,000'}</div></div></div></div>
-    <div class="sea-talk"><span class="sea-dsp sea-who2">Chip Doyle</span><div class="sea-bub"><p></p></div></div>
-    ${goBtn('Next ›', 'line')}</div>`; }
+    <div class="sea-talk" data-go="line"><span class="sea-dsp sea-who2">Chip Doyle</span><div class="sea-bub"><p></p></div></div>
+    ${goBtn(`Tee Off · Day ${day}`, 'tee').replace('class="sea-go"', 'class="sea-go sea-wait"')}</div>`; }
+let lineTO = 0; /* v943 (Neil 13 Dec): the booth's lines move on by themselves; Tee Off fades in when they're done */
+const lineMs = l => Math.min(4200, 700 + l.t.length * 42) + 900;
+function autoLine() { clearTimeout(lineTO); const L = root._lines, i = root._li, l = L && L[i]; if (!l) return; lineTO = setTimeout(() => { if (root._lines !== L || root._li !== i) return; if (i + 1 < L.length) { root._li = i + 1; speak(L, i + 1); autoLine(); } else teeIn(); }, lineMs(l)); }
+function teeIn() { const b = root.querySelector(':scope > .sea-scr:last-of-type .sea-go.sea-wait'); if (b) b.classList.add('in'); }
+const FLAG_COL = { riviera: '#fffaf0', pinevalley: '#8a1c33' }; /* v943: the course's own pin flag (as the game paints it: yellow, Palisade white, Coniferous burgundy) */
+function flagArt(e) { const c = FLAG_COL[e.cid] || '#ffcf2e', cr = crest(e.cid), oval = e.cid === 'hunt';
+  return `<path d="M200 263 v-70" stroke="#1d2a1a" stroke-width="3.2" stroke-linecap="round"/><path d="M201 194 q22 -4 44 1 q-3 12 0 24 q-22 -5 -44 -1z" fill="${c}" stroke="#1d2a1a" stroke-width="2.5" stroke-linejoin="round"/>${oval ? '<ellipse cx="223" cy="206.5" rx="10.5" ry="8.5" fill="#fffaf0" stroke="#1d2a1a" stroke-width="1.5"/>' : ''}${cr ? `<image href="${cr}" x="${oval ? 214 : 213}" y="${oval ? 199 : 197.5}" width="${oval ? 18 : 20}" height="${oval ? 15 : 18}" preserveAspectRatio="xMidYMid meet"/>` : ''}`; }
 function windowArt(e) { const trees = e.pines ? '<g fill="#245c2c" stroke="#1d2a1a" stroke-width="2.5"><path d="M48 252 l16-58 16 58z"/><path d="M70 246 l13-46 13 46z"/><path d="M300 240 l18-66 18 66z"/><path d="M328 248 l13-44 13 44z"/><path d="M276 246 l11-38 11 38z"/></g>'
     : `<g fill="${e.cid === 'augusta' ? '#3f8f3a' : '#2f7a34'}" stroke="#1d2a1a" stroke-width="2.5"><circle cx="62" cy="226" r="24"/><circle cx="90" cy="236" r="16"/><circle cx="312" cy="220" r="26"/><circle cx="342" cy="232" r="16"/></g>${e.cid === 'augusta' ? '<g fill="#ff8fb5" stroke="#1d2a1a" stroke-width="1.5"><circle cx="54" cy="218" r="4"/><circle cx="72" cy="230" r="4"/><circle cx="304" cy="212" r="4"/><circle cx="322" cy="226" r="4"/></g>' : ''}`;
   const water = e.cid === 'osler' ? '<path d="M0 292 q60-10 120 0 t130 0 t150 0 v60 h-400z" fill="#4aa3df" stroke="#1d2a1a" stroke-width="2.5"/>' : e.cid === 'riviera' ? '<path d="M0 214 h400 v14 h-400z" fill="#4aa3df" opacity=".85"/>' : '';
-  return `<svg role="img" aria-label="The booth window onto ${esc(e.club)}" viewBox="0 0 346 250" preserveAspectRatio="xMidYMax slice" width="100%" height="100%" style="display:block"><g transform="translate(-22 -70)"><rect x="0" y="0" width="400" height="330" fill="#9fd8ff"/><g fill="#fff" stroke="#1d2a1a" stroke-width="2.5"><path d="M60 128 q10-20 30-14 q12-16 30-6 q16-6 24 10 q14 2 12 16 h-96z"/><path d="M250 112 q8-16 26-12 q10-12 24-4 q14-4 18 10 q12 2 10 14 h-78z"/></g>${water.includes('214') ? water : ''}<path d="M0 250 q70-40 172-16 t228-14 v120 h-400z" fill="#5cb043" stroke="#1d2a1a" stroke-width="3"/><path d="M0 282 q90-24 202-6 t198-4 v80 h-400z" fill="#4c9a37"/>${water.includes('292') ? water : ''}${trees}<ellipse cx="196" cy="262" rx="44" ry="9" fill="#7fd05c" stroke="#1d2a1a" stroke-width="2.5"/><path d="M200 262 v-46" stroke="#1d2a1a" stroke-width="3"/><path d="M200 216 l24 7 -24 8z" fill="${e.flag}" stroke="#1d2a1a" stroke-width="2.5"/></g><path d="M173 0 v250 M0 120 h346" stroke="#1d2a1a" stroke-width="3" opacity=".2"/></svg>`; }
+  return `<svg role="img" aria-label="The booth window onto ${esc(e.club)}" viewBox="0 0 346 250" preserveAspectRatio="xMidYMax slice" width="100%" height="100%" style="display:block"><g transform="translate(-22 -70)"><rect x="0" y="0" width="400" height="330" fill="#9fd8ff"/><g fill="#fff" stroke="#1d2a1a" stroke-width="2.5"><path d="M60 128 q10-20 30-14 q12-16 30-6 q16-6 24 10 q14 2 12 16 h-96z"/><path d="M250 112 q8-16 26-12 q10-12 24-4 q14-4 18 10 q12 2 10 14 h-78z"/></g>${water.includes('214') ? water : ''}<path d="M0 250 q70-40 172-16 t228-14 v120 h-400z" fill="#5cb043" stroke="#1d2a1a" stroke-width="3"/><path d="M0 282 q90-24 202-6 t198-4 v80 h-400z" fill="#4c9a37"/>${water.includes('292') ? water : ''}${trees}<ellipse cx="196" cy="262" rx="44" ry="9" fill="#7fd05c" stroke="#1d2a1a" stroke-width="2.5"/>${flagArt(e)}</g><path d="M173 0 v250 M0 120 h346" stroke="#1d2a1a" stroke-width="3" opacity=".2"/></svg>`; }
 
 function scrPeach() { musNext = 'peach';
   const M = moneyRows().slice(0, 3), e = EV[4];
@@ -288,7 +304,7 @@ function scrInterview(qi) { musNext = musTalk();
   const trophy = won ? (S.f.ev === 4 ? art(SA.undies, 'var(--cup)', 'var(--cup)', 'The Peach Underwear') : art(SA[e.cid], 'var(--cup)', 'calc(var(--cup) * 1.25)', e.name + ' trophy')) : '';
   return `<div class="sea-scr sea-int${won ? '' : ' plain'}"><div class="sea-s">
     <div class="sea-head" style="justify-content:flex-end">${skipBtn('after')}</div>
-    <div class="sea-tc" style="gap:8px"><div class="sea-ttl" style="font-size:var(--tt)">${title}</div><div class="sea-dsp sea-evb" style="background:${e.col}">${badge}</div></div>
+    <div class="sea-tc" style="gap:8px"><div class="sea-ttl">${title}</div><div class="sea-dsp sea-evb" style="background:${e.col}">${badge}</div></div>
     <div class="sea-stage"><div class="sea-pol"><img src="${face(S.who)}" alt="${esc(S.name)}"><div class="sea-dsp" style="text-align:center;font-size:19px;padding-top:5px">${esc(S.name)}</div></div>${trophy ? `<div class="sea-tro2">${trophy}</div>` : ''}<div class="sea-fern">${rig('fern', innerHeight < 720 ? 120 : 160, 'listen')}</div></div>
     <div class="sea-qb"><svg aria-hidden="true" width="26" height="18" viewBox="0 0 26 18" class="tail"><path d="M2 17 L18 2 L22 17" fill="#fffaf0" stroke="#1d2a1a" stroke-width="3.5" stroke-linejoin="round"/><path d="M0 17.5 h26" stroke="#fffaf0" stroke-width="3"/></svg><div class="sea-dsp" style="font-size:12px;color:#c41f62">Fern Birdwell · TPTV${QQ.length > 1 ? ` · ${qi + 1} of ${QQ.length}` : ''}</div><p>${esc(fill(q.q, R, mine))}</p></div>
     <div class="sea-dsp sea-ya">Your Answer</div>
@@ -296,7 +312,7 @@ function scrInterview(qi) { musNext = musTalk();
   </div></div>`; }
 
 function settle() { /* the event's over: money, wins, the result row. Once (S.f.paid) */
-  if (S.f.paid) return; S.f.mpos0 = myMoneyPos(); const R = finalBoard(), mine = R.find(r => r.me);
+  if (S.f.paid) return; S.f.mpos0 = myMoneyPos(); const R = finalBoard(), mine = R.find(r => r.me); tpaT('tour_event_end', { season: S.season, event: EV[S.f.ev].cid, pos: mine.pos, total: mine.tot, won: mine.pos === 1 && mine === R[0] });
   R.forEach(r => { if (r.pay) S.money[r.w] = (S.money[r.w] || 0) + r.pay; if (r.pos === 1 && r === R[0]) S.wins[r.w] = (S.wins[r.w] || 0) + 1; });
   S.res[S.f.ev] = { tot: mine.tot, pos: mine.pos, lbl: mine.lbl, pay: mine.pay, d: [S.f.me[0], S.f.me[1]], winner: R[0].w, wtot: R[0].tot };
   S.f.paid = true; save(); }
@@ -307,7 +323,7 @@ function scrPayday() { musSt = 'payday';
     const k = Math.floor(n / 1000), r = n % 1000; let s = k ? h(k) + ' thousand' : ''; if (r) s += (s ? ' ' : '') + h(r); s = s || 'zero'; return s[0].toUpperCase() + s.slice(1); }; /* (Neil 12 Dec: no "dollars", one line) */
   const others = R.filter(r => r.pay && !r.me); /* (all of them: ties can pay more than five) */
   return `<div class="sea-scr sea-pay"><div class="sea-s">
-    <div class="sea-ttl" style="font-size:var(--tt);text-align:center">Payday!</div>
+    <div class="sea-tc"><div class="sea-ttl">Payday!</div></div>
     <div class="sea-chq"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="sea-dsp" style="font-size:17px;color:#1f7a3a">Tee Party Tour</div><div style="font-size:15px;white-space:nowrap">${esc(e.club)}</div></div>
       <div style="display:flex;align-items:flex-end;gap:8px;font-size:15px"><span style="flex:none">Pay to</span><span class="sea-ln sea-dsp" style="font-size:${S.name.length > 7 ? 'calc(var(--nmf) * .8)' : 'var(--nmf)'};line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.name)}</span></div>
       <div style="display:flex;align-items:center;gap:10px"><span class="sea-ln" style="font-size:${words(mine.pay).length <= 22 ? 17 : words(mine.pay).length <= 27 ? 15 : 13}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${words(mine.pay)}</span><span class="sea-dsp sea-amt">${usd(mine.pay)}</span></div>
@@ -319,14 +335,15 @@ function scrPayday() { musSt = 'payday';
 function scrMoney(from) {
   const M = moneyRows(), done = S.res.filter(Boolean).length, last = done >= 5;
   const strip = EV.map((e, i) => `${i ? `<i style="${i > done ? 'opacity:.3' : ''}"></i>` : ''}<span class="sea-cr" style="${i >= done ? 'opacity:.45;' : ''}${e.major ? 'border-color:#1f6b3a' : ''}"><img src="${crest(e.cid)}" alt="${esc(e.name)}, ${i < done ? 'played' : i === done ? 'next' : 'later'}"></span>`).join('');
-  const btn = from === 'after' ? (last ? goBtn('Season Final ›', 'finale') : goBtn(`Next: ${EV[S.ev].short}`, 'hub')) : from === 'final' ? goBtn('Back', 'finale', null, 1) : goBtn('Back', 'hub', null, 1);
-  return `<div class="sea-scr sea-money"><div class="sea-s">
-    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px"><div class="sea-ttl" style="font-size:var(--tt)">Money List</div><div class="sea-dsp sea-pill2">${last ? 'Final' : `After ${done} of 5`}</div></div>
+  const btn = from === 'after' && last ? goBtn('Season Final ›', 'finale') : '', back = from === 'final' ? '<button type="button" class="sea-pill" data-go="finale" data-nav="pop">‹ Back</button>' : '<button type="button" class="sea-pill" data-go="hub" data-nav="pop">‹ Tour</button>'; /* (v942: a back button top left instead of the big yellow one) */
+  return `<div class="sea-scr sea-money${btn ? '' : ' nob'}"><div class="sea-s">
+    <div class="sea-head">${back}</div>
+    <div class="sea-tc"><div class="sea-ttl">Money List</div><div class="sea-dsp sea-pill2">${last ? 'Final' : `After ${done} of 5`}</div></div>
     <div class="sea-strip">${strip}</div>
     <div class="sea-tab">${`<div class="sea-mr hd sea-dsp"><span></span><span></span><span>Golfer</span><span>Wins</span><span style="text-align:right">Money</span></div>`}${M.map(r => `<div class="sea-mr${r.me ? ' me' : ''}"><span class="k">${r.m ? (M.filter(x => x.m === r.m).length > 1 ? 'T' : '') + r.pos : '–'}</span><img src="${face(r.w)}" alt=""><b>${esc(nm(r.w))}${r.me ? ' <small>You</small>' : ''}${r.w === S.defending && S.season > 1 ? ` <span class="sea-dc" title="Defending Champ" aria-label="Defending Champ">${cupIco(13, 15)}</span>` : ''}</b><span class="w"${r.wins ? ` aria-label="${r.wins} win${r.wins > 1 ? 's' : ''}"` : ''}>${r.wins ? cupIco() + (r.wins > 1 ? `<span class="sea-dsp" style="font-size:13px;padding-top:3px">×${r.wins}</span>` : '') : ''}</span><span class="m">${usd(r.m)}</span></div>`).join('')}</div>
   </div>${btn}</div>`; }
 function seasonClose() { /* after The Peach: the money title, the trophy shelf, Season N+1 */
-  if (S.closed === S.season) return; const M = moneyRows(), me = M.find(r => r.me);
+  if (S.closed === S.season) return; const M = moneyRows(), me = M.find(r => r.me); tpaT('tour_season_end', { season: S.season, pos: me.pos, money_title: !!M[0].me });
   S.hist.unshift({ season: S.season, money: S.money[S.who] || 0, pos: me.pos, tied: M.filter(r => r.m === me.m).length > 1, title: M[0].me, leader: M[0].w, wins: S.res.map((r, i) => r && r.pos === 1 ? EV[i].cid : null).filter(Boolean), res: S.res.map(r => r && { lbl: r.lbl, tot: r.tot, pay: r.pay }), podium: M.slice(0, 3).map(r => ({ w: r.w, m: r.m })) });
   S.career = (S.career || 0) + (S.money[S.who] || 0); S.closed = S.season; save(); }
 function scrFinale() { /* Neil 12 Dec: a green stage under the podium (no white line); a computer golfer on top: their photo and the cup, then where you finished */
@@ -340,7 +357,7 @@ function scrFinale() { /* Neil 12 Dec: a green stage under the podium (no white 
       <div class="sea-yf"><img src="${face(S.who)}" alt=""><span>You finished <b class="sea-dsp">${h.tied ? 'T' + h.pos : ord(h.pos)}</b> · ${usd(h.money)} · ${wins} Win${wins === 1 ? '' : 's'}</span></div></div>`;
   return `<div class="sea-scr sea-fin"><div class="sea-s">
     <div class="sea-head"><span class="sea-dsp sea-season">Season ${h.season} · Final</span><button type="button" class="sea-pill" data-go="money" data-v="final">Final List ›</button></div>
-    <div class="sea-ttl" style="font-size:var(--tt);text-align:center">${mine ? 'Money Leader!' : 'Season Over'}</div>
+    <div class="sea-tc"><div class="sea-ttl">${mine ? 'Money Leader!' : 'Season Over'}</div></div>
     ${mid}
     <div style="display:flex;flex-direction:column;flex:none"><div class="sea-pod">${pd(P[1], 2)}${pd(P[0], 1)}${pd(P[2], 3)}</div><div class="sea-stg"></div></div>
   </div>${goBtn(`Season ${h.season + 1} ›`, 'nextseason')}</div>`; }
@@ -355,16 +372,17 @@ function scrTrophies() {
   const titles = S.hist.filter(h => h.title), cur = S.closed === S.season ? null : { season: S.season, money: S.money[S.who] || 0, wins: S.res.map((r, i) => r && r.pos === 1 ? EV[i].cid : null).filter(Boolean) };
   const career = (S.career || 0) + (cur ? cur.money : 0), nWins = S.hist.reduce((a, h) => a + h.wins.length, 0) + (cur ? cur.wins.length : 0);
   const rep = S.rep, tone = rep.h + rep.s + rep.c ? [['Humble', rep.h], ['Steady', rep.s], ['Cocky', rep.c]].sort((a, b) => b[1] - a[1])[0][0] : '';
-  return `<div class="sea-scr sea-tro3"><div class="sea-s">
-    <div class="sea-tc" style="gap:4px"><div class="sea-ttl" style="font-size:var(--tt)">Trophy Room</div><div style="font-size:17px;opacity:.9">${esc(S.name)} · Season ${S.season} · ${nWins} Win${nWins === 1 ? '' : 's'}${tone ? ' · ' + tone : ''}</div>
+  return `<div class="sea-scr sea-tro3 nob"><div class="sea-s">
+    <div class="sea-head"><button type="button" class="sea-pill" data-go="hub" data-nav="pop">‹ Tour</button></div>
+    <div class="sea-tc" style="gap:4px"><div class="sea-ttl">Trophy Room</div><div style="font-size:17px;opacity:.9">Season ${S.season} · ${nWins} Win${nWins === 1 ? '' : 's'}${tone ? ' · ' + tone : ''}</div>
       <div class="sea-cm"><span class="sea-dsp" style="font-size:12px;opacity:.8">Career Money</span><span class="sea-dsp" style="font-size:22px;line-height:1;color:#7fd05c">${usd(career)}</span></div></div>
     <div class="sea-case"><span class="sea-dsp sea-ct">Money Titles</span>${titles.length ? titles.map(h => `<div class="sea-tr">${cupArt(h.season, S.who, 54, 64)}<span class="sea-plate s">Season ${h.season}</span></div>`).join('') : `<div class="sea-tr out">${art({ vb: SA.cup.vb, g: SA.cup.g.replace('>SEASON 1<', '><').replace('>NEIL<', '><') }, 64, 76, 'The Tee Party Cup, not won yet')}<span class="sea-trl" style="font-size:13px">Win the money list</span></div>`}</div>
     ${cur ? shelf(cur, true) : ''}${S.hist.map(h => shelf(h, false)).join('')}
-  </div>${goBtn('Back to the Tour', 'hub', null, 1)}</div>`; }
+  </div></div>`; }
 const teeing = day => `<div class="sea-scr sea-teeing" style="background:${ev().col}"><div class="sea-tee">${crestEl(ev().cid, 96)}<div class="sea-dsp" style="font-size:26px;color:#fffaf0">${esc(ev().name)}</div><div style="color:#fffaf0;font-size:18px">Day ${day} · Teeing off…</div></div></div>`;
 
 /* ---------- what each button does ---------- */
-function resume() { mount(); if (!S) return showScr(scrStart()); const st = S.stage;
+function resume() { mount(); if (!resume.pinged) { resume.pinged = 1; tpaT('tour_open', { has_career: !!S, season: S ? S.season : 0, event: S ? S.ev : 0 }); } if (!S) return showScr(scrStart()); const st = S.stage;
   if (st === 'board' && S.f) return showScr(scrBoard()); if (st === 'final' && S.f) return showScr(scrBoard(true)); if (st === 'interview' && S.f) { settle(); root._qs = null; return showScr(scrInterview(0)); } if (st === 'payday' && S.f) return showScr(scrPayday()); if (st === 'money') return showScr(scrMoney('after')); if (st === 'finale') return showScr(scrFinale());
   if (st.startsWith('play')) S.stage = 'hub'; showScr(scrHub()); }
 function after() { /* the interview's done (or skipped): Payday if you made money, else the money list */
@@ -373,10 +391,10 @@ const ACT = {
   home() { close(); },
   pick(w, b) { root.querySelectorAll('.sea-g').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); root._who = w; const l = root.querySelector('.sea-who'); if (l) l.textContent = whoLine(w); const i = root.querySelector('#seaNm'); if (i && (!i.value.trim() || roster().some(x => cname(x) === i.value.trim()))) i.value = cname(w); },
   begin() { const i = root.querySelector('#seaNm'), n = cleanName(i && i.value) || cname(root._who || 'neil'), w = root._who || (root.querySelector('.sea-g.on') || {}).dataset?.v || 'neil';
-    S = fresh(); S.name = n; S.who = w; save(); if (i && i.dataset.t) try { localStorage.setItem(NAME_K, n); } catch (e) {} /* the shared name: whichever box you typed it in last fills the others next time (only a typed name, never a golfer's) */ showScr(scrHub()); },
+    S = fresh(); S.name = n; S.who = w; save(); tpaT('tour_career_start', { golfer: w }); if (i && i.dataset.t) try { localStorage.setItem(NAME_K, n); } catch (e) {} /* the shared name: whichever box you typed it in last fills the others next time (only a typed name, never a golfer's) */ showScr(scrHub()); },
   hub() { S.stage = 'hub'; root._peach = false; save(); showScr(scrHub()); },
   booth(d) { const day = +d || 1; if (!S.f || S.f.ev !== S.ev) newField(); if (day === 1 && S.ev === 4 && !root._peach) { root._peach = true; return showScr(scrPeach()); } root._peach = false; S.stage = 'hub'; save(); showScr(scrBooth(day)); },
-  line() { const L = root._lines || []; root._li++; if (root._li < L.length) { speak(L, root._li); if (root._li === L.length - 1) { const b = root.querySelector('.sea-go'); b.textContent = `Tee Off · Day ${root._day}`; b.dataset.go = 'tee'; } } else ACT.tee(); },
+  line() { const L = root._lines || []; if (root._li + 1 < L.length) { root._li++; speak(L, root._li); autoLine(); } else { clearTimeout(lineTO); teeIn(); } }, /* (v943: a tap on the bubble moves on sooner) */
   tee() { play(root._day || 1); },
   answer(v) { const [qi, ai] = v.split(':').map(Number); S.rep[['h', 's', 'c'][ai]]++; save(); if (root._qs && qi + 1 < root._qs.length) showScr(scrInterview(qi + 1)); else { root._qs = null; after(); } },
   after() { root._qs = null; after(); },
@@ -385,9 +403,9 @@ const ACT = {
   finale() { S.stage = 'finale'; save(); showScr(scrFinale()); },
   nextseason() { if (S.closed !== S.season) return; const h = S.hist[0]; S.defending = h ? h.leader : null; S.season++; S.ev = 0; S.money = {}; S.wins = {}; S.res = []; S.f = null; S.stage = 'hub'; save(); showScr(scrHub()); },
   trophies() { showScr(scrTrophies()); },
-  endask() { closeModal(); const m = document.createElement('div'); m.className = 'sea-modal'; m.innerHTML = `<div class="sea-conf" role="alertdialog" aria-modal="true" aria-labelledby="seaEndT"><div class="sea-dsp" id="seaEndT" style="font-size:22px">End Your Career?</div><div style="font-size:17px;line-height:1.2">Your seasons, money and trophies are cleared for good. A new career starts from Season 1.</div><div class="sea-cb"><button type="button" class="sea-pill" data-go="endno">Cancel</button><button type="button" class="sea-pill red" data-go="endcareer">End Career</button></div></div>`; root.appendChild(m); m.addEventListener('click', e => { if (e.target === m) closeModal(); }); },
+  endask() { closeModal(); const m = document.createElement('div'); m.className = 'sea-modal'; m.innerHTML = `<div class="sea-conf qcard card" role="alertdialog" aria-modal="true" aria-labelledby="seaEndT"><b id="seaEndT">End Your Career?</b><p>A new career starts from Season 1.</p><div class="qb"><button type="button" class="btn" data-go="endno">Cancel</button><button type="button" class="btn quit" data-go="endcareer">End Career</button></div></div>`; /* (v942, Neil 13 Dec: one line, and the quit-round dialog's look) */ root.appendChild(m); m.addEventListener('click', e => { if (e.target === m) closeModal(); }); },
   endno() { closeModal(); },
-  endcareer() { closeModal(); S = null; try { localStorage.removeItem(K); } catch (e) {} showScr(scrStart()); } }; /* (Neil 12 Dec: End Career on the hub, with a confirm card you can throw away = Cancel) */
+  endcareer() { closeModal(); tpaT('tour_career_end', { season: S ? S.season : 0 }); S = null; try { localStorage.removeItem(K); } catch (e) {} showScr(scrStart()); } }; /* (Neil 12 Dec: End Career on the hub, with a confirm card you can throw away = Cancel) */
 function closeModal() { const m = root && root.querySelector('.sea-modal'); if (m) m.remove(); }
 ACT.payday = () => showScr(scrPayday());
 
@@ -400,32 +418,40 @@ function hook() { mount();
   else if (typeof hudPar === 'function') { const oh = hudPar; window.hudPar = function (noFit) { oh(noFit); const t = parText(), el = document.getElementById('hudPar'); if (t != null && el && el._t !== t) { el._t = t; el.textContent = t; } }; }
   const osr = window.showRoundCard; if (typeof osr === 'function') window.showRoundCard = function () { hidePanel(); const r = osr.apply(this, arguments); try { if (liveOk() && finishDay()) { $('#resBtns').innerHTML = '<button class="btn go" data-a="quit">Continue</button>'; } } catch (e) { console.error(e); } return r; };
   const og = HOLELOAD.go; HOLELOAD.go = function (n, holes) { if (panel) panel.hidden = true; let before = null; try { if (liveOk()) { const t = myToday(), last = G.parPend && G.parPend.n === HOLE_N ? G.parPend.d : G.stroke - HOLE.par; before = board(S.live.day, Math.max(0, t.m - 1), t.d - last); } } catch (e) {} const r = og.apply(this, arguments); if (before) setTimeout(() => ticker(before), 0); return r; };
-  const pl = $('#player'); if (pl) pl.addEventListener('click', e => { if (!liveOk() || !e.target.closest('.nametag, #hudPar')) return; e.stopImmediatePropagation(); e.preventDefault(); togglePanel(); }, true);
-  const boot = $('#boot'); if (boot) new MutationObserver(() => { if (!S || !S.live || !S.live.started || !BOOT.on || boot.hidden || !boot.classList.contains('home')) return; /* (the home screen itself, not a loading cover) */ const done = !!S.live.done; endLive(done); if (med) med.remove(); resume(); if (!done) toast('Round not finished: that day starts again from hole 1'); }).observe(boot, { attributes: true, attributeFilter: ['hidden', 'class'] });
+  const pl = $('#player'); if (pl) pl.addEventListener('click', e => { if (!liveOk()) return; e.stopImmediatePropagation(); e.preventDefault(); togglePanel(); }, true); /* (v943, Neil 13 Dec: a tap anywhere on the golfer's HUD opens the leaderboard; no hand switch in a season round) */
+  const boot = $('#boot'); if (boot) new MutationObserver(() => { if (!S || !S.live || !S.live.started || !BOOT.on || boot.hidden || !boot.classList.contains('home')) return; /* (the home screen itself, not a loading cover) */ const done = !!S.live.done; endLive(done); if (med) med.remove(); resume(); /* (v943, Neil 13 Dec: no 'Round not finished' toast after quitting; the day still starts again from hole 1) */ }).observe(boot, { attributes: true, attributeFilter: ['hidden', 'class'] });
   const rs = $('#result'); if (rs) new MutationObserver(() => { if (!rs.hidden && panel) panel.hidden = true; }).observe(rs, { attributes: true, attributeFilter: ['hidden'] }); /* (QA: the panel isn't left over the hole card) */
-  const fu = $('#flyUI'); if (fu) new MutationObserver(() => { if (fu.hidden) return; if (panel) panel.hidden = true; if (root && !root.hidden && root.querySelector('.sea-teeing')) { close(); if (S && S.live) { S.live.started = true; save(); } } if (liveOk()) flyCard(fu); }) /* (perf QA: the Teeing off cover lifts as the fly-over appears, not on the next timer tick) */.observe(fu, { attributes: true, attributeFilter: ['hidden'] });
+  const pbS = $('#playBtn'); if (pbS) pbS.addEventListener('click', () => { if (seaPlay || !S || !S.live) return; /* v944: the player's own Play on the home screen: a leftover season day ends (it starts again from hole 1, as a quit does) */ endLive(false); }, true);
+  const fu = $('#flyUI'); if (fu) new MutationObserver(() => { if (fu.hidden) return; if (panel) panel.hidden = true; if (root && !root.hidden && root.querySelector('.sea-teeing')) { close(); if (S && S.live) { S.live.started = true; save(); } } if (liveOk()) flyCard(fu); else fu.querySelectorAll('.seaFly, .seaChip').forEach(x => x.remove()); }) /* (v944: never the season's card in another round) */ /* (perf QA: the Teeing off cover lifts as the fly-over appears, not on the next timer tick) */.observe(fu, { attributes: true, attributeFilter: ['hidden'] });
   addHomeBtn(); }
 function rowsHtml(R, cls) { return R.map(r => `<div class="${cls}${r.me ? ' me' : ''}"><span class="p">${r.lbl}</span><img src="${face(r.w)}" alt=""><b>${esc(nm(r.w))}</b><span class="t${r.tot < 0 ? ' u' : ''}">${tp(r.tot)}</span><span class="h">${r.thru >= S.f.n ? 'F' : r.thru}</span></div>`).join(''); }
 function top4(R) { const me = R.find(r => r.me); return R.indexOf(me) < 4 ? R.slice(0, 4) : R.slice(0, 3).concat(me); }
 function fillPanel() { const R = liveRows(), t = myToday(); panel._k = t.m + '|' + t.d; panel.innerHTML = `<div class="sp-h" style="background:${ev(S.live.ev).col}"><span class="sea-dsp">Day ${S.live.day} · Thru ${t.m}</span><span class="sp-td">Today <i class="sea-dsp">${tp(t.d)}</i></span></div>${rowsHtml(top4(R), 'sea-fr')}<button type="button" class="sea-dsp sp-full">Full Leaderboard ›</button>`; }
 function togglePanel() { if (panel && !panel.hidden) return hidePanel(); if (!panel) { panel = document.createElement('div'); panel.id = 'seaPanel'; document.body.appendChild(panel); panel.addEventListener('click', e => { if (e.target.closest('.sp-full')) openSheet(); }); } mountCss(); fillPanel(); const r = $('#player').getBoundingClientRect(); panel.style.left = Math.max(8, r.left - 6) + 'px'; panel.style.top = (r.bottom + 22) + 'px'; panel.hidden = false; }
 function hidePanel() { if (panel) panel.hidden = true; if (sheet) sheet.hidden = true; }
-addEventListener('pointerdown', e => { if (panel && !panel.hidden && !panel.contains(e.target) && !e.target.closest('#player .nametag, #hudPar')) panel.hidden = true; }, true); /* (QA: a tap anywhere else closes the leaderboard panel) */
-function openSheet() { if (!liveOk()) return; mountCss(); if (!sheet) { sheet = document.createElement('div'); sheet.id = 'seaSheet'; document.body.appendChild(sheet); sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('.ss-x')) sheet.hidden = true; }); }
+addEventListener('pointerdown', e => { if (panel && !panel.hidden && !panel.contains(e.target) && !e.target.closest('#player, #hudPar')) panel.hidden = true; }, true); /* (QA: a tap anywhere else closes the leaderboard panel) */
+function openSheet() { if (!liveOk()) return; mountCss(); if (!sheet) { sheet = document.createElement('div'); sheet.id = 'seaSheet'; document.body.appendChild(sheet); sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('.ss-x')) sheet.hidden = true; }); sheetSwipe(sheet); }
   const e = ev(S.live.ev), R = liveRows(), me = R.find(r => r.me), back = me.tot - R[0].tot, day = S.live.day;
   sheet.innerHTML = `<div class="ss-b" role="dialog" aria-label="Full leaderboard"><button type="button" class="ss-x" aria-label="Close the leaderboard"><span></span></button><div class="ss-h">${crestEl(e.cid, 42)}<div style="flex:1;min-width:0"><div class="sea-dsp" style="font-size:19px;line-height:1">${esc(e.name)}</div><div style="font-size:15px;display:flex;align-items:center;gap:6px">Day ${day} <span class="sea-dsp ss-live"><i></i>Live</span></div></div></div>
     <div class="sea-fl hd sea-dsp"><span style="text-align:center">Pos</span><span></span><span>Golfer</span><span style="text-align:center">D1</span><span style="text-align:center">Today</span><span style="text-align:center">Thru</span><span style="text-align:right">Tot</span></div>
     <div class="ss-l">${R.map(r => `<div class="sea-fl${r.me ? ' me' : ''}"><span class="p">${r.lbl}</span><img src="${face(r.w)}" alt=""><b>${esc(nm(r.w))}</b><span class="n" style="opacity:.6">${day === 2 ? tp(r.d1) : '–'}</span><span class="n${r.today < 0 ? ' u' : ''}">${tp(r.today)}</span><span class="n${r.thru >= S.f.n ? ' f' : ''}">${r.thru >= S.f.n ? 'F' : r.thru}</span><span class="t${r.tot < 0 ? ' u' : ''}">${tp(r.tot)}</span></div>`).join('')}</div>
     <div class="ss-f"><span>Chip Thinks ${tp(S.f.guess)} Wins It</span><span class="sea-dsp" style="font-size:13px;color:#ffd23f">${me.pos === 1 ? (R[1] && R[1].tot === me.tot ? 'You\'re Tied for the Lead' : 'You Lead') : `You're ${back} Back`}</span></div></div>`;
   sheet.hidden = false; if (panel) panel.hidden = true; }
+function sheetSwipe(sh) { /* v943 (Neil 13 Dec): the full leaderboard swipes down to close (from its list only once the list is at the top) */
+  let y0 = null, t0 = 0, dy = 0, on = false, b = null;
+  const start = (y, t, tg) => { b = sh.querySelector('.ss-b'); if (!b || !b.contains(tg)) return; y0 = y; t0 = t; dy = 0; on = false; };
+  const move = (y, e) => { if (y0 == null) return; const d = y - y0; if (!on) { if (d < 7) { if (d < -7) y0 = null; return; } const l = e.target.closest && e.target.closest('.ss-l'); if (l && l.scrollTop > 0) { y0 = null; return; } on = true; b.style.transition = 'none'; } dy = Math.max(0, d); b.style.transform = `translateY(${dy}px)`; if (e.cancelable) e.preventDefault(); };
+  const end = t => { if (y0 == null) return; y0 = null; if (!on) return; const v = dy / Math.max(1, t - t0); b.style.transition = 'transform .2s ease-out'; if (dy > 90 || v > .6) { b.style.transform = 'translateY(105%)'; const bb = b; setTimeout(() => { sh.hidden = true; bb.style.transform = bb.style.transition = ''; }, 200); } else b.style.transform = ''; };
+  sh.addEventListener('touchstart', e => start(e.touches[0].clientY, e.timeStamp, e.target), { passive: true }); sh.addEventListener('touchmove', e => move(e.touches[0].clientY, e), { passive: false }); sh.addEventListener('touchend', e => end(e.timeStamp)); sh.addEventListener('touchcancel', e => end(e.timeStamp));
+  sh.addEventListener('mousedown', e => start(e.clientY, e.timeStamp, e.target)); addEventListener('mousemove', e => { if (y0 != null) move(e.clientY, e); }); addEventListener('mouseup', e => end(e.timeStamp)); }
 function chipSays(R) { const me = R.find(r => r.me), back = me.tot - R[0].tot, h = (HOLES || [])[HOLE_N - 1] || HOLE, par = h && h.par;
   if (myToday().m === 0) return S.live.day === 1 ? `Here we go! The first tee at ${theEv(ev(S.live.ev))}.` : me.pos === 1 ? (R[1] && R[1].tot === me.tot ? `${S.name} starts Day 2 tied for the lead.` : `${S.name} starts Day 2 in front. Let's see if they hold on.`) : `${S.name} starts Day 2 ${back} back.`;
-  if (me.pos === 1 && R[1] && R[1].tot > me.tot) return `${S.name} leads by ${R[1].tot - me.tot}. Keep it rolling.`;
+  if (me.pos === 1 && R[1] && R[1].tot > me.tot) return `${S.name} leads by ${R[1].tot - me.tot}. Can they keep it rolling?`;
   if (me.pos === 1) return 'Tied at the top. Every shot counts now.';
   const left = S.f.n - myToday().m; /* (QA 13 Dec: the last holes of Day 2 got "Plenty of golf left") */
   if (S.live.day === 2 && left === 1) return back === 1 ? '1 back. A birdie here forces a playoff.' : back === 2 ? (par === 5 ? '2 back. Needs an eagle here to force a playoff.' : '2 back. Needs a miracle on the last.') : `${back} back. One last hole. Finish strong.`;
   if (S.live.day === 2 && left <= 3 && back <= 2) return `${back} back with ${left} to play. Running out of holes.`;
-  if (back <= 2) return `${back} back${par === 5 ? ', and this par 5 is a birdie chance' : par === 3 ? '. Hit the green and give yourself a look' : '. Plenty of golf left'}.`;
+  if (back <= 2) return `${back} back${par === 5 ? ', and this par 5 is a birdie chance' : par === 3 ? `. ${S.name} needs to find the green and give themselves a look` : '. Plenty of golf left'}.`;
   if (back <= 5) return `${back} back. Needs a run of birdies.`;
   return `${back} back. Time to go for broke.`; }
 function flyCard(fu) {
@@ -466,11 +492,11 @@ const CSS = `
 #season .sea-s{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:max(14px,calc(env(safe-area-inset-top,0px) + 6px)) max(var(--side),env(safe-area-inset-right,0px)) calc(var(--btnB) + var(--btnH) + 20px + env(safe-area-inset-bottom,0px)) max(var(--side),env(safe-area-inset-left,0px));box-sizing:border-box}
 @media (max-height:720px){#season .sea-s{gap:8px}}
 #season .sea-dsp{font-family:var(--font-display,'Luckiest Guy',system-ui);letter-spacing:.03em;font-weight:400}
-#season .sea-ttl{font-family:var(--font-display,'Luckiest Guy',system-ui);color:#ffd23f;line-height:1;transform:rotate(-3deg);text-shadow:3px 0 0 #1d2a1a,-3px 0 0 #1d2a1a,0 3px 0 #1d2a1a,0 -3px 0 #1d2a1a,2.2px 2.2px 0 #1d2a1a,-2.2px -2.2px 0 #1d2a1a,2.2px -2.2px 0 #1d2a1a,-2.2px 2.2px 0 #1d2a1a,4px 6px 0 #1d2a1a;letter-spacing:.02em}
+@media (max-height:700px){html.hshort #season .sea-ttl{font-size:clamp(44px,13.5vw,52px)}}#season .sea-s>.sea-tc:first-of-type,#season .sea-s>.sea-head+.sea-tc{margin-top:var(--ttlTop)}#season{--ttlTop:calc(max(4vh,calc(max(env(safe-area-inset-top,0px),var(--sat0,0px)) + 30px),58px) - max(14px,calc(env(safe-area-inset-top,0px) + 6px)) + 3px)} /* sea-ttlTop (v942): the title's top where the home screen's TEE PARTY is */#season .sea-ttl{font-size:clamp(48px,15.5vw,62px);white-space:nowrap;font-family:var(--font-display,'Luckiest Guy',system-ui);color:#ffd23f;line-height:1;transform:rotate(-3deg);text-shadow:3px 0 0 #1d2a1a,-3px 0 0 #1d2a1a,0 3px 0 #1d2a1a,0 -3px 0 #1d2a1a,2.2px 2.2px 0 #1d2a1a,-2.2px -2.2px 0 #1d2a1a,2.2px -2.2px 0 #1d2a1a,-2.2px 2.2px 0 #1d2a1a,4px 6px 0 #1d2a1a;letter-spacing:.02em}
 #season .sea-pt{font-family:var(--font-display,'Luckiest Guy',system-ui);color:#ffb38a;line-height:1;transform:rotate(-3deg);text-shadow:3px 0 0 #1d2a1a,-3px 0 0 #1d2a1a,0 3px 0 #1d2a1a,0 -3px 0 #1d2a1a,2.2px 2.2px 0 #1d2a1a,-2.2px -2.2px 0 #1d2a1a,2.2px -2.2px 0 #1d2a1a,-2.2px 2.2px 0 #1d2a1a,4px 6px 0 #1d2a1a}
 #season .sea-go{position:absolute;left:max(var(--side),env(safe-area-inset-left,0px));right:max(var(--side),env(safe-area-inset-right,0px));bottom:calc(var(--btnB) + env(safe-area-inset-bottom,0px));height:var(--btnH);display:flex;align-items:center;justify-content:center;box-sizing:border-box;background:#ffd23f;border:4px solid #1d2a1a;border-radius:20px 16px 22px 15px;box-shadow:4px 6px 0 #1d2a1a;color:#1d2a1a;font:var(--btnF)/1 var(--font-display,'Luckiest Guy',system-ui);letter-spacing:.04em;padding:4px 10px 0;white-space:nowrap;transform:rotate(-.6deg);cursor:pointer;z-index:2}
 #season .sea-go:active{transform:translate(0,3px) rotate(-.6deg);box-shadow:2px 3px 0 #1d2a1a}
-#season .sea-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none}
+#season .sea-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none;position:absolute;z-index:3;top:max(6px,calc(max(env(safe-area-inset-top,0px),var(--sat0,0px)) - 10px));left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px))} /* v942: where the home screen's top buttons are */#season .sea-scr.nob .sea-s{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}#season .sea-me{flex-direction:column;align-items:stretch;gap:8px}#season .sea-meb{display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer;width:100%}#season .sea-mep{display:flex;gap:8px;justify-content:flex-end}#season .sea-mp{font-size:11px;padding:6px 10px 3px;border-width:2.5px;box-shadow:2px 2px 0 #000}#season .sea-mp svg{width:12px;height:14px}#season .sea-grid{display:flex!important;flex-wrap:wrap;justify-content:center}#season .sea-grid>.sea-g{width:calc((100% - 30px) / 6);box-sizing:border-box}#season .sea-modal .qcard{width:min(320px,100%);box-sizing:border-box;padding:14px 14px 15px;text-align:center;transform:rotate(-1deg);color:var(--ink,#1d2a1a)}#season .sea-modal .qcard b{display:block;font:24px/1.05 var(--font-display,'Luckiest Guy',system-ui);margin-top:2px}#season .sea-modal .qcard p{margin:5px 0 0;font-size:18px;line-height:1.2;opacity:.8}#season .sea-modal .qb{display:flex;gap:10px;margin-top:12px}#season .sea-modal .qcard{animation:qIn .22s cubic-bezier(.3,1.3,.5,1) both}#season .sea-modal{animation:seaFade .18s ease-out both}@keyframes seaFade{from{opacity:0}to{opacity:1}} /* v943 (Neil 12:11-12:12): a bigger line, less space, and the quit dialog's pop-in */#season .sea-modal .btn{font-size:15px;white-space:nowrap;padding-left:6px;padding-right:6px;flex:1 1 0}
 #season .sea-hl{display:flex;align-items:center;gap:8px}
 #season .sea-pill{display:inline-flex;align-items:center;gap:6px;font:13px/1 var(--font-display,'Luckiest Guy',system-ui);letter-spacing:.03em;background:#fffaf0;color:#1d2a1a;border:3px solid #1d2a1a;border-radius:999px;padding:7px 12px 4px;box-shadow:2px 3px 0 #1d2a1a;cursor:pointer;white-space:nowrap}
 #season .sea-pill.red{background:#c41f62;color:#fff}
@@ -691,6 +717,7 @@ html:not(.seaRound) .seaMed{display:none}
 #flyUI .seaChip .sc-bob{transform-origin:50% 90%;animation:tpBob 1.3s ease-in-out infinite alternate;will-change:transform}
 #flyUI .seaChip .tp-live .hd,#flyUI .seaChip .tp-live .br{animation:none} /* (perf: the bob runs on the wrapper; his brows still wiggle in the booth) */
 #seaSheet{position:fixed;inset:0;z-index:2147482990;background:rgba(29,42,26,.45);font-family:var(--font-hand,'Patrick Hand',system-ui);color:#1d2a1a}
+#season .sea-hub .sea-tour{margin-top:-12px}#season .sea-hub .sea-me{margin-top:-8px}#season .sea-hub .sea-evs{margin-top:20px} /* v943 (Neil 12:10): the Tour badge and the You tile up, the events where they were */#season .sea-go.sea-wait{opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .45s ease-out,transform .45s ease-out}#season .sea-go.sea-wait.in{opacity:1;pointer-events:auto;transform:none} /* v943: Tee Off fades in when the booth's done */
 #seaSheet .ss-b{position:absolute;left:0;right:0;bottom:0;top:max(120px,26vh);background:#fffaf0;border-top:4px solid #1d2a1a;border-radius:24px 24px 0 0;display:flex;flex-direction:column;overflow:hidden}
 #seaSheet .ss-x{display:flex;justify-content:center;padding:8px 0 4px;background:none;border:0;cursor:pointer;width:100%}
 #seaSheet .ss-x span{width:44px;height:5px;border-radius:3px;background:#1d2a1a;opacity:.35}

@@ -378,7 +378,9 @@ function* taCheckG(wv, p3, redOk) { /* -> { s: taCls of the finish (3.5 for a re
   let red = false; yield* ptG(); try { red = !!planShot().tree && !(HUNT2_WIND_RIGHT && h2wHeld()); } catch (e) { return { s: 9 }; } yield;
   const E = yield* taEndG(wv, p3); yield; let s = Math.max(taCls(E, p3), red && !redOk ? 3.5 : 0); if (s >= 3) return { s, E, red };
   let hit = false; try { if (!taClear2D(perfectFlight(planShot(), wv).pts)) { for (const dl of [-.7, .7, -.35, .35]) { hit = yield* taVarHitG(wv, dl); yield; if (hit) break; } /* (both ends and halfway: a crown near the landing can catch the middle of the range and miss both ends) */ } } catch (e) {}
-  if (hit) s = s ? s + 2 : 1.5; return { s, E, red, hit }; }
+  if (hit) s = s ? s + 2 : 1.5;
+  if (TEE_CHUTE && G.lie === 'tee' && G.mode === 'full' && !hit && s < 3) { let ch = false; try { const rad = TEE_CHUTE.deg * Math.PI / 180; for (const tk of [1, 0]) { for (const dy of [rad, -rad]) if (yield* chuteHitG(wv, dy, tk)) { ch = true; break; } if (ch) break; } } catch (e) {} if (ch) { s = s ? s + 2 : 1.5; hit = true; } return { s, E, red, hit, chute: ch }; } /* TEE_CHUTE (v941): a push or pull of 3 deg (curving or not) into a crown in the first 70 yds counts like a crown clipped by the launch scatter, so TEE_FINISH looks for a line or club with room (and takes one only if it's clear) */
+  return { s, E, red, hit }; }
 function* taSpotsG() { /* the safe fairway spots from this ball (cached per hole, pin and ball): along arcs 150-310 yds out, +-50 deg of the pin's line, the middle of each run of safe fairway (3 yds in, no sand within 4.5, no crown over it) at least 5 yds wide */
   const b = G.ball, c = TA.S; if (c && c.H === HOLE && c.T === TREES && c.A === AUGD && c.bu === b.u && c.bv === b.v && c.pu === PIN.u && c.pv === PIN.v) return c.S;
   const a0 = Math.atan2(PIN.u - b.u, PIN.v - b.v), pd = pinDist(), st = .6 * Math.PI / 180, S = [];
@@ -399,6 +401,21 @@ function* teeTurnG() { /* TEE_TURN: -> true when it turned the caddie's tee aim 
   G.dir = best.dir; yield* psG(); G.caddieTree = false; G.ttT = { k: best.k * R.step, s: best.r.s }; return true; }
 function* tmHitG(wv, dy) { /* TREE_MARGIN: the perfect strike in wind wv, started dy rad off the plan's line: does it clip a crown? */
   const pl = planShot(); perfectFlight(pl, wv); yield; const spin = shotSpec(club(), G.mode, G.height, 1, G.D, G.Feff).spin * (pl.spinMul || 1), ws = pl.pfWs ?? 1, fl = PHYS.fly({ p: pl.p, yaw: pl.yaw + pl.yawc + dy, launch: pl.launchL, spin, tilt: pl.tiltL, speed: pl.pfSp * (pl.speedMul || 1), ...(wv ? { wind: { x: wv.x * ws, z: wv.z * ws } } : {}) }, groundHW); yield; const b = G.ball, nr = TREE_MARGIN.near, pts = fl.pts.filter(q => Math.hypot(q.x - b.u, -q.z - b.v) <= nr + 2); liftPts(pts); return pts.length > 1 && !!(yield* fthG(pts)); } /* (only the first near yds of it) */
+const TEE_CHUTE = { deg: 3, near: 70, step: .5, max: 8 }; /* v941 (Neil 13 Dec, Osler 4 with a righty who draws it: a 2 deg push off the tee was in the tree 24 yds out): room for an ordinary push or pull off the tee (see tools/patches/v941_tee_chute.py); null = as v940 */
+function* chuteHitG(wv, dy, tk) { /* TEE_CHUTE: the perfect strike in wind wv started dy rad off its line, with tk of its curve: does it clip a crown in the first near yds? */
+  const pl = planShot(); perfectFlight(pl, wv); yield; const spin = shotSpec(club(), G.mode, G.height, 1, G.D, G.Feff).spin * (pl.spinMul || 1), ws = pl.pfWs ?? 1, fl = PHYS.fly({ p: pl.p, yaw: pl.yaw + pl.yawc + dy, launch: pl.launchL, spin, tilt: pl.tiltL * tk, speed: pl.pfSp * (pl.speedMul || 1), ...(wv ? { wind: { x: wv.x * ws, z: wv.z * ws } } : {}) }, groundHW); yield;
+  const b = G.ball, nr = TEE_CHUTE.near, pts = fl.pts.filter(q => Math.hypot(q.x - b.u, -q.z - b.v) <= nr + 2); liftPts(pts); return pts.length > 1 && !!(yield* fthG(pts)); }
+function* teeChuteG() { /* TEE_CHUTE: -> true when it turned the caddie's tee aim */
+  const R = TEE_CHUTE; G.chT = null; if (!R || G.lie !== 'tee' || !G.ball || G.modeManual || G.mode !== 'full' || !HOLE || (HUNT2_WIND_RIGHT && G.h2w)) return false;
+  const wv = caddieWv(), rad = R.deg * Math.PI / 180, p3 = HOLE.par === 3;
+  const sides = function* () { let l = false, r = false; for (const tk of [1, 0]) { if (!r && (yield* chuteHitG(wv, rad, tk))) r = true; if (!l && (yield* chuteHitG(wv, -rad, tk))) l = true; } return { l, r }; }; /* (r: a start line further along +yaw) */
+  const s0 = yield* sides(); if (s0.l === s0.r) return false; /* (both clear: nothing to do; both blocked: a turn can't fix it) */
+  const base = r => r.chute ? (r.s === 1.5 ? 0 : r.s - 2) : r.s, r0 = yield* taCheckG(wv, p3, false), lim = Math.max(base(r0), 3); const d0 = G.dir, /* (the finish compared without the chute's own penalty; it may go as far as the rough's edge, sand or fescue: never trees or water) */ a0 = Math.atan2(d0.u, d0.v), y0 = planShot().yaw; let ys = 1;
+  { G.dir = { u: Math.sin(a0 + .01), v: Math.cos(a0 + .01) }; yield* psG(); ys = Math.sign(planShot().yaw - y0) || 1; G.dir = d0; yield* psG(); } /* (which way the aim turns the launch) */
+  const sg = (s0.r ? -1 : 1) * ys; /* away from the blocked side */
+  for (let k = 1; k * R.step <= R.max; k++) { const a = a0 + sg * k * R.step * Math.PI / 180; G.dir = { u: Math.sin(a), v: Math.cos(a) }; yield* psG(); const r = yield* taCheckG(wv, p3, false); if (r.red || base(r) > lim) break; /* (the finish got worse than allowed, or the line red: no further) */
+    const s = yield* sides(); if (s0.r ? !s.r && !s.l : !s.l && !s.r) { G.chT = { deg: +(sg * k * R.step).toFixed(1), s0: r0.s, s: r.s }; G.caddieTree = false; return true; } }
+  G.dir = d0; yield* psG(); return false; }
 function* treeMarginG() { /* TREE_MARGIN: -> true when it turned the caddie's tee aim */
   const R = TREE_MARGIN; G.tmT = null; if (!R || G.lie !== 'tee' || !G.ball || G.modeManual || G.mode !== 'full' || !HOLE || (HUNT2_WIND_RIGHT && G.h2w)) return false;
   const wv = caddieWv(), p3 = HOLE.par === 3, n = R.lv.length, side = function* (sg) { for (let i = 0; i < n; i++) { if (!(yield* tmHitG(wv, sg * R.deg * R.lv[i] * Math.PI / 180))) return n - i; } return 0; }; /* room on one side: n = a miss of deg clears, ... 0 = even half of it clips */
@@ -1003,7 +1020,8 @@ function* setupShotG(u, v, lie, pfOff = false) { TT_EP++; /* (CADDIE_TREE_TOPS /
   if (CADDIE_FLOP) yield* caddieFlopG(); /* CADDIE_FLOP: only when the pitch really can't hold */
   if (TEE_FINISH && G.lie === 'tee' && (yield* teeFinishG())) { placeBall(); updateHUD(); tracerDirty = true; }
   if (TEE_TURN && G.lie === 'tee' && (yield* teeTurnG())) { placeBall(); updateHUD(); tracerDirty = true; } /* TEE_TURN: the default's perfect strike ends in a tree: turn away from it */
-  if (TREE_MARGIN && G.lie === 'tee' && (yield* treeMarginG())) { placeBall(); updateHUD(); tracerDirty = true; } /* TREE_MARGIN: room either side for an ordinary miss */ /* TEE_FINISH: the default tee shot has to finish safe (else a lay-up that does) */
+  if (TREE_MARGIN && G.lie === 'tee' && (yield* treeMarginG())) { placeBall(); updateHUD(); tracerDirty = true; }
+  if (TEE_CHUTE && G.lie === 'tee' && (yield* teeChuteG())) { placeBall(); updateHUD(); tracerDirty = true; } /* TEE_CHUTE (v941): room for an ordinary push or pull past the trees by the tee */ /* TREE_MARGIN: room either side for an ordinary miss */ /* TEE_FINISH: the default tee shot has to finish safe (else a lay-up that does) */
 }
 function setupShot0(u, v, lie) { return runG(setupShotG(u, v, lie)); }
 /* TREE_UNSTICK: a ball never rests inside a trunk or a crown that comes down to the grass: out to the nearest free spot (straight out from the trunk, else round it), never into water or OB */
