@@ -377,6 +377,11 @@ function animPark() { /* ANIM_PARK: once a frame, before anything is drawn */
 function animWakeHud() { if (!ANIM_PARK || !PARK.hud) return; document.querySelectorAll('#pinMk .ring').forEach(e => PARK.wake(e)); PARK.hud = false; } /* ANIM_PARK: the round starts: the pin rings on their own clock */
 const COVER_SKIP = true;
 const _cov = {};
+const COVER_PARK = true; /* screens_v1 (perf, 13 Dec): under the MP lobby and Season's screens (opaque, covering: glCovered) the home title's letters and the picked golfer's bob are paused and put back on their own clock (their original start times) the frame the cover goes, before anything shows (as INTRO_TITLE_PARK); TITLE_PIN skips its box read meanwhile (_cov.on). Unseen restyles every frame, gone. false = as v940 */
+const COVER_AV = true; /* screens_v1: HOMEAV (the hidden golfer's speech bubble, eyes and mouth) waits while covered and carries on from there. false = as v940 */
+const CPK = { m: null, n: 0 }; /* COVER_PARK: the animations it paused, with their start times */
+function cpPark() { if (CPK.n++ % 10) return; const M = CPK.m || (CPK.m = new Map()); for (const s of document.querySelectorAll('#bootTitle span, #bunch .face.sel svg.avHeadL')) for (const a of s.getAnimations()) { if (a.playState !== 'running' || a.startTime === null || M.has(a)) continue; M.set(a, a.startTime); a.pause(); } } /* COVER_PARK (re-checked every 10 frames: a pick made in the lobby starts a new bob) */
+function cpWake() { CPK.n = 0; const M = CPK.m; if (!M || !M.size) return; for (const [a, st] of M) { if (a.playState !== 'paused' || !a.effect) continue; try { a.startTime = st; } catch (e) {} } M.clear(); } /* COVER_PARK: on their own clock again */
 function glCovered() {
   if (document.documentElement.classList.contains('seaOpen')) return true; /* SEA_COVER (v927): the Season overlay (season.js) covers the whole screen */
   const B = _cov.b || (_cov.b = document.getElementById('boot')); if (!B || B.hidden || B.classList.contains('done')) return false;
@@ -404,14 +409,16 @@ function frame(now) {
   if (BALL_SKIN === 'triple' && !MENU.on && (G.dir.u !== _bAim.u || G.dir.v !== _bAim.v) && G.view !== 'flight' && SW.phase === 'idle' && !/\b(flying|settling|resulting|droning)\b/.test(app.className)) ballAim(); /* BALL_SKIN: the ball at rest turns its tracks to follow the aim */
   if (!MENU.on) { const _ph = PLAY_TX ? PTX.hcl() : 0; if (_ph > 0) HCL.update(true, t, _ph); else HCL.update(false); } /* HOME_CLOUDS: only behind the home screen (PLAY_TX glide: fading out as it lands) */
   if (MENU.on) { // menu up: just the fly-over (no swing UI, tracer, dial or avatar work)
-    homeCam(dt); HCL.update(true, t); CRITTERS.update(dt, t); HOMEAV.update(dt); if (HOME_NO_READ) READ.update(dt, false); /* HOME_NO_READ (v914): no green-reading arrows on the home fly-over */
+    const _cvr = COVER_SKIP && glCovered(); if (COVER_PARK) { _cov.on = _cvr; if (_cvr) cpPark(); else cpWake(); } /* COVER_PARK (glCovered once a frame, as before, made first) */
+    homeCam(dt); HCL.update(true, t); CRITTERS.update(dt, t); if (!(COVER_AV && _cvr)) HOMEAV.update(dt); /* COVER_AV */ if (HOME_NO_READ) READ.update(dt, false); /* HOME_NO_READ (v914): no green-reading arrows on the home fly-over */
     flag.wave(t); if (HOME_BG_WARM) try { HOMESNAP.frame(now); } catch (e) {} /* HOME_BG_WARM: a still of this course's home view, once */
     if (!HOME_CULL_DRAWN) updateCull(); { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; } HLOOK.set(true); /* HOME_LOOK */
-    const _hd = !(COVER_SKIP && glCovered()) && hfpsOK(now); if (HOME_CULL_DRAWN && _hd) updateCull(); /* HOME_CULL_DRAWN: only for a frame that is drawn */ if (_hd && FULL_WARM_BG && !FULL_WARM_BG.done && HOLESYS.homeReady()) { try { if (HOLESYS.warmAll()) FULL_WARM_BG.done = true; } catch (e) { FULL_WARM_BG.done = true; } } /* FULL_WARM_BG: one course a drawn frame, before the frame's own draw covers it */
+    const _hd = !_cvr && hfpsOK(now); if (HOME_CULL_DRAWN && _hd) updateCull(); /* HOME_CULL_DRAWN: only for a frame that is drawn */ if (_hd && FULL_WARM_BG && !FULL_WARM_BG.done && HOLESYS.homeReady()) { try { if (HOLESYS.warmAll()) FULL_WARM_BG.done = true; } catch (e) { FULL_WARM_BG.done = true; } } /* FULL_WARM_BG: one course a drawn frame, before the frame's own draw covers it */
     if (_hd) { /* COVER_SKIP: nothing of the fly-over can show under the lobby or the finished sky dip */ /* (HOME_FPS: a refresh skipped keeps the last picture on screen) */
     const _bg = scene.background; if (_bg && _bg.isTexture && skyHidden()) scene.background = null;
     try { renderer.clear(); renderer.render(scene, camera); renderer.render(grain.sc, grain.cam); } finally { scene.background = _bg; } }
     HOLESYS.fend(); requestAnimationFrame(frame); return; } /* (BUILD_ADAPT: the frame's own work) */
+  if (COVER_PARK && _cov.on) { _cov.on = false; cpWake(); } /* COVER_PARK: never held into a round */
   if (FF_UNSTICK && G.ff && !FFP.size) G.ff = false; /* FF_UNSTICK: no finger down: no fast-forward */
   { const ff = (G.ff || (MP_FF_SHARE && G.ffR && G.view === 'flight') || (G.ffFlyR && FLY.on)) && (G.view === 'flight' || (FLY_FF && FLY.on)); if (ff !== G._ffShown) { $('#ffwd').classList.toggle('on', ff); G._ffShown = ff; } }
   if (G.view === 'flight') updateFlight(dt * 1.15 * (G.ff || (MP_FF_SHARE && G.ffR) ? 3 : 1)); else updateCamera(dt); // flight plays 15% quicker than real time
