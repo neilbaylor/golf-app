@@ -940,7 +940,7 @@ html.coachNote #coach::after{content:"\2193";background:none;border:0;width:auto
 .btn:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--ink)}
 
 #perf,#ver{position:absolute;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(8px + max(0px,env(safe-area-inset-bottom,0px) - 12px));z-index:7;font:9px/1.4 ui-monospace,Menlo,Consolas,monospace;color:rgba(255,255,255,.85);background:rgba(20,32,16,.45);border-radius:4px;padding:1px 5px;pointer-events:none;font-variant-numeric:tabular-nums;white-space:nowrap}
-#perf{pointer-events:auto;cursor:pointer;touch-action:manipulation}
+#perf{pointer-events:auto;cursor:pointer;touch-action:manipulation}#perf{display:none!important} /* v949 (Neil 13 Dec): the fps meter is never shown */
 #err{position:absolute;inset:auto 16px 45% 16px;z-index:20;padding:14px;font-size:18px;text-align:center}
 @media (prefers-reduced-motion:reduce){#mid.on .h{animation:none}#stamp.go{animation-duration:.01s}#szStamp.go{animation-name:szFade}}
 /* ---------- TABLET_FILL: the whole screen on tablets and wide windows ----------
@@ -1590,7 +1590,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v948';
+const BOOT = { on: true }, BUILD = 'v949';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>
