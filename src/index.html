@@ -586,7 +586,7 @@ html.nineOv #boot #mpLobby .course .nineBtns,html.nineOvAll #boot .course .nineB
 #flyUI .fosm{display:block;margin:6px 0 0 4px;font:9.5px/1 var(--font-hand);color:#fffaf0;opacity:.7} /* Neil 11-27: smaller and fainter (was 11px, full opacity) */
 .fogl{display:block;margin:2px 0 0 4px;font:7.5px/1.1 var(--font-hand);color:#fffaf0;opacity:.6} /* (Neil 11-27: smaller and fainter; was 8.5px, .8) */ /* CREDIT_BOTH: the lidar line, small, under the OSM one */ /* no shadow (Neil): the card's drop shadow now sits on the card itself, not on this line */
 #flyUI{position:absolute;inset:0;z-index:12}
-#flyUI .fbug{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(78px + env(safe-area-inset-bottom,0px));width:min(250px,calc(100% - 28px));transform:rotate(-1.5deg);animation:fbugIn .7s .6s both}
+#flyUI .fbug{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));width:min(250px,calc(100% - 136px));transform:rotate(-1.5deg);animation:fbugIn .7s .6s both}
 #flyUI .fbug>.fhead,#flyUI .fbug>.fstats{filter:drop-shadow(3px 4px 0 rgba(29,42,26,.85))}
 #flyUI .fhead{display:flex;align-items:center;gap:10px;padding:8px 12px 7px 8px;background:var(--paper);border:3px solid var(--ink);border-bottom:0;border-radius:16px 16px 0 0}
 #flyUI .fcl{flex:none;width:46px;height:46px}
@@ -604,7 +604,7 @@ html.nineOv #boot #mpLobby .course .nineBtns,html.nineOvAll #boot .course .nineB
 #flyUI .fpin{position:absolute;right:12px;bottom:calc(100% + 8px);font:15px/1 var(--font-hand);color:var(--ink);background:var(--paper);border:2.5px solid var(--ink);border-radius:var(--wob2);padding:3px 10px 2px;box-shadow:2px 2px 0 var(--ink);transform:rotate(2.5deg);white-space:nowrap;pointer-events:none;animation:fpinIn .5s 1.5s both} /* PIN_LABEL: "Front pin" etc., a small sticker just above the card's right end (never over the hole name) */
 #flyUI .fpin.out{animation:fpinOut .45s both}
 #flyUI .fstats.p4{grid-template-columns:.8fr 1fr 1.3fr 1.2fr} /* PIN_CARD 'stat': the pin's spot as a 4th column (narrow Par, the wide HANDICAP and MIDDLE get the room) */
-#flyUI .fbug.p4w{width:min(270px,calc(100% - 28px))}
+#flyUI .fbug.p4w{width:min(270px,calc(100% - 136px))}#flyUI .fbug .fosm{position:absolute;left:4px;top:calc(100% + 4px);margin:0;white-space:nowrap}#flyUI .fbug .fogl{position:absolute;left:4px;top:calc(100% + 15px);margin:0;white-space:nowrap} /* v950: the hole card's bottom level with Skip's; its credits hang under it */
 #flyUI .fname .fpinL{display:flex;align-items:center;gap:4px;font:17px/1 var(--font-hand);margin-top:3px;color:var(--ink);white-space:nowrap} /* PIN_CARD 'line': the pin's spot under the hole's number (and name) */
 #flyUI .fname .fpinL svg{width:11px;height:13px;flex:none;margin-top:-2px}
 @keyframes fpinIn{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
@@ -981,7 +981,7 @@ html.uiS #app #result.final .sc{max-height:calc(34vh / var(--ui))}
 html.uiS #app #dropUI{bottom:calc(14px * var(--ui) + env(safe-area-inset-bottom,0px));transform-origin:0 100%;scale:var(--ui)}
 html.uiS #app #quitUI .qcard,html.uiS #app #holeLdr .hl{scale:var(--ui)}
 html.uiS #app #holePill .hpl{transform-origin:0 100%;scale:var(--ui)} /* grows upward: the code sets its top so its bottom sits over the card's buttons */
-html.uiS #app #flyUI .fbug{left:calc(14px * var(--ui));bottom:calc(78px * var(--ui) + env(safe-area-inset-bottom,0px));transform-origin:0 100%;scale:var(--ui)}
+html.uiS #app #flyUI .fbug{left:calc(14px * var(--ui));bottom:calc(24px * var(--ui) + env(safe-area-inset-bottom,0px));transform-origin:0 100%;scale:var(--ui)}
 html.uiS #app #flyUI .fskip{right:calc(14px * var(--ui));bottom:calc(24px * var(--ui) + env(safe-area-inset-bottom,0px));transform-origin:100% 100%;scale:var(--ui)}
 /* home screen and opening titles: laid out as a phone screen of (window / --ui) and grown to fill the window, so the background
    covers it all and the column (title, golfer band, stats, courses, Play) keeps its phone proportions. vh-based sizes are taken
@@ -1590,7 +1590,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v949';
+const BOOT = { on: true }, BUILD = 'v950';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>
