@@ -131,8 +131,10 @@ try { const tr = sessionStorage.getItem('tp_round') || ''; if (/"tutHole":/.test
    page background along the bottom. Stretch the page to the full screen height there. */
 const SA_FIT_EARLY = true, SA_INSET_MEMO = true;
 (function () { const SA = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; window.__SA = SA; if (!SA) return; const H = document.documentElement;
-  const st = document.createElement('style'); st.textContent = 'html,body{height:100lvh!important;overflow:hidden}'; document.head.appendChild(st); /* lvh reaches the bottom of the screen even when the layout is short */
-  const fit = () => { const portrait = innerHeight >= innerWidth, full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+  let fitOff = false; try { fitOff = localStorage.getItem('tp_safit_off') === '1'; } catch (e) {} if (fitOff) H.classList.add('saFitOff'); /* v938 SA_FIT test switch (iOS 27.2.1's frosted top band): the version label tapped 3 times turns the stretch off / on and reloads */
+  { let n = 0, nt = 0; addEventListener('pointerup', e => { if (!e.target || e.target.id !== 'ver') return; const now = Date.now(); n = now - nt < 1500 ? n + 1 : 1; nt = now; if (n < 3) return; n = 0; try { if (fitOff) localStorage.removeItem('tp_safit_off'); else localStorage.setItem('tp_safit_off', '1'); } catch (er) {} location.reload(); }); }
+  const st = document.createElement('style'); if (fitOff) st.media = 'not all'; /* (off: the rule is there but applies nowhere) */ st.textContent = 'html,body{height:100lvh!important;overflow:hidden}'; document.head.appendChild(st); /* lvh reaches the bottom of the screen even when the layout is short */
+  const fit = () => { if (fitOff) return; const portrait = innerHeight >= innerWidth, full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
     const h = full > innerHeight ? full + 'px' : '';
     if (SA_FIT_EARLY) { const css = 'html,body{height:' + (h || '100lvh') + '!important;overflow:hidden}'; if (st.textContent !== css) st.textContent = css; return; } /* SA_FIT_EARLY (v408, Neil 17 Nov: "the splash title still jumps down a touch, home-screen app only"): the full height goes in the style sheet, so the body has it from its very first paint (before, the body only got it at DOMContentLoaded, a beat after the splash showed, and the extra height dropped the title a few px). false = per-element styles as v407 */
     for (const el of [H, document.body]) if (el) { if (h) el.style.setProperty('height', h, 'important'); else el.style.removeProperty('height'); } };
@@ -664,7 +666,7 @@ html.holeNext #holeLdr[hidden]{display:flex!important}
 #holeLdr .hlb{width:16px;height:16px;margin-top:16px;border-radius:50%;background:#fff;border:3px solid var(--ink);animation:hlBounce .6s cubic-bezier(.3,0,.7,1) infinite alternate}
 @keyframes hlBounce{from{transform:translateY(0)}to{transform:translateY(-18px)}}
 #app #ver{z-index:999}#app.atHome #ver{pointer-events:auto;cursor:pointer}
-#app.atHome #ver{display:block}
+#app.atHome #ver{display:block}html.saFitOff #ver::after{content:' · fit off'} /* v938: the SA_FIT test switch is on */
 #app.atHome :is(#perf,#top,#say,#pinMk,#aimLbl,#mid,#aimTip,#ballView,#bottom,#coach,#stamp,#szStamp,#slopeKey,#ffTip,#ffwd,#trail,#trTop,#vig,#pcBars,#pcBurst,#pcGlint,#pcStk){visibility:hidden!important} /* !important: the tracer overlay sets its own inline visibility */
 @media (prefers-reduced-motion:reduce){#boot.home .bt span,#boot.home .face.sel svg.avHeadL,#boot .bunch .face.lit{animation:none}}
 #boot.slow .ldr{opacity:1}
@@ -1589,7 +1591,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v937';
+const BOOT = { on: true }, BUILD = 'v938';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>
