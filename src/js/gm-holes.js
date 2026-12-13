@@ -994,7 +994,7 @@ __SP.CLUBS = () => ([
   { id: '9i', name: '9 Iron', full: 144, loft: 42 }, { id: 'PW', name: 'Pitching W', full: 130, loft: 46 },
   { id: 'GW', name: 'Gap Wedge', full: 115, loft: 50 }, { id: 'SW', name: 'Sand Wedge', full: 95, loft: 56 },
   { id: 'LW', name: 'Lob Wedge', full: 75, loft: 60, min: 65 }]); /* min: shortest full swing, where .88 of full would leave a gap under the pitch range */
-const DRIVE_LV = [233, 241, 250]; /* DRIVE_LV (v890, Neil 12 Dec 09:03, "Make driver carry 233/241/250"): a perfect full driver's carry for Average / Good / Great power; the other clubs unchanged. null = 236 / 246 / 256 as v889 */
+const DRIVE_LV = [238, 246, 255]; /* v970 (Neil 13 Dec: "add 5 more yards to every users carry distance with driver"; was 233 / 241 / 250) */ /* DRIVE_LV (v890, Neil 12 Dec 09:03, "Make driver carry 233/241/250"): a perfect full driver's carry for Average / Good / Great power; the other clubs unchanged. null = 236 / 246 / 256 as v889 */
 const CARRY_K = 246 / 250;
 __SP.$ff4ef81a = () => { if (CARRY_K) for (const c of CLUBS) { c.full = Math.round(c.full * CARRY_K); if (c.min) c.min = Math.round(c.min * CARRY_K); }
   if (DRIVE_LV) try { Object.defineProperty(CLUBS[0], 'full', { configurable: true, enumerable: true, get() { try { return DRIVE_LV[ME().pow] / att('pow'); } catch (e) { return DRIVE_LV[1]; } } }); } catch (e) { console.error(e); } /* DRIVE_LV */
