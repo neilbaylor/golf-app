@@ -2558,6 +2558,7 @@ __SP.SND = () => ((() => {
         if (L === 'trees' && S.gnd && S.gnd.lie !== 'water') land(c, x, t + .56, surf(S.gnd.lie, S.end.u, S.end.v), .4); }); /* knocked down: it drops to the ground (into water, the water event splashes) */
     },
     roll(S) { if (!SND_ROLL || !SND_LAND || !ac || !on || !S || !S.gnd || !S.gnd.pts) return; setTimeout(() => go((c, o, t) => { try { roll(c, o, t, S); } catch (e) {} }), 0); }, /* SND_ROLL (proposal): the putt's roll, scheduled once, a task after the stroke */
+    tptv() { if (!SND_TPTV || !ac || !on || document.hidden) return; go((c, o, t) => { N.tptv = (N.tptv || 0) + 1; const x = vox(c, o, SND_TPTV.v || .5, 3200, 0); [880, 1174.7, 1568].forEach((f, i) => { const s = c.createOscillator(), g = c.createGain(), a = t + i * .075; s.type = 'triangle'; s.frequency.value = f; s.connect(g); g.connect(x); g.gain.setValueAtTime(1e-4, a); g.gain.exponentialRampToValueAtTime(.16, a + .004); g.gain.exponentialRampToValueAtTime(1e-4, a + .094); s.start(a); s.stop(a + .14); }); }); }, /* sound_v1_tptv: Season's ticker (three quick rising blips) */
     sqRun(q) { if (SND_SQUIRREL && !SQ_CALL(SND_SQUIRREL) && ac) sqTry(q); }, /* SND_SQUIRREL: a squirrel starts a run (the scamper) */
     pcPre(pos, len) { if (!SND_LAND || !PIN_CAM_SND || !ac || !on) return; const w = where(pos); go((c, o, t) => swell(c, vox(c, o, Math.max(.8, w.g), 0, w.pan), t, Math.max(.15, len - .004))); }, /* PIN_CAM_SND: the breath in */
     ev(S, i, ty, pos) { /* ground events as the roll plays back */
