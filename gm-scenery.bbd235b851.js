@@ -192,7 +192,7 @@ function labStakes() { /* LAB_BARRANCA: red stakes round the barranca (and, with
     for (let d = step / 2; d < L; d += step) { const u = a[0] + (b[0] - a[0]) * d / L, v = a[1] + (b[1] - a[1]) * d / L; if (!edge(u, v) && u > C.U0 && u < C.U1 && v > C.V0 && v < C.V1 && !list.some(p => Math.hypot(p[0] - u, p[1] - v) < step * .6)) list.push([u, v]); } } };
   if (AUGD.BARR) for (const i of AUGD.BARR) if (AUGD.water[i]) ring(AUGD.water[i].P, 12);
   if (AUGD.LAB.obStakes) for (const q of AUGD.ob) ring(q.P, 16);
-  if (!list.length) return; const sg = new THREE.CylinderGeometry(.09, .09, 1.1, 6), im = new THREE.InstancedMesh(sg, toon(0xe0383a), list.length), M = new THREE.Matrix4(); list.forEach(([u, v], i) => im.setMatrixAt(i, M.makeTranslation(u, groundHeight(u, v) + .55, -v))); im.name = 'labStakes'; HS.add(im); }
+  if (!list.length) return; const sg = new THREE.CylinderGeometry(.09, .09, 1.1, 6), im = new THREE.InstancedMesh(sg, toon(0xe0383a), list.length), M = new THREE.Matrix4(); list.forEach(([u, v], i) => im.setMatrixAt(i, M.makeTranslation(u, groundHeight(u, v) + .55, -v))); im.name = 'labStakes'; HS.add(im); scReg(im); /* STATIC_CULL */ }
 function treesSetup() {
   const blobGeo = new THREE.SphereGeometry(1, 11, 8); const p = blobGeo.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const n = 1 + 0.09 * Math.sin(x * 5.1 + y * 3.3) + 0.07 * Math.sin(z * 6.7 - y * 4.1); p.setXYZ(i, x * n, y * n * 0.92, z * n); }
@@ -580,12 +580,12 @@ function labSAScene() { /* lab (St Andrews 18): the fence and the town cards, bu
       const kr = Math.max(1, Math.ceil(l / RL)); for (let j = 0; j < kr; j++) rails.push([u0 + (u1 - u0) * j / kr, v0 + (v1 - v0) * j / kr, u0 + (u1 - u0) * (j + 1) / kr, v0 + (v1 - v0) * (j + 1) / kr]); }
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Sc = new THREE.Vector3(), P3 = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), dir = new THREE.Vector3(), wm = toon(F.color || 0xf3f2ec), ph = F.h || 1.15;
     const pg = new THREE.CylinderGeometry(.08, .09, ph, 4, 1, true); pg.rotateY(Math.PI / 4);
-    const pm = new THREE.InstancedMesh(pg, wm, posts.length); posts.forEach(([u, v], i) => pm.setMatrixAt(i, M.makeTranslation(u, gh(u, v) + ph / 2 - .02, -v))); HS.add(pm);
+    const pm = new THREE.InstancedMesh(pg, wm, posts.length); posts.forEach(([u, v], i) => pm.setMatrixAt(i, M.makeTranslation(u, gh(u, v) + ph / 2 - .02, -v))); HS.add(pm); scReg(pm); /* STATIC_CULL */
     const rg = new THREE.CylinderGeometry(.05, .05, 1, 4, 1, true); rg.rotateZ(Math.PI / 2); rg.rotateX(Math.PI / 4);
     const rm = new THREE.InstancedMesh(rg, wm, rails.length * 2); let k = 0;
     for (const [a, b, u, v] of rails) { const ya = gh(a, b), yb = gh(u, v); dir.set(u - a, yb - ya, -(v - b)); const l = dir.length(); dir.normalize(); Q.setFromUnitVectors(X, dir);
       for (const h of [ph * .43, ph * .86]) rm.setMatrixAt(k++, M.compose(P3.set((a + u) / 2, (ya + yb) / 2 + h, -(b + v) / 2), Q, Sc.set(l + .1, 1, 1))); }
-    HS.add(rm); D.labFenceTris = posts.length * 8 + rails.length * 16; } catch (e) { console.error('labSAScene fence', e); }
+    HS.add(rm); scReg(rm); /* STATIC_CULL */ D.labFenceTris = posts.length * 8 + rails.length * 16; } catch (e) { console.error('labSAScene fence', e); }
   if (LAB_SA_SEA && L.sea) try { /* the bay: north of the course (left of 1 and 18) and round behind the town; the sheet sits just over the far land, the cards' feet under it */
     const S = L.sea, R0 = rng(1818); let hf = 0; { const sm = []; for (let v = -20; v <= 420; v += 40) sm.push(gh(MAP.U0 + 1, v), gh(MAP.U1 - 1, v)); sm.sort((p, q) => p - q); hf = typeof D.hFar === 'number' ? D.hFar : sm[sm.length >> 1]; }
     const flat = (pts, y, mat) => { const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([u, v]) => new THREE.Vector2(u, v)))); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, mat); m.position.y = y; m.renderOrder = -.4; HS.add(m); };
@@ -911,7 +911,7 @@ function buildTutDecor() { /* TUT_SCENE: the practice hole's extras, in the hole
     for (let L = 0; L < 5; L++) for (let a = 0; a < 5 - L; a++) for (let b = 0; b < 5 - L; b++) P.push([u0 + (a - (4 - L) / 2) * 2 * r, yT + .04 + r + L * r * 1.414, v0 + (b - (4 - L) / 2) * 2 * r, a * 1.7 + L, b * 2.3]);
     const ballI = new THREE.InstancedMesh(bg, toon('#fbf7ec'), P.length), inkI = new THREE.InstancedMesh(bg, inkFor(inkMat, true), P.length), strI = new THREE.InstancedMesh(tg, toon('#ff4f9a'), P.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), big = new THREE.Vector3(1.12, 1.12, 1.12);
     P.forEach(([u, y, v, rx, ry], i) => { q.setFromEuler(e.set(rx, ry, 0)); const p = W(u, y, v); m.compose(p, q, one); ballI.setMatrixAt(i, m); strI.setMatrixAt(i, m); m.compose(p, q, big); inkI.setMatrixAt(i, m); });
-    grp.add(ballI, inkI, strI);
+    grp.add(ballI, inkI, strI); scReg(ballI, inkI, strI); /* STATIC_CULL */
     const mat = new THREE.Mesh(new THREE.BoxGeometry(1.3, .04, 1.3), toon('#3c8a4a')); mat.position.copy(W(u0, yT + .02, v0)); const mi = new THREE.Mesh(mat.geometry, inkMat); mi.scale.setScalar(1.02); mat.add(mi); grp.add(mat); }
   if (S.geese) { let gs = [[-3, 182], [1.5, 185], [4, 179], [-1, 189], [6.5, 186], [2.5, 192], [-6, 186], [9, 181]].map(([u, v]) => TUT_SCENE.geeseAt ? tutSceneXY(u, v + TUT_SCENE.geeseAt) : [u, v + D + 10]); /* (geeseAt: TUT_SCENE) */
     const TUT_GEESE_FW = true; /* TUT_GEESE_FW (v889): the flock centred across the fairway's width at its distance */ if (TUT_GEESE_FW) { const cu = gs.reduce((a, p) => a + p[0], 0) / gs.length, cv = gs.reduce((a, p) => a + p[1], 0) / gs.length; let a = null, b = null; try { for (let u = -70; u <= 90; u += 1) if (lieAt(u, cv) === 'fairway') { if (a === null) a = u; b = u; } } catch (e) {} if (a !== null && b - a > 12) { const dx = (a + b) / 2 - cu; gs = gs.map(([u, v]) => [u + dx, v]); } }
@@ -1264,7 +1264,7 @@ function* buildSceneryG() { /* BUILD_CHUNK2: yields between its parts and throug
   const M4 = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), C0 = new THREE.Color(), S0 = new THREE.Vector3();
   hills.forEach((h, i) => { hm.setMatrixAt(i, M4.compose(h.p, Q0, h.s)); hm.setColorAt(i, C0.set(h.c)); });
   inked.forEach((h, i) => ho.setMatrixAt(i, M4.compose(h.p, Q0, S0.set(h.s.x + 2.5, h.s.y + 2.5, h.s.z + 2.5))));
-  HS.add(hm, ho); }
+  HS.add(hm, ho); scReg(hm, ho); /* STATIC_CULL */ }
   if (BUILD_CHUNK2) yield;
   // tufts
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
@@ -1330,10 +1330,10 @@ function* buildSceneryG() { /* BUILD_CHUNK2: yields between its parts and throug
   if (AUGD && ((COURSE_DEF[CID].obGrey && !(LAB_SA_OBPLAIN && AUGD.LAB && AUGD.LAB.noObGrey)) || (LAB_OB && AUGD.LAB && AUGD.LAB.ob && AUGD.LAB.ob.stakes)) && AUGD.ob.length) { /* LAB_OB: stakes on a staked lab hole too */ const C = AUGD.CROP, edge = (u, v) => Math.abs(u - C.U0) < .6 || Math.abs(u - C.U1) < .6 || Math.abs(v - C.V0) < .6 || Math.abs(v - C.V1) < .6, list = [];
     for (const q of AUGD.ob) { const P = q.P; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1 || (edge(a[0], a[1]) && edge(b[0], b[1]))) continue;
       for (let d = 7; d < L; d += 14) { const u = a[0] + (b[0] - a[0]) * d / L, v = a[1] + (b[1] - a[1]) * d / L; if (!edge(u, v)) list.push([u, v]); } } }
-    if (list.length) { const sg = new THREE.CylinderGeometry(.09, .09, 1.1, 6), im = new THREE.InstancedMesh(sg, toon(red2() ? 0xe0383a : 0xffffff), list.length), M = new THREE.Matrix4(); list.forEach(([u, v], i) => im.setMatrixAt(i, M.makeTranslation(u, groundHeight(u, v) + .55, -v))); HS.add(im); } }
+    if (list.length) { const sg = new THREE.CylinderGeometry(.09, .09, 1.1, 6), im = new THREE.InstancedMesh(sg, toon(red2() ? 0xe0383a : 0xffffff), list.length), M = new THREE.Matrix4(); list.forEach(([u, v], i) => im.setMatrixAt(i, M.makeTranslation(u, groundHeight(u, v) + .55, -v))); HS.add(im); scReg(im); /* STATIC_CULL */ } }
   if (LAB_BARRANCA && AUGD && AUGD.LAB && (AUGD.BARR || AUGD.LAB.obStakes)) labStakes(); /* LAB_BARRANCA */
   if (!AUGD) { const sg = new THREE.CylinderGeometry(.09, .09, 1.1, 6), sm = toon(red2() ? 0xe0383a : 0xffffff), list = []; for (let v = 20; v <= 330; v += 14) list.push([pathU(v) - 1.6, v]);
-    const im = new THREE.InstancedMesh(sg, sm, list.length), M = new THREE.Matrix4(); list.forEach(([u, v], i) => im.setMatrixAt(i, M.makeTranslation(u, groundHeight(u, v) + .55, -v))); HS.add(im); }
+    const im = new THREE.InstancedMesh(sg, sm, list.length), M = new THREE.Matrix4(); list.forEach(([u, v], i) => im.setMatrixAt(i, M.makeTranslation(u, groundHeight(u, v) + .55, -v))); HS.add(im); scReg(im); /* STATIC_CULL */ }
   // tee markers (Augusta: either side of its tee, square to the line off it)
   (TEE_MARK_IN ? teeMarks() : AUGD ? (() => { const f = AUGD.f0, rt = { u: f.v, v: -f.u }, T = AUGD.tees.find(q => q.used) || AUGD.tees[0], ws = T.P.map(([u, v]) => u * rt.u + v * rt.v), hw = clamp(Math.min(-Math.min(...ws), Math.max(...ws)) - .6, 2.4, 4.2);
     return [-1, 1].map(k => [f.u * 3 + rt.u * hw * k, f.v * 3 + rt.v * hw * k]); })() : [[-4.2, 3], [4.2, 3]]).forEach(([u, v], i, L) => { const cube = TEE_CUBE && L.length === 2, m = new THREE.Mesh(cube ? new THREE.BoxGeometry(TEE_CUBE.w, TEE_CUBE.h, TEE_CUBE.w) : new THREE.SphereGeometry(.22, 14, 10), toon(cube ? TEE_CUBE.col : PINK)); m.position.copy(W(u, v, groundHeight(u, v) + (cube ? TEE_CUBE.h / 2 + .01 : .18))); if (cube) m.rotation.y = Math.atan2(L[1][1] - L[0][1], L[1][0] - L[0][0]); HS.add(m); const o = new THREE.Mesh(m.geometry, inkMat); o.position.copy(m.position); o.rotation.copy(m.rotation); o.scale.setScalar(cube ? TEE_CUBE.ink : 1.25); HS.add(o); P1.tm.push(m); P1.ti.push(o); }); if (TEE_CUBE && TEE_EDGES && P1.tm.length === 2 && P1.tm[0].geometry.type === 'BoxGeometry') HS.add(teeEdgesMesh(P1.tm)); /* TEE_EDGES */ /* TEE_CUBE: square to the line between the pair */
