@@ -1,5 +1,5 @@
 // Mae avatar — expression tables for the AV module (same format as Neil's av-presets.js). v2 likeness pass, 13 Dec (tools/avatar/mae.py).
-// Face: eyes 40.6/59.4 at y=51 (static #avEyes transform, round blue eyes, rx 3.1 ry 2.9 scaled 1.18/1.1), light brows ~y42.6-45.8 under her high baby bangs (~y38),
+// Face: eyes 40.8/59.2 at y=50.6 (static #avEyes transform, blue-grey eyes, rx 2.9 ry 2.9 scaled 1.15/1.02), light brows ~y42.2-45.8 just under her puffy bangs (edge ~y40-42.5),
 // mouth ~y64-74.4, chin ~y77.7; rest = her smile with lips and small top teeth (avLp), happy = big open grin (avGr). In game: mouse-ear headband (no hat).
 // Shared by avatar.svg (no hat) and avatar-hat.svg.
 //

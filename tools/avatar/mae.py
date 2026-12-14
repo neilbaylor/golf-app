@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.pat
 OUTD = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'avatars/mae'); os.makedirs(OUTD, exist_ok=True)
 T = os.environ.get('MAE_TMP') or tempfile.mkdtemp(prefix='mae_'); os.makedirs(T, exist_ok=True)
 INK = '#1d2a1a'
-BOX = (12, 2, 76, 90); HEAD_DY = -1.5; TPPU = int(os.environ.get('TPPU', 5)); Q = int(os.environ.get('Q', 80))
+BOX = (8, 2, 84, 90); HEAD_DY = -1.5; TPPU = int(os.environ.get('TPPU', 5)); Q = int(os.environ.get('Q', 80))
 
 # ------------------------------------------------------------------ helpers (as avlib.py)
 def cr(pts, closed=False, t=1.0):
@@ -89,30 +89,58 @@ FACE_PTS = [(31.6, 33.6), (30.2, 41.0), (29.6, 49.0)] + _J + mirror(_J[-2::-1]) 
 
 # outer silhouette: the crown (kept where the headband sits), wavy sides, then the ends: clumps that flick out
 # (more on her left, the viewer's right), back in along the bottom to the neck
-_OL = [(50.4, 15.4), (44.6, 15.9), (38.8, 17.7), (33.6, 21.0), (29.6, 25.6), (26.8, 30.8), (25.1, 36.4), (23.9, 42.0), (22.7, 47.8),
-       (22.4, 53.0), (21.3, 58.2), (21.0, 63.2), (19.6, 68.0), (17.2, 72.2), (14.6, 75.2), (12.2, 76.4)]
-_BL = [(15.4, 78.0), (19.4, 77.6), (21.8, 81.4), (25.4, 78.6), (29.0, 82.2), (32.6, 79.0), (36.4, 81.2), (40.2, 78.6), (43.0, 79.0), (45.3, 77.1)]
-_OR = [(50.4, 15.4), (55.6, 15.6), (61.0, 17.4), (66.2, 20.8), (70.2, 25.4), (73.1, 30.8), (74.9, 36.4), (76.2, 42.0), (77.4, 47.8),
-       (77.4, 53.2), (78.6, 58.4), (79.2, 63.2), (81.0, 67.6), (83.8, 71.2), (86.8, 73.4), (88.4, 73.6)]
-_BR = [(85.8, 75.8), (81.8, 76.6), (79.4, 80.8), (75.6, 78.2), (71.6, 82.0), (67.6, 78.8), (63.8, 81.2), (60.0, 78.6), (57.0, 79.0), (54.7, 77.1)]
+_OL = [(50.4, 15.4), (44.6, 15.9), (38.8, 17.7), (33.6, 21.0), (29.6, 25.6), (26.8, 30.8), (25.1, 36.4), (24.2, 42.0), (23.4, 47.8),
+       (23.0, 53.0), (21.8, 58.2), (20.6, 63.2), (18.6, 67.8), (15.6, 71.6), (12.6, 74.4), (10.2, 75.0)]
+_BL = [(13.6, 77.4), (18.0, 77.0), (21.8, 81.4), (25.4, 78.6), (29.0, 82.2), (32.6, 79.0), (36.4, 81.2), (40.2, 78.6), (43.0, 79.0), (45.3, 77.1)]
+_OR = [(50.4, 15.4), (55.6, 15.6), (61.0, 17.4), (66.2, 20.8), (70.2, 25.4), (73.1, 30.8), (74.9, 36.4), (75.9, 42.0), (76.7, 47.8),
+       (77.0, 53.2), (78.2, 58.4), (79.6, 63.2), (81.8, 67.4), (85.0, 70.8), (88.4, 72.6), (90.0, 72.8)]
+_BR = [(87.0, 75.2), (82.6, 76.2), (79.4, 80.8), (75.6, 78.2), (71.6, 82.0), (67.6, 78.8), (63.8, 81.2), (60.0, 78.6), (57.0, 79.0), (54.7, 77.1)]
 OUT_PTS = _BL[::-1] + _OL[::-1][:-1] + _OR + _BR       # one open path: bottom-left (inner) -> round the top -> bottom-right (inner)
 
-# the hairline the face shows through: wavy side pieces from the shoulders up to the temples, then the short blunt fringe
+# the bangs (v0.08, Neil: "bangs have more volume"): their own puffy lobe over the crown and the side pieces, a soft dome that
+# sits out from the forehead and ends in rounded, slightly uneven locks just above the brows; shaded darker where they curl under
 rb = random.Random(4)
-FR_X0, FR_X1 = 34.6, 65.4
-NOTCH = (6, 13, 19)                                   # where the fringe parts into pieces
+BX0, BX1 = 30.8, 69.2
+_BW = [5.0, 5.7, 5.3, 5.9, 5.5, 5.8, 5.2]; _BW = [w * (BX1 - BX0) / sum(_BW) for w in _BW]
+def yb(x): return 39.5 + .0056 * (x - 50) ** 2 + max(0, x - 56) * .05
+PART = {1: .9, 3: .75, 4: 1.0}                        # three partings show; the other locks just touch
 def fringe():
-    pts = []; xs = np.linspace(FR_X0, FR_X1, 25)
-    for i, x in enumerate(xs):
-        y = 40.0 + .0042 * (x - 50) ** 2 + max(0, x - 56) * .12 + rb.uniform(-.28, .28)   # a touch longer on her left
-        if i in NOTCH: y -= 1.25
-        elif i - 1 in NOTCH or i + 1 in NOTCH: y += .25
-        pts.append((round(x, 2), round(y, 2)))
+    """the bottom edge of the bangs, left -> right: a notch, then each lock's rounded tip (swept a little outward)"""
+    pts = []; x = BX0
+    for k, w in enumerate(_BW):
+        xl, xr = x, x + w; x = xr
+        if k == 0: pts.append((xl, yb(xl) + .5))
+        out = (xl + xr) / 2 - 50; sk = .1 if out > 0 else -.1 if out < 0 else 0    # tips lean outward
+        ext = .34 + rb.uniform(-.12, .2) + (.45 if k in (0, len(_BW) - 1) else 0)
+        for f, dy in ((.25, .22), (.52 + sk, ext), (.8, .18)):
+            xx = xl + w * f; pts.append((round(xx, 2), round(yb(xx) + dy, 2)))
+        pts.append((round(xr, 2), round(yb(xr) - (PART.get(k, .12) if k < len(_BW) - 1 else -.5), 2)))
     return pts
 FRINGE = fringe()
-FR_SPLITS = ' '.join(f'M{FRINGE[i][0]:.1f} {FRINGE[i][1]:.1f} Q{FRINGE[i][0] - .2:.1f} {FRINGE[i][1] - 2:.1f} {FRINGE[i][0] - .9 + (FRINGE[i][0] - 50) * .03:.1f} {FRINGE[i][1] - 4.2:.1f}' for i in NOTCH)
-IN_L = [(34.6, 80.4), (33.0, 75.6), (32.4, 70.6), (31.2, 65.8), (30.6, 60.6), (30.8, 54.6), (30.6, 48.6), (31.6, 44.8), (33.6, 42.0)]
-IN_R = [(66.6, 43.0), (68.4, 44.8), (69.4, 48.6), (69.2, 54.6), (69.4, 60.6), (68.8, 65.8), (67.6, 70.6), (67.0, 75.6), (65.4, 80.4)]
+NOTCHES = [FRINGE[4 * (k + 1)] for k in PART]
+_LL = [(29.2, 39.8), (28.5, 35.8), (29.4, 31.6), (32.0, 27.6), (35.8, 24.6)]           # the lobe's left side, bottom -> top
+_LT = [(40.8, 23.2), (45.8, 22.4), (50.8, 22.3), (55.8, 22.8), (60.6, 23.8)]           # its top, hidden in the crown
+_LR = [(64.6, 25.2), (68.2, 28.2), (70.7, 32.2), (71.5, 36.2), (70.8, 40.0)]           # right side, top -> bottom
+BANG_PTS = FRINGE + _LR[::-1] + _LT[::-1] + [_LL[-1]] + _LL[::-1][1:]
+BANG_D, BANG_POLY = cr(BANG_PTS, True, t=.8)
+BANG_EDGE_D = cr([_LL[0]] + FRINGE + [_LR[-1]], t=.8)[0]
+# the underside of the bangs: from below (as in the video) a darker sliver shows where the locks curl back to the forehead
+_U = [(x, y + 1.15 - .3 * abs(x - 50) / 19) for x, y in FRINGE[1:-1]]
+UNDER_EDGE_D = cr([_LL[0], FRINGE[0]] + _U + [FRINGE[-1], _LR[-1]], t=.8)[0]
+UNDER_D = cr([FRINGE[0]] + _U + [FRINGE[-1]], t=.8)[0] + ' L' + cr(FRINGE[::-1], t=.8)[0][1:] + 'Z'           # ink: round the bottom corners and along the locks
+def bang_sides(ymin):
+    l = [p for p in _LL[::-1] if p[1] >= ymin] + [FRINGE[0]]; r = [FRINGE[-1]] + [p for p in _LR[::-1] if p[1] >= ymin]
+    return cr(l, t=.8)[0] + ' ' + cr(r, t=.8)[0]
+BANG_SIDE_D = bang_sides(31.0); BANG_SIDE_HAT_D = bang_sides(37.0)
+# strand groups over the dome: they bow outward like lines round a ball and tuck in at the tips (the partings start at the notches)
+def arc(xt, yt, xb, yb_, bow=.27, tuck=.5):
+    o = (xb - 50) * bow; t = -(xb - 50) * .04 * tuck
+    return f'M{xt:.1f} {yt:.1f} C{xt + o * .9:.1f} {yt + (yb_ - yt) * .35:.1f} {xb + o * .7 + t:.1f} {yb_ - (yb_ - yt) * .3:.1f} {xb + t:.1f} {yb_:.1f}'
+BANG_LINES = ' '.join(arc(x + (46.5 - x) * .22, y - 7.6, x, y - .3, .18) for x, y in NOTCHES)
+BANG_LINES += ' ' + ' '.join(arc(*v) for v in [(44.0, 24.4, 39.6, 38.6), (49.6, 23.6, 51.0, 38.8), (55.4, 24.4, 62.6, 38.4), (39.4, 25.8, 32.8, 38.4), (60.8, 25.8, 67.4, 38.2)])
+BANG_FINE = ' '.join(arc(*v) for v in [(47.0, 24.0, 45.4, 37.8), (52.6, 24.0, 56.6, 37.8), (41.8, 25.0, 36.4, 38.2), (58.4, 25.0, 64.8, 37.8), (36.4, 27.6, 30.6, 37.6), (63.6, 27.6, 69.2, 37.4)])
+IN_L = [(34.6, 80.4), (33.0, 75.6), (32.4, 70.6), (31.2, 65.8), (30.6, 60.6), (30.8, 54.6), (30.6, 48.6), (31.0, 45.4)]
+IN_R = [(69.0, 45.4), (69.4, 48.6), (69.2, 54.6), (69.4, 60.6), (68.8, 65.8), (67.6, 70.6), (67.0, 75.6), (65.4, 80.4)]
 IN_PTS = IN_L + FRINGE + IN_R
 
 FACE_D, FACE_POLY = cr(FACE_PTS, True)
@@ -130,20 +158,19 @@ def visible(poly, cover, m=.35):
     i0 = keep.index(True); i1 = len(keep) - keep[::-1].index(True)
     return 'M' + ' L'.join(f'{x:.1f} {y:.1f}' for x, y in poly[i0:i1:2])
 JAW_INK = visible(JAW_POLY, FRONT_POLY)
-FRINGE_D = cr([IN_L[-1]] + FRINGE + [IN_R[0]], t=.85)[0]
-SIDE_D = cr(IN_L[1:], t=.85)[0] + " " + cr(IN_R[:-1], t=.85)[0]   # (the lock edges stop short of the ends: they melt into the hair behind)
+SIDE_D = cr(IN_L[1:] + [FRINGE[0]], t=.85)[0] + " " + cr([FRINGE[-1]] + IN_R[:-1], t=.85)[0]   # (the lock edges stop short of the ends: they melt into the hair behind)
 
 # hair ink: the strand groups that give the waves and the parting of the bangs
-HAIR_LINES = ('M43.6 17.2 C41.6 22.0 40.4 27.4 40.0 33.0 M46.4 16.6 C49.0 21.6 50.2 27.6 50.6 34.0 M49.6 16.2 C54.4 20.6 57.8 26.4 59.4 33.6 '
-              'M38.4 19.6 C33.6 24.4 30.2 31.0 28.4 38.6 M61.8 19.4 C66.6 24.2 69.8 30.8 71.6 38.4 '
-              'M27.2 43.0 C25.4 49.6 27.6 55.0 25.6 61.4 C24.4 65.6 22.6 69.4 19.0 73.6 M28.6 63.0 C27.6 68.0 29.6 72.6 28.2 78.0 '
-              'M72.8 43.0 C74.6 49.6 72.4 55.0 74.4 61.4 C75.6 65.4 78.0 68.8 82.2 71.6 M71.4 63.0 C72.6 68.0 70.4 72.6 72.0 78.2 '
-              + FR_SPLITS)
-HAIR_FINE = ('M42.0 22.6 Q40.4 28.6 41.2 34.6 M46.8 21.0 Q45.6 27.2 46.0 34.0 M53.6 21.0 Q54.4 27.4 54.2 34.2 M58.4 22.4 Q60.2 28.4 59.2 34.6 '
-             'M34.6 26.4 Q32.0 31.6 31.2 37.8 M65.4 26.4 Q68.0 31.6 68.8 37.8 M24.8 47.0 Q23.6 53.4 23.4 60.2 M75.2 47.0 Q76.4 53.4 76.6 60.2 '
+HAIR_LINES = ('M43.4 17.2 C42.4 19.4 41.4 21.4 40.2 23.4 M46.4 16.6 C47.6 18.6 48.4 20.6 48.8 22.4 M49.6 16.2 C52.6 18.2 55.0 20.4 56.8 22.8 '
+              'M37.6 19.8 C32.6 23.8 28.6 29.8 26.8 37.6 M62.4 19.6 C67.4 23.8 71.4 29.8 73.2 37.6 '
+              'M27.2 43.0 C25.4 49.6 27.6 55.0 25.6 61.4 C24.2 65.6 21.6 69.4 17.0 73.0 M28.6 63.0 C27.6 68.0 29.6 72.6 28.2 78.0 '
+              'M72.8 43.0 C74.6 49.6 72.4 55.0 74.4 61.4 C75.8 65.4 79.0 68.6 84.4 71.0 M71.4 63.0 C72.6 68.0 70.4 72.6 72.0 78.2 '
+              )
+HAIR_FINE = ('M44.2 18.4 Q43.4 20.2 42.6 22.0 M52.6 17.6 Q54.6 19.4 56.0 21.4 '
+             'M33.2 23.6 Q30.0 27.6 28.4 32.6 M66.8 23.6 Q70.0 27.6 71.6 32.6 M24.8 47.0 Q23.6 53.4 23.4 60.2 M75.2 47.0 Q76.4 53.4 76.6 60.2 '
              'M23.6 65.6 Q21.4 71.0 17.0 75.6 M76.6 64.6 Q79.4 69.6 85.0 73.2 M31.4 72.0 Q32.0 76.0 31.6 80.0 M68.6 72.0 Q68.0 76.0 68.6 80.4')
 FLY_TOP = 'M48.6 15.6 Q47.6 12.4 49.6 10.6 M52.4 15.6 Q54.4 12.8 57.2 13.0 M44.0 16.2 Q41.6 13.8 42.2 11.8'
-FLY_SIDE = 'M13.4 76.2 Q11.0 75.4 10.8 72.8 M87.6 73.0 Q89.6 71.4 89.0 68.8 M21.4 60.6 Q18.8 61.8 18.4 64.6 M78.8 60.6 Q81.4 61.6 81.8 64.4 M24.4 80.2 Q23.6 82.8 21.6 83.6'
+FLY_SIDE = 'M11.4 74.6 Q9.2 73.6 9.2 71.0 M89.4 72.2 Q91.2 70.4 90.6 67.8 M21.4 60.6 Q18.8 61.8 18.4 64.6 M78.8 60.6 Q81.4 61.6 81.8 64.4 M24.4 80.2 Q23.6 82.8 21.6 83.6'
 
 # features (eyes 40.6/59.4 at y=51 after the #avEyes transform; ry 2.9 * 1.1)
 EYE_T = 'translate(0 -3.4) translate(50 54) scale(1.15 1.02) translate(-50 -54)'; EYE_RX = 2.9
@@ -187,7 +214,12 @@ def flow(x, y):
         s = 1 if x > 50 else -1; dx, dy = s * (.25 + (y - 66) * .05), 1
     L = math.hypot(dx, dy); return dx / L, dy / L
 
-def hair_strands(poly, n=1.0, bbox=(14, 10, 87, 82), seed=None):
+def bang_flow(x, y):
+    dx, dy = (x - 46.5) * .5, (y - 15) * 1.0
+    L = math.hypot(dx, dy); return dx / L, dy / L
+
+def hair_strands(poly, n=1.0, bbox=(9, 10, 91, 82), seed=None, fl=None):
+    fl = fl or flow
     r = random.Random(seed) if seed is not None else rnd
     L = [(H_DD, .45, int(70 * n), (3, 6.5), (.5, 1.0), 0), (H_D, .55, int(80 * n), (3, 6), (.6, 1.1), 0),
          (H_M, .7, int(90 * n), (3, 6), (.6, 1.2), 0), (H_L, .8, int(90 * n), (2.6, 5.2), (.5, 1.0), 1),
@@ -199,8 +231,8 @@ def hair_strands(poly, n=1.0, bbox=(14, 10, 87, 82), seed=None):
         return rr.random() < (.35 if bias == 1 else .2) + lit * .6
     out = []
     for col, op, k, lr, wr, b in L:
-        out.append(strands(r, poly, flow, [(col, op, k, lr, wr, b)], [], bbox, acc))
-    out.append(strands(r, poly, flow, [], F, bbox))
+        out.append(strands(r, poly, fl, [(col, op, k, lr, wr, b)], [], bbox, acc))
+    out.append(strands(r, poly, fl, [], F, bbox))
     return '\n'.join(out)
 
 def freckles():
@@ -223,10 +255,10 @@ def bake_svg(hat):
     skin = f'''<path d="{FACE_D}" fill="{rgb(SKIN)}"/>
 <g clip-path="url(#cf)">
  <path d="{JAW_D}" fill="none" stroke="{S2}" stroke-width="4" opacity=".3" filter="url(#b2)"/>
- <path d="M31 41.4 Q50 38.2 69 41.4" fill="none" stroke="#b9765a" stroke-width="3.2" opacity=".42" filter="url(#b1)"/>
+ <path d="M31 43.8 Q50 40.6 69 43.8" fill="none" stroke="#b06a50" stroke-width="2.6" opacity=".38" filter="url(#b1)"/>
  <ellipse cx="45.6" cy="50.6" rx="1.5" ry="1.2" fill="{S2}" opacity=".3" filter="url(#b05)"/>
  <ellipse cx="54.4" cy="50.6" rx="1.5" ry="1.2" fill="{S2}" opacity=".3" filter="url(#b05)"/>
- <ellipse cx="50" cy="43.4" rx="9" ry="1.6" fill="{HI}" opacity=".5" filter="url(#b1)"/>
+ <ellipse cx="50" cy="44.4" rx="8" ry="1.1" fill="{HI}" opacity=".45" filter="url(#b05)"/>
  <ellipse cx="38.6" cy="57.2" rx="3.2" ry="1.6" fill="{HI}" opacity=".55" filter="url(#b1)"/>
  <ellipse cx="61.4" cy="57.2" rx="3.2" ry="1.6" fill="{HI}" opacity=".45" filter="url(#b1)"/>
  <ellipse cx="38.4" cy="61.6" rx="5.2" ry="3.6" fill="{FL}" opacity=".42" filter="url(#b2)"/>
@@ -243,25 +275,44 @@ def bake_svg(hat):
     front = f'''<path d="{FRONT_D}" fill="url(#ghair)"/>
 <g clip-path="url(#ch)">
  {hair_strands(OUT_POLY, 1.0)}
- <path d="{FRINGE_D}" fill="none" stroke="{H_DD}" stroke-width="1.8" opacity=".35" filter="url(#b05)"/>
  <path d="{SIDE_D}" fill="none" stroke="{H_DD}" stroke-width="2" opacity=".35" filter="url(#b05)"/>
- <ellipse cx="46" cy="23.4" rx="12" ry="3.6" fill="#f6e6bc" opacity=".5" filter="url(#b2)"/>
+ <ellipse cx="47" cy="19.4" rx="10" ry="2.8" fill="#f6e6bc" opacity=".5" filter="url(#b2)"/>
  <ellipse cx="25.2" cy="50" rx="2.2" ry="9" fill="{H_D}" opacity=".35" filter="url(#b1)"/>
  <ellipse cx="74.8" cy="50" rx="2.2" ry="9" fill="{H_D}" opacity=".35" filter="url(#b1)"/>
- {'<path d="M26 33 Q50 20 74 33" fill="none" stroke="#5e4222" stroke-width="3" opacity=".35" filter="url(#b1)"/>' if hat else ''}
+ {'<path d="M27 35 Q50 13 73 35" fill="none" stroke="#5e4222" stroke-width="2.6" opacity=".3" filter="url(#b1)"/>' if hat else ''}
 </g>'''
+    bangs = f'''<path d="{UNDER_D}" fill="url(#gund)"/>
+<g mask="url(#mtop)">
+<path d="{BANG_D}" transform="translate(0 1.3)" fill="#3e2a14" opacity=".5" filter="url(#b1)"/>
+<path d="{BANG_D}" fill="url(#gbang)"/>
+<g clip-path="url(#cb)">
+ {hair_strands(BANG_POLY, .62, bbox=(28, 21, 72, 44), seed=31, fl=bang_flow)}
+ <ellipse cx="50" cy="31" rx="23" ry="13" fill="url(#rdome)"/>
+ <path d="M32.4 35.4 Q50 22.6 67.6 35.4" fill="none" stroke="#f7ebc6" stroke-width="3.4" opacity=".6" filter="url(#b1)"/>
+ <path d="M37.4 32.2 Q50 24.6 62.6 32.2" fill="none" stroke="#fff8e2" stroke-width="1.1" opacity=".6" filter="url(#b05)"/>
+ <path d="M33.6 25.4 Q50 19.0 66.4 25.4" fill="none" stroke="#4e3519" stroke-width="2" opacity=".16" filter="url(#b1)"/>
+ <path d="{BANG_EDGE_D}" fill="none" stroke="#5a3f1f" stroke-width="3.2" opacity=".55" filter="url(#b05)"/>
+ <path d="{BANG_EDGE_D}" transform="translate(0 -1.6)" fill="none" stroke="#e8d09c" stroke-width=".9" opacity=".45" filter="url(#b03)"/>
+</g></g>'''
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="{' '.join(map(str, BOX))}">
 <defs>
  {BAKE_DEFS}
  <clipPath id="cf"><path d="{FACE_D}"/></clipPath>
  <clipPath id="cs"><path d="{SIL_D}"/></clipPath>
  <clipPath id="ch"><path d="{FRONT_D}"/></clipPath>
+ <clipPath id="cb"><path d="{BANG_D}"/></clipPath>
+ <linearGradient id="gund" x1="0" x2="0" y1="40" y2="43.6" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6a4d2a"/><stop offset="1" stop-color="#a5824f"/></linearGradient>
+ <linearGradient id="gtop" x1="0" x2="0" y1="21.6" y2="27.4" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+ <mask id="mtop" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect x="0" y="0" width="100" height="100" fill="url(#gtop)"/></mask>
+ <linearGradient id="gbang" x1="0" x2="0" y1="22" y2="43.5" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9a7547"/><stop offset=".3" stop-color="#c3a067"/><stop offset=".5" stop-color="#d6ba83"/><stop offset=".8" stop-color="#bd985c"/><stop offset="1" stop-color="#957143"/></linearGradient>
+ <radialGradient id="rdome" cx="50" cy="31" r="23" gradientUnits="userSpaceOnUse" gradientTransform="translate(50 31) scale(1 .6) translate(-50 -31)"><stop offset=".55" stop-color="#4e3519" stop-opacity="0"/><stop offset="1" stop-color="#4e3519" stop-opacity=".42"/></radialGradient>
  <linearGradient id="ghair" x1="0" x2="0" y1="14" y2="82" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{H_BASE[0]}"/><stop offset=".45" stop-color="{H_BASE[1]}"/><stop offset="1" stop-color="{H_BASE[2]}"/></linearGradient>
  <linearGradient id="gback" x1="0" x2="0" y1="14" y2="82" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{H_BACK[0]}"/><stop offset=".5" stop-color="{H_BACK[1]}"/><stop offset="1" stop-color="{H_BACK[2]}"/></linearGradient>
 </defs>
 {back}
 {skin}
 {front}
+{bangs}
 </svg>'''
 
 # ------------------------------------------------------------------ final svg
@@ -278,9 +329,14 @@ def head_inner(hat):
     m = MOUTH['rest']
     return f'''<path d="{OUT_D}" fill="none" stroke="{INK}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="{JAW_INK}" fill="none" stroke="{INK}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="{FRINGE_D} {SIDE_D}" fill="none" stroke="{INK}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="{SIDE_D}" fill="none" stroke="{INK}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="{HAIR_LINES}" fill="none" stroke="{H_DD}" stroke-width=".8" stroke-linecap="round" opacity=".7"/>
 <path d="{HAIR_FINE}" fill="none" stroke="#7d5c33" stroke-width=".42" stroke-linecap="round" opacity=".6"/>
+<path d="{BANG_LINES}" fill="none" stroke="{H_DD}" stroke-width=".75" stroke-linecap="round" opacity=".7"/>
+<path d="{BANG_FINE}" fill="none" stroke="#7d5c33" stroke-width=".4" stroke-linecap="round" opacity=".55"/>
+<path d="{UNDER_EDGE_D}" fill="none" stroke="{INK}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="{BANG_EDGE_D}" fill="none" stroke="{INK}" stroke-width=".55" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+<path d="{BANG_SIDE_HAT_D if hat else BANG_SIDE_D}" fill="none" stroke="{INK}" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="{FLY_SIDE if hat else FLY_TOP + ' ' + FLY_SIDE}" fill="none" stroke="#8a6438" stroke-width=".5" stroke-linecap="round" opacity=".85"/>
 <path d="M45.5 76.9 L45.5 78.4 M54.5 76.9 L54.5 78.4" fill="none" stroke="{INK}" stroke-width="1.6" stroke-linecap="round"/>
 <path d="{LOWLID}" fill="none" stroke="{LINE}" stroke-width=".7" stroke-linecap="round" opacity=".35"/>
@@ -313,7 +369,7 @@ def presets_js():
     mo = ',\n    '.join(f"{k}: ['{d}', '{f}']" for k, (d, f) in MOUTH.items())
     br = ',\n    '.join(f"{k}: '{d}'" for k, d in BROWS.items())
     return f'''// Mae avatar — expression tables for the AV module (same format as Neil's av-presets.js). v2 likeness pass, 13 Dec (tools/avatar/mae.py).
-// Face: eyes 40.6/59.4 at y=51 (static #avEyes transform, round blue eyes, rx 3.1 ry 2.9 scaled 1.18/1.1), light brows ~y42.6-45.8 under her high baby bangs (~y38),
+// Face: eyes 40.8/59.2 at y=50.6 (static #avEyes transform, blue-grey eyes, rx 2.9 ry 2.9 scaled 1.15/1.02), light brows ~y42.2-45.8 just under her puffy bangs (edge ~y40-42.5),
 // mouth ~y64-74.4, chin ~y77.7; rest = her smile with lips and small top teeth (avLp), happy = big open grin (avGr). In game: mouse-ear headband (no hat).
 // Shared by avatar.svg (no hat) and avatar-hat.svg.
 //
