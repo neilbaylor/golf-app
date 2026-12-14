@@ -2541,8 +2541,9 @@ __SP.SND = () => ((() => {
         try { ac = new C({ latencyHint: 'interactive' }); } catch (e) { ac = new C(); }
         bus = ac.createGain(); bus.gain.value = .9; bus.connect(ac.destination); noise(ac); if (SND_WARM) sndWarm(ac); return true;
   }
+  let tapAt = 0; const SND_TAP_AWAKE = 15000; /* v988: the context doesn't nap within this many ms of a tap (null = as v987) */
   function unlock() { /* every tap: make (once) and wake the context. iOS only lets audio start inside a gesture */
-    if (!SOUND || !on) return;
+    tapAt = performance.now(); if (!SOUND || !on) return;
     try {
       if (!ac && !sndMk()) return;
       if (!armed) { armed = true; /* AUDIO_PREWARM: the gesture's part, once */
@@ -2573,7 +2574,7 @@ __SP.SND = () => ((() => {
       if (SND_SQUIRREL && SQ_CALL(SND_SQUIRREL)) { let hit = false; try { for (const q of CRITTERS.sqs) if (sqTry(q)) { hit = true; break; } } catch (e) {} if (hit) { birdTO = setTimeout(birdTick, rr(3500, 9500)); return; } } /* SND_SQUIRREL: a call instead of this bird */
       const t = ac.currentTime + .05, d = bird(ac, bus, t, b.k, b.pan, b.v); N.bird++;
       if (R() < .3) { const b2 = flock.find(f => f !== b && f.k === b.k) || b; bird(ac, bus, t + d + rr(.6, 1.5), b.k, b2 === b ? -b.pan * .8 : b2.pan, b.v * rr(.6, .9)); } /* now and then another answers from across the way */
-    } else if (!live && !(MUSIC && musCur && !musCur.dead) && ac.state === 'running' && performance.now() - last > 6000) ac.suspend().catch(() => {}); /* nothing to play: let the audio hardware sleep (v933: not while music plays) */
+    } else if (!live && !(MUSIC && musCur && !musCur.dead) && ac.state === 'running' && performance.now() - last > 6000 && !(SND_TAP_AWAKE && performance.now() - tapAt < SND_TAP_AWAKE)) ac.suspend().catch(() => {}); /* (v988: not just after a tap) */ /* nothing to play: let the audio hardware sleep (v933: not while music plays) */
     birdTO = setTimeout(birdTick, live ? rr(3500, 9500) : 3000);
   }
   const NAT = () => { const L = [['leaves', SND_LEAVES, 3], ['woodpecker', SND_WOODPECKER, 2], ['insects', SND_INSECTS, 2], ['crow', SND_CROW, 1.5], ['wind', SND_WIND && performance.now() - gustT > 40000 && !(WIND_SOFT && G.wind && G.wind.mph < 3), 1]].filter(a => a[1]); return L.length > 1 ? L.filter(a => a[0] !== lastN) : L; };
