@@ -62,7 +62,8 @@ __SP.HOLESYS = () => ((() => {
     HS.group.traverse(o => { for (const m of [].concat(o.material || [])) { for (const k in m) add(m[k]); if (m.uniforms) for (const k in m.uniforms) add(m.uniforms[k].value); } });
     if (FLAG_PRE && HS.ud.flag) { add(HS.ud.flag.ft); add(HS.ud.flag.ftB); } /* FLAG_PRE: the flag's faces go up with the hole */
     for (const t of T) { if (MAP_DIRECT && t.image && t.image.__direct) { yield* mapStripsD(t); continue; } /* MAP_DIRECT */ if (MAP_STRIPS && stripsOK(t)) { yield* mapStrips(t); continue; } /* MAP_STRIPS */ yield; try { renderer.initTexture(t); } catch (e) {} }
-    yield; scene.add(HS.group); try { renderer.compile(scene, camera); } catch (e) {} finally { scene.remove(HS.group); }
+    let AL = null; if (ASYNC_COMPILE) { yield; AL = acKick(HS.group); yield* acWaitG(AL); } /* ASYNC_COMPILE: its new programs linked off the main thread first (the kick is the new hole's compile: what it stopped is finished below) */
+    yield; scene.add(HS.group); try { if (ASYNC_COMPILE && ASYNC_COMPILE.only) acCompile(AL ? AL.objs : HS.group); else renderer.compile(scene, camera); } catch (e) {} finally { scene.remove(HS.group); } /* (ASYNC_COMPILE.only: only the new hole walked; after a kick, only what it stopped) */
     yield; if (WARM_SPLIT) yield* warmG(HS.group); else warm(HS.group); if (PROG_PIN) pinProgs(); }
   function* warmG(grp) { /* WARM_SPLIT: the same warm-up draw in pieces of about WARM_SPLIT bytes of mesh data, one piece a frame */
     const R = []; grp.traverse(o => { if (o.isMesh || o.isLine || o.isPoints || o.isSprite) { let b = 0; const g = o.geometry; if (g) { for (const k in g.attributes) b += g.attributes[k].array.byteLength; if (g.index) b += g.index.array.byteLength; } if (o.isInstancedMesh) b += o.instanceMatrix.array.byteLength + (o.instanceColor ? o.instanceColor.array.byteLength : 0); R.push([o, b]); } });

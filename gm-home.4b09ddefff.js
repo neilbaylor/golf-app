@@ -601,7 +601,7 @@ async function runIntro() {
     if (INTRO_DECODE) { const urls = [...new Set([...grid.querySelectorAll('image, img')].map(e => e.getAttribute('href') || e.getAttribute('xlink:href') || e.getAttribute('src')).filter(Boolean))]; /* INTRO_DECODE: every picture on the board decoded before the first square comes in (1.2 s at most) */
       await Promise.race([Promise.all(urls.map(u => { const im = new Image(); im.src = u; return (im.decode ? im.decode() : new Promise(r => { im.onload = im.onerror = r; })).catch(() => {}); })), wait(1200)]); if (stop) return; }
     if (INTRO_PRE) { el.classList.add('pre'); if (HOME_EARLY && !hyd && INTRO.onExit) { hydE = true; INTRO.onExit(); } /* HOME_EARLY */ await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); await wait(120); if (stop) return; } /* INTRO_PRE: paint them all once (invisibly) first */
-    if (SHADER_WARM) { shaderWarm(); await wait(0); if (stop) return; }
+    if (SHADER_WARM) { const sw = shaderWarm(); if (sw) await sw; /* (ASYNC_COMPILE: a promise while it links) */ await wait(0); if (stop) return; }
     if (HOMESNAP_HIDDEN && !INTRO_NO_SNAP) { try { HOMESNAP.hidden(); } catch (e) {} await wait(0); if (stop) return; } /* HOMESNAP_HIDDEN: this course's home still, in the same covered beat as the shader warm-up (the board is still empty) */
     INTRO.fill = true; /* INTRO_PRE: no background hole building while the squares come in */ /* SHADER_WARM: before the first square (the board is still empty), not while the squares come in: its ~200 ms set-up stuttered the last two (Neil 11-21) */
     // 1. the board fills in, square by square, round the ring
