@@ -258,6 +258,7 @@ const NINE_BG_STAY = true; /* Neil (11-16 15:57): switching F9 / B9 on the home 
 const NINE_OVERLAP = 'all';
 /* Neil (11-16 16:29): the F9 / B9 stickers straddle the course card's bottom edge instead of sitting below it, so they take less height. 'mp' = MP lobby only | 'all' = home too | false = below the card (v374) */ __SP.$add904f2 = () => { try { document.documentElement.classList.toggle('nineOv', !!NINE_OVERLAP); document.documentElement.classList.toggle('nineOvAll', NINE_OVERLAP === 'all'); } catch (e) {}
 }; /* (toggle: SPLASH_STILL sets both early, for the splash's layout) */
+const FLY_HUD1 = true; /* v993 (Neil 13 Dec): the golfer tile on the first hole's fly-over too (single player). false = as v992 */
 const FLY_HUD = true; /* Neil (11-16 17:43): during a hole's fly-over your golfer tile with your score stays on screen (not on the round's first hole). false = the whole HUD hides as before */
 const NINES_PICK = true; /* undo switch (Neil 11-16, picked option F): an 18-hole course plays the front 9, the back 9 or all 18 (two round F9 / B9 stickers under its selected card: NINEUI). false = every course plays all its holes, exactly as v359 */
 const NINE = { mp: null, /* NINES_PICK: which holes a round on this course plays. Saved per course (sg_nine_<id>, default 18); in an MP room the room's pick (mp) instead. A nine is a stretch of the course's own list: f9 = 1-9, b9 = 10-18 (HOLE_N stays the place in that list) */
