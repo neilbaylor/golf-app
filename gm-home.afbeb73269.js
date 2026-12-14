@@ -463,7 +463,9 @@ __SP.HOMEAV = () => ((() => {
     if (mKey !== lastM && f.mo && T.MOUTH[mKey]) { const m = T.MOUTH[mKey]; setA(f.mo, 'd', m[0]); setA(f.mo, 'fill', m[1].replace('url(#av', `url(#b${f.tile.dataset.i}av`)); lastM = mKey; }
     if (f.br && T.BROWS) setA(f.br, 'd', T.BROWS[talk ? 'happy' : 'neutral']);
   }
-  return { bind, say, update, line: homeLine, track, retile, hush() { talk = null; hideBub(); nextTalk = Math.max(nextTalk, 3); } /* SWIPE_HUSH */, get tile() { return f && f.tile; } };
+  return { get busy() { if (!f || !T || INTRO.on || performance.now() < (INTRO.calm || 0)) return false; return (!!talk && talk.n < talk.text.length) || blinkT >= 0 || Math.abs(lookT.x - look.x) * 2.2 > .01 || Math.abs(lookT.y - look.y) * 1.8 > .01; }, /* HOME_RATE: the face is moving (typing, a blink, the eyes easing): every refresh */
+    soon(s) { if (!f || !T || INTRO.on) return false; const n = performance.now(); if (n < (INTRO.calm || 0)) return n + s * 1000 >= INTRO.calm; if (nextLook <= s || (blinkT < 0 && nextBlink <= s)) return true; if (talk) return talk.n >= talk.text.length && talk.hold + s > 2.8 + talk.text.length * .06; return nextTalk <= s || idleT <= s; }, /* HOME_RATE: a look, a blink, a line, the mouth's idle change or a line's end is due within s seconds: the refreshes up to it run, so it starts on the refresh it always did */
+    bind, say, update, line: homeLine, track, retile, hush() { talk = null; hideBub(); nextTalk = Math.max(nextTalk, 3); } /* SWIPE_HUSH */, get tile() { return f && f.tile; } };
 })());
 // end of the hole: every shot, plus the numbers golfers care about
 function holeStats(L) { /* what the round card needs from a hole: score, fairway (par 4s and 5s), green in regulation, putts, the drive */
