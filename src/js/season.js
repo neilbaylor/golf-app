@@ -286,7 +286,7 @@ function scrBoard(fin) { if (fin) musSt = 'board'; /* after Day 1, and (Neil 12 
   </div>${fin ? goBtn('Interview ›', 'interview') : goBtn('Day 2 ›', 'booth', 2)}</div>`; }
 const pickQ = a => a[rnd(0, a.length - 1)];
 
-/* Fern's interview: after every event. One question, two after a win (The Peach too). Questions by where you finished, plus a few specials */
+/* Fern's interview: after every event. Two questions; three after winning The Peach (v989). Questions by where you finished, plus a few specials */
 const QS = {
   win: [
     { id: 'w1', q: '{tot} and the win at {club}! What was working out there?', a: ['Honestly? The putter got hot. I\'ll take it.', 'Kept it on the short grass and let the birdies come.', '{tot} out here? I\'ll take that every week.'] },
@@ -309,13 +309,16 @@ const QS = {
   peach: { id: 'pw', q: 'You won The Peach! Are you ready to wear the Peach Underwear?', a: ['I\'m honoured. A little nervous, but honoured.', 'They\'ll be framed. After I wear them once.', 'Born ready. I packed a belt.'] },
   playoff: { id: 'po', q: 'You won it in a playoff against {second}! How are the nerves?', a: ['Shot. I need a nap.', 'Calm. One swing at a time.', 'What nerves? I live for this.'] },
   first: { id: 'fw', q: 'Your first win on the Tee Party Tour! What does it mean?', a: ['Everything. I can\'t stop smiling.', 'It means the work is paying off.', 'It means it\'s the first of many.'] },
-  last: { id: 'ls', q: 'Last event of the season. Any message for the rest of the tour?', a: ['Great playing, everyone. See you next season.', 'Thanks for pushing me all year.', 'Better luck next season, fellas.'] } };
+  last: { id: 'ls', q: 'Last event of the season. Any message for the rest of the tour?', a: ['Great playing, everyone. See you next season.', 'Thanks for pushing me all year.', 'Better luck next season, fellas.'] },
+  next: [ /* v989: a second question when you didn't win */
+    { id: 'n1', q: 'What are you working on before the next event?', a: ['Putting. Always putting.', 'Distance control with the wedges.', 'Nothing. The game\'s fine. The course was wrong.'] },
+    { id: 'n2', q: 'Any words for the fans watching at home?', a: ['Thanks for sticking with me.', 'More birdies coming, I promise.', 'You\'re watching the next champ.'] }] };
 const TONE = [['Humble', '#bfe6ff', ''], ['Steady', '#7fd05c', ''], ['Cocky', '#ff5fa2', '#fff']];
 function pickQs(R, mine) {
   const won = mine.pos === 1, careerWins = S.hist.reduce((a, h) => a + h.wins.length, 0) + S.res.filter(r => r && r.pos === 1).length, out = [];
   const fresh = A => { const f = A.filter(q => !S.asked.includes(q.id)); return pickQ(f.length ? f : A); };
-  if (won) { out.push(S.f.ev === 4 ? QS.peach : mine.playoff ? QS.playoff : careerWins === 1 ? QS.first : fresh(QS.win)); out.push(S.f.ev === 4 ? QS.last : fresh(QS.win2)); }
-  else { let q = fresh(mine.pos <= 5 ? QS.top : mine.pos <= 8 ? QS.mid : QS.low); if (q.id === 't3' && mine.tot === R[0].tot) q = QS.top[0]; out.push(q); }
+  if (won) { if (S.f.ev === 4) out.push(QS.peach, mine.playoff ? QS.playoff : careerWins === 1 ? QS.first : fresh(QS.win), QS.last); else out.push(mine.playoff ? QS.playoff : careerWins === 1 ? QS.first : fresh(QS.win), fresh(QS.win2)); } /* (v989: The Peach, three) */
+  else { const set = mine.pos <= 5 ? QS.top : mine.pos <= 8 ? QS.mid : QS.low, ok = x => !(x.id === 't3' && mine.tot === R[0].tot); let q = fresh(set.filter(ok)); out.push(q); out.push(S.f.ev === 4 ? QS.last : fresh(set.filter(x => x !== q && ok(x)).concat(QS.next))); } /* (v989: always two) */
   out.forEach(q => { S.asked = S.asked.filter(x => x !== q.id).concat(q.id).slice(-8); }); return out; }
 function fill(t, R, mine) { const e = ev(S.f.ev), second = R.find(r => r !== mine && !r.me) || R[1], ws = S.f.me[0] > S.f.me[1] ? 1 : 2;
   return t.replace(/\{(\w+)\}/g, (m, k) => ({ tot: tp(mine.tot), club: e.club, second: nm(second.w), guess: tp(S.f.guess), mpos: myMoneyLbl(1), place: (mine.lbl.startsWith('T') ? 'Tied ' : '') + ord(mine.pos), pay: usd(mine.pay), back: String(mine.tot - R[0].tot), winner: nm(R[0].w), worst: String(ws) })[k] ?? m); }
