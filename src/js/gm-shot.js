@@ -278,6 +278,7 @@ function* pickCamG(S, fd) { /* once per shot, at the strike (S.land / S.end / S.
   return null; /* nowhere clean to stand: v339's angle */
 }
 const PC_BARS = true; /* v974 (Neil 13 Dec: "bring the bars back") */ /* PC_BARS (v891, Neil 12 Dec: "bars off for pin cam. Maybe we'll bring them back but want to see"): the pin cam's cinema bars. true = as v890 */
+const TIPS_OFF = true; /* v996 (Neil 13 Dec): tips 1-3 off (first-swing, tap-to-aim, aim view); fast-forward and swing-cancel messages kept. false = as v995 */
 const PIN_CAM = { ft: 7, end: 10, near: 9, nearLand: 20, hs: [1.1, 1.8, 2.6, 3.6], lead: 1, slow: .4, ease: .35, back: [7, 10, 13], side: [1.2, -1.2, 3, -3], h: 1.1, fov: 50, top: .3, fx: true }; /* Neil 11-29 ("if you hit a full shot that is going to land within 7 feet of the pin could we have a different camera angle take over and maybe some other kind of effect"; picked A, the pin cam, "also with E"): a full swing (full, power, punch) whose landing spot is within ft feet of the pin (known at the strike) cuts, lead s of flight before it lands, to a low camera (h yd up) back yd past the pin and side yd off the line, looking back up the shot (fov), level with a spot 40 yd back and 9 up, the flag a third in from the side, turning and tilting up only to keep the ball top of the frame out of the screen's top edge (top: margin, as a share of the half-height) and back down as it drops. The flight eases to slow x speed over ease s and stays slow to the touch-down, then speeds back up for the roll; cinema bars slide in. fx (E): an ink burst with yellow halftone where it lands, a sun glint on the ball in the air, and a sticker from where it finishes ("Kick in!" to 3 ft, "Stuffed!" to 6 ft, else "Dart!"; none when it goes in: that has its own stamp). Holding to fast-forward drops the slow-mo. Not in the tutorial, not off a tree or into water. The camera spot must clear the ball's roll, trees and the bluff and see the landing over the green's slopes, or there's no pin cam. null = as v669 */
 /* PIN_CAM2 (Neil 30 Nov 00:51, "happens a bit quick and the camera seems a bit static"; picked 1-6 of the brainstorm, "make sure sound matches"):
    longer: it cuts in lead s of flight before the touch-down (was PIN_CAM.lead, 1); the slow-mo starts slowAt s out (ease s to PIN_CAM.slow) and sinks further to deep right at the
@@ -594,6 +595,7 @@ __SP.$3dce150c = () => { $('#resBtns').addEventListener('click', e => {
   else if (a === 'drop') { G.stroke += 2; if (G.log && G.log.length) G.log[G.log.length - 1].pen = 1; DROP.open(); return; }
   else if (a === 'restart' || a === 'newround') { G.stroke = 1; ROUND.holes = ROUND.holes || []; tpaHole(); AV.say(line('restart'), { mood: 'happy' }); if (G.lefty !== handFor(G.who)) { G.lefty = handFor(G.who); setHand(false); G.curve = curveDefault(); } G.stroke = 1; G.log = []; newWind(); setupShot(0, 0, 'tee'); startCamTween(1.4); }
   G.view = 'swing'; rings.visible = true; tracer.visible = tracerInk.visible = true; updateHUD(); tracerDirty = true; puttView();
+  if (TIPS_OFF) G.coachAim = false; /* (v996: no 'Tap the course to aim') */
   if (G.coachAim && a === 'next') { const c = $('#coach'); c.textContent = 'Tap the course to aim'; c.classList.remove('off'); setTimeout(() => c.classList.add('off'), 2600); G.coachAim = false; }
 });
 };
@@ -1549,7 +1551,7 @@ function updateOverlays() {
   const mp = project(G.mode === 'putt' ? trPts[TR.segs >> 1] : shPts[TR.segs >> 1]); const mt = `translate(${mp.x.toFixed(1)}px,${mp.y.toFixed(1)}px)`; if (mt !== OV.mt) { OV.mid.style.transform = mt; OV.mt = mt; }
   OV.mid.classList.toggle('on', on && mp.z < 1);
   if (ELEV_HUD.includes('b')) placeElevChip(lp, mp);
-  OV.tip.classList.toggle('on', on && !G.aimUsed); OV.bv.classList.toggle('on', on); if (HAS_CLASS) app.classList.toggle('bvOn', on); /* HAS_CLASS: #app.bvOn = #ballView.on */ app.classList.toggle('aiming', on);
+  OV.tip.classList.toggle('on', on && !G.aimUsed && !TIPS_OFF); /* (v996: no aim-view tip) */ OV.bv.classList.toggle('on', on); if (HAS_CLASS) app.classList.toggle('bvOn', on); /* HAS_CLASS: #app.bvOn = #ballView.on */ app.classList.toggle('aiming', on);
 }
 function placeElevChip(lp, mp) { /* ELEV_HUD 'b': the chip sits under the pill's right end; when the CURVE handle (its label or ring) or the pin marker would be under it, it moves to the pill's other bottom end, else above the right end (if that clears the HUD and the lie tag). Sizes are read only when the text changes; the rest is arithmetic on the spots updateOverlays just set */
   const ch = OV.elev; let c = '';

@@ -246,7 +246,7 @@ __SP.$d77f4af8 = () => { setupShot(0, 0, 'tee');
 };
 __SP.$2adf6d04 = () => { { const s = swingPose(); camera.position.copy(s.pos); camLook.copy(s.look); camera.lookAt(camLook); }
 };
-__SP.$a8405009 = () => { if (!G.firstSwing) $('#coach').classList.add('off');
+__SP.$a8405009 = () => { if (!G.firstSwing || TIPS_OFF) $('#coach').classList.add('off'); /* (v996 TIPS_OFF: no first-swing tip) */
 };
 __SP.$11670072 = () => { setTimeout(() => setHand(true), 400);
 };
