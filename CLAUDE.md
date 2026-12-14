@@ -18,3 +18,4 @@
 - Shipping (Neil 12 Dec): when a change is ready and tested, commit and push it (Railway deploys main) without asking first; then tell him what shipped.
 - Splash title (v879, `TITLE_PIN`): held where it first appears; the course row's stand-in under the splash is the real card's own markup, transparent (`CO_SKEL`).
 - Low Power Mode (Neil 12 Dec): v913's INST_SPARSE (sparse instance uploads) made iPhone Low Power Mode feel slower and is off (null) since v924 (that fixed it); don't bring it back without a test on his phone. FPS_CAP (30/30 reading) is off too: v925 tried it again alone and Neil found Low Power Mode better without it (v926). Keep both off.
+- Build label (Neil 13 Dec): after v999 the BUILD label goes to v0.01, then v0.02, v0.03 ... (not v1000). Patches that bump it should match both forms, e.g. `re.sub(r"BUILD = 'v[0-9.]+'", ...)`. BUILD is only a label (shown in the intro, ?prof logs); nothing parses it.
