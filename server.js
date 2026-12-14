@@ -57,6 +57,7 @@ const REC_ON = true, REC_FAST = !!process.env.REC_FAST;
 const REC_DIR = process.env.RECORDS_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || (fs.existsSync('/data') ? '/data' : __dirname), REC_FILE = path.join(REC_DIR, 'records.json'); /* v879: Railway's own volume path first (it isn't always /data) */
 const REC_VOL = !!(process.env.RECORDS_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || REC_DIR === '/data'); if (!REC_VOL) console.warn('[rec] WARNING: no volume found: records are kept next to server.js and a deploy starts them over');
 const REC_PAR = { hunt: { '9': 35 }, augusta: { f9: 36, b9: 36, '18': 72 }, osler: { f9: 35, b9: 36, '18': 71 }, riviera: { f9: 35, b9: 36, '18': 71 }, pinevalley: { f9: 35, b9: 35, '18': 70 } };
+const REC_UNDER = { 9: 16, 18: 30 }; /* v0.01 (Neil 13 Dec): the most under par a score may be (9 holes / 18); was 10 / 18, which refused a real -11 on Toronto Hunt */
 const recDay = ms => { try { return new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); } catch (e) { return new Date(ms).toISOString().slice(0, 10); } };
 const recToday = () => { try { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); } catch (e) { return new Date().toISOString().slice(0, 10); } };
 function recSave() { try { fs.mkdirSync(REC_DIR, { recursive: true }); const tmp = REC_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify({ v: 2, b: REC_B })); fs.renameSync(tmp, REC_FILE); } catch (e) { console.error('[rec] save failed:', e.message); } }
@@ -84,7 +85,7 @@ function recRound(t, id, x, end) { /* REC_LATER: one queued round's checks (as a
     if (!Number.isInteger(hn) || hn < 1 || hn > 18 || ns.has(hn) || !Number.isInteger(st) || st < 1 || st > 15 || !Number.isInteger(dt)) return { err: 'hole' };
     if (!REC_FAST && dt - prev < 5000) return { err: 'fast hole' }; ns.add(hn); prev = dt; tot += st; }
   const now = Date.now(); if (!REC_FAST && (prev > now - t.t0 + 3000 || prev - a < need * 15000)) return { err: 'timing' };
-  if (tot < REC_PAR[c][f] - (need === 18 ? 18 : 10)) return { err: 'implausible' };
+  if (tot < REC_PAR[c][f] - (need === 18 ? REC_UNDER[18] : REC_UNDER[9])) return { err: 'implausible' };
   const g = typeof x.g === 'string' ? x.g : ''; if (!/^[a-z]{2,12}$/.test(g)) return { err: 'golfer' };
   const raw = typeof x.n === 'string' ? x.n : '', nm = recName(raw); if (!nm) return { err: 'name' };
   const want = crypto.createHmac('sha256', Buffer.from(t.k, 'hex')).update([id, c, f, g, raw, a, h.map(y => y.join('.')).join(',')].join('|')).digest('hex');
@@ -116,7 +117,7 @@ function recApi(req, res, url) {
       if (!Number.isInteger(hn) || hn < 1 || hn > 18 || ns.has(hn) || !Number.isInteger(st) || st < 1 || st > 15 || !Number.isInteger(dt)) return no('hole');
       if (!REC_FAST && dt - prev < 5000) return no('fast hole'); ns.add(hn); prev = dt; tot += st; }
     if (!REC_FAST && (prev > Date.now() - t.t0 + 3000 || prev < need * 15000)) return no('timing');
-    const P = REC_PAR[c][f]; if (tot < P - (need === 18 ? 18 : 10)) return no('implausible');
+    const P = REC_PAR[c][f]; if (tot < P - (need === 18 ? REC_UNDER[18] : REC_UNDER[9])) return no('implausible');
     const g = typeof q.g === 'string' ? q.g : ''; if (!/^[a-z]{2,12}$/.test(g)) return no('golfer');
     const raw = typeof q.n === 'string' ? q.n : '', nm = recName(raw); if (!nm) return no('name');
     const want = crypto.createHmac('sha256', Buffer.from(t.k, 'hex')).update([q.id, c, f, g, raw, h.map(x => x.join('.')).join(',')].join('|')).digest('hex');
