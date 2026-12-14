@@ -1059,14 +1059,15 @@ function* buildCoastG() { /* HUNT_COAST_ON: the bluff face, the beach and the sh
   const R = rng(5150 + HOLE.n), FR = [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1], TOP = [1.5];
   const cWet = new THREE.Color(0xcdbf9e), cSand = new THREE.Color(0xe6dcc4), cScrub = new THREE.Color(0x5b7d38), cClay = new THREE.Color(0xa98a5f), cDark = new THREE.Color(0x3a5e2c), cGrass = new THREE.Color(0x5f8a3e), cc = new THREE.Color();
   const rowsOf = k => { const sh = C.shore[k], toe = C.toe[k], lip = C.lip[k], r = [[sh - 24, 0], [sh - 12, 0], [sh - 3, 0], [sh + 1, 1], [sh + (toe - sh) * .55, 1]]; FR.forEach(t => r.push([toe + (lip - toe) * t, t < .95 ? 2 : 3])); TOP.forEach(x => r.push([lip + x, 3])); return r; };
-  const NR = rowsOf(0).length, CH = 48;
+  const NR = rowsOf(0).length, CH = 48, CK = []; /* (CK: the chunks, SWING_DRAWS.merge) */
   for (let k0 = 0; k0 < ns - 1; k0 += CH) { if (COAST_SLICE && k0) yield; const k1 = Math.min(ns - 1, k0 + CH), pos = [], col = [], idx = [], nk = k1 - k0 + 1;
     for (let k = k0; k <= k1; k++) { if (COAST_SLICE && (k - k0) % 12 === 11) yield; rowsOf(k).forEach(([dm, ty], j) => { const [u, v] = K.at(k, dm); let y = K.Yh(K.hm(k, dm)) - .2; if (ty === 0) y = Math.min(y, K.lake - .5);
       if (ty === 0) cc.copy(cWet); else if (ty === 1) cc.copy(cSand); else if (ty === 2) { cc.copy(cScrub).lerp(R() < .3 ? cClay : cDark, .25 + R() * .45); } else cc.copy(cGrass).lerp(cScrub, R() * .2);
       pos.push(u, y, -v); col.push(cc.r, cc.g, cc.b); }); }
     if (COAST_SLICE) yield; for (let i = 0; i < nk - 1; i++) for (let j = 0; j < NR - 1; j++) { const a = i * NR + j, b = a + NR, P = q => [pos[q * 3], -pos[q * 3 + 2]]; if ([a, a + 1, b, b + 1].every(q => inMap(...P(q)))) continue; idx.push(a, b, a + 1, a + 1, b, b + 1); } /* (quads wholly on the hole's own map are left to it) */
     if (!idx.length) continue; if (COAST_SLICE) yield; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, toon(0xffffff, { vertexColors: true })); m.userData.ink = false; m.name = 'coast'; m.userData.coast = 'strip'; HS.add(m); }
+    const m = new THREE.Mesh(g, toon(0xffffff, { vertexColors: true })); m.userData.ink = false; m.name = 'coast'; m.userData.coast = 'strip'; HS.add(m); CK.push(m); }
+  if (SWING_DRAWS && SWING_DRAWS.merge && PARTS_ONE && CK.length > 1) partsOne(CK); /* SWING_DRAWS.merge: the chunks three draws back to back are one draw (PARTS_ONE) */
   const G = TREES.geo && TREES.geo.blobFar, CR = AUGD.CROP || M; if (G && C.crown.length) { const L = [], I = [], cols = ['#2f5a26', '#36652b', '#2a5223', '#3a6b2e', '#44753a', '#335f29', '#2b4f22', '#4d6e2a', '#5e7d31', '#6b8a36'], Rh = rng(6161);
     const F23 = HUNT_T23_FACE && typeof HUNT_FACE23 !== 'undefined' ? HUNT_FACE23 : null, cC = [cols[0], cols[2], cols[5], cols[6]], cB = [cols[1], cols[3], cols[4], cols[7], cols[8], cols[9]]; /* HUNT_T23_FACE: conifers in the palette's dark greens, broadleaf in its lighter and yellow ones */
     if (F23) for (let i = 0; i < F23.length; i += 6) { if (COAST_SLICE && i % 480 === 474) yield; const [u, v] = K.U(F23[i] / 10, F23[i + 1] / 10), hm = F23[i + 2] / 2, zg = C.z0 + F23[i + 3] / 4, P = F23[i + 5] ? cC : cB, cl = P[(Rh() * P.length) | 0], sp = Rh() * 6.28, sy = .78 + Rh() * .15;
@@ -1779,8 +1780,8 @@ function partsOne(K) { /* PARTS_ONE: makes the set K (one parent, one material t
   if (!par || (T !== 'MeshBasicMaterial' && T !== 'MeshToonMaterial')) return null;
   const same = ['map', 'gradientMap', 'alphaMap', 'lightMap', 'aoMap', 'envMap', 'emissiveMap', 'specularMap', 'normalMap', 'bumpMap', 'side', 'transparent', 'depthTest', 'depthWrite', 'depthFunc', 'fog', 'alphaTest', 'blending', 'vertexColors', 'polygonOffset', 'wireframe', 'flatShading', 'toneMapped', 'stencilWrite', 'colorWrite', 'premultipliedAlpha', 'dithering', 'visible'];
   for (const o of K) { const m = o.material, g = o.geometry; if (!o.isMesh || o.isInstancedMesh || o.parent !== par || o.renderOrder !== K[0].renderOrder || Array.isArray(m) || m.type !== T || m.onBeforeCompile !== m0.onBeforeCompile || o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) return null;
-    for (const k of same) if (m[k] !== m0[k]) return null; if (m.emissive && !m.emissive.equals(m0.emissive)) return null; if (Object.keys(g.morphAttributes || {}).length || !g.attributes.position || (T === 'MeshToonMaterial' && !g.attributes.normal) || (m0.map && !g.attributes.uv)) return null; }
-  const A = ['position', T === 'MeshToonMaterial' ? 'normal' : null, m0.map ? 'uv' : null].filter(Boolean), D = {}, ki = [], PI = []; for (const a of A) D[a] = []; let b = 0;
+    for (const k of same) if (m[k] !== m0[k]) return null; if (m.emissive && !m.emissive.equals(m0.emissive)) return null; if (Object.keys(g.morphAttributes || {}).length || !g.attributes.position || (T === 'MeshToonMaterial' && !g.attributes.normal) || (m0.map && !g.attributes.uv) || (SWING_DRAWS && SWING_DRAWS.merge && m0.vertexColors && !(g.attributes.color && K[0].geometry.attributes.color && g.attributes.color.itemSize === K[0].geometry.attributes.color.itemSize))) return null; } /* (SWING_DRAWS.merge: vertex colours carried, so every piece needs them) */
+  const A = ['position', T === 'MeshToonMaterial' ? 'normal' : null, m0.map ? 'uv' : null, SWING_DRAWS && SWING_DRAWS.merge && m0.vertexColors ? 'color' : null].filter(Boolean), D = {}, ki = [], PI = []; for (const a of A) D[a] = []; let b = 0;
   for (let i = 0; i < n; i++) { const g = K[i].geometry, cnt = g.attributes.position.count, ix = []; for (const a of A) { const at = g.attributes[a]; for (let j = 0; j < cnt; j++) for (let c = 0; c < at.itemSize; c++) D[a].push(at.array[j * at.itemSize + c]); } for (let j = 0; j < cnt; j++) ki.push(i);
     if (g.index) { const gi = g.index.array; const r = g.drawRange, s0 = r.start, e0 = Math.min(gi.length, r.start + r.count); for (let j = s0; j < e0; j++) ix.push(gi[j] + b); } else for (let j = 0; j < cnt; j++) ix.push(j + b); PI.push(ix); b += cnt; } /* (each piece's own triangles, in its own order) */
   const AT = {}; for (const a of A) AT[a] = new THREE.Float32BufferAttribute(D[a], K[0].geometry.attributes[a].itemSize); AT.p1K = new THREE.Float32BufferAttribute(ki, 1); const NI = PI.reduce((x, y) => x + y.length, 0);
@@ -1882,6 +1883,7 @@ function buildShadow(widthFn) {
   for (let s = 0; s <= TR.segs; s++) { const a = shPts[Math.max(0, s - 1)], b = shPts[Math.min(TR.segs, s + 1)]; let dx = b.x - a.x, dz = b.z - a.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
     const w = widthFn(s), q = shPts[s], i = s * 6; P[i] = q.x - dz * w; P[i + 1] = q.y; P[i + 2] = q.z + dx * w; P[i + 3] = q.x + dz * w; P[i + 4] = q.y; P[i + 5] = q.z - dx * w; }
   trShadow.geometry.attributes.position.needsUpdate = true;
+  if (SWING_DRAWS && SWING_DRAWS.trCull) { trShadow.geometry.computeBoundingSphere(); trShadow.frustumCulled = true; } /* SWING_DRAWS.trCull */
 }
 __SP._t = () => (new THREE.Vector3());
 __SP._n1 = () => (new THREE.Vector3());
@@ -1904,7 +1906,9 @@ function buildTubeF(pts, radiusFn, dashes) { /* TUBE_FAST */
       UA[ui] = UB[ui] = u; ui++; UA[ui] = UB[ui] = k / TR.rad; ui++; }
   }
   A.position.needsUpdate = true; A.uv.needsUpdate = true; B.position.needsUpdate = true; B.uv.needsUpdate = true;
+  if (SWING_DRAWS && SWING_DRAWS.trCull) trSphere(); /* SWING_DRAWS.trCull */
 }
+function trSphere() { tracer.geometry.computeBoundingSphere(); tracerInk.geometry.computeBoundingSphere(); tracer.frustumCulled = tracerInk.frustumCulled = true; } /* SWING_DRAWS.trCull: the rebuilt tube's bounds (all its vertices), so three culls it off screen */
 function buildTube(pts, radiusFn, dashes) {
   if (TUBE_FAST && tracer.geometry.attributes.position.array.length === tracerInk.geometry.attributes.position.array.length && tracer.geometry.attributes.uv.array.length === tracerInk.geometry.attributes.uv.array.length) return buildTubeF(pts, radiusFn, dashes); /* TUBE_FAST */
   for (const [mesh, extra] of [[tracer, 0], [tracerInk, 1]]) {
@@ -1917,6 +1921,7 @@ function buildTube(pts, radiusFn, dashes) {
     }
     mesh.geometry.attributes.position.needsUpdate = true; mesh.geometry.attributes.uv.needsUpdate = true;
   }
+  if (SWING_DRAWS && SWING_DRAWS.trCull) trSphere(); /* SWING_DRAWS.trCull */
 }
 /* ================= GAME STATE ================= */
 const G_SHAPE = true; /* G_SHAPE (perf, 13 Dec): G is made with every property the game ever gives it (the late ones undefined), so its hidden class never changes and the optimised code reading it isn't thrown away mid-round (see gShape). Same values read. false = as v0.03 */

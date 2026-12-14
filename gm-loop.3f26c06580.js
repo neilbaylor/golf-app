@@ -470,7 +470,8 @@ function frame(now) {
   updateCull();
   { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; } HLOOK.set(false); /* HOME_LOOK: the course's own look in play */ // the higher the camera, the thinner the haze
   const _bg = scene.background; if (_bg && _bg.isTexture && skyHidden()) scene.background = null; /* sky fully hidden by the ground: skip its pass */
-  try { renderer.clear(); renderer.render(scene, camera); renderer.render(grain.sc, grain.cam); } finally { scene.background = _bg; } if (LOD_FADE || FLY_LOD) lodTick(renderer.info.render.triangles); /* LOD_FADE (room), FLY_LOD */
+  if (SWING_DRAWS && SWING_DRAWS.sky && scene.background) skyLast(); /* SWING_DRAWS.sky: the sky after the opaque pass */
+  try { renderer.clear(); renderer.render(scene, camera); SKYL.on = false; renderer.render(grain.sc, grain.cam); } finally { scene.background = _bg; SKYL.on = false; } if (LOD_FADE || FLY_LOD) lodTick(renderer.info.render.triangles); /* LOD_FADE (room), FLY_LOD */
   edgePanStep(dt); if (DL_LATER) setDistLbl(null); if (LS_LATER) fitLieSlope(); /* STRIKE_FAST / HUD_FAST3: labels set this frame (or since the last), fitted before it is painted */ updateOverlays(); drawTrTop(); if (G.drop) DROP.update();
   fpsAcc += Math.min(rawDt, 1); fpsN++; perfT += Math.min(rawDt, 1); // real frame times, not the capped game step
   scaler(now); HOLESYS.fend(); /* BUILD_ADAPT: the frame's own work (the build's taken out) */
