@@ -1433,6 +1433,17 @@ const TC = { k: null };
    garbage a frame in the aim view. The same spheres now go into one reused flat list, read by index in the same order with the same arithmetic. false = as v611 */
 const TT_FLAT = true;
 const TTF = [];
+const TT_OCC_FN = true; /* play_tt_occ (perf agent, 13 Dec): updateTracer's canopy check (TT_FLAT's branch: which samples a crown hides from the camera) in its own small function, which V8 optimises on its own (inside updateTracer it ran unoptimised: up to ~380 KB of boxed-number garbage per moving-camera frame on Peach, Coniferous and Osler), and its spheres in a reused Float64Array (TTB) rather than TTF regrown from empty each call. The same spheres, arithmetic and order: the same TT.occ marks. false = as v992 */
+const TTB = { a: new Float64Array(1024) }; /* TT_OCC_FN: the canopy spheres (x, y, z, r), reused */
+function ttOcc() { /* TT_OCC_FN: TT_FLAT's canopy check, unchanged in what it computes (camera position read once into locals: the same numbers) */
+  const c = camera.position, cx = c.x, cy = c.y, cz = c.z; let x0 = cx, x1 = cx, z0 = cz, z1 = cz; for (let s = 0; s < trPts.length; s++) { const q = trPts[s]; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); }
+  let S = TTB.a, n = 0;
+  for (let i = 0; i < TREES.length; i++) { const t = TREES[i]; if (t.u < x0 - 9 || t.u > x1 + 9 || -t.v < z0 - 9 || -t.v > z1 + 9) continue; const gy = t.gy ?? (t.gy = groundHeight(t.u, t.v));
+    const nb = t.blobs ? t.blobs.length : t.pine ? 1 : 0; if (n + nb * 4 > S.length) { const N = new Float64Array(Math.max(S.length * 2, n + nb * 4)); N.set(S.subarray(0, n)); S = TTB.a = N; } /* (room for this tree's spheres) */
+    if (t.blobs) { const B = t.blobs; for (let j = 0; j < B.length; j++) { const b = B[j]; S[n] = t.u + b[0]; S[n + 1] = gy + b[1]; S[n + 2] = -(t.v + b[2]); S[n + 3] = b[3]; n += 4; } } else if (t.pine) { S[n] = t.u; S[n + 1] = gy + t.h * .45; S[n + 2] = -t.v; S[n + 3] = t.r * .6; n += 4; } }
+  if (!n) return; const O = TT.occ; for (let s = 0; s <= TR.segs; s++) { const q = trPts[s], dx = q.x - cx, dy = q.y - cy, dz = q.z - cz, L2 = dx * dx + dy * dy + dz * dz;
+    for (let m = 0; m < n; m += 4) { const sx = S[m], sy = S[m + 1], sz = S[m + 2], r = S[m + 3], k = ((sx - cx) * dx + (sy - cy) * dy + (sz - cz) * dz) / L2; if (k <= 0 || k >= 1) continue;
+      const ex = cx + dx * k - sx, ey = cy + dy * k - sy, ez = cz + dz * k - sz; if (ex * ex + ey * ey + ez * ez < r * r) { O[s] = 1; break; } } } }
 function trCamKey(p) { if (!p || p.lz) return null; const tg = targetUV(); return [p, p.track, p.f, p.f && p.f.pts, (p.track || p.f.pts).length, p.tree, p.bendRef, G.aimT, G.mode, G.ball.u, G.ball.v, G.dir.u, G.dir.v, G.D, totalCurve(), tg.u, tg.v, h2wHeld(), HS, CID, G.club]; } /* TRACER_CAM: what the camera-free part reads */
 function trKeyEq(a, b) { if (!b || a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }
 function updateTracer() {
@@ -1472,7 +1483,7 @@ function updateTracer() {
   }
   } /* (TRACER_CAM: !trSkip) */
   { // the overlay copy over the distance readout has no depth: mark the samples a canopy hides from the camera so it skips them too
-    TT.occ.fill(0); if (!TT.red) { const c = camera.position; let x0 = c.x, x1 = c.x, z0 = c.z, z1 = c.z; for (const q of trPts) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); }
+    TT.occ.fill(0); if (TT_OCC_FN && TT_FLAT && !TT.red) ttOcc(); /* TT_OCC_FN */ else if (!TT.red) { const c = camera.position; let x0 = c.x, x1 = c.x, z0 = c.z, z1 = c.z; for (const q of trPts) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); }
       if (TT_FLAT) { const S = TTF; S.length = 0; /* TT_FLAT: the canopy spheres in one reused flat list, read by index (the same numbers in the same order) */ for (const t of TREES) { if (t.u < x0 - 9 || t.u > x1 + 9 || -t.v < z0 - 9 || -t.v > z1 + 9) continue; const gy = t.gy ?? (t.gy = groundHeight(t.u, t.v));
           if (t.blobs) { const B = t.blobs; for (let j = 0; j < B.length; j++) { const b = B[j]; S.push(t.u + b[0], gy + b[1], -(t.v + b[2]), b[3]); } } else if (t.pine) S.push(t.u, gy + t.h * .45, -t.v, t.r * .6); }
         const n = S.length; if (n) for (let s = 0; s <= TR.segs; s++) { const q = trPts[s], dx = q.x - c.x, dy = q.y - c.y, dz = q.z - c.z, L2 = dx * dx + dy * dy + dz * dz;
