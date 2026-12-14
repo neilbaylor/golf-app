@@ -1,5 +1,5 @@
 // Henry avatar — expression tables for the AV module in sketchy-golf.html (same format as Neil's av-presets.js).
-// Face: eyes 42/58 at y=51 (static #avEyes transform, open eyes, rx 3.1), brows ~y44-46.5, mouth ~y65-75, chin ~y77.4; rest = small warm smile showing a row of clean teeth (standard avTe), happy = open grin (avGr). Brows clear the cap brim in every preset.
+// Face: eyes 42/58 at y=51 (static #avEyes transform, open eyes, rx 3.1), brows ~y44-46.5, mouth ~y65-75, chin ~y79.2; rest = small warm smile showing a row of clean teeth (standard avTe), happy = open grin (avGr). Brows clear the cap brim in every preset.
 // Shared by avatar.svg (no hat) and avatar-hat.svg.
 //
 // INTEGRATION: pass these to AV.addArt('henry', html, MOUTH, BROWS), or, to replace the active
