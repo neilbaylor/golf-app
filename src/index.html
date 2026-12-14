@@ -439,7 +439,7 @@ html.raysGpu #intro .ibg::before{translate:none;transform:translate(-50%,-50%) r
 #boot .homeFade.on{opacity:1}
 #ptx{position:absolute;inset:0;z-index:61;overflow:hidden;pointer-events:auto}#ptx[hidden]{display:none}
 #rotO{display:none} /* ROT_SCREEN (v916) */
-@media (orientation:landscape) and (max-height:599px) and (pointer:coarse){html.rotOn #rotO{display:flex;position:fixed;inset:0;z-index:2147483600;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--paper);touch-action:none;pointer-events:auto}}
+@media (orientation:landscape) and (max-height:599px) and (pointer:coarse){html.rotOn #rotO{display:flex;position:fixed;inset:0;z-index:2147483600;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--paper);touch-action:none;pointer-events:auto}html.rotOn #rotO{background:repeating-linear-gradient(135deg,#246f3e 0 26px,#20663a 26px 52px)}#rotO .rt{background:#fffaf0;border:4px solid #1d2a1a;border-radius:20px 16px 22px 15px;padding:14px 24px 14px 16px;box-shadow:5px 7px 0 #1d2a1a;transform:rotate(-1.5deg)} /* v999 (Neil 13 Dec, option C): club green with the message on a cream card */}
 #rotO .ph{width:64px;height:64px;position:relative;flex:none}
 #rotO .rt{display:flex;align-items:center;gap:14px}
 #rotO .tt{font:52px/1 var(--font-display);color:#ffd23f;letter-spacing:.02em;transform:rotate(-3deg);text-shadow:3px 0 0 var(--ink),-3px 0 0 var(--ink),0 3px 0 var(--ink),0 -3px 0 var(--ink),2.2px 2.2px 0 var(--ink),-2.2px -2.2px 0 var(--ink),2.2px -2.2px 0 var(--ink),-2.2px 2.2px 0 var(--ink),4px 6px 0 var(--ink)} /* (the splash title's look) */
@@ -1591,7 +1591,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v998';
+const BOOT = { on: true }, BUILD = 'v999';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>
