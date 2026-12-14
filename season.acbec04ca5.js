@@ -115,7 +115,7 @@ function play(day) {
   try { localStorage.setItem('tp_tut_done', '1'); } catch (er) {} /* (Play would be the tutorial on a device that never did it) */
   try { if (G.who !== S.who && CHARS[S.who]) pickGolfer(S.who); } catch (er) { console.error(er); }
   document.documentElement.classList.add('seaRound'); hidePanel();
-  nav = null; musNext = null; const fromEl = SEA_CREST && typeof PTX !== 'undefined' && root.querySelector('.sea-booth .sea-chm img'); if (!fromEl) showScr(teeing(day)); /* the cover stays up until the hole is on screen (no slide: it's the way into golf) */ /* (v964 SEA_CREST: from the booth, the crest transition instead) */
+  nav = null; musNext = null; const fromEl = SEA_CREST && typeof PTX !== 'undefined' && root.querySelector('.sea-booth .sea-chm img'); if (!fromEl) showScr(teeing(day)); else seaMus(); /* (v990: the crest path takes musNext's null itself, so it doesn't wait for the next screen) */ /* the cover stays up until the hole is on screen (no slide: it's the way into golf) */ /* (v964 SEA_CREST: from the booth, the crest transition instead) */
   const card = document.querySelector(`#courses .course[data-id="${cid}"]`); try { if (card) card.click(); } catch (er) { console.error(er); }
   const tq = performance.now(), go = () => { if (fromEl) { const busy = typeof HOLESYS !== 'undefined' && HOLESYS.busy; if (busy && performance.now() - tq < 1500) return setTimeout(go, 80); if (busy) showScr(teeing(day)); else { root._teeOff = true; window.__ptxFrom = { el: fromEl, id: cid }; } }
     try { seaPlay = true; $('#playBtn').click(); } catch (er) { console.error(er); } finally { seaPlay = false; window.__ptxFrom = null; }
