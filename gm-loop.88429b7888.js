@@ -369,6 +369,10 @@ __SP.PARK = () => ({ m: new Map(), hud: false, ldr: false, menu: false, gen: 0,
     for (const a of el.getAnimations()) { if (!this.m.has(a)) continue; const s = this.m.get(a); this.m.delete(a); a.startTime = s; } }, /* on its own clock again: the same frame it would have shown */
   wakeP(el) { if (PARK_WAKE_MAP) { for (const [a, s] of this.m) { if (!a.effect || a.effect.target !== el || a.effect.pseudoElement || a.playState === 'idle') continue; this.m.delete(a); if (a.playState === 'paused') a.startTime = s; } return; } /* PARK_WAKE_MAP */
     for (const a of el.getAnimations()) { if (!this.m.has(a)) continue; const s = this.m.get(a); this.m.delete(a); if (a.playState === 'paused') a.startTime = s; } }, /* ANIM_PARK_PLAY */
+  parkAll(els) { const L = []; for (const el of els) for (const a of el.getAnimations()) { if (a.playState !== 'running') continue; const st = a.startTime; if (st === null) return false; L.push(a, st); } /* PARK_BATCH: every state read before anything changes (one style recalculation) */
+    for (let i = 0; i < L.length; i += 2) { this.m.set(L[i], L[i + 1]); L[i].pause(); } return true; }, /* (false: one not started yet; nothing paused) */
+  wakeAll(els) { if (!PARK_WAKE_MAP) { for (const e of els) this.wake(e); return; } const E = new Set(els), W = []; for (const [a, s] of this.m) { if (!a.effect || !E.has(a.effect.target) || a.effect.pseudoElement || a.playState === 'idle') continue; W.push(a, s); } /* PARK_BATCH: wake() for the group, its reads first */
+    for (let i = 0; i < W.length; i += 2) { this.m.delete(W[i]); W[i].startTime = W[i + 1]; } },
   prune() { for (const a of [...this.m.keys()]) if (a.playState === 'idle') this.m.delete(a); } });
 function animPark() { /* ANIM_PARK: once a frame, before anything is drawn */
   const B = _cov.b || (_cov.b = document.getElementById('boot')); if (!B) return; const slow = B.classList.contains('slow');
