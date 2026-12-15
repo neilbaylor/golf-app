@@ -470,7 +470,7 @@ function updateFlight(dt) {
     setDist(HUD_PIN_DIST ? Math.hypot(q.u - PIN.u, q.v - PIN.v) : Math.hypot(q.u - S.B.u, q.v - S.B.v));
     if (S.t >= 1) {
       S.phase = 'roll'; S.squash = 1; if (SOUND) SND.land(S, pos); /* SND_LAND: by surface, how hard it came down and how far from the camera */
-      if (S.lieLand === 'water' && ravAt(S.land.u, S.land.v)) { for (let i = 0; i < 10; i++) puff(pos.clone(), .8 + Math.random() * .8, 1, 0x6cbf48, new THREE.Vector3((Math.random() - .5) * 4, Math.random() * 2, (Math.random() - .5) * 4)); sfx('plop'); } /* into Hunt 9's ravine scrub (H9_HAZARD): a burst of leaves, no splash */
+      if (S.lieLand === 'water' && ravAt(S.land.u, S.land.v)) { for (let i = 0; i < 10; i++) puff(pos.clone(), .8 + Math.random() * .8, 1, hzPuff(S.land.u, S.land.v), new THREE.Vector3((Math.random() - .5) * 4, Math.random() * 2, (Math.random() - .5) * 4)); sfx('plop'); } /* into Hunt 9's ravine scrub (H9_HAZARD): a burst of leaves, no splash */
       else if (S.lieLand === 'water') { for (let i = 0; i < 12; i++) puff(pos.clone().setY(pos.y + .2), .8 + Math.random(), .9, 0x8fd3ff, new THREE.Vector3((Math.random() - .5) * 3, 2 + Math.random() * 3, (Math.random() - .5) * 3)); sfx('splash'); }
       else if (S.lieLand === 'sand') { for (let i = 0; i < 8; i++) puff(pos.clone().setY(pos.y + .15), .6 + Math.random() * .6, .8, WSAND() ? 0xf7f6f1 : 0xf5dc93, new THREE.Vector3((Math.random() - .5) * 2.5, 1.5 + Math.random() * 2, (Math.random() - .5) * 2.5)); sfx('plop'); }
       else if (S.lieLand === 'trees') { for (let i = 0; i < 10; i++) puff(pos.clone(), .8 + Math.random() * .8, 1, 0x6cbf48, new THREE.Vector3((Math.random() - .5) * 4, Math.random() * 2, (Math.random() - .5) * 4)); sfx('plop'); }
@@ -498,7 +498,7 @@ function updateFlight(dt) {
   ball.scale.set(S.vs * (1 + qs * .6), S.vs * (1 - qs), S.vs * (1 + qs * .6));
   halo.visible = S.phase === 'air'; if (halo.visible) { halo.position.copy(pos); halo.scale.setScalar(BALL_R * S.vs * 4.2); }
   ball.position.copy(pos); const sk = WATER_ROLLIN && S.sinkT != null && S.phase !== 'air' ? clamp((S.rollT - S.sinkT) / .4, 0, 1) : 0; /* WATER_ROLLIN: rolled into the water: sinking */ if (CAM_SMART && S.lcam && !(S.lieLand === 'water' && S.phase !== 'air')) ball.position.y = Math.max(pos.y, groundHW(pos.x, pos.z) + S.vs * BALL_R);
-  if (sk > 0) { ball.position.y = lerp(ball.position.y, groundHW(pos.x, pos.z) - S.vs * BALL_R * 1.4, sk); if (!S.splashed) { S.splashed = true; for (let i = 0; i < 12; i++) puff(pos.clone().setY(groundHW(pos.x, pos.z) + .2), .8 + Math.random(), .9, 0x8fd3ff, new THREE.Vector3((Math.random() - .5) * 3, 2 + Math.random() * 3, (Math.random() - .5) * 3)); sfx('splash'); } } /* the miss cameras keep the ball readable on the ground too: sit the bigger ball on the turf */ ballShadow.position.set(pos.x, groundHW(pos.x, pos.z) + .012, pos.z); ballShadow.scale.setScalar(1 + pos.y * .02); ballShadow.material.opacity = clamp(.35 - pos.y * .006, .08, .35);
+  if (sk > 0) { ball.position.y = lerp(ball.position.y, groundHW(pos.x, pos.z) - S.vs * BALL_R * 1.4, sk); if (!S.splashed && HAZ_WORDS && ravAt(S.end.u, S.end.v)) { S.splashed = true; for (let i = 0; i < 10; i++) puff(pos.clone().setY(groundHW(pos.x, pos.z) + .2), .8 + Math.random() * .8, 1, hzPuff(S.end.u, S.end.v), new THREE.Vector3((Math.random() - .5) * 4, Math.random() * 2, (Math.random() - .5) * 4)); sfx('plop'); } /* HAZ_WORDS: rolled into a dry penalty area: leaves, no splash */ if (!S.splashed) { S.splashed = true; for (let i = 0; i < 12; i++) puff(pos.clone().setY(groundHW(pos.x, pos.z) + .2), .8 + Math.random(), .9, 0x8fd3ff, new THREE.Vector3((Math.random() - .5) * 3, 2 + Math.random() * 3, (Math.random() - .5) * 3)); sfx('splash'); } } /* the miss cameras keep the ball readable on the ground too: sit the bigger ball on the turf */ ballShadow.position.set(pos.x, groundHW(pos.x, pos.z) + .012, pos.z); ballShadow.scale.setScalar(1 + pos.y * .02); ballShadow.material.opacity = clamp(.35 - pos.y * .006, .08, .35);
   ballShadow.visible = !(S.lieLand === 'water' && S.phase !== 'air') && !(sk > 0);
   // chase cam
   // camera: chase off the tee, then swing round to a broadcast angle at the landing zone looking back up the shot
@@ -546,7 +546,7 @@ function cardPreStep(S) { const P = CARDPRE, r = $('#result'); if (P.S !== S) { 
   try {
     if (P.k === 0) { /* this frame: only the strings: finishShot's log entry for a holed ball (no gimme, no pick-up), its card and its buttons */
       const ob = S.endLie === 'ob' && S.lieLand !== 'water', water = S.endLie === 'water' || S.lieLand === 'water' || ob, endU = S.end.u, endV = S.end.v, toPin = Math.hypot(PIN.u - endU, PIN.v - endV), total = Math.hypot(endU - S.B.u, endV - S.B.v), lie = water ? 'water' : S.endLie, rav = water && !ob && ravAt(endU, endV);
-      const e = { n: G.stroke, club: S.putt ? 'Putter' : club().name, mode: G.mode, putt: !!S.putt, carry: Math.round(S.carry), total: Math.round(total), lie: ob ? 'ob' : water ? (rav ? (endV > PIN.v ? 'bluff' : 'ravine') : 'water') : S.lieLand === 'trees' ? 'trees' : lie, pin: toPin, holed: !!S.holed, gimme: false };
+      const e = { n: G.stroke, club: S.putt ? 'Putter' : club().name, mode: G.mode, putt: !!S.putt, carry: Math.round(S.carry), total: Math.round(total), lie: ob ? 'ob' : water ? (rav ? ravLie(endU, endV) : 'water') : S.lieLand === 'trees' ? 'trees' : lie, pin: toPin, holed: !!S.holed, gimme: false };
       P.card = holeCard((G.log || []).concat([e])); P.cut = P.card.indexOf('</ol>') + 5;
       const btns = [['Quit', 'quit', 'quit'], HOLE_N < NINE.last(CID) ? ['Next hole ›', 'nexthole', true] : ROUND.holes.length ? ['Finish round', 'finish', true] : ['Play again', 'restart', true]];
       P.btns = btns.map(([l, a, go]) => `<button class="btn${go === 'quit' ? ' quit' : go ? ' go' : ''}" data-a="${a}"${go === 'hide' ? ' hidden' : ''}>${l}</button>`).join(''); P.k = 1; return; }
@@ -582,9 +582,9 @@ function finishShot() {
   if (pickup) { G.stroke = HOLE.par + 3; holed = true; AV.say(line('pickup'), { mood: 'sad', force: true }); }
   const ACE = ACE_WORD && holed && G.stroke === 1; /* ACE_WORD */
   const SCORE = { '-3': 'ALBATROSS!', '-2': 'EAGLE!', '-1': 'BIRDIE!', '0': 'PAR', '1': 'BOGEY', '2': 'DOUBLE BOGEY', ...(MAX_TRIPLE ? { '3': 'TRIPLE BOGEY' } : {}) };
-  let word = ACE ? 'HOLE IN ONE!' : holed ? (SCORE[G.stroke - HOLE.par] || `+${G.stroke - HOLE.par}`) : water ? (ob ? (red2() ? 'IN THE HAZARD' : 'OUT OF BOUNDS') : rav ? ravWord(endU, endV) : 'SPLASH!') : S.putt ? (toPin * 3 < 4.5 ? 'TAP-IN LEFT' : 'MISSED') : lie === 'green' ? 'ON THE GREEN!' : (S.lieLand === 'trees' ? 'IN THE TREES' : FESCUE && lie === 'fescue' ? 'IN THE FESCUE!' : LIES[lie].name.toUpperCase() + '!');
+  let word = ACE ? 'HOLE IN ONE!' : holed ? (SCORE[G.stroke - HOLE.par] || `+${G.stroke - HOLE.par}`) : water ? (ob ? (red2() ? 'IN THE HAZARD' : 'OUT OF BOUNDS') : rav ? ravWord(endU, endV) : hzSplash(endU, endV)) : S.putt ? (toPin * 3 < 4.5 ? 'TAP-IN LEFT' : 'MISSED') : lie === 'green' ? 'ON THE GREEN!' : (S.lieLand === 'trees' ? 'IN THE TREES' : FESCUE && lie === 'fescue' ? 'IN THE FESCUE!' : LIES[lie].name.toUpperCase() + '!');
   { const L = G.log || (G.log = []); // the hole so far, for the end-of-hole card
-    L.push({ n: pickup ? n0 : G.stroke - (gimme ? 1 : 0), club: S.putt ? 'Putter' : club().name, mode: G.mode, putt: !!S.putt, carry: Math.round(S.carry), total: Math.round(total), lie: ob ? 'ob' : water ? (rav ? (endV > PIN.v ? 'bluff' : 'ravine') : 'water') : S.lieLand === 'trees' ? 'trees' : lie, pin: toPin, holed: !!S.holed, gimme });
+    L.push({ n: pickup ? n0 : G.stroke - (gimme ? 1 : 0), club: S.putt ? 'Putter' : club().name, mode: G.mode, putt: !!S.putt, carry: Math.round(S.carry), total: Math.round(total), lie: ob ? 'ob' : water ? (rav ? ravLie(endU, endV) : 'water') : S.lieLand === 'trees' ? 'trees' : lie, pin: toPin, holed: !!S.holed, gimme });
     if (gimme) L.push({ n: G.stroke, club: 'Putter', putt: true, gimme: true, conceded: true, lie: 'green', pin: 0, holed: true });
     if (pickup) { if (water) L[L.length - 1].pen = 1; L.push({ n: G.stroke, club: '', pickup: true, conceded: true, lie: lie, pin: toPin, holed: true }); } }
   $('#result').classList.toggle('final', holed); $('#result').classList.remove('round'); cardPut($('#resCard'), holed ? holeCard(G.log) : '', 'card'); /* (CARD_PREBUILD: same as innerHTML =) */
@@ -1811,9 +1811,9 @@ function fwyMiss(at) { /* FWY_MOOD: the line key when this fairway finish missed
   const along = (at.u - PIN.u) * P.dir.u + (at.v - PIN.v) * P.dir.v; return along < -6 ? 'fwyShort' : along > 6 ? 'fwyLong' : 'fwyMissed'; }
 function callLie(S, L, at) { /* the caddie's call and the big stamp for where the ball is */
   const pinD = Math.hypot(PIN.u - at.u, PIN.v - at.v);
-  const rv = L === 'water' && ravAt(at.u, at.v), rl = rv && RAV_LINES[at.v > PIN.v ? 'bluff' : 'ravine']; /* Hunt 9's ravine / bluff (H9_HAZARD) */
+  const rv = L === 'water' && ravAt(at.u, at.v), rl = rv && ravLines(at.u, at.v); /* Hunt 9's ravine / bluff (H9_HAZARD) */
   if (rv) AV.say(rl[Math.floor(Math.random() * rl.length)], { mood: 'sad', force: true });
-  else if (L === 'water') AV.say(line('water'), { mood: 'sad', force: true });
+  else if (L === 'water') AV.say(HAZ_WORDS && hazKind(at.u, at.v) === 'marsh' ? HAZ_K.lines.marsh[Math.floor(Math.random() * HAZ_K.lines.marsh.length)] : line('water'), { mood: 'sad', force: true }); /* (HAZ_WORDS: a marsh) */
   else if (L === 'trees') AV.say(line('trees'), { mood: 'oops', force: true });
   else if (L === 'sand') AV.say(line('sand'), { mood: 'sad', force: true });
   else if (L === 'green') AV.say(line(pinD < 4 ? 'stiff' : 'green'), { mood: 'happy', force: true });
@@ -1823,7 +1823,7 @@ function callLie(S, L, at) { /* the caddie's call and the big stamp for where th
   else if (L === 'fairway' || L === 'fringe') AV.say(line(S.tq === 'perfect' ? 'pured' : 'fairway'), { mood: 'happy', force: true });
   else AV.say(line('rough'), { mood: 'sad', force: true });
   if (L === 'green' && ['chip', 'pitch', 'flop', 'sand'].includes(G.mode)) return; /* a short-game shot that finds the green needs no stamp */
-  showStamp(rv ? ravWord(at.u, at.v) : L === 'water' ? 'SPLASH!' : L === 'trees' ? 'TIMBER!' : (LIES[L] ? LIES[L].name : L).toUpperCase() + '!', '');
+  showStamp(rv ? ravWord(at.u, at.v) : L === 'water' ? hzSplash(at.u, at.v) : L === 'trees' ? 'TIMBER!' : (LIES[L] ? LIES[L].name : L).toUpperCase() + '!', '');
 }
 function showStamp(big, small) { const s = $('#stamp'); s.innerHTML = big + (small ? `<small>${small}</small>` : ''); s.classList.remove('go'); restyle(s); s.classList.add('go'); clearTimeout(stampTO); stampTO = setTimeout(() => s.classList.remove('go'), 1600); }
 /* ================= SOUND (Neil 16 Nov: "bring sounds back, but just when you hit the ball or when it lands, and some subtle nature bird sounds ... more like real golf") =================
