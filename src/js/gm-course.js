@@ -1169,15 +1169,54 @@ const HOME_LOOK = false; /* Neil 30 Nov 00:46: "It's not better. Let's roll thes
 const HLOOK = { on: null, set(on) { if (!HOME_LOOK) return; if (on) { scene.fog.near *= HOME_LOOK.fk; scene.fog.far *= HOME_LOOK.fk; } if (on === this.on) return; this.on = on;
   const t = COURSE_TINT && COURSE_TINT[TINT.cid]; scene.fog.color.set(on ? HOME_LOOK.fog : (t ? t.fog : 0xece9dc)); hemiL.color.set(on ? HOME_LOOK.hemi : 0xfff3dc); sun.color.set(on ? HOME_LOOK.sun : 0xffe4b8); sun.intensity = on ? HOME_LOOK.si : 1;
   try { document.documentElement.classList.toggle('hlook', on); } catch (e) {} } };
+const GB_DEFAULT = true; /* GROUND_BATCH on for everyone (Neil 14 Dec: ship it on if it wins here); ?gb=0 turns it off for a visit */
+const GROUND_BATCH = /[?&]gb=0\b/.test(location.search) ? false : (GB_DEFAULT || /[?&]gb\b/.test(location.search)) ? { multi: !/[?&]gb=loop\b/.test(location.search), slots: 32, maxV: 65535 } : false; /* ground batch (groundb agent, Neil 14 Dec): the hole's ground tiles (each a full-detail grid and its half-detail twin, GROUND_LOD / GROUND_MORPH) drawn as one: one merged mesh per hole (two over 65535 vertices: 16-bit indices), each vertex tagged with its tile's slot in a uniform table (its offset, its morph), one three draw that becomes one WEBGL_multi_draw call over the tiles in view (a loop of draws without the extension). The tiles stay in the group as the LOD state (updateCull, OCC, the cup's drape read them) but never draw. Same shader text, same program. ?gb=0 off, ?gb=loop the loop in place of the multi-draw. false = as before */
+const GB_VS = ['uniform vec3 gbT[32]; attribute float gbI; ', 'float mo=morph; if(mo<0.0){ vec3 gq=gbT[int(gbI)]; p0.xy+=gq.xy; mo=gq.z; } if(mo<0.9999) p0.z=mix(hc,position.z,mo);']; /* GROUND_BATCH: the ground shader's batch path (morph -1: the tile's offset and morph from its slot; 32 = GROUND_BATCH.slots) */
+const GBQ = { cur: null, gl: null, md: null, o: null, fr: null, ps: null, v: null, live: new Set(), pass: 0 }; /* GROUND_BATCH: the batch being drawn (its onBeforeRender), the context, WEBGL_multi_draw, three's drawElements, scratch, the batches alive, the scene draw count */
+function gbMat(src) { /* GROUND_BATCH: the batches' material: the hole ground's own uniform objects (map, green art, tint, fog follow it), its own morph (-1: the batch path) and the tile table; the same shader text, so the same program */
+  const U = Object.assign({}, src.uniforms, { morph: { value: -1 }, gbT: { value: new Float32Array(GROUND_BATCH.slots * 3) } }), m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: src.vertexShader, fragmentShader: src.fragmentShader });
+  THREE.Material.prototype.copy.call(m, src); m.defines = Object.assign({}, src.defines); m.extensions = Object.assign({}, src.extensions); return m; } /* (made with the ground's material, so three sorts it where the tiles were) */
+function* gbBuildG(mat) { /* GROUND_BATCH: the hole's tiles into batches (twins first, then full tiles, in tile order; at most maxV vertices each), a slice per tile */
+  const GT = HS.ud.gtiles, N = GT ? GT.length : 0; if (!N || 2 * N > GROUND_BATCH.slots) return; const U = [], S = mat.uniforms.gbT.value;
+  GT.forEach((T, k) => U.push({ m: T.coarse, s: N + k })); GT.forEach((T, k) => U.push({ m: T.fine, s: k }));
+  for (const u of U) { const g = u.m.geometry; if (!g.index || !g.attributes.uv || u.m.children.length || g.attributes.position.count > GROUND_BATCH.maxV) return; const p = u.m.position; S[u.s * 3] = p.x; S[u.s * 3 + 1] = -p.z; S[u.s * 3 + 2] = 1; } /* (a tile's slot: its offset in the ground's frame, its morph) */
+  const B = []; let b = null; for (const u of U) { const g = u.m.geometry, n = g.attributes.position.count; if (!b || b.nv + n > GROUND_BATCH.maxV) B.push(b = { U: [], nv: 0, ni: 0 }); u.v0 = b.nv; u.i0 = b.ni; u.ic = g.index.count; u.ob = u.i0 * 2; b.nv += n; b.ni += u.ic; b.U.push(u); }
+  gbHook(); const IX = new Map();
+  for (const b of B) { const P = new Float32Array(b.nv * 3), V = new Float32Array(b.nv * 2), Hc = new Float32Array(b.nv), I = new Float32Array(b.nv), X = new Uint16Array(b.ni); yield;
+    for (const u of b.U) { gbCopy(u, P, V, Hc, I, X); yield; gbIdx(u, X, IX); u.m.layers.mask = 0; u.m.userData.gbHide = true; yield; } /* (never drawn; still the LOD state) */
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(V, 2)); geo.setAttribute('hc', new THREE.BufferAttribute(Hc, 1)); geo.setAttribute('gbI', new THREE.BufferAttribute(I, 1)); geo.setIndex(new THREE.BufferAttribute(X, 1)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
+    const bm = new THREE.Mesh(geo, mat), n = b.U.length; bm.rotation.x = -Math.PI / 2; bm.renderOrder = b.U[0].m.renderOrder; bm.userData.groundBatch = true; /* (culled per tile in gbPre / gbList; its own sphere always in view, so a warm-up's culling-off shows) */
+    bm.gbL = { U: b.U, n, c: new Int32Array(n), o: new Int32Array(n), z: new Float64Array(n), k: 0, idx: 0, all: b.ni, drawn: false, GT, S, pass: -1, cam: null }; bm.onBeforeRender = gbBefore; bm.onAfterRender = gbAfter; HS.add(bm); GBQ.live.add(bm); geo.addEventListener('dispose', () => GBQ.live.delete(bm)); } }
+function gbCopy(u, P, V, Hc, I, X) { /* GROUND_BATCH: one tile into its batch (a plain function, so the browser optimises its loops; not in the generator): its positions, uvs and hc copied, its arrays then views into the batch's (the same numbers), its slot on every vertex, its triangles renumbered; its normals dropped (the ground shader never read them; nothing else does) */
+  const g = u.m.geometry, A = g.attributes, n = A.position.count, v0 = u.v0, ix = g.index.array, i0 = u.i0, ic = u.ic;
+  P.set(A.position.array, v0 * 3); A.position.array = P.subarray(v0 * 3, (v0 + n) * 3); V.set(A.uv.array, v0 * 2); A.uv.array = V.subarray(v0 * 2, (v0 + n) * 2);
+  if (A.hc) { Hc.set(A.hc.array, v0); A.hc.array = Hc.subarray(v0, v0 + n); } I.fill(u.s, v0, v0 + n); for (let i = 0; i < ic; i++) X[i0 + i] = ix[i] + v0; if (A.normal) g.deleteAttribute('normal'); }
+function gbIdx(u, X, IX) { /* GROUND_BATCH: tiles of one grid share one index array (the same numbers: checked against the batch's renumbered copy) */
+  const g = u.m.geometry, P0 = g.parameters, ix = g.index.array; if (!P0) return; const key = P0.widthSegments + 'x' + P0.heightSegments, sh = IX.get(key); if (!sh) { IX.set(key, ix); return; } if (sh === ix || sh.length !== ix.length || sh.constructor !== ix.constructor) return;
+  const v0 = u.v0, i0 = u.i0; for (let i = 0; i < sh.length; i++) if (sh[i] + v0 !== X[i0 + i]) return; g.index.array = sh; }
+function gbList(bm, cam, setF) { /* GROUND_BATCH: the hole's morphs into the table (its batches share it), then this batch's tiles in this camera's view, near to far, as three culled and sorted them (a warm-up, culling off: every tile and twin once) */
+  const L = bm.gbL, S = L.S, GT = L.GT, warm = !bm.frustumCulled, F = GBQ.fr, PS = GBQ.ps, V = GBQ.v; for (let k = 0; k < GT.length; k++) { const m = GT[k].m; S[k * 3 + 2] = m < 1 ? m : 1; }
+  if (setF && !warm) { PS.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); F.setFromProjectionMatrix(PS); } let k = 0, idx = 0;
+  for (let i = 0; i < L.n; i++) { const u = L.U[i], m = u.m; let z = 0; if (!warm) { if (!m.visible || !F.intersectsObject(m)) continue; z = V.setFromMatrixPosition(m.matrixWorld).applyMatrix4(PS).z; }
+    let j = k++; while (j > 0 && L.z[j - 1] > z) { L.z[j] = L.z[j - 1]; L.c[j] = L.c[j - 1]; L.o[j] = L.o[j - 1]; j--; } L.z[j] = z; L.c[j] = u.ic; L.o[j] = u.ob; idx += u.ic; }
+  L.k = k; L.idx = idx; L.pass = GBQ.pass; L.cam = cam; return warm; }
+function gbPre(sc, cam) { /* GROUND_BATCH: first thing in each draw of the scene (three's scene.onBeforeRender: matrices updated, nothing listed yet): each batch in it gets its tile list for this camera, and one with no tile in view is left out of this draw (three never handles it) */
+  GBQ.pass++; if (!GBQ.live.size) return; let f = true; for (const bm of GBQ.live) { let p = bm.parent; while (p && p !== sc) p = p.parent; if (!p) continue; if (!gbList(bm, cam, f)) { bm.visible = bm.gbL.k > 0; f = false; } } } /* (the frustum made once, by the first batch not in a warm-up; a warm-up's visibility is its own) */
+function gbBefore(r, sc, cam) { const L = this.gbL; if (L.pass !== GBQ.pass || L.cam !== cam) gbList(this, cam, true); L.drawn = false; GBQ.cur = L; } /* GROUND_BATCH: three's next drawElements is this batch's (its list from gbPre; made here if this draw skipped it) */
+function gbAfter() { const L = this.gbL; GBQ.cur = null; if (L.drawn) renderer.info.render.triangles += (L.idx - L.all) / 3; } /* GROUND_BATCH: (three counted the whole batch: the real count) */
+function gbHook() { /* GROUND_BATCH: the context's drawElements, once: a batch's call becomes its multi-draw (one tile: a plain draw; no extension: a loop); every other call as before */
+  if (GBQ.gl) return; GBQ.fr = new THREE.Frustum(); GBQ.ps = new THREE.Matrix4(); GBQ.v = new THREE.Vector3(); const gl = GBQ.gl = renderer.getContext(), o = GBQ.o = gl.drawElements; GBQ.md = gl.getExtension('WEBGL_multi_draw');
+  const sb = scene.onBeforeRender; scene.onBeforeRender = function (r, sc, cam, rt) { gbPre(sc, cam); return sb.call(this, r, sc, cam, rt); };
+  gl.drawElements = function (m, c, t, off) { const L = GBQ.cur; if (L === null) return o.call(this, m, c, t, off); GBQ.cur = null; L.drawn = true; if (!L.k) return; if (L.k === 1) return o.call(this, m, L.c[0], t, L.o[0]); if (GBQ.md && GROUND_BATCH.multi) GBQ.md.multiDrawElementsWEBGL(m, L.c, 0, t, L.o, 0, L.k); else for (let i = 0; i < L.k; i++) o.call(this, m, L.c[i], t, L.o[i]); }; }
 const GMATS = [];
 const TINT = { cid: null, cur: null, apply(cid) { this.cid = cid; const t = COURSE_TINT && COURSE_TINT[cid]; SKY.draw(t ? t.sky : ['#8fc6ec', '#c9e2ef', '#ece9dc', '#f7eedb']); if (scene.fog) scene.fog.color.set(HOME_LOOK && HLOOK.on ? HOME_LOOK.fog : t ? t.fog : 0xece9dc); /* HOME_LOOK: on the home screen the haze colour stays */
   this.cur = new THREE.Vector3(...(t ? t.g : [1, 1, 1])); for (const m of GMATS) m.uniforms.gmul.value.copy(this.cur); } };
 function groundMat(map, scale) {
   const m = new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { gmul: { value: new THREE.Vector3(1, 1, 1) }, morph: { value: 1 }, map: { value: null }, detail: { value: null }, uvScale: { value: new THREE.Vector2(1, 1) }, gmap: { value: null }, gbox: { value: new THREE.Vector4(0, 0, 0, 0) } }]),
-    vertexShader: `uniform vec2 uvScale; uniform float morph; attribute float hc; varying vec2 vUv; varying vec2 vW; varying float vD;
+    vertexShader: `uniform vec2 uvScale; uniform float morph; attribute float hc; ${GROUND_BATCH ? GB_VS[0] : ''}varying vec2 vUv; varying vec2 vW; varying float vD;
       #include <fog_pars_vertex>
-      void main(){ vUv=uv*uvScale; vec3 p0=position; if(morph<0.9999) p0.z=mix(hc,position.z,morph); vec4 wp=modelMatrix*vec4(p0,1.0); vW=wp.xz; vec4 mvPosition=viewMatrix*wp; vD=-mvPosition.z; gl_Position=projectionMatrix*mvPosition;
+      void main(){ vUv=uv*uvScale; vec3 p0=position; ${GROUND_BATCH ? GB_VS[1] : 'if(morph<0.9999) p0.z=mix(hc,position.z,morph);'} vec4 wp=modelMatrix*vec4(p0,1.0); vW=wp.xz; vec4 mvPosition=viewMatrix*wp; vD=-mvPosition.z; gl_Position=projectionMatrix*mvPosition;
       #include <fog_vertex>
       }`,
     fragmentShader: `uniform sampler2D map; uniform sampler2D detail; uniform sampler2D gmap; uniform vec4 gbox; uniform vec3 gmul; varying vec2 vUv; varying vec2 vW; varying float vD;
@@ -1238,6 +1277,7 @@ function* greenTexG0(ck, wcv = null, wg = null) { if (!GREEN_STYLE) return null;
 function* courseSteps() { /* the hole's painted map, then the ground it's draped on */
 courseTex = new THREE.CanvasTexture(LAB_POST_SLICE ? yield* labPostPaintG(yield* paintCourseSteps(BUILD_CHUNK2)) : labPostPaint(yield* paintCourseSteps(BUILD_CHUNK2))); /* LAB_POST_SLICE */ courseTex.anisotropy = ANISO_CAP ? Math.min(ANISO_CAP, maxAniso) : maxAniso; /* ANISO_CAP */ if (TEX_FREE) courseTex.onUpdate = texFree;
 const course = new THREE.Mesh(new THREE.PlaneGeometry(MAP.U1 - MAP.U0, MAP.V1 - MAP.V0), groundMat(courseTex, 1));
+if (GROUND_BATCH) course.userData.gbMat = gbMat(course.material); /* GROUND_BATCH */
 course.rotation.x = -Math.PI / 2; course.position.set((MAP.U0 + MAP.U1) / 2, 0, -(MAP.V0 + MAP.V1) / 2); HS.add(course);
 yield* terrainSteps(course); }
 const TERRAIN_TA = true; /* perf571 (intro GC pauses): the ground tiles' grids are built straight into typed arrays, the same numbers in the same order as THREE.PlaneGeometry
@@ -1289,6 +1329,7 @@ function* terrainSteps(course) { // the painted course on the terrain, as 4x7 ti
         fine.onBeforeRender = (r, sc, ca, g, mat) => { if (GT.m < 1 && mat.uniforms && mat.uniforms.morph) { mat.uniforms.morph.value = GT.m; mat.uniformsNeedUpdate = true; GT.set = true; } };
         fine.onAfterRender = (r, sc, ca, g, mat) => { if (GT.set) { mat.uniforms.morph.value = 1; mat.uniformsNeedUpdate = true; GT.set = false; } }; } } }
   }
+  if (GROUND_BATCH && !GROUND_SKIRT && course.userData.gbMat) yield* gbBuildG(course.userData.gbMat); /* GROUND_BATCH: the tiles drawn as one */
 }
 function skirtGeo(geo, ed, D) { /* GROUND_SKIRT: a strip hanging down from a ground tile's inner edges (ed: left, right, bottom, top), lit and coloured as the edge it hangs from */
   const P = geo.parameters, gx = P.widthSegments, gy = P.heightSegments, pa = geo.attributes.position, uv = geo.attributes.uv, nm = geo.attributes.normal, pos = [], uvs = [], nms = [], idx = []; let n = 0;
