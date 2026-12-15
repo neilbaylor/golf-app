@@ -173,7 +173,7 @@ function scrStart() {
   root._who = cur; const tiles = roster().map(w => `<button type="button" class="sea-g${w === cur ? ' on' : ''}" data-go="pick" data-v="${w}" aria-pressed="${w === cur}"><img src="${face(w)}" alt=""><span>${esc(cname(w))}</span></button>`).join('');
   return `<div class="sea-scr sea-start"><div class="sea-s">
     <div class="sea-head"><button type="button" class="sea-pill" data-go="home">‹ Home</button></div>
-    <div class="sea-tc"><div class="sea-ttl">New Career</div></div>
+    <div class="sea-tc"><div class="sea-ttl">New Season</div></div>
     <div class="sea-card"><div class="sea-dsp" style="font-size:18px">Who's Playing?</div><div class="sea-grid">${tiles}</div><div class="sea-pc">${pickCard(cur, S && S.name ? S.name : sharedName() || cname(G.who || 'neil'))}</div></div>
     <div class="sea-card"><label for="seaNm" class="sea-dsp" style="font-size:18px">Your Name on the Leaderboard</label>
       <input id="seaNm" type="text" maxlength="10" oninput="this.dataset.t=1" autocomplete="off" autocapitalize="words" spellcheck="false" value="${nmv}"><div class="sea-note">Saved on the device, no account.</div></div>
@@ -524,7 +524,7 @@ const CSS = `
 #season[hidden]{display:none}
 #season input{-webkit-user-select:text;user-select:text}
 @media (max-height:720px){#season{--side:16px;--btnB:10px;--btnH:62px;--btnF:31px;--tt:36px;--crest:40px;--row:28px;--pc:88px;--und:72px;--pf:24px;--cup:84px;--nmf:26px;--mf:34px;--f1:56px;--f2:46px;--f3:42px;--b1:84px;--b2:62px;--b3:48px;--cb:74px;--wf:70px;--wt:24px;--tw:42px}}
-#season .sea-scr{position:absolute;inset:0;overflow:hidden;background:#bfe6ff}
+#season .sea-scr{position:absolute;inset:0;overflow:hidden;background:#bfe6ff}#season .sea-scr.sea-start{background:repeating-linear-gradient(135deg,#246f3e 0 26px,#20663a 26px 52px)} /* NS_GREEN (v0.23, Neil 14 Dec): the hub's stripes */
 #season .sea-s{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:max(14px,calc(env(safe-area-inset-top,0px) + 6px)) max(var(--side),env(safe-area-inset-right,0px)) calc(var(--btnB) + var(--btnH) + 20px + env(safe-area-inset-bottom,0px)) max(var(--side),env(safe-area-inset-left,0px));box-sizing:border-box}
 @media (max-height:720px){#season .sea-s{gap:8px}}
 #season .sea-dsp{font-family:var(--font-display,'Luckiest Guy',system-ui);letter-spacing:.03em;font-weight:400}
