@@ -187,7 +187,7 @@ __SP.HOLESYS = () => ((() => {
 function tutRestart() { /* TUT_AGAIN: the tutorial again, in place: this one stops, its hole is built fresh (ball back on its tee, the hole's state as new), a new tutorial starts on it, straight on the tee */
   const T = TUTOR; TUTOR = null; window.__TUTOR = null; try { T && T.stop(); } catch (e) { console.error(e); } TUT_ON = true;
   if (TUT_AGAIN_INPLACE && CID === 'tut') try { /* TUT_AGAIN_INPLACE: the same hole, reset where it stands (as the result card's Restart does), at once: no rebuild */
-    clearTimeout(G.resTO); $('#result').hidden = true; app.classList.remove('resulting'); G.preview = null; G.stroke = 1; G.log = []; G.gimmeAdd = 0; G.parPend = null; G.camHold = false;
+    clearTimeout(G.resTO); $('#result').hidden = true; app.classList.remove('resulting'); if (CARD_TAP_FIX) { G.tutCard = null; app.classList.remove('flying'); } /* (CARD_TAP_FIX: the shot card's pending go, the in-flight HUD state) */ G.preview = null; G.stroke = 1; G.log = []; G.gimmeAdd = 0; G.parPend = null; G.camHold = false;
     try { TURF.wipe(); } catch (e) { console.error(e); } try { GEESE.reset(); } catch (e) { console.error(e); } try { if (FLY.on) FLY.stop(); } catch (e) { console.error(e); } FLY.reset();
     window.__tutAgainNow = true; TUTOR = TUTOR_MK(); window.__TUTOR = TUTOR;
     setupShot(0, 0, 'tee'); G.view = 'swing'; rings.visible = true; tracer.visible = tracerInk.visible = true; updateHUD(); tracerDirty = true; puttView(); startCamTween(1.2); settleTips(1300); return; } catch (e) { console.error(e); window.__tutAgainNow = false; }
