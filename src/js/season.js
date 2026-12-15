@@ -806,8 +806,8 @@ const CSS = `
 #season .sea-int{background:linear-gradient(#ffb38a 0,#ffd9b8 30%,#5cb043 30%,#4c9a37 100%)}
 #season .sea-int.plain{background:linear-gradient(#9fd8ff 0,#d6efff 30%,#5cb043 30%,#4c9a37 100%)}
 #season .sea-int .sea-s{padding-bottom:calc(var(--btnB) + env(safe-area-inset-bottom,0px))}
-#season .sea-evb{display:flex;align-items:center;font-size:15px;color:#fffaf0;border:3px solid #1d2a1a;border-radius:999px;padding:4px 14px 2px;white-space:nowrap;max-width:100%;box-sizing:border-box}
-#season .sea-pkb{background:#ff5fa2;color:#fff;border:2.5px solid #1d2a1a;border-radius:8px;padding:3px 7px 0;margin:0 4px}
+#season .sea-evb{display:flex;align-items:center;font-size:15px;color:#fffaf0;border:3px solid #1d2a1a;border-radius:999px;padding:5px 14px 1px;white-space:nowrap;max-width:100%;box-sizing:border-box}
+#season .sea-pkb{background:#ff5fa2;color:#fff;border:2.5px solid #1d2a1a;border-radius:8px;padding:4px 7px 0;margin:0 4px;position:relative;top:-2px} /* (v0.62: centred in the badge) */
 #season .sea-stage{position:relative;flex:1;min-height:150px}
 #season .sea-pol{position:absolute;left:4px;top:6px;width:34%;max-width:150px;transform:rotate(-4deg);background:#fffaf0;border:3.5px solid #1d2a1a;border-radius:20px;padding:7px 7px 5px;box-shadow:4px 6px 0 #1d2a1a}
 #season .sea-pol img{width:100%;aspect-ratio:1;border-radius:14px;border:3px solid #1d2a1a;box-sizing:border-box;display:block;background:#bfe6ff}
