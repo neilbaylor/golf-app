@@ -51,3 +51,60 @@ desktop putt views sit closer to vertical than phone ones), worst turn 0.1-1.8 d
 `pcj.js` plays the tutorial with real mouse gestures at any window size, logs the camera every drawn frame (incl. the
 screen-up azimuth `upa`), and steps each putt at a fixed 60 fps (rAF queued, fake `now`) for frame strips. `rp.js`: the
 same for scripted regular-round putts. `sum.py` / `an.py`: worst frame-to-frame screen turn per putt.
+
+
+## Parked again (15 Dec, after v0.74)
+
+Neil (18:05): "kill the putt camera hunt for now, I haven't reproduced it lately". The desktop flip is fixed (v0.71 PUTT_CAM_UP); a second iPhone path was reported on v0.71 once and not found. v0.74 PROF_CAMJ2 makes ?prof log any picture flip with the view, last shot, overhead-or-not and lie, so the next ?prof log that catches it names the path. The hunt notes below are from the paused agent.
+
+# Putt camera hunt, round 2: paused (15 Dec, ~17:50)
+
+## State
+- v0.71 PUTT_CAM_UP shipped (overhead putt flip, desktop tutorial). Neil confirms a flip "on the green" still happens on
+  his iPhone on v0.71, so there is a second path.
+- v0.74 PROF_CAMJ2 shipped (patch v0_74_camj_flip.py; my copy final2/v0_73_camj_flip.py). ?prof now logs
+  "flip N deg (... in 150 ms, ... deg from straight down) · view · last shot <mode> (from the overhead view) · lie" with
+  per-frame dn / rt rows. Verified it catches the v0.70 flip (PUTT_CAM_UP forced off: "flip -111 deg, 0.1 deg from
+  straight down, view flight, last shot putt (from the overhead view), lie green"). **Neil's next ?prof log should name the
+  path.**
+- The next fix, if any: tools/patches/v0_77_putt_cam_more.py, BUILD v0.77, rebased on main.
+
+## Covered so far (no second path found yet)
+- Tutorial at 1440x900 / 1280x800 / 1920x1080 / 390x844 (mouse, 60 fps steps): fixed on v0.71+, phone never flipped.
+- Regular-round putts, Osler 1, desktop + 390x844 (8 each, scripted): no flips either version.
+- Phone hunt (t/hunt.js, 390x844 DPR 1, rendering stubbed so frames come at a real pace; app74 = v0.72 + catcher):
+  25 scenarios on Hunt holes 1-2 (7 overhead putts incl. the round's first, 6 normal-view putts, 6 fringe putts, 6 chips)
+  before the pause. The catcher saw no flip. Its only events were "rise" glides when my script teleports the ball
+  to a new spot (startCamTween(.8) hop: a setup artifact, not a candidate). The rows file was not written (it is
+  written at course end).
+- A first DPR 3 run crashed the renderer (OOM, box shared). Use DPR 1, or DPR 3 on one course only.
+
+## Suspects not yet tested (from reading the code)
+1. **Normal-view putt that rolls back** (sloped green, putt that stalls and comes back): PUTT_CAM_UP only covers
+   `S.fromTop`. A putt from the normal view has a chase cam 6.6 yd up and 0.75 yd behind the ball (~84 deg down). If
+   the ball rolls back under the lagging camera (camera follows at 2/s, look at 7/s), the look passes under the camera
+   and the picture flips. Scenario `rb` in hunt.js aims uphill on the steepest spot with 45-85% power. Not reached yet.
+2. **Flight → glide handoff**: a short putt from the overhead view that ends while the held up (PUTT_CAM_UP band) still
+   differs from the look direction. finishShot's glide (updateCamera, plain world-up lookAt) would snap on its first
+   frame. Look for frames where rt is large at the flight → result/aim change.
+3. updateCamera glides (camTween straight or CAM_ORBIT) and aimT swing<->overhead blends between two near-vertical
+   views. Linear lerp of pos/look can only cross under if the two offsets are nearly opposite, which CAM_ORBIT should
+   catch (> 50 deg). Low odds.
+4. Pin cam (PC_NICE 'BD') ending → glide to the putt view: views are low; low odds of a flip, but check rises.
+
+## Next steps
+1. If Neil's ?prof log has a "flip" event, read its header (view, last shot, overhead or not, lie) and dn/rt rows, then
+   go straight to that path.
+2. Otherwise resume the hunt on a quiet box:
+   `APPDIR=<app> node t/hunt.js <port> out/h390 390x844 1 hunt,riviera,osler 1 'po:7,pn:6,pf:6,ch:7,ap:7,ho:3,rb:6'`,
+   then `python3 t/han.py out/h390` (flips >= 25 deg/frame, rises, closest-to-vertical per scenario). Then 430x932 and
+   375x667 (DPR 1), one DPR 3 course, and the tutorial on phones with touch:
+   `TOUCH=1 APPDIR=<app> node t/pcj.js <port> <out> 390x844 1 0 3 'prof&pr=.3' 0`.
+   Rebuild app on current main + nothing else (the catcher is in main now).
+3. Likely fix shape if 1 or 2 is confirmed: generalise PUTT_CAM_UP to every putt flight (`S.putt || S.fromTop`). Hold
+   the up from the previous frame's camera (flattened) rather than a stored one, and use the same held up in updateCamera
+   while a glide / aimT blend is running, so the handoff is continuous. Flag-gated, null = as before.
+
+Scripts: t/hunt.js (scenarios po/pn/pf/ch/ap/ho/rb, per-frame quaternion log, catcher events harvested per scenario),
+t/han.py (analysis), t/pcj.js (tutorial; PHONE + TOUCH), t/rp.js, t/sum.py, t/an.py. Builds: app74 (v0.72 + catcher),
+app74x (same, PUTT_CAM_UP off).
