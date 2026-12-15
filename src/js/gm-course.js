@@ -316,12 +316,18 @@ const INK_FADE = { near: 45, far: 105 };
 __SP.INKU = () => ({ uInkFar: { value: new THREE.Vector2(INK_FADE ? INK_FADE.near : 1e6, INK_FADE ? INK_FADE.far : 2e6) }, uInkMin: { value: 0 }, uPxView: { value: 0 } });
 __SP.$5d99a5da = () => { if (INK_MIN) for (const m of [inkMat, inkMatI]) { m.onBeforeCompile = sh => { sh.uniforms.uInkMin = INKU.uInkMin; sh.uniforms.uPxView = INKU.uPxView; sh.uniforms.uInkFar = INKU.uInkFar; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uInkMin; uniform float uPxView; uniform vec2 uInkFar;').replace('#include <project_vertex>', '#include <project_vertex>\n  if (uInkMin > 0.0) { vec3 nO = normal;\n  #ifdef USE_INSTANCING\n  nO = mat3(instanceMatrix) * nO;\n  #endif\n  vec3 nV = normalize(normalMatrix * nO); mvPosition.xyz += nV * (uInkMin * uPxView * -mvPosition.z * (1.0 - smoothstep(uInkFar.x, uInkFar.y, -mvPosition.z))); gl_Position = projectionMatrix * mvPosition; }'); }; m.customProgramCacheKey = () => 'inkMin'; }
 };
+const GRASS_SOFT = 'mid'; /* GRASS_SOFT (look sample for Neil, 14 Dec; r187's alpha test on r128): the cut-out grass (tufts, fescue, lab tufts, reeds) fades its edge over one pixel past the alpha cut-off (alpha to coverage on the MSAA canvas) instead of a hard cut. 'r187' = r187's ramp from the cut-off out, 'mid' = centred on it (as the critters), false = as v0.18. Only with MSAA on WebGL2; else as v0.18 */
+const GRASS_AT = { s: null }; /* GRASS_SOFT: the chunk, chosen once (the first grass shader) */
+function grassAT() { /* GRASS_SOFT: the grass materials' alpha test, in place of three's '#include <alphatest_fragment>' */
+  if (GRASS_AT.s !== null) return GRASS_AT.s; let ok = false; try { const gl = renderer.getContext(); ok = !!GRASS_SOFT && !!renderer.capabilities.isWebGL2 && gl.getContextAttributes().antialias === true && (gl.getParameter(gl.FRAMEBUFFER_BINDING) !== null || gl.getParameter(gl.SAMPLES) > 1); } catch (e) {} /* (the canvas's own samples; a target bound just now: the context's word for it) */
+  return GRASS_AT.s = !ok ? '#include <alphatest_fragment>' : GRASS_SOFT === 'mid' ? '#ifdef ALPHATEST\n\tdiffuseColor.a = clamp( ( diffuseColor.a - ALPHATEST ) / max( fwidth( diffuseColor.a ), 1e-4 ) + 0.5, 0.0, 1.0 );\n\tif ( diffuseColor.a == 0.0 ) discard;\n#endif'
+    : '#ifdef ALPHATEST\n\tdiffuseColor.a = smoothstep( ALPHATEST, ALPHATEST + max( fwidth( diffuseColor.a ), 1e-4 ), diffuseColor.a );\n\tif ( diffuseColor.a == 0.0 ) discard;\n#endif'; } /* (r187's chunk; the 1e-4: no 0-wide smoothstep where the alpha is flat) */
 // grass tufts: anti-aliased cut-out edges and a fade with distance, so far-off ink strokes don't sparkle
 function tuftMat(map) {
   const m = new THREE.MeshBasicMaterial({ map, alphaTest: .5, side: THREE.DoubleSide, alphaToCoverage: true });
   m.onBeforeCompile = sh => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vTD;').replace('#include <project_vertex>', '#include <project_vertex>\nvTD = -mvPosition.z;');
-    sh.uniforms.uFadeK = FADE_K; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTD;\nuniform float uFadeK;').replace('#include <alphatest_fragment>', 'diffuseColor.a *= smoothstep(85.0, 45.0, vTD / uFadeK);\n#include <alphatest_fragment>');
+    sh.uniforms.uFadeK = FADE_K; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTD;\nuniform float uFadeK;').replace('#include <alphatest_fragment>', 'diffuseColor.a *= smoothstep(85.0, 45.0, vTD / uFadeK);\n' + grassAT()); /* GRASS_SOFT */
   };
   return m;
 }
@@ -349,7 +355,7 @@ __SP.FESCUE_FX = () => ((() => { let tex = null, mat = null;
           'vec2 fB = instanceMatrix[3].xz - uFB.xy, fC = uFB.zw - uFB.xy; float fHd = (1.0 - smoothstep(1.2, 2.3, length(fB))) * smoothstep(-.35, .35, dot(fB, fC) / max(length(fC), .001));',
           'mvPosition.y = instanceMatrix[3].y + (mvPosition.y - instanceMatrix[3].y) * (1.0 - .85 * fHd); fS *= 1.0 - fHd;'] : []), '#endif',
         'float fK = position.y * position.y * fS;', 'mvPosition.xz += uFW * fK * (.6 + .3 * sin(uFT * 1.7 - fPh) + .1 * sin(uFT * 4.1 + fPh * 2.3));', 'mvPosition = modelViewMatrix * mvPosition;', 'gl_Position = projectionMatrix * mvPosition;', 'vTD = -mvPosition.z;'].join('\n'));
-      sh.uniforms.uFadeK = FADE_K; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTD;\nuniform float uFadeK;').replace('#include <alphatest_fragment>', 'diffuseColor.a *= smoothstep(100.0, 55.0, vTD / uFadeK);\n#include <alphatest_fragment>'); };
+      sh.uniforms.uFadeK = FADE_K; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTD;\nuniform float uFadeK;').replace('#include <alphatest_fragment>', 'diffuseColor.a *= smoothstep(100.0, 55.0, vTD / uFadeK);\n' + grassAT()); }; /* GRASS_SOFT */
     return mat; }
   const geo = () => { const tg = new THREE.BufferGeometry(); /* two crossed quads, 1 wide, 1 tall, standing on the ground */
     tg.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0, 0, 0, -.5, 0, 0, .5, 0, 1, .5, 0, 1, -.5], 3));

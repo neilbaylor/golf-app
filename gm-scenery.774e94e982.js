@@ -1200,7 +1200,7 @@ function* labWasteTuftsG() { /* LAB_WASTE: the wiregrass tussocks in 3D: fountai
     labTuftTex = new THREE.CanvasTexture(c); labTuftTex.anisotropy = 4; SHARED.add(labTuftTex); }
   const mat = new THREE.MeshBasicMaterial({ map: labTuftTex, alphaTest: .5, side: THREE.DoubleSide, alphaToCoverage: true });
   mat.onBeforeCompile = sh => { sh.uniforms.uFadeK = FADE_K; sh.uniforms.uLF = { value: far }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLD;').replace('#include <project_vertex>', '#include <project_vertex>\nvLD = -mvPosition.z;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLD;\nuniform float uFadeK;\nuniform float uLF;').replace('#include <alphatest_fragment>', 'diffuseColor.a *= smoothstep(uLF, uLF - 40.0, vLD / uFadeK);\n#include <alphatest_fragment>'); };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLD;\nuniform float uFadeK;\nuniform float uLF;').replace('#include <alphatest_fragment>', 'diffuseColor.a *= smoothstep(uLF, uLF - 40.0, vLD / uFadeK);\n' + grassAT()); }; /* GRASS_SOFT */
   mat.customProgramCacheKey = () => 'labTuft';
   const pos = [], uv = [], idx = []; for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3, cx = Math.cos(a) * .5, sz = Math.sin(a) * .5, o = pos.length / 3; pos.push(-cx, 0, -sz, cx, 0, sz, cx, 1, sz, -cx, 1, -sz); uv.push(0, 0, 1, 0, 1, 1, 0, 1); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
