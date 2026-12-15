@@ -1009,7 +1009,8 @@ function launch(sw) {
   if (G.mode === 'sand' && SAND_TOTAL) carry *= plan.cf || 1;                 /* sand: meter = where it finishes, fly only the carry part */
   if (G.mode === 'sand' && G.lieRoll < 1) carry /= G.lieRoll; // explosion shot: the sand is already priced in
   let launchA = plan.launchL + (Math.random() - .5) * (1.2 + (1 - q) * 2.5) * risk; if (flub === 'blade') launchA *= .4; const startP = plan.p;
-  if ((LIES[G.lie].f || 1) < 1 && G.mode !== 'putt') { // off a less-than-perfect lie the ball comes out a bit higher or lower: a flush strike barely varies, a poor one a little more (never wild)
+  const lad = LIE_APEX ? lieApexDrop(q) : 1; if (lad !== 1) launchA *= lad; /* LIE_APEX: a worse strike from a bad lie launches lower */
+  if ((LIES[G.lie].f || 1) < 1 && G.mode !== 'putt' && !(LIE_APEX && lieApexOn())) { // off a less-than-perfect lie the ball comes out a bit higher or lower: a flush strike barely varies, a poor one a little more (never wild)
     const spread = .04 + .1 * (1 - q); launchA *= 1 + clamp((Math.random() * 2 - 1) * spread, -.13, .13); }
   const tilt = clamp(plan.tiltL - th * smk * 1.6, -48, 48);                         // swing path: curve opposite the swipe
   let startDeg = th * smk * .35;                                                     // ...after starting a touch along it
@@ -1018,7 +1019,8 @@ function launch(sw) {
   if (FESCUE && G.lie === 'fescue') startDeg += (Math.random() * 2 - 1) * FESCUE_SCATTER; /* FESCUE: the grass grabs the hosel: the start line wanders, even on a perfect strike */
   // table guess + one secant correction (≈0.4 ms) instead of a full bisection at the moment of impact
   let speedA = PHYS.speedFromTable(tableCache.tbl, carry);
-  let calmF = null; { const o = { p: startP, yaw: plan.yaw + plan.yawc, launch: plan.launch, spin: plan.spin, tilt: plan.tilt, speed: speedA }, f0 = calmF = PHYS.fly(o, plan.gP || groundHW, 1 / 120), L0 = f0.pts[f0.pts.length - 1], c0 = Math.hypot(L0.x - startP.x, L0.z - startP.z); if (c0 > 1) speedA *= Math.pow(carry / c0, .85); } /* ELEV_PLAYER: measured on the level plane, like the plan */
+  let calmF = null; { const o = { p: startP, yaw: plan.yaw + plan.yawc, launch: plan.launch * lad, spin: plan.spin, tilt: plan.tilt, speed: speedA }, f0 = calmF = PHYS.fly(o, plan.gP || groundHW, 1 / 120), L0 = f0.pts[f0.pts.length - 1], c0 = Math.hypot(L0.x - startP.x, L0.z - startP.z); if (c0 > 1) speedA *= Math.pow(carry / c0, .85);
+    if (lad !== 1) { o.speed = speedA; const f1 = calmF = PHYS.fly(o, plan.gP || groundHW, 1 / 120), L1 = f1.pts[f1.pts.length - 1], c1 = Math.hypot(L1.x - startP.x, L1.z - startP.z); if (c1 > 1) speedA *= Math.pow(carry / c1, .85); } } /* LIE_APEX: a dropped launch's speed fitted once more, so the carry holds */ /* ELEV_PLAYER: measured on the level plane, like the plan */
   speedA *= plan.speedMul || 1; if (REPLAY_FL) speedA = REPLAY_FL.sp; /* MP replay: the shooter's own launch speed (this phone's speed table can differ in its last digits; that moved replays by a yard or two) */
   const ws = REPLAY_FL ? REPLAY_FL.ws : windScale(calmF, startP), wv = { x: Math.cos(G.wind.ang) * G.wind.mph * .447 * ws, z: -Math.sin(G.wind.ang) * G.wind.mph * .447 * ws }; /* WIND_SHAPE */
   const yawc = REPLAY_FL ? REPLAY_FL.yc : plan.yawc, fl = PHYS.fly({ p: startP, yaw: plan.yaw + yawc + startDeg * Math.PI / 180, launch: launchA, spin, tilt, speed: speedA, wind: wv }, groundHW); liftPts(fl.pts); // shown (and tree-tested) higher than the physics flight
