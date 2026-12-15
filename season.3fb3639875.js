@@ -33,7 +33,8 @@ const FLAVOR = { /* BOOTH_LINES (v0.28, Neil 14 Dec): a few welcome lines per co
 let S = null;
 const fresh = () => ({ v: 1, name: '', who: 'neil', season: 1, ev: 0, stage: 'hub', f: null, money: {}, wins: {}, res: [], hist: [], defending: null, rep: { h: 0, s: 0, c: 0 }, asked: [], live: null, career: 0 });
 function load() { try { const v = JSON.parse(localStorage.getItem(K) || 'null'); if (v && v.v === 1) return v; } catch (e) {} return null; }
-function save() { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} }
+let DEMO_S = null; /* INT_DEMO: { real } while a test interview runs (nothing saved) */
+function save() { if (DEMO_S) return; try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} }
 S = load();
 
 /* ---------- little helpers ---------- */
@@ -190,7 +191,7 @@ function showScr(h) { mount(); clearTimeout(talkTO); clearTimeout(lineTO); clear
   const slide = root.hidden && SEA_SLIDE && SEA_SLIDE.inNext && !!root.animate; if (slide) SEA_SLIDE.inNext = false; root.innerHTML = h; root.hidden = false; root.scrollTop = 0; if (!slide) document.documentElement.classList.add('seaOpen'); const s = root.querySelector('.sea-s'); if (s) s.scrollTop = 0; fitTtl(root); fitRoom(root); lfScan(root);
   if (slide) { const a = root.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: SEA_SLIDE.inMs, easing: 'cubic-bezier(.2,.85,.3,1.04)' }); const done = () => { if (!root.hidden) document.documentElement.classList.add('seaOpen'); }; a.onfinish = done; a.oncancel = done; } /* (SEA_SLIDE: laid out in place, then slides) */
   if (onPop) { const f = onPop; onPop = null; f(); } }
-function close() { if (!root) return; root._teeOff = false; clearTimeout(talkTO); root.hidden = true; root.innerHTML = ''; LF.forEach(lfStop); document.documentElement.classList.remove('seaOpen'); try { if (typeof SND !== 'undefined' && SND.mus) SND.mus(); } catch (e) {} }
+function close() { if (DEMO_S) demoEnd(); if (!root) return; root._teeOff = false; clearTimeout(talkTO); root.hidden = true; root.innerHTML = ''; LF.forEach(lfStop); document.documentElement.classList.remove('seaOpen'); try { if (typeof SND !== 'undefined' && SND.mus) SND.mus(); } catch (e) {} }
 function toast(t) { mount(); const d = document.createElement('div'); d.className = 'seaToast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 const goBtn = (txt, act, v, pop) => `<button type="button" class="sea-go" data-go="${act}"${v != null ? ` data-v="${v}"` : ''}${pop ? ' data-nav="pop"' : ''}${txt.length > 16 ? ' style="font-size:calc(var(--btnF) * .8)"' : ''}>${txt}</button>`;
 const skipBtn = act => `<button type="button" class="sea-pill" data-go="${act}">Skip ›</button>`;
@@ -445,7 +446,7 @@ const teeing = day => `<div class="sea-scr sea-teeing" style="background:${ev().
 function resume() { mount(); if (!resume.pinged) { resume.pinged = 1; tpaT('tour_open', { has_career: !!S, season: S ? S.season : 0, event: S ? S.ev : 0 }); } if (!S) return showScr(scrStart()); const st = S.stage;
   if (st === 'board' && S.f) return showScr(scrBoard()); if (st === 'final' && S.f) return showScr(scrBoard(true)); if (st === 'interview' && S.f) { settle(); root._qs = null; return showScr(scrInterview(0)); } if (st === 'payday' && S.f) return showScr(scrPayday()); if (st === 'money') return showScr(scrMoney('after')); if (st === 'finale') return showScr(scrFinale());
   if (st.startsWith('play')) S.stage = 'hub'; showScr(scrHub()); }
-function after() { /* the interview's done (or skipped): Payday if you made money, else the money list */
+function after() { if (DEMO_S) { demoEnd(); return close(); } /* INT_DEMO: the test ends after the interview */ /* the interview's done (or skipped): Payday if you made money, else the money list */
   settle(); const mine = finalBoard().find(r => r.me); const nx = S.f.ev + 1; S.ev = nx; S.stage = mine.pay ? 'payday' : 'money'; save(); showScr(mine.pay ? scrPayday() : scrMoney('after')); }
 const ACT = {
   home() { if (SEA_SLIDE && root && !root.hidden && root.animate) { document.documentElement.classList.remove('seaOpen'); root.style.pointerEvents = 'none'; const a = root._slo = root.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: SEA_SLIDE.outMs, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' }); a.onfinish = () => { if (root._slo !== a) return; root._slo = null; root.style.pointerEvents = ''; close(); a.cancel(); }; return; } close(); },
@@ -820,6 +821,12 @@ if (S && S.live && !S.live.done) { let tok = null; try { tok = sessionStorage.ge
 try { hook(); } catch (e) { console.error('[season] hook failed', e); }
 const SEA_FACE_MENU = true; /* SEA_FACE_MENU (perf, 13 Dec): the faces made ahead of time only at the menus; in a round the queue waits (a face is far longer than the idle time between frames). false = as v0.03 */
 try { const ws = roster(), idle = window.requestIdleCallback || (f => setTimeout(f, 300)), step = () => { if (SEA_FACE_MENU && ws.length && (() => { try { return !BOOT.on; } catch (e) { return false; } })()) { setTimeout(() => idle(step, { timeout: 4000 }), 2000); return; } /* SEA_FACE_MENU: a round is on: look again in 2 s */ const w = ws.shift(); if (!w) return; face(w); idle(step, { timeout: 4000 }); }; setTimeout(() => idle(step, { timeout: 4000 }), 3000); } catch (e) {} /* the faces made one at a time when the phone is idle, so the tour's first screen doesn't build them all at once */
+const INT_DEMO = true; /* v0.49 (Neil 15 Dec: "can you make a clickable link for me to test the interview"): #tptv-win / -peach / -top5 / -mid / -tough; false = the links do nothing */
+function demoEnd() { const d = DEMO_S; DEMO_S = null; S = d.real; }
+function intDemo(k) { const C = { win: [1, -2], peach: [4, -1], top5: [2, 3], mid: [0, 6], tough: [3, 14] }[k] || [1, -2], real = S; if (DEMO_S) demoEnd();
+  S = fresh(); S.name = real && real.name || cname('neil'); S.who = real && real.who || 'neil'; if (real && real.rep) S.rep = { ...real.rep }; DEMO_S = { real };
+  S.ev = C[0]; newField(); const F = S.f, t = F.win + C[1], d1 = Math.round(t / 2); F.me = [d1, t - d1]; F.po = true; S.stage = 'final'; resume(); }
+try { const dk = INT_DEMO && sessionStorage.getItem('tp_int_demo'); if (dk) { sessionStorage.removeItem('tp_int_demo'); sessionStorage.removeItem('tp_season_open'); const t0 = Date.now(), iv = setInterval(() => { const b = $('#boot'); if (Date.now() - t0 > 90000) return clearInterval(iv); if (BOOT.on && MENU.on && b && !b.hidden && b.classList.contains('home') && !document.getElementById('intro')) { clearInterval(iv); intDemo(dk); } }, 300); } } catch (e) {} /* INT_DEMO: the test link */
 try { if (sessionStorage.getItem('tp_season_open')) { sessionStorage.removeItem('tp_season_open'); const t0 = Date.now(), iv = setInterval(() => { const b = $('#boot'); if (Date.now() - t0 > 90000) return clearInterval(iv); if (BOOT.on && MENU.on && b && !b.hidden && b.classList.contains('home') && !document.getElementById('intro')) { clearInterval(iv); resume(); } }, 300); } } catch (e) {} /* the link opens straight onto the tour once the home screen is up */
 window.SEASON = { get s() { return S; }, open: resume, rows: () => S && S.live && liveRows(), act: ACT, newField, finalBoard, board, save: () => save() };
 })();
