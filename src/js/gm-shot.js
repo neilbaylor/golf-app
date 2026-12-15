@@ -1621,7 +1621,7 @@ function updateOverlays() {
   const mp = project(G.mode === 'putt' ? trPts[TR.segs >> 1] : shPts[TR.segs >> 1]); const mt = `translate(${mp.x.toFixed(1)}px,${mp.y.toFixed(1)}px)`; if (mt !== OV.mt) { OV.mid.style.transform = mt; OV.mt = mt; }
   OV.mid.classList.toggle('on', on && mp.z < 1);
   if (ELEV_HUD.includes('b')) placeElevChip(lp, mp);
-  OV.tip.classList.toggle('on', on && !G.aimUsed && !TIPS_OFF); /* (v996: no aim-view tip) */ OV.bv.classList.toggle('on', on); if (HAS_CLASS) app.classList.toggle('bvOn', on); /* HAS_CLASS: #app.bvOn = #ballView.on */ app.classList.toggle('aiming', on);
+  OV.tip.classList.toggle('on', on && !G.aimUsed && !TIPS_OFF); /* (v996: no aim-view tip) */ OV.bv.classList.toggle('on', on); if (on && BV_ALIGN) bvAlign(OV.bv); if (HAS_CLASS) app.classList.toggle('bvOn', on); /* HAS_CLASS: #app.bvOn = #ballView.on */ app.classList.toggle('aiming', on);
 }
 function placeElevChip(lp, mp) { /* ELEV_HUD 'b': the chip sits under the pill's right end; when the CURVE handle (its label or ring) or the pin marker would be under it, it moves to the pill's other bottom end, else above the right end (if that clears the HUD and the lie tag). Sizes are read only when the text changes; the rest is arithmetic on the spots updateOverlays just set */
   const ch = OV.elev; let c = '';
@@ -1809,6 +1809,9 @@ function fwyMiss(at) { /* FWY_MOOD: the line key when this fairway finish missed
   const P = G.prev; if (!P || !P.dir || G.stroke < HOLE.par - 2) return null;
   const tu = P.u + P.dir.u * P.D, tv = P.v + P.dir.v * P.D; if (Math.hypot(tu - PIN.u, tv - PIN.v) > 12 && lieAt(tu, tv) !== 'green') return null; /* a lay-up: the fairway is the plan */
   const along = (at.u - PIN.u) * P.dir.u + (at.v - PIN.v) * P.dir.v; return along < -6 ? 'fwyShort' : along > 6 ? 'fwyLong' : 'fwyMissed'; }
+const BV_ALIGN = true; /* v0.48 (Neil 15 Dec: "strike control is a little right of ball view, lets have them all line up"): the Ball view button is shifted to share the strike ball's centre line; false = as v0.47 */
+function bvAlign(b) { const s = document.getElementById('strike'); if (!s || !b) return; const sr = s.getBoundingClientRect(); if (!sr.width) return; const br = b.getBoundingClientRect(); if (!br.width) return;
+  const dx = Math.round((sr.left + sr.width / 2) - (br.left + br.width / 2) + (b._bvdx || 0)); if (dx !== (b._bvdx || 0)) { b._bvdx = dx; b.style.translate = dx ? dx + 'px 0' : ''; } } /* (its transform only moves it up and down, so the centres compare as drawn; 'translate' sits outside its scale) */
 const PC_NO_GREEN = true; /* v0.43 (Neil 15 Dec: "When pin cam shows up and we say Dart we don't need to also say GREEN! in yellow"): no ON THE GREEN stamp after the pin cam's sticker; false = as v0.42 */
 function callLie(S, L, at) { /* the caddie's call and the big stamp for where the ball is */
   const pinD = Math.hypot(PIN.u - at.u, PIN.v - at.v);
