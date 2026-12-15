@@ -1,0 +1,144 @@
+
+Neil Taylor <neilbaylor@gmail.com>
+7:54 PM (0 minutes ago)
+to me
+
+Tee Party perf · v0.24 · 2026-12-15T00:54 · 1126 s logged
+(Linux; Android 10; K) Chrome/[158.0.0.0](http://158.0.0.0/) Safari/537.36
+screen 800x1106 @1.5 · render scale 1 · browser · now pinevalley 16 · display ~90 Hz (median frame 11.1 ms) · tree batch on
+render scale changes: 663s 1->0.75 (swing) · 664s 0.75->1.5 (no gain down to the floor (11 -> 11 ms): back up, held) · 664s 0.75->1.5 (swing) · 708s 1.5->1.25 (swing) · 732s 1.25->1 (swing) · 758s 1->0.75 (swing) · 758s 0.75->1.25 (no gain down to the floor (11 -> 11 ms): back up, held) · 758s 0.75->1.25 (swing) · 764s 1.25->1 (swing) · 791s 1->0.75 (swing) · 792s 0.75->1 (no gain down to the floor (11 -> 11 ms): back up, held) · 792s 0.75->1 (swing) · 805s 1->0.75 (swing) · 806s 0.75->1 (no gain down to the floor (16 -> 17 ms): back up, held) · 806s 0.75->1 (swing) · 835s 1->1.25 (aim) · 849s 1.25->1.5 (result) · 853s 1.5->1.25 (step up failed: next wait 16 s) · 853s 1.5->1.25 (swing) · 890s 1.25->1.5 (result) · 923s 1.5->1.25 (swing) · 955s 1.25->1.5 (result) · 1029s 1.5->1.25 (swing) · 1032s 1.25->1 (flight) · 1036s 1->0.75 (swing) · 1037s 0.75->1.5 (no gain down to the floor (11 -> 17 ms): back up, held) · 1037s 0.75->1.5 (swing) · 1043s 1.5->1.25 (flight) · 1050s 1.25->1 (aim) · 1075s 1->0.75 (aim) · 1076s 0.75->1.25 (no gain down to the floor (11 -> 11 ms): back up, held) · 1076s 0.75->1.25 (aim) · 1083s 1.25->1 (result) · 1125s 1->0.75 (swing) · 1126s 0.75->1 (no gain down to the floor (11 -> 11 ms): back up, held) · 1126s 0.75->1 (swing) · held down (a step up had to come back down)
+
+view       frames   fps  p50  p95  max >25ms >50ms | js avg  p95 | render cull caddie | tris  calls
+boot         1033    69 11.1 22.0  520    29    17 |    0.8  3.5 |    0.2  0.1    0.0 |   10k     3
+home        12902    78 11.1 16.6   78    29     6 |    1.4  3.5 |    0.6  0.2    0.0 |   71k     7
+flyover      6192    88 11.1 11.1   77    37     4 |    4.2  5.7 |    2.1  1.1    0.1 |  229k    50
+swing       16503    83 11.1 16.6  520    67    36 |    5.6  7.1 |    1.8  0.7    0.1 |  149k    36
+aim          4120    89 11.1 11.1   44     9     0 |    3.4  6.0 |    1.6  0.3    0.0 |   71k    30
+flight      30166    89 11.1 11.1   66    29     2 |    3.1  4.7 |    1.6  0.5    0.0 |   93k    30
+putt        20965    87 11.1 11.1  398    64    36 |    3.9  4.2 |    1.4  0.2    0.0 |   54k    22
+
+slowest frames: gap-ms view @s-since-open js-ms-of-the-frame-before-the-gap [what happened the frame before | the next]
+   520 swing    @1100.6s 523.3  build:courseSteps+paintCourseSteps,mapw:fell(worker off: timeout),js,gl tex 5 2.0MB,gl buf 8 0.0MB | build:courseSteps+paintCourseSteps,mapw:fell(worker off: timeout),gl buf 4 0.0MB
+         js: flushCv:452 49, labWaste:866 1
+   464 swing    @1124.6s   5.3  gl tex 11 4.2MB,gl buf 21 0.0MB | gl tex 20 7.9MB,gl buf 39 0.0MB
+         js: top:35 5, samples:9 2, start:6 1
+   398 putt     @1056.1s 402.4  build:courseSteps+paintCourseSteps,mapw:fell(worker off: timeout),js,gl buf 8 0.0MB | build:courseSteps+paintCourseSteps,mapw:fell(worker off: timeout),gl buf 8 0.0MB
+         js: flushCv:452 38, labWaste:866 1
+   299 swing    @1099.5s 301.1  build:courseSteps+paintCourseSteps,mapw:fell(worker off: timeout),js,gl tex 11 4.4MB,gl buf 20 0.0MB | build:courseSteps+paintCourseSteps,mapw:fell(worker off: timeout),js,gl tex 10 3.9MB,gl buf 28 0.0MB
+         js: flushCv:452 29
+   276 putt     @1051.8s 276.2  build:courseSteps+paintCourseSteps,mapw:fell(worker off: timeout),js,gl buf 4 0.0MB | gl buf 4 0.0MB
+         js: flushCv:452 27
+   237 putt     @1049.8s 231.2  build:courseSteps+paintCourseSteps,mapw:fell(worker off: timeout),js,gl buf 4 0.0MB | gl buf 4 0.0MB
+         js: flushCv:452 23
+   221 swing    @1093.7s 216.6  build:courseSteps+paintCourseSteps,mapw:fell(worker off: timeout),js,gl buf 4 0.0MB | gl buf 4 0.0MB
+         js: flushCv:452 20
+   221 swing    @1099.7s 220.1  build:courseSteps+paintCourseSteps,mapw:fell(worker off: timeout),js,gl tex 10 3.9MB,gl buf 28 0.0MB | gl tex 7 2.6MB,gl buf 36 0.0MB
+         js: flushCv:452 20, labWaste:866 1
+   221 putt     @1055.4s 223.1  build:courseSteps+paintCourseSteps,mapw:fell(worker off: timeout),js,gl buf 8 0.0MB | build:courseSteps+paintCourseSteps,mapw:fell(worker off: timeout),js,gl buf 8 0.0MB
+         js: flushCv:452 22
+   215 swing    @1089.6s 211.6  build:courseSteps+paintCourseSteps,mapw:fell(worker off: timeout),js,gl buf 4 0.0MB | gl buf 4 0.0MB
+         js: flushCv:452 21
+
+profiler: 30475 samples at 10 ms (12073 in our script); most often on top:
+  labWaste:866 2986, (anon):70 2096, (anon):13 1237, flushCv:452 1039, updateCull:1628 518, frame:74 228, frame:443 201, (anon):244 184, lfPick:1602 179, labPVPaintG:419 152
+
+hole-build steps, slowest slice (worst ms / total ms / slices): step
+  23098  58540 38825  courseSteps
+  23097  54465 12997  paintCourseSteps
+   142    498    36  upload compile
+    25   1696  1079  buildSceneryG
+    22   1401 24714  terrainSteps
+    22    296    36  terrainSteps (1st slice)
+    18    459   786  buildOuterG
+    13   2466 46332  READ.make
+    11     86   423  upload small textures
+     8    262  2151  greenTexG
+
+boot timeline (ms from page start): game script 1663 · builds 1795 · builds done 2815 · warm-up start 3710 · fonts 3738 · "Warming up" shown 4347 · dials baked 4676 · physics warm 4683 · hunt:1 built 7524 · augusta:10 built 7524 · riviera:10 built 7524 · pinevalley:10 built 7524 · all builds done 7524 · practice swing 7954 · settled, cover lifts 8267 · rehearsed 8639 · page 429 · DOM ready 4353
+
+map worker: off (switched off: timeout) · maps painted there 70 (straight to the GPU 70) · fell back 2 (last: worker off) · from the device 10 · the boot's own map: painted (none kept; 56+88 ms to write down + hash)
+
+work outside the frame over 4 ms (worst ms / total ms / times): what
+   525   2026   10  timeout bootPump
+    25     58    3  timeout () => { swap(el, g); raf2(() => { I.run(c, [{ a: -RIM, tw: 26, o
+    16     16    1  idle f
+    11     11    1  timeout () => sayPre(() => AV.say(preShotLine(), { pre: true }))
+    11    337  125  frame finishShot (the result card)
+    11    173   23  timeout finishShot
+     7      7    1  timeout () => { const r = $('#result'), go = r.querySelector('#resBtns .
+     6      6    1  timeout birdTick
+     5      5    1  timeout line
+     5      5    1  idle () => holePrefit(why)
+
+hole swaps: hole / built before asked? / waited ms / swap ms (old hole freed ms) / after-swap ms / next 3 frame gaps ms
+  pinevalley:10 built    272     2 (0)     3  11 22 11
+  hunt:1      built    273     5 (3)     3  11 22 22
+  augusta:10  built    264     2 (0)     2  11 11 11
+  augusta:1   NOT built    616     3 (2)     3  11 33 11
+  augusta:2   built      0     2 (0)     9  11 22 22
+  augusta:3   built      0     5 (3)     8  11 33 11
+  augusta:4   built      0     4 (2)     8  11 33 22
+  augusta:5   built      0     5 (3)     9  11 33 11
+  augusta:6   built      0     5 (3)     8  11 44 22
+  augusta:1   built      0     6 (3)     3  11 55 55
+  hunt:1      built    271     1 (0)     2  11 22 11
+  augusta:1   built    263     2 (0)     2  11 11 11
+  osler:1     built    264     2 (0)     2  11 11 11
+  riviera:10  built    262     1 (0)     3  11 11 11
+  pinevalley:1 built    264     1 (0)     3  11 22 11
+  pinevalley:2 built      0     1 (0)     9  11 33 22
+  pinevalley:3 built      0     4 (2)     9  11 33 22
+  pinevalley:4 NOT built    927     4 (2)     9  11 55 11
+  pinevalley:5 built      0     3 (2)     8  11 22 11
+  pinevalley:6 built      0     2 (1)     8  11 33 11
+  pinevalley:7 built      0     3 (2)     9  11 33 22
+  pinevalley:8 built      0     3 (2)     9  11 33 22
+  pinevalley:9 built      0     3 (2)     9  11 33 11
+  pinevalley:10 built      0     3 (2)     9  11 33 22
+  pinevalley:11 built      0     4 (3)     9  11 22 22
+  pinevalley:12 built      0     4 (2)     9  11 33 33
+  pinevalley:13 built      0     3 (2)     8  11 33 22
+  pinevalley:14 built      0     3 (2)     8  11 33 11
+  pinevalley:15 built      0     3 (2)     9  11 33 22
+  pinevalley:16 built      0     3 (2)     9  11 22 33
+
+caddie set-ups (40): wall ms / cpu ms / slices / mode / hole
+     85    40    9  pitch · pinevalley 13
+     53    19    6  sand · pinevalley 13
+     22     2    3  pitch · pinevalley 13
+    150    36   13  full · pinevalley 14
+     54    19    6  full · pinevalley 14
+     75    32    8  sand · pinevalley 14
+     21     2    3  pitch · pinevalley 14
+     18     1    3  putt · pinevalley 14
+     85    16    5  full · pinevalley 15
+     49    17    5  full · pinevalley 15
+     89    30    6  full · pinevalley 15
+    153    43    8  full · pinevalley 15
+     22     2    3  pitch · pinevalley 15
+     18     1    3  putt · pinevalley 15
+     45    14    3  full · pinevalley 16
+     55    20    6  full · pinevalley 16
+  median 52 ms · worst 283 ms
+
+pin cam skipped (shots landing within 30 ft): time / hole / mode / landed ft / why
+  00:44:46  augusta 6  pitch  7 ft  not a full swing (pitch)
+  00:46:15  pinevalley 2  full  29 ft  distance: landed 29 ft, finished 28 ft
+  00:46:27  pinevalley 3  full  26 ft  distance: landed 26 ft, finished 24 ft
+  00:47:29  pinevalley 5  pitch  2 ft  not a full swing (pitch)
+  00:48:01  pinevalley 6  pitch  8 ft  not a full swing (pitch)
+  00:48:37  pinevalley 7  full  19 ft  distance: landed 19 ft, finished 59 ft
+  00:48:37  pinevalley 7  full  17 ft  distance: landed 17 ft, finished 62 ft
+  00:48:41  pinevalley 7  sand  12 ft  not a full swing (sand)
+  00:49:00  pinevalley 8  full  21 ft  distance: landed 21 ft, finished 38 ft
+  00:49:00  pinevalley 8  full  14 ft  distance: landed 14 ft, finished 32 ft
+  00:49:28  pinevalley 9  pitch  13 ft  not a full swing (pitch)
+  00:49:28  pinevalley 9  pitch  12 ft  not a full swing (pitch)
+  00:49:35  pinevalley 10  full  11 ft  distance: landed 11 ft, finished 14 ft
+  00:49:35  pinevalley 10  full  20 ft  distance: landed 20 ft, finished 22 ft
+  00:50:15  pinevalley 11  sand  11 ft  not a full swing (sand)
+  00:51:15  pinevalley 13  sand  5 ft  not a full swing (sand)
+  00:51:20  pinevalley 13  pitch  16 ft  not a full swing (pitch)
+  00:51:50  pinevalley 14  pitch  11 ft  not a full swing (pitch)
+  00:51:50  pinevalley 14  pitch  17 ft  not a full swing (pitch)
+  00:52:33  pinevalley 15  pitch  9 ft  not a full swing (pitch)
