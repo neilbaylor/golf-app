@@ -1,6 +1,6 @@
 /* SEASON (Neil 12 Dec, v927): the Tee Party Tour. Five events (one per course, two days each, the days' scores added), the other ten golfers as the field,
    TPTV's booth (Chip Doyle and Fern Birdwell) before each day, Fern's interview after each event, a money list, a Trophy Room that keeps every season.
-   Loaded only for Neil: the #season-n31l link sets tp_season_on on the device (#season-off takes it off); without it this file is never fetched.
+   Loaded for everyone since v0.81 (Neil 15 Dec); #season-off sets tp_season_on = '0' on a device and the file isn't fetched there. #season-n31l opens the tour straight away.
    Everything lives in an IIFE: no page globals (window.SEASON is a handle for tests). Saved on the device (localStorage tp_season), no account.
    It drives the game only through what's already there: the course cards and Play on the home screen, the round card (showRoundCard), the HUD's pink
    score box (MPX.parText / hudPar), the fly-over card (#flyUI) and the home screen coming back (#boot). Kill switch: the link flag, or SEASON_ON = false. */
