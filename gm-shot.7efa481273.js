@@ -1824,7 +1824,7 @@ function callLie(S, L, at) { /* the caddie's call and the big stamp for where th
   else if (L === 'fairway' || L === 'fringe') AV.say(line(S.tq === 'perfect' ? 'pured' : 'fairway'), { mood: 'happy', force: true });
   else AV.say(line('rough'), { mood: 'sad', force: true });
   if (L === 'green' && ['chip', 'pitch', 'flop', 'sand'].includes(G.mode)) return; /* a short-game shot that finds the green needs no stamp */
-  if (PC_NO_GREEN && L === 'green' && S.pc && S.pc.word && S.pc.landed && !S.pc.skip) return; /* PC_NO_GREEN: the pin cam already said Dart! (or Stuffed! / Kick in!) */
+  if (PC_NO_GREEN && L === 'green' && S.pc && S.pc.word && S.pc.landed) return; /* (v0.45: also when fast-forwarded: the sticker still shows) */ /* PC_NO_GREEN: the pin cam already said Dart! (or Stuffed! / Kick in!) */
   showStamp(rv ? ravWord(at.u, at.v) : L === 'water' ? hzSplash(at.u, at.v) : L === 'trees' ? 'TIMBER!' : (LIES[L] ? LIES[L].name : L).toUpperCase() + '!', '');
 }
 function showStamp(big, small) { const s = $('#stamp'); s.innerHTML = big + (small ? `<small>${small}</small>` : ''); s.classList.remove('go'); restyle(s); s.classList.add('go'); clearTimeout(stampTO); stampTO = setTimeout(() => s.classList.remove('go'), 1600); }
