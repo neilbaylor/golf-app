@@ -1809,6 +1809,7 @@ function fwyMiss(at) { /* FWY_MOOD: the line key when this fairway finish missed
   const P = G.prev; if (!P || !P.dir || G.stroke < HOLE.par - 2) return null;
   const tu = P.u + P.dir.u * P.D, tv = P.v + P.dir.v * P.D; if (Math.hypot(tu - PIN.u, tv - PIN.v) > 12 && lieAt(tu, tv) !== 'green') return null; /* a lay-up: the fairway is the plan */
   const along = (at.u - PIN.u) * P.dir.u + (at.v - PIN.v) * P.dir.v; return along < -6 ? 'fwyShort' : along > 6 ? 'fwyLong' : 'fwyMissed'; }
+const PC_NO_GREEN = true; /* v0.43 (Neil 15 Dec: "When pin cam shows up and we say Dart we don't need to also say GREEN! in yellow"): no ON THE GREEN stamp after the pin cam's sticker; false = as v0.42 */
 function callLie(S, L, at) { /* the caddie's call and the big stamp for where the ball is */
   const pinD = Math.hypot(PIN.u - at.u, PIN.v - at.v);
   const rv = L === 'water' && ravAt(at.u, at.v), rl = rv && ravLines(at.u, at.v); /* Hunt 9's ravine / bluff (H9_HAZARD) */
@@ -1823,6 +1824,7 @@ function callLie(S, L, at) { /* the caddie's call and the big stamp for where th
   else if (L === 'fairway' || L === 'fringe') AV.say(line(S.tq === 'perfect' ? 'pured' : 'fairway'), { mood: 'happy', force: true });
   else AV.say(line('rough'), { mood: 'sad', force: true });
   if (L === 'green' && ['chip', 'pitch', 'flop', 'sand'].includes(G.mode)) return; /* a short-game shot that finds the green needs no stamp */
+  if (PC_NO_GREEN && L === 'green' && S.pc && S.pc.word && S.pc.landed && !S.pc.skip) return; /* PC_NO_GREEN: the pin cam already said Dart! (or Stuffed! / Kick in!) */
   showStamp(rv ? ravWord(at.u, at.v) : L === 'water' ? hzSplash(at.u, at.v) : L === 'trees' ? 'TIMBER!' : (LIES[L] ? LIES[L].name : L).toUpperCase() + '!', '');
 }
 function showStamp(big, small) { const s = $('#stamp'); s.innerHTML = big + (small ? `<small>${small}</small>` : ''); s.classList.remove('go'); restyle(s); s.classList.add('go'); clearTimeout(stampTO); stampTO = setTimeout(() => s.classList.remove('go'), 1600); }
