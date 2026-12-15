@@ -18,10 +18,11 @@
   "gain_db": -0.8
  },
  "bed": {
-  "L": 56.679938,
-  "full": 58.179938,
+  "L": 34.180396,
+  "full": 35.680396,
   "lufs": -16.0,
-  "gain_db": 0.1
+  "gain_db": -0.5,
+  "src": "Sports Talk Bed (Suno), 112 BPM, v0.51"
  },
  "payday": {
   "L": 5.449208,
