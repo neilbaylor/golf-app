@@ -180,7 +180,7 @@ function scrStart() {
     <div class="sea-tc"><div class="sea-ttl">New Tour</div></div>
     <div class="sea-card"><div class="sea-dsp" style="font-size:18px">Who's Playing?</div><div class="sea-grid">${tiles}</div><div class="sea-pc">${pickCard(cur, S && S.name ? S.name : sharedName() || cname(G.who || 'neil'))}</div></div>
     <div class="sea-card"><label for="seaNm" class="sea-dsp" style="font-size:18px">Your Name on the Leaderboard</label>
-      <input id="seaNm" type="text" maxlength="10" oninput="this.dataset.t=1" autocomplete="off" autocapitalize="words" spellcheck="false" value="${nmv}"><div class="sea-note">Saved on the device, no account.</div></div>
+      <input id="seaNm" type="text" maxlength="10" oninput="this.dataset.t=1" autocomplete="off" autocapitalize="words" spellcheck="false" value="${nmv}"><div class="sea-note">Data saved on this device, no account required.</div></div>
   </div>${goBtn('Start Tour', 'begin')}</div>`; }
 function pickCard(w, nm) { const c = CHARS[w] || {}, own = cleanName(nm || '') || cname(w), bars = v => `<i class="pp" aria-hidden="true">${[0, 1, 2].map(j => `<b${j <= (v || 0) ? ' class="f"' : ''}></b>`).join('')}</i>`, S = [['Power', c.pow], ['Accuracy', c.acc], ['Short game', c.sg], ['Putting', c.putt]], L = ['average', 'good', 'great'];
   return `<img src="${face(w)}" alt=""><div class="t"><span class="sea-dsp nm">${esc(own)}</span><span class="sea-dsp sh">${c.shape === 'draw' ? 'Draws It' : c.shape === 'fade' ? 'Fades It' : 'Hits It Straight'} · ${c.lefty ? 'Lefty' : 'Righty'}</span></div><div class="g">${S.map(s => `<div class="r" aria-label="${s[0]}: ${L[s[1] || 0]}"><span>${s[0]}</span>${bars(s[1])}</div>`).join('')}</div>`; } /* v0.02 (Neil 13 Dec, A4): the picked golfer's card */
