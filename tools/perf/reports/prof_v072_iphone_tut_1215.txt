@@ -1,0 +1,151 @@
+Tee Party perf · v0.72 · 2026-12-15T22:09 · 49 s logged
+(iPhone; CPU iPhone OS 18_7 like Mac OS X) Version/27.2 Mobile/15E148 Safari/604.1
+screen 402x714 @3 · render scale 1.75 · browser · now tut 1 · display ~125 Hz (median frame 8.0 ms) · tree batch on · ground batch on
+render scale changes: 5s 2->1.5 (home) · 9s 1.5->2 (swing) · 10s 2->1.75 (swing) · 13s 1.75->1.5 (swing) · 45s 1.5->1.75 (aim)
+
+view       frames   fps  p50  p95  max >25ms >50ms | js avg  p95 | render cull caddie | tris  calls
+boot          445    87  8.0 11.0  346    11     8 |    0.4  2.0 |    0.1  0.1    0.0 |   42k     7
+home          291   115  8.0 11.0   43     2     0 |    0.3  1.0 |    0.1  0.1    0.0 |   56k     5
+flyover       354   106  8.0 18.0   63     4     1 |    2.1  9.0 |    0.9  0.5    0.0 |  211k    55
+swing        1340   115  8.0 12.0   40     4     0 |    1.5  3.0 |    0.6  0.1    0.0 |  111k    30
+aim          1381   119  8.0 10.0   32     2     0 |    1.7  3.0 |    0.8  0.0    0.0 |   67k    27
+flight       1105   119  8.0  9.0   28     3     0 |    1.1  2.0 |    0.6  0.1    0.0 |   80k    27
+putt          589   118  8.0 11.0   30     3     0 |    1.6  3.0 |    0.7  0.0    0.0 |   45k    18
+
+slowest frames: gap-ms view @s-since-open js-ms-of-the-frame-before-the-gap [what happened the frame before | the next]
+   346 boot     @  5.3s   1.0  gl buf 4 0.0MB | build:holeAUGDg+courseGeom+holeMap+greenTexG+courseSteps+paintCourseSteps+terrainSteps+buildOuterG+buildBridgesG+buildLake+buildFountain+buildSceneryG+buildCup+READ.make+MINI.makeG+makeAugCam+makeHomePath+caddieWarmG+upload small textures+upload compile,mapw:fell(boot),newHole,browser 341ms,gl tex 134 59.0MB,gl buf 238 5.1MB,gl shader 8/4,getImageData 47
+   246 boot     @  6.5s   1.0  newHole | newHole
+   230 boot     @  4.1s   1.0  build:courseSteps+paintCourseSteps,newHole | build:courseSteps+paintCourseSteps+terrainSteps+buildOuterG+buildBridgesG+buildLake+buildFountain+buildSceneryG+buildCup+READ.make+MINI.makeG+makeAugCam+makeHomePath+caddieWarmG+upload small textures+upload map texture 2048x768+upload compile,newHole,gl tex 60 55.1MB,gl shader 2/1,getImageData 3,outside 198ms (198: timeout bootPump)
+   130 boot     @  1.5s   0.0  build:holeAUGDg+courseGeom+holeMap+greenTexG,newHole,getImageData 5 | build:greenTexG,newHole,browser 35ms
+   122 boot     @  3.8s   0.0  newHole | build:courseSteps+paintCourseSteps+terrainSteps+buildOuterG+buildBridgesG+buildLake+buildFountain+buildSceneryG+buildCup+READ.make+MINI.makeG+makeAugCam+makeHomePath+caddieWarmG+upload small textures+upload compile+holeAUGDg+courseGeom+holeMap+greenTexG,newHole,gl tex 54 42.4MB,gl buf 348 7.0MB,getImageData 1,outside 119ms (118: timeout bootPump)
+    97 boot     @  3.7s   0.0  build:courseSteps+paintCourseSteps,newHole | build:courseSteps+paintCourseSteps+terrainSteps+buildOuterG+buildBridgesG+buildLake+buildFountain+buildSceneryG+buildCup+READ.make+MINI.makeG+makeAugCam+makeHomePath+caddieWarmG+upload small textures+upload compile,newHole,gl tex 43 31.9MB,gl shader 14/7,getImageData 1,outside 92ms (92: timeout bootPump)
+    89 boot     @  4.2s   0.0  build:courseSteps+paintCourseSteps+terrainSteps+buildOuterG+buildBridgesG+buildLake+buildFountain+buildSceneryG+buildCup+READ.make+MINI.makeG+makeAugCam+makeHomePath+caddieWarmG+upload small textures+upload map texture 2048x768+upload compile,newHole,gl tex 60 55.1MB,gl shader 2/1,getImageData 3,outside 198ms (198: timeout bootPump) | build:upload compile+courseSteps+paintCourseSteps+terrainSteps+buildOuterG+buildBridgesG+buildLake+buildFountain+buildSceneryG+buildCup+READ.make+MINI.makeG+makeAugCam+makeHomePath+caddieWarmG+upload small textures,newHole,gl tex 49 35.1MB,gl buf 263 6.7MB,gl shader 6/3,getImageData 1,outside 87ms (87: timeout bootPump)
+    65 boot     @  1.6s   0.0  build:greenTexG,newHole,browser 35ms | newHole
+    63 flyover  @  9.1s   1.0  gl tex 6 1.3MB,gl buf 4 0.0MB | tex+3,newHole,browser 11ms,gl tex 17 2.6MB,gl buf 22 0.3MB,outside 34ms (34: timeout () => { swap(el, g); raf2(() => { I.run(c, [{ a: -RIM, tw: 26,)
+    44 boot     @  5.4s   0.0  newHole,browser 16ms,gl tex 76 18.4MB,gl buf 1 0.0MB | newHole,browser 43ms,gl tex 209 102.6MB,gl buf 28 0.0MB
+
+profiler: unavailable
+
+hole-build steps, slowest slice (worst ms / total ms / slices): step
+    69    394  5168  courseSteps
+    69    226  1019  paintCourseSteps
+    11     73    60  upload small textures
+    11     11     1  upload map texture 2048x768
+     7     96  4093  terrainSteps
+     7     18     5  terrainSteps (1st slice)
+     6     49   250  holeAUGDg
+     3     23   863  greenTexG
+     3     60   191  buildSceneryG
+     3      4     5  buildSceneryG (1st slice)
+
+boot timeline (ms from page start): game script 614 · builds 651 · builds done 1007 · warm-up start 1230 · fonts 1372 · dials baked 1564 · physics warm 1566 · "Warming up" shown 1580 · hunt:1 built 4217 · augusta:1 built 4217 · pinevalley:1 built 4217 · osler:1 built 4217 · all builds done 4217 · practice swing 4642 · settled, cover lifts 4951 · rehearsed 5407 · page 53 · DOM ready 1371
+
+map worker: on · maps painted there 8 (straight to the GPU 8) · fell back 0 · longest job 2.3 s · from the device 8 (2 with the cup painted on) · the boot's own map: painted (not read in time; 10+78 ms to write down + hash, read not done)
+
+work outside the frame over 4 ms (worst ms / total ms / times): what
+   198    542    7  timeout bootPump
+    34     34    1  timeout () => { swap(el, g); raf2(() => { I.run(c, [{ a: -RIM, tw: 26, o
+    28     53    2  timeout () => until(() => !G.camTween && SW.phase === 'idle', 1500, () =
+     8     10    3  frame finishShot (the result card)
+     8      8    1  timeout finishShot
+
+hole swaps: hole / built before asked? / waited ms / swap ms (old hole freed ms) / after-swap ms / next 3 frame gaps ms
+  riviera:1   built      0     1 (0)    13  18 8 20
+  tut:1       built      0     0 (0)    25  63 36 16
+
+caddie set-ups (8): wall ms / cpu ms / slices / mode / hole
+     42    27    2  full · hunt 1
+     17     5    2  full · augusta 1
+     45    32    2  full · pinevalley 1
+     21     8    2  full · osler 1
+     18     7    2  full · riviera 1
+     17    17    0  full (in one go) · tut 1
+     17    17    0  pitch (in one go) · tut 1
+     43     5    3  pitch · tut 1
+  median 21 ms · worst 45 ms
+
+pin cam skipped (shots landing within 30 ft): time / hole / mode / landed ft / why
+  22:08:38  tut 1  pitch  15 ft  not a full swing (pitch)
+  22:08:38  tut 1  pitch  15 ft  not a full swing (pitch)
+  22:09:35  tut 1  full  16 ft  tutorial
+  22:09:50  tut 1  pitch  6 ft  not a full swing (pitch)
+
+camera jumps (PROF_CAMJ: outside full-shot flights; * the frame; ms from it): 2 kept (last 6) · 3658 frames watched
+@21.3s step 105.75 yd · tut 1 stroke 2 · size 402x714 vv 714+0 canvas 402x714 aspect 0.563
+    -800 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - card [card 2542ms in,gl buf 2 0.0MB]
+    -758 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - card [card 2584ms in,gl buf 2 0.0MB]
+    -712 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - card [card 2630ms in,gl buf 2 0.0MB]
+    -675 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - card [card 2667ms in,gl buf 2 0.0MB]
+    -633 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - card [card 2709ms in,gl buf 2 0.0MB]
+    -589 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - [gl buf 2 0.0MB]
+    -550 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - [gl buf 2 0.0MB]
+    -508 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - [gl buf 2 0.0MB]
+    -467 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - [gl buf 2 0.0MB]
+    -425 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - [gl buf 2 0.0MB]
+    -383 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - [gl buf 2 0.0MB]
+    -341 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - [gl buf 2 0.0MB]
+    -300 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - [gl buf 2 0.0MB]
+    -258 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - [gl buf 2 0.0MB]
+    -216 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - [gl buf 2 0.0MB]
+    -175 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - [gl buf 2 0.0MB]
+    -133 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - [gl buf 2 0.0MB]
+     -92 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - [gl buf 2 0.0MB]
+     -50 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - [gl buf 2 0.0MB]
+     -42 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - [gl buf 2 0.0MB]
+     -33 y 30.46 x -7.21 z -209.33 p -44.0 w -40.0 f 52.0 | result full tee aim 0.00/0 glide - af - pv - [gl buf 2 0.0MB]
+  *    0 y 8.37 x 54.96 z -291.97 p -20.9 w 38.9 f 55.2 | swing full rough aim 0.00/0 glide - AF af 180.5 pv - [browser 32ms,gl tex 13 1.6MB,gl buf 20 0.1MB,outside 28ms (28: timeout () => unt]
+      25 y 7.85 x 54.25 z -292.86 p -20.3 w 38.9 f 56.9 | swing full rough aim 0.00/0 glide - af 180.5 pv - [gl tex 5 0.6MB,gl buf 16 0.0MB]
+      44 y 7.49 x 53.76 z -293.46 p -20.2 w 38.9 f 57.8 | swing full rough aim 0.00/0 glide - af 180.5 pv - [browser 17ms,gl tex 4 0.5MB,gl buf 16 0.0MB]
+      50 y 7.39 x 53.62 z -293.64 p -20.1 w 38.9 f 58.1 | swing full rough aim 0.00/0 glide - af 180.5 pv - [gl buf 16 0.0MB]
+      85 y 6.84 x 52.86 z -294.57 p -20.0 w 38.9 f 59.1 | swing full rough aim 0.00/0 glide - af 180.5 pv - [gl buf 13 0.0MB]
+     126 y 6.30 x 52.13 z -295.48 p -20.0 w 38.9 f 59.6 | swing full rough aim 0.00/0 glide - af 180.5 pv - [gl buf 16 0.0MB]
+     167 y 5.88 x 51.53 z -296.23 p -20.0 w 38.9 f 59.7 | swing full rough aim 0.00/0 glide - af 180.5 pv - [gl buf 13 0.0MB]
+     209 y 5.52 x 51.03 z -296.84 p -20.0 w 38.9 f 59.6 | swing full rough aim 0.00/0 glide - af 180.5 pv - [gl tex 4 0.5MB,gl buf 13 0.0MB]
+     250 y 5.23 x 50.64 z -297.33 p -20.0 w 38.9 f 59.3 | swing full rough aim 0.00/0 glide - af 180.5 pv - [gl buf 16 0.0MB]
+     292 y 5.00 x 50.31 z -297.74 p -20.1 w 38.9 f 59.1 | swing full rough aim 0.00/0 glide - af 180.5 pv - [gl buf 13 0.1MB]
+     334 y 4.81 x 50.04 z -298.07 p -20.1 w 38.9 f 58.7 | swing full rough aim 0.00/0 glide - af 180.5 pv - [gl buf 13 0.1MB]
+     375 y 4.66 x 49.83 z -298.33 p -20.1 w 38.9 f 58.5 | swing full rough aim 0.00/0 glide - af 180.5 pv - [gl buf 16 0.1MB]
+     417 y 4.53 x 49.65 z -298.55 p -20.2 w 38.9 f 58.2 | swing full rough aim 0.00/0 glide - af 180.5 pv - [gl buf 13 0.1MB]
+     459 y 4.43 x 49.51 z -298.73 p -20.2 w 38.9 f 58.0 | swing full rough aim 0.00/0 glide - af 180.5 pv - [gl buf 16 0.0MB]
+     500 y 4.35 x 49.40 z -298.87 p -20.2 w 38.9 f 57.8 | swing full rough aim 0.00/0 glide - af 180.5 pv - [gl buf 16 0.1MB]
+     542 y 4.28 x 49.30 z -298.98 p -20.2 w 38.9 f 57.6 | swing full rough aim 0.00/0 glide - af 180.5 pv - [gl buf 12 0.0MB]
+     584 y 4.23 x 49.23 z -299.08 p -20.3 w 38.9 f 57.5 | swing full rough aim 0.00/0 glide - af 180.5 pv - [gl buf 16 0.0MB]
+@31.0s step 63.63 yd · tut 1 stroke 2 · size 402x714 vv 714+0 canvas 402x714 aspect 0.563
+    -797 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - card [card 383ms in,gl buf 4 0.0MB]
+    -755 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - card [card 425ms in,gl buf 4 0.0MB]
+    -713 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - card [card 467ms in,gl buf 4 0.0MB]
+    -672 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - card [card 508ms in,gl buf 4 0.0MB]
+    -630 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - card [card 550ms in,gl buf 4 0.0MB]
+    -573 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - [gl buf 4 0.0MB]
+    -539 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - [gl buf 4 0.0MB]
+    -496 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - [gl buf 4 0.0MB]
+    -455 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - [gl buf 4 0.0MB]
+    -414 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - [gl buf 4 0.0MB]
+    -372 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - [gl buf 4 0.0MB]
+    -330 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - [gl buf 4 0.0MB]
+    -289 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - [gl buf 4 0.0MB]
+    -247 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - [gl buf 4 0.0MB]
+    -205 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - [gl buf 4 0.0MB]
+    -163 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - [gl buf 4 0.0MB]
+    -122 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - [gl buf 4 0.0MB]
+     -80 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - [gl buf 4 0.0MB]
+     -47 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - [gl buf 4 0.0MB]
+     -39 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - [gl buf 4 0.0MB]
+     -30 y 7.24 x -52.00 z -427.84 p -35.7 w -156.7 f 52.0 | result full rough aim 0.00/0 glide - af - pv - [gl buf 4 0.0MB]
+  *    0 y 4.01 x -37.17 z -366.05 p -20.4 w 5.2 f 53.1 | aim pitch fairway aim 0.03/1 glide - AF af 59.7 pv - [browser 28ms,gl tex 5 0.6MB,gl buf 14 0.0MB,outside 25ms (25: timeout () => unti]
+      32 y 3.77 x -37.27 z -366.89 p -20.9 w 5.3 f 53.7 | aim pitch fairway aim 0.06/1 glide - af 59.7 pv - [browser 11ms,gl buf 7 0.0MB]
+      48 y 3.76 x -37.32 z -367.25 p -21.6 w 5.3 f 54.0 | aim pitch fairway aim 0.07/1 glide - af 59.7 pv - [browser 11ms,gl buf 7 0.0MB]
+      53 y 3.77 x -37.33 z -367.35 p -21.9 w 5.3 f 54.0 | aim pitch fairway aim 0.08/1 glide - af 59.7 pv - [gl buf 7 0.0MB]
+      95 y 4.24 x -37.50 z -368.06 p -25.4 w 5.4 f 54.3 | aim pitch fairway aim 0.12/1 glide - af 59.7 pv - [gl tex 2 0.3MB,gl buf 7 0.0MB]
+     137 y 5.45 x -37.72 z -368.48 p -31.0 w 5.2 f 54.2 | aim pitch fairway aim 0.16/1 glide - af 59.7 pv - [gl buf 5 0.0MB]
+     178 y 7.40 x -38.02 z -368.59 p -37.6 w 4.7 f 54.1 | aim pitch fairway aim 0.20/1 glide - af 59.7 pv - [gl buf 5 0.0MB]
+     220 y 10.18 x -38.43 z -368.38 p -44.3 w 3.7 f 53.8 | aim pitch fairway aim 0.24/1 glide - af 59.7 pv - [gl tex 2 0.3MB,gl buf 5 0.0MB]
+     262 y 13.67 x -38.98 z -367.81 p -49.9 w 2.3 f 53.6 | aim pitch fairway aim 0.28/1 glide - af 59.7 pv - [gl buf 5 0.0MB]
+     303 y 17.65 x -39.69 z -366.87 p -54.0 w 0.5 f 53.3 | aim pitch fairway aim 0.32/1 glide - af 59.7 pv - [gl buf 5 0.0MB]
+     347 y 22.36 x -40.65 z -365.40 p -56.9 w -1.9 f 53.1 | aim pitch fairway aim 0.36/1 glide - af 59.7 pv - [gl buf 8 0.0MB]
+     387 y 26.86 x -41.74 z -363.63 p -58.4 w -4.2 f 52.9 | aim pitch fairway aim 0.40/1 glide - af 59.7 pv - [gl buf 8 0.0MB]
+     429 y 31.64 x -43.09 z -361.32 p -59.0 w -6.6 f 52.7 | aim pitch fairway aim 0.44/1 glide - af 59.7 pv - [gl buf 8 0.0MB]
+     470 y 36.17 x -44.61 z -358.65 p -58.8 w -8.8 f 52.5 | aim pitch fairway aim 0.48/1 glide - af 59.7 pv - [gl buf 8 0.0MB]
+     512 y 40.55 x -46.35 z -355.54 p -58.1 w -10.8 f 52.4 | aim pitch fairway aim 0.52/1 glide - af 59.7 pv - [gl buf 10 0.0MB]
+     553 y 44.43 x -48.20 z -352.21 p -57.1 w -12.5 f 52.3 | aim pitch fairway aim 0.56/1 glide - af 59.7 pv - [gl tex 2 0.3MB,gl buf 10 0.0MB]
+     595 y 47.95 x -50.17 z -348.62 p -55.7 w -14.0 f 52.2 | aim pitch fairway aim 0.60/1 glide - af 59.7 pv - [gl tex 1 0.1MB,gl buf 20 0.0MB]
