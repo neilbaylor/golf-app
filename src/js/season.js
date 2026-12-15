@@ -220,6 +220,7 @@ function evRow(i) {
   else { right = `<span class="sea-purse"><i>Purse</i><b class="sea-dsp">${e.major ? '$1M' : '$500K'}</b></span>`; if (next) cls += ' next'; if (later) cls += ' later'; if (e.major) cls += ' major'; }
   if (next && S.f && S.f.ev === i && S.f.me[0] != null) sub += ` · Day 1 <b class="sea-pk">${tp(S.f.me[0])}</b>`;
   return `<div class="${cls}">${crestEl(e.cid, 'var(--crest)')}<div class="sea-evt"><div class="sea-dsp sea-evn">${esc(e.name)}</div><div class="sea-sub">${sub}${next ? '<span class="sea-tag">Up Next</span>' : e.major && !r ? '<span class="sea-tag maj">Major</span>' : ''}</div></div><div class="sea-evr">${right}</div></div>`; }
+const DAY1_HUB = true; /* v0.63 (Neil 15 Dec: "After you finish day 1 let's go back to tour hub ... then the player can choose if they wanna do day 2"): the Day 1 board goes to the hub (Tee Off · Day 2 there); false = straight to the Day 2 booth (v0.62) */
 function scrHub() {
   const M = moneyRows(), me = M.find(r => r.me), lead = M[0], def = S.defending === S.who && me.pos === 1;
   const day2 = S.f && S.f.ev === S.ev && S.f.me[0] != null;
@@ -325,7 +326,7 @@ function scrBoard(fin) { if (fin) musSt = 'board'; /* after Day 1, and (Neil 12 
     <div class="sea-bhd">${crestEl(e.cid, 48)}<div style="flex:1;min-width:0;color:#fffaf0"><div class="sea-dsp" style="font-size:20px;line-height:1">${esc(e.name)}</div><div style="font-size:15px;opacity:.85">${sub}</div></div></div>
     <div class="sea-lead"><img src="${face(lead.w)}" alt="${esc(nm(lead.w))}"><div style="flex:1;min-width:0"><div class="sea-dsp" style="font-size:13px;opacity:.75">${fin ? 'Winner' : 'Day 1 Leader'}</div><div class="sea-dsp" style="font-size:24px;line-height:1.05">${esc(nm(lead.w))} ${tp(lead.tot)}</div><div class="sea-q">“${quip}”</div></div></div>
     <div class="sea-tab"><div class="sea-lb hd sea-dsp"><span style="text-align:center">Pos</span><span></span><span>Golfer</span><span style="text-align:center">D1</span><span style="text-align:center">D2</span><span style="text-align:right">Tot</span></div>${lbRows(R, fin ? 2 : 1)}</div>
-  </div>${fin ? goBtn('Interview ›', 'interview') : goBtn('Day 2 ›', 'booth', 2)}</div>`; }
+  </div>${fin ? goBtn('Interview ›', 'interview') : DAY1_HUB ? goBtn('Tour Hub ›', 'hub') : goBtn('Day 2 ›', 'booth', 2)}</div>`; }
 const pickQ = a => a[rnd(0, a.length - 1)];
 
 /* Fern's interview: after every event. Two questions; three after winning The Peach (v989). Questions by where you finished, plus a few specials */
