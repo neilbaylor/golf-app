@@ -595,7 +595,7 @@ function finishShot() {
     if (gimme) L.push({ n: G.stroke, club: 'Putter', putt: true, gimme: true, conceded: true, lie: 'green', pin: 0, holed: true });
     if (pickup) { if (water) L[L.length - 1].pen = 1; L.push({ n: G.stroke, club: '', pickup: true, conceded: true, lie: lie, pin: toPin, holed: true }); } }
   $('#result').classList.toggle('final', holed); $('#result').classList.remove('round'); cardPut($('#resCard'), holed ? holeCard(G.log) : '', 'card'); /* (CARD_PREBUILD: same as innerHTML =) */
-  $('#resWord').textContent = word;
+  $('#resWord').textContent = word; $('#result').classList.toggle('noWord', !!(CARD_NO_LIE && !holed && !ACE)); /* v0.86 CARD_NO_LIE */
   $('#resSub').textContent = holed ? `${ACE ? (SCORE[1 - HOLE.par] || '').replace('!', '').toLowerCase().replace(/^./, c => c.toUpperCase()) + ' · ' : ''}${(CID === 'lab' || CID === 'pinevalley') && AUGD && AUGD.realName ? AUGD.realName : COURSES.find(c => c.id === MENU.course)?.name || ((OSLER_DEV && CID === 'osler') || CID === 'tut' || CID === 'riviera' || CID === 'pinevalley' ? COURSE_NAME : 'Toronto Hunt')} · Hole ${labNo()} · Par ${HOLE.par}` : `Shot ${G.stroke} · ${S.putt ? 'Putt' : (['chip', 'pitch', 'flop', 'sand'].includes(G.mode) ? '' : S.shape + ' · ') + club().name + (G.mode !== 'full' ? ' ' + MODES[G.mode].name : '')}` + (S.lieLoss >= 1 ? ` · lie cost ${S.lieLoss} yds` : '');
   cardPut($('#resGrid'), resGridHtml(S, lie, water, toPin, total, holed), 'grid'); /* (CARD_SHOT: the same markup as before, from resGridHtml; cardPut: same as innerHTML =) */
   drawSwingSketch(S);
@@ -1836,6 +1836,7 @@ function bvAlign(b) { const s = document.getElementById('strike'); if (!s || !b)
 const PC_NO_GREEN = true; /* v0.43 (Neil 15 Dec: "When pin cam shows up and we say Dart we don't need to also say GREEN! in yellow"): no ON THE GREEN stamp after the pin cam's sticker; false = as v0.42 */
 const PC_GIMME_WAIT = 150; /* v0.65 (Neil 15 Dec: "When pin cam plays. Let's wait 150ms longer before we show post hole modal (when next one is a gimmie)"): ms more before the hole card after a pin cam shot that leaves a gimme; 0 = as v0.63 */
 const pcGimmeEnd = S => !!(S && S.end && !S.holed && S.endLie === 'green' && Math.hypot(PIN.u - S.end.u, PIN.v - S.end.v) * 3 < 4.5); /* (finishShot's own gimme test: reads 4 ft or less on the green) */
+const CARD_NO_LIE = true; /* v0.86 (Neil 15 Dec: "we don't need to show where the ball is ... Remove that title"): the post-shot card has no lie title (a holed shot keeps its score word); its Shot · shape · club line is bold and a touch bigger; false = as v0.85 */
 function callLie(S, L, at) { /* the caddie's call and the big stamp for where the ball is */
   const pinD = Math.hypot(PIN.u - at.u, PIN.v - at.v);
   const rv = L === 'water' && ravAt(at.u, at.v), rl = rv && ravLines(at.u, at.v); /* Hunt 9's ravine / bluff (H9_HAZARD) */

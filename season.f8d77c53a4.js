@@ -318,7 +318,8 @@ function scrPeach() { musNext = 'peach';
 
 function lbRows(R, day, opts = {}) {
   return R.map(r => `<div class="sea-lb${r.me ? ' me' : ''}"><span class="p">${r.lbl}</span><img src="${face(r.w)}" alt=""><b>${esc(nm(r.w))}${r.me ? ' <small>You</small>' : ''}</b><span class="n">${day === 1 ? S.f.par + r.today : S.f.par + r.d1}</span><span class="n"${day === 1 ? ' style="opacity:.35"' : ''}>${day === 1 ? '–' : S.f.par + r.today}</span><span class="t${r.tot < 0 ? ' u' : ''}">${tp(r.tot)}</span></div>`).join(''); }
-function scrBoard(fin) { if (fin) musSt = 'board'; /* after Day 1, and (Neil 12 Dec) the final board after Day 2, before Fern's interview */
+const DAY1_STING = true; /* v0.85 (Neil 15 Dec: "Yes short sting on day 1 leaderboard"): the Day 1 board plays the board sting too; false = only the final board (v0.83) */
+function scrBoard(fin) { if (fin || DAY1_STING) musSt = 'board'; /* after Day 1, and (Neil 12 Dec) the final board after Day 2, before Fern's interview */
   const e = ev(fin ? S.f.ev : S.ev), R = fin ? finalBoard() : board(1, S.f.n, S.f.me[0]), lead = R[0], mine = R.find(r => r.me);
   const quip = fin ? (lead.me ? (lead.playoff ? 'Won it in a playoff!' : 'Fern\'s waiting for you.') : (lead.playoff ? 'Won it in a playoff.' : pickQ(['Two good days. That\'s all it takes.', 'The putter carried me this week.', 'I just tried to stay patient out there.']))) : lead.me ? 'You\'re the one they\'re chasing.' : pickQ(['Kept it in the short stuff and let the putter work.', 'Hit a lot of greens. Made a few.', 'The wind laid down and I took advantage.', 'Just trying to keep it simple out there.']);
   const sub = fin ? `Final · You ${mine.pos === 1 ? 'Won' : 'Finished ' + (mine.lbl.startsWith('T') ? 'T' + mine.pos : ord(mine.pos))} · Chip Said ${tp(S.f.guess)}` : `After Day 1 of 2 · Chip Thinks ${tp(S.f.guess)} Wins`;
