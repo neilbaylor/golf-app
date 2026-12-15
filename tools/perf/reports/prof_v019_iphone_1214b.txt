@@ -1,0 +1,74 @@
+Tee Party perf · v0.19 · 2026-12-15T00:02 · 66 s logged
+(iPhone; CPU iPhone OS 18_7 like Mac OS X) Version/27.2 Mobile/15E148 Safari/604.1
+screen 402x714 @3 · render scale 1.75 · browser · now pinevalley 4 · display ~125 Hz (median frame 8.0 ms)
+render scale changes: 10s 2->1.5 (home) · 12s 1.5->2 (swing) · 58s 2->1.75 (result)
+
+view       frames   fps  p50  p95  max >25ms >50ms | js avg  p95 | render cull caddie | tris  calls
+boot           87    53  8.0 12.0  500     2     2 |    1.4  4.0 |    0.4  0.2    0.0 |  161k    59
+home          228   109  8.0 11.0   69     4     2 |    1.1  3.0 |    0.3  0.2    0.1 |   61k    10
+flyover      1715   116  8.0 10.0   54     9     1 |    1.5  3.0 |    0.5  0.4    0.0 |  206k    73
+swing        1250   114  8.0 15.0   29     1     0 |    1.8  7.0 |    0.6  0.5    0.1 |  104k    52
+aim           467   114  8.0 16.0   25     0     0 |    2.0 10.0 |    0.8  0.5    0.0 |   84k    50
+flight       3343   118  8.0 10.0   51     5     1 |    1.3  2.0 |    0.5  0.4    0.0 |   87k    47
+putt          484   118  8.0  9.0   24     0     0 |    1.0  2.0 |    0.4  0.1    0.0 |   57k    25
+
+slowest frames: gap-ms view @s-since-open js-ms-of-the-frame-before-the-gap [what happened the frame before | the next]
+   500 boot     @  5.0s   9.0  build:greenTexG+courseSteps+paintCourseSteps,newHole,browser 39ms,gl tex 2 1.3MB,gl buf 33 0.0MB | newHole,gl buf 39 0.0MB
+   415 boot     @  4.5s   4.0  build:holeAUGDg+courseGeom+holeMap+greenTexG,newHole,gl tex 3 1.3MB,gl buf 91 0.5MB,getImageData 5 | build:greenTexG+courseSteps+paintCourseSteps,newHole,browser 39ms,gl tex 2 1.3MB,gl buf 33 0.0MB
+    69 home     @ 10.4s   1.0  gl buf 4 0.0MB | build:upload small textures,tex+2,newHole,gl tex 2 1.3MB,gl buf 26 0.4MB
+    59 home     @ 10.4s  19.0  build:upload small textures,tex+2,newHole,gl tex 2 1.3MB,gl buf 26 0.4MB | build:upload small textures,tex+2,newHole,browser 13ms,gl tex 2 1.3MB,gl buf 30 0.1MB
+    54 flyover  @  6.6s  49.0  build:courseSteps,newHole,play 841ms in,js,gl buf 88 0.1MB,getImageData 1 | newHole,play 895ms in,gl buf 84 0.2MB
+    51 flight   @ 54.4s  47.0  build:courseSteps,js,gl buf 24 0.0MB,getImageData 1 | gl buf 33 0.0MB
+    41 home     @ 10.5s  20.0  build:upload small textures,tex+2,newHole,browser 13ms,gl tex 2 1.3MB,gl buf 30 0.1MB | newHole,browser 13ms,gl buf 30 0.1MB
+    36 flight   @ 16.2s   1.0  gl buf 80 0.1MB | gl buf 94 0.1MB
+    35 flyover  @  7.2s   1.0  play 1495ms in,gl tex 1 0.5MB,gl buf 74 0.1MB | play 1530ms in,gl buf 90 0.2MB
+    32 flyover  @ 38.6s   2.0  newHole,gl buf 83 0.1MB | newHole,browser 30ms,gl buf 86 0.1MB
+
+profiler: unavailable
+
+hole-build steps, slowest slice (worst ms / total ms / slices): step
+    47    431  3890  courseSteps
+    13     42     4  upload map texture 2048x768
+    12     26     5  upload compile
+     7    104  1023  paintCourseSteps
+     3     66  2608  terrainSteps
+     3     11     4  terrainSteps (1st slice)
+     3     60    82  buildSceneryG
+     3     11    15  MINI.makeG
+     3     36    42  upload small textures
+     1     21   290  holeAUGDg
+
+boot timeline (ms from page start): game script 609 · builds 642 · pinevalley:1 built (for Home) 1807 · hunt:1 built 3747 · augusta:1 built 3747 · riviera:1 built 3747 · osler:1 built 3747 · builds done 3747 · warm-up start 3881 · fonts 4082 · "Warming up" shown 4460 · dials baked 4958 · physics warm 4959 · practice swing 5382 · settled, cover lifts 5689 · page 54 · DOM ready 4045
+
+map worker: on · maps painted there 8 (straight to the GPU 8) · fell back 0
+
+work outside the frame over 4 ms (worst ms / total ms / times): what
+     9     35   10  frame finishShot (the result card)
+     9     15    2  timeout finishShot
+
+hole swaps: hole / built before asked? / waited ms / swap ms (old hole freed ms) / after-swap ms / next 3 frame gaps ms
+  pinevalley:1 built      0     4 (2)     2  69 59 41
+  pinevalley:2 built      0     1 (0)     9  16 16 14
+  pinevalley:3 built      0     1 (1)     9  18 20 15
+  pinevalley:4 built      0     2 (1)     9  19 17 11
+
+caddie set-ups (11): wall ms / cpu ms / slices / mode / hole
+    204    36    9  full · pinevalley 1
+     78    26    7  full · pinevalley 1
+    101    39   10  punch · pinevalley 1
+     20     4    3  pitch · pinevalley 1
+     34     3    3  putt · pinevalley 1
+     31    11    3  full · pinevalley 2
+     35     8    5  full · pinevalley 2
+     94    25    9  full · pinevalley 3
+     89    33    8  full · pinevalley 3
+     27     9    4  punch · pinevalley 3
+     42    12    4  full · pinevalley 4
+  median 42 ms · worst 204 ms
+
+pin cam skipped (shots landing within 30 ft): time / hole / mode / landed ft / why
+  00:00:42  pinevalley 1  pitch  21 ft  not a full swing (pitch)
+  00:01:18  pinevalley 3  full  24 ft  distance: landed 24 ft, finished 47 ft
+  00:02:48  pinevalley 3  punch  29 ft  short carry
+  00:02:52  pinevalley 3  sand  7 ft  not a full swing (sand)
+  00:02:52  pinevalley 3  sand  6 ft  not a full swing (sand)
