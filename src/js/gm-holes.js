@@ -122,7 +122,8 @@ function opineTrees(d, TREES) { /* HUNT_OPINE / AUG_OPINE: which existing trees 
     seeds.push(c); const k = 3 + Math.floor(R() * 3), r0 = got ? red / got < .34 && (red + k) / (got + k) < .6 : R() < .34; /* (a clump goes red while reds are short of a third) */
     for (const t of C.filter(t => !t.osq && dist(t, c) < 18).sort((a, b) => dist(a, c) - dist(b, c)).slice(0, Math.min(k, S.n - got))) { t.osq = (R() < .15) !== r0 ? 'red' : 'white'; got++; red += t.osq === 'red'; } } }
 const OPINE_PADS = { osler: true }; /* OPINE: courses whose Ontario pines draw their pads in their own scalloped pad mesh (+2 draws); the rest put them in the trees' crown mesh (no new draws) */
-const ACCENT_KEEP_GREEN = { hunt: { 1: ['gold'] } }; /* Neil 7 Dec 07:41 ('We made a tree on hunt 1 yellow. I preferred it green'): these accent colours on these holes stay green (the picks are the same, so the other accents don't move). null = as v863 */
+const H1_ORANGE_GREEN = true; /* v0.56 (Neil 15 Dec: "can we switch the orange trees on the left to green ones", Hunt 1): Hunt 1's orange accent kept green too (ACCENT_KEEP_GREEN). null = as v0.55 */
+const ACCENT_KEEP_GREEN = { hunt: { 1: ['gold'].concat(H1_ORANGE_GREEN ? ['orange'] : []) } }; /* Neil 7 Dec 07:41 ('We made a tree on hunt 1 yellow. I preferred it green'): these accent colours on these holes stay green (the picks are the same, so the other accents don't move). null = as v863 */
 const ACCENT_PAL = (cid, h) => cid === 'hunt' ? ['gold', 'orange', 'lime'] : null; /* the Toronto Hunt only (Neil): Augusta's trees stay as they are */
 function huntTrees(n, d, TREES, BUSHES, hAt, hAt0) { const it = huntTreesG(n, d, TREES, BUSHES, hAt, hAt0); while (!it.next().done); } /* (all at once) */
 function* huntTreesG(n, d, TREES, BUSHES, hAt, hAt0) { /* the Hunt's tree changes on a data hole (H9_RAVINE, HUNT_PINES, HUNT_BIG_PINES, HUNT_OPEN) */
