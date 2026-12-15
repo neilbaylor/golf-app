@@ -20,7 +20,14 @@ const EV = [
   { cid: 'riviera', name: 'California Invitational', club: 'Palisade CC', col: '#1b5e3b', base: -5, /* (v969: was -7; v970: -5) */ flag: '#fffaf0', short: 'California' },
   { cid: 'augusta', name: 'The Peach', club: 'Peach National', col: '#1f6b3a', base: -7, /* (v969: was -9; v970: -7) */ flag: '#ffd23f', major: true, short: 'The Peach' }];
 const PAY = [200000, 120000, 80000, 60000, 40000];
-const FLAVOR = { hunt: 'Old trees, quick greens, and the wind off the hill', osler: 'Water on the left, water on the right, and a breeze off the bay', pinevalley: 'Burgundy flags, tall pines, and waste areas everywhere', riviera: 'Kikuyu rough, barrancas, and that ocean air', augusta: 'Azaleas, peach trees, and the biggest crowds of the year' };
+const FLAVOR = { /* BOOTH_LINES (v0.28, Neil 14 Dec): a few welcome lines per course (each is followed by a full stop) */
+    hunt: ['Old trees, quick greens, and the wind off the hill', 'Nine holes, no breathing room. You\'d better start fast here', 'The greens here are tiny, and they run like glass when it\'s dry', 'Short course, big trouble. The trees eat anything left'],
+    osler: ['Water on the left, water on the right, and a breeze off the bay', 'They call it a brook. It feels like an ocean when you\'re over it', 'You can see the bay from the first tee. You\'ll see the water a lot more after that', 'It gets breezy by the afternoon. The early groups love it'],
+    pinevalley: ['Tall pines, sandy waste areas, and nowhere to hide', 'Islands of fairway in a sea of sand. Miss and you\'re digging', 'The pines here are older than the tour. They don\'t move for anybody', 'No easy holes. Not one. Just ask anyone who\'s played it'],
+    riviera: ['Kikuyu rough, barrancas, and that ocean air', 'That kikuyu grabs the club. Ask anyone who\'s been in it', 'The barranca cuts right through the place. Bring your nerve', 'Sea breeze in the morning, firm greens by the afternoon'],
+    augusta: ['Azaleas, towering pines, and the biggest crowds of the year', 'The only major on tour. You can feel it in the air', 'Fast greens, big slopes, and a back nine that decides everything', 'Every player dreams of a Peach. Only one goes home with it'] };
+  const CLOSER = { hunt: ['Somebody always goes low here.', 'Nine holes goes quick. One bad swing and you\'re chasing all day.'], osler: ['Somebody always goes low here.', 'Keep it dry and you\'ll be fine. That\'s the whole trick here.'], pinevalley: ['This is the hardest course of the year.', 'Par is a good score here. I mean that.'], riviera: ['Somebody always goes low here.', 'Miss the fairway and the rough decides your score.'], augusta: ['Somebody always goes low here.', 'Nobody wins The Peach on the front nine. Somebody loses it there, though.'] };
+  const flv = (k, cid) => { const A = (k === 'w' ? FLAVOR : CLOSER)[cid]; if (!A) return ''; if (!Array.isArray(A)) return A; const m = S.flv || (S.flv = {}), key = k + cid, last = m[key]; let i = Math.floor(Math.random() * A.length); if (A.length > 1 && i === last) i = (i + 1 + Math.floor(Math.random() * (A.length - 1))) % A.length; m[key] = i; return A[i]; }; /* (BOOTH_LINES: never the same line twice running for a course) */
 
 /* ---------- saved state ---------- */
 let S = null;
@@ -244,10 +251,10 @@ function speak(lines, i) { /* the booth: one line at a time, the speaker's mouth
 function boothLines(day) {
   const e = ev(), F = S.f, g = F.guess, me = myMoneyPos(), seasonOpen = S.ev === 0, L = [];
   if (day === 1) {
-    L.push({ s: 'chip', t: `Welcome to ${e.club}${e.major ? ' for The Peach, the year\'s only major' : ''}! ${FLAVOR[e.cid]}.` });
+    L.push({ s: 'chip', t: `Welcome to ${e.club}${e.major ? ' for The Peach, the year\'s only major' : ''}! ${flv('w', e.cid)}.` });
     L.push({ s: 'fern', t: seasonOpen ? (S.season > 1 && S.defending === S.who ? `Season ${S.season} starts today, and ${S.name} is the defending champ. Chip, what's the number this week?` : `First event of ${S.season > 1 ? 'Season ' + S.season : 'the season'}, and ${S.name} is on the tee. Chip, what's the number this week?`) : `${S.name} comes in ${myMoneyLbl(1)} on the money list. Chip, what's the number this week?` });
     const mate1 = (F.tee[0].find(x => x.includes(S.who)) || []).find(w => w !== S.who);
-    L.push({ s: 'chip', t: `I think ${tp(g)} wins it.${mate1 ? ` ${S.name} is out with ${nm(mate1)}.` : ''} ${S.season > 1 && S.ev === 0 ? `The tour plays tougher every year, so ${S.name} will need to go low.` : e.cid === 'pinevalley' ? 'This is the hardest course of the year.' : 'Somebody always goes low here.'}` });
+    L.push({ s: 'chip', t: `I think ${tp(g)} wins it.${mate1 ? ` ${S.name} is out with ${nm(mate1)}.` : ''} ${S.season > 1 && S.ev === 0 ? `The tour plays tougher every year, so ${S.name} will need to go low.` : flv('c', e.cid)}` });
   } else {
     const R = board(1, F.n, F.me[0]), lead = R[0], mine = R.find(r => r.me), back = mine.tot - lead.tot;
     L.push({ s: 'chip', t: `Day 2 at ${theEv(e)}! ${lead.me ? `${S.name} leads at ${tp(lead.tot)}.` : `${nm(lead.w)} leads at ${tp(lead.tot)}.`}` });
