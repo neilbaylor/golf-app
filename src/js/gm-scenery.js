@@ -2008,7 +2008,7 @@ __SP.SND = () => ((() => {
   const N = { strike: 0, land: 0, ev: 0, bird: 0, nature: 0, gust: 0, fire: 0 }; /* counts (test hook) */
   const BIRDS = ['chick', 'trill', 'card', 'robin', 'sparrow', 'thrush', 'towhee']; /* (the mourning dove is out: Neil didn't like it) */
   let fireH = null, flockL = 75000, lastB = null, lastN = '', gustT = -1e9;
-  let ac = null, bus = null, on = SOUND && store.get('sound', true) !== false, last = 0, birdTO = 0, flock = null, flockT = 0;
+  let ac = null, bus = null, amb = null, ambW = -1, on = SOUND && store.get('sound', true) !== false, last = 0, birdTO = 0, flock = null, flockT = 0;
   let sd = ((Date.now() * 2654435761) ^ 0x5bd1e995) >>> 0 || 1;
   const R = () => { sd ^= sd << 13; sd >>>= 0; sd ^= sd >>> 17; sd ^= sd << 5; sd >>>= 0; return sd / 4294967296; }; /* its own random numbers: never touches Math.random (MP replays run launch() seeded) */
   const rr = (a, b) => a + (b - a) * R();
@@ -2527,7 +2527,7 @@ __SP.SND = () => ((() => {
   function sqTry(q) { /* one roll per squirrel per hole, at most one sound a hole */
     const hk = (typeof CID !== 'undefined' ? CID : '') + ':' + (typeof HOLE !== 'undefined' && HOLE ? HOLE.n : ''); if (hk !== sqHK) { sqHK = hk; sqDone = false; sqSeen.clear(); }
     if (sqDone || sqSeen.has(q) || !sqCalm()) return false; const w = sqNear(q); if (!w) return false; sqSeen.add(q); if (R() >= SQ_RULES.chance) return false;
-    sqDone = true; N.sq = (N.sq || 0) + 1; squirrel(ac, bus, ac.currentTime + .05, SND_SQUIRREL, w.pan, K(1.15 - w.d / 40, .6, 1)); return true; }
+    sqDone = true; N.sq = (N.sq || 0) + 1; ambGate(); squirrel(ac, amb || bus, ac.currentTime + .05, SND_SQUIRREL, w.pan, K(1.15 - w.d / 40, .6, 1)); return true; }
   const SQ_CALL = k => k === 'a' || k === 'c'; /* the calls ride the bird timer; the scamper ('b', 'd') rides a squirrel's run */
   /* ---------- MUSIC (v933): menu music; songs stream through one <audio> element, loops are decoded and loop gapless ---------- */
   let tkLast = 0, musGolf = false; /* sound_v1_tick; v937: the music went out for a round */
@@ -2586,7 +2586,7 @@ __SP.SND = () => ((() => {
         const C = window.AudioContext || window.webkitAudioContext; if (!C) return false;
         try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {} /* iOS 17+: mixes with the player's own music and follows the silent switch, like a game should */
         try { ac = new C({ latencyHint: 'interactive' }); } catch (e) { ac = new C(); }
-        bus = ac.createGain(); bus.gain.value = .9; bus.connect(ac.destination); noise(ac); if (SND_WARM) sndWarm(ac); return true;
+        bus = ac.createGain(); bus.gain.value = .9; bus.connect(ac.destination); if (SND_SEA_QUIET) { amb = ac.createGain(); amb.gain.value = 0; ambW = 0; amb.connect(bus); } /* SND_SEA_QUIET: the ambience's own gain */ noise(ac); if (SND_WARM) sndWarm(ac); return true;
   }
   let tapAt = 0; const SND_TAP_AWAKE = 15000; /* v988: the context doesn't nap within this many ms of a tap (null = as v987) */
   function unlock() { /* every tap: make (once) and wake the context. iOS only lets audio start inside a gesture */
@@ -2595,10 +2595,10 @@ __SP.SND = () => ((() => {
       if (!ac && !sndMk()) return;
       if (!armed) { armed = true; /* AUDIO_PREWARM: the gesture's part, once */
         const b = ac.createBufferSource(); b.buffer = ac.createBuffer(1, 1, 22050); b.connect(bus); b.start(0); /* the old iOS unlock: one silent sample from inside the gesture */
-        if (BIRD_POOL) { const c0 = ac, b0 = bus, idle = f => { if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 600 }); else setTimeout(f, 50); }, run = (f, k) => idle(() => { try { if (ac === c0) f(); } catch (e) {} if (k) k(); }); /* BIRD_POOL: out of the tap, one piece an idle moment (the first bird is 2.5 s off) */
+        if (BIRD_POOL) { const c0 = ac, b0 = amb || bus, idle = f => { if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 600 }); else setTimeout(f, 50); }, run = (f, k) => idle(() => { try { if (ac === c0) f(); } catch (e) {} if (k) k(); }); /* BIRD_POOL: out of the tap, one piece an idle moment (the first bird is 2.5 s off) */
           setTimeout(() => run(() => { if (BIRD_POOL.warm) c0.createOscillator(); }, () => run(() => { if (BIRD_POOL.warm) c0.createOscillator().type = 'sawtooth'; }, () => run(() => plFill(c0, b0, BIRD_POOL.n)))), 700); }
         if (MUSIC && !musIV) musIV = setInterval(musTick, 500); /* v933 MUSIC: which track the screen wants (a few comparisons, twice a second) */
-        if (SND_BIRDS) birdTO = setTimeout(birdTick, 2500);
+        if (SND_BIRDS) birdTO = setTimeout(birdTick, 2500); if (SND_SEA_QUIET && amb) { ambGate(); setInterval(ambGate, 400); try { new MutationObserver(ambGate).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); } catch (e) {} } /* SND_SEA_QUIET: html.seaOpen at once; the menu, BOOT and #season within 400 ms */
         if (SND_NATURE) setTimeout(natTick, rr(12000, 22000));
       }
       if (ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {});
@@ -2609,9 +2609,11 @@ __SP.SND = () => ((() => {
     if (!ac || !on || !armed) return; last = performance.now(); /* (AUDIO_PREWARM: nothing before the first tap) */
     try { if (ac.state === 'running') fn(ac, bus, ac.currentTime + .004); else if (!document.hidden) ac.resume().then(() => { try { fn(ac, bus, ac.currentTime + .004); } catch (e) {} }, () => {}); } catch (e) {}
   }
-  const playing = () => { try { return !MENU.on && !BOOT.on && !INTRO.on; } catch (e) { return false; } }; /* on a hole (not the home screen, the MP lobby over it, or the intro) */
+  const seaUp = () => { if (!SND_SEA_QUIET) return false; if (document.documentElement.classList.contains('seaOpen')) return true; const e = document.getElementById('season'); return !!e && !e.hidden; }; /* SND_SEA_QUIET: a tour screen is up */
+  const playing = () => { try { return !MENU.on && !BOOT.on && !INTRO.on && !seaUp(); } catch (e) { return false; } };
+  function ambGate() { if (!amb || !ac) return; let w = 0; try { w = on && playing() ? 1 : 0; } catch (e) {} if (w === ambW) return; ambW = w; try { const t = ac.currentTime, A = amb.gain; A.cancelScheduledValues(t); A.setValueAtTime(A.value, t); A.setTargetAtTime(w, t, w ? .03 : .08); } catch (e) {} } /* SND_SEA_QUIET: open on a hole, shut (whatever's still sounding fades in ~0.3 s) under a tour screen or the menu */ /* on a hole (not the home screen, the MP lobby over it, or the intro) */
   function birdTick() { /* every few seconds; quiet when the home screen is up, the page is hidden or the ball is in the air */
-    birdTO = 0; if (!ac || !SND_BIRDS) return;
+    birdTO = 0; if (!ac || !SND_BIRDS) return; ambGate();
     const live = on && !document.hidden && playing(); if (live && SND_POOL) pFill(); /* SND_POOL: stock up in a round */
     if (live && ac.state === 'running' && G.view !== 'flight') {
       const now = performance.now(); if (!flock || now - flockT > flockL) { /* who's about: 3 or 4 birds in fixed trees round you (no two of a kind), a new set every minute or so */
@@ -2619,8 +2621,8 @@ __SP.SND = () => ((() => {
         flock = ks.slice(0, n).map((k, i) => ({ k, pan: (i / (n - 1) * 2 - 1) * rr(.5, .75) + rr(-.12, .12), v: rr(.03, .055) })); flockT = now; flockL = rr(55000, 95000); }
       let b = flock[R() * flock.length | 0]; if (b === lastB) b = flock[(flock.indexOf(b) + 1 + (R() * (flock.length - 1) | 0)) % flock.length]; lastB = b; /* never the same bird twice running */
       if (SND_SQUIRREL && SQ_CALL(SND_SQUIRREL)) { let hit = false; try { for (const q of CRITTERS.sqs) if (sqTry(q)) { hit = true; break; } } catch (e) {} if (hit) { birdTO = setTimeout(birdTick, rr(3500, 9500)); return; } } /* SND_SQUIRREL: a call instead of this bird */
-      const t = ac.currentTime + .05, d = bird(ac, bus, t, b.k, b.pan, b.v); N.bird++;
-      if (R() < .3) { const b2 = flock.find(f => f !== b && f.k === b.k) || b; bird(ac, bus, t + d + rr(.6, 1.5), b.k, b2 === b ? -b.pan * .8 : b2.pan, b.v * rr(.6, .9)); } /* now and then another answers from across the way */
+      const t = ac.currentTime + .05, d = bird(ac, amb || bus, t, b.k, b.pan, b.v); N.bird++;
+      if (R() < .3) { const b2 = flock.find(f => f !== b && f.k === b.k) || b; bird(ac, amb || bus, t + d + rr(.6, 1.5), b.k, b2 === b ? -b.pan * .8 : b2.pan, b.v * rr(.6, .9)); } /* now and then another answers from across the way */
     } else if (!live && !(MUSIC && musCur && !musCur.dead) && ac.state === 'running' && performance.now() - last > 6000 && !(SND_TAP_AWAKE && performance.now() - tapAt < SND_TAP_AWAKE)) ac.suspend().catch(() => {}); /* (v988: not just after a tap) */ /* nothing to play: let the audio hardware sleep (v933: not while music plays) */
     birdTO = setTimeout(birdTick, live ? rr(3500, 9500) : 3000);
   }
@@ -2628,7 +2630,7 @@ __SP.SND = () => ((() => {
   function natTick() { /* every 14-32 s one of the layers, at random (never the same one twice running); same quiet rules as the birds */
     if (!ac || !SND_NATURE) return;
     if (on && !document.hidden && playing() && ac.state === 'running' && G.view !== 'flight') { const L = NAT(); let w = L.reduce((a, b) => a + b[2], 0) * R(); const k = L.find(a => (w -= a[2]) < 0) || L[0];
-      if (k) { lastN = k[0]; nature(ac, bus, ac.currentTime + .05, k[0], rr(-.7, .7), WIND_SOFT && k[0] === 'wind' ? { mph: G.wind ? G.wind.mph : 8 } : null); N.nature++; /* WIND_SOFT: at the wind's own mph */ } }
+      if (k) { lastN = k[0]; ambGate(); nature(ac, amb || bus, ac.currentTime + .05, k[0], rr(-.7, .7), WIND_SOFT && k[0] === 'wind' ? { mph: G.wind ? G.wind.mph : 8 } : null); N.nature++; /* WIND_SOFT: at the wind's own mph */ } }
     setTimeout(natTick, rr(14000, 32000));
   }
   document.addEventListener('visibilitychange', () => { if (!ac || !armed) return; try { if (document.hidden) { if (MUSIC) { musHalt(); musDrop(musCur, true); musCur = null; } ac.suspend().catch(() => {}); } else if (on && (playing() || (MUSIC && musPick()))) { ac.resume().catch(() => {}); if (MUSIC) musTick(); } } catch (e) {} }); /* (v933: the music stops when the app is hidden and starts again when it's back) */
@@ -2651,12 +2653,12 @@ __SP.SND = () => ((() => {
     get musMem() { let b = 0; for (const k in musBuf) b += musBuf[k].length * musBuf[k].numberOfChannels * 4; return +(b / 1048576).toFixed(1); }, /* MUS_FIX: decoded music, MB (tests) */
     mus() { try { musTick(); } catch (e) {} }, sting(n) { try { musSting(n); } catch (e) {} }, get musNow() { return musCur && !musCur.dead ? musCur.n + (musCur.blocked ? ':blocked' : '') + (musCur.src || (musCur.el && !musCur.el.paused) ? '' : ':waiting') + (musCur.el ? '@' + Math.round(musCur.el.currentTime) : '') : null; }, /* v933 MUSIC: a screen changed; a sting; what's playing (for tests) */
     gust(dur, mph) { /* SND_WIND: the game's wind gusts (WIND.update), most of them heard through the pines */
-      if (!SND_NATURE || !SND_WIND || !ac || !on || document.hidden || !playing() || ac.state !== 'running' || (WIND_SOFT && G.view === 'flight') || R() > (WIND_SOFT ? K(.25 + (mph || 0) / 24, .3, .75) : .75)) return; gustT = performance.now(); N.gust++; const pan = rr(-.5, .5); /* WIND_SOFT: 30-75% of gusts by mph, none while the ball is in the air */ if (WIND_SOFT && WIND_SOFT.idle) { const f = () => { try { if (on && ac && ac.state === 'running' && !document.hidden) nature(ac, bus, ac.currentTime + .05, 'wind', pan, { dur, mph }); } catch (e) {} }; if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 400 }); else setTimeout(f, 0); } /* WIND_SOFT.idle: out of the frame */ else nature(ac, bus, ac.currentTime + .05, 'wind', pan, { dur, mph });
+      if (!SND_NATURE || !SND_WIND || !ac || !on || document.hidden || !playing() || ac.state !== 'running' || (WIND_SOFT && G.view === 'flight') || R() > (WIND_SOFT ? K(.25 + (mph || 0) / 24, .3, .75) : .75)) return; gustT = performance.now(); N.gust++; ambGate(); const pan = rr(-.5, .5); /* WIND_SOFT: 30-75% of gusts by mph, none while the ball is in the air */ if (WIND_SOFT && WIND_SOFT.idle) { const f = () => { try { if (on && ac && ac.state === 'running' && !document.hidden && (!SND_SEA_QUIET || playing())) nature(ac, amb || bus, ac.currentTime + .05, 'wind', pan, { dur, mph }); } catch (e) {} }; if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 400 }); else setTimeout(f, 0); } /* WIND_SOFT.idle: out of the frame */ else nature(ac, amb || bus, ac.currentTime + .05, 'wind', pan, { dur, mph });
     },
     strike(s) { if (!SND_STRIKE) return; quench(fireH, ac ? ac.currentTime : 0); go((c, o, t) => { N.strike++; strike(c, o, t, s); if (SND_TEE || SND_ZIP) setTimeout(() => { try { if (on && ac) extra(c, o, t, s, false); } catch (e) {} }, 0); /* SND_TEE / SND_ZIP (proposals): a task later */
       if (SND_PERFECT && s.fire > 0) setTimeout(() => { try { if (!on || !ac) return; const t2 = Math.max(t, ac.currentTime + .004); ignite(c, o, t2); fireH = fire(c, o, t2, s.fire - (t2 - t)); N.fire++; } catch (e) {} }, 0); }); }, /* (built a task later, so the launch frame only pays for the strike) */ /* fire: the planned air time (s) of a PERFECT (flame-trail) shot */
     honk(pos, k) { /* TUT_SCENE (Neil 3 Dec 10:39: "would a quiet honk as they take off - yes"): a goose's "ha-ronk", quiet and a little muffled with distance: a buzzy tone through a nasal band */
-      if (!SND_NATURE || !ac || !on || document.hidden) return; const w = where(pos); go((c, o, t) => { N.honk = (N.honk || 0) + 1; honkAt(c, o, t, .3 * w.g * (k || 1), Math.min(w.lp || 4200, 4200), w.pan); }); }, /* (honkAt: the honk itself, also used by render) */
+      if (!SND_NATURE || !ac || !on || document.hidden || (SND_SEA_QUIET && !playing())) return; const w = where(pos); go((c, o, t) => { N.honk = (N.honk || 0) + 1; ambGate(); honkAt(c, amb || o, t, .3 * w.g * (k || 1), Math.min(w.lp || 4200, 4200), w.pan); }); }, /* (honkAt: the honk itself, also used by render) */
     land(S, pos) { /* the air -> ground moment */
       if (fireH) { quench(fireH, ac ? ac.currentTime : 0); fireH = null; }
       if (!SND_LAND || !ac || !on) return; const A = S.air, w = where(pos);
