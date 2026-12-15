@@ -458,6 +458,13 @@ __SP.PC = () => ((() => {
 })());
 __SP.$6d89b5c0 = () => { window.__PC = { cfg: PIN_CAM, why: WHY };
 }; /* PIN_CAM test hook */
+function puttCamLook(S, dt) { /* PUTT_CAM_UP: the screen's up held while the camera looks (nearly) straight down; the plain lookAt once it is clear of vertical */
+  const P = camera.position, dx = camLook.x - P.x, dz = camLook.z - P.z, dy = P.y - camLook.y, hh = Math.hypot(dx, dz), r = dy > 1e-6 ? hh / dy : 1;
+  if (!S.cup) { const u = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion); u.y = 0; if (u.lengthSq() < 1e-8) u.set(dx, 0, dz); if (u.lengthSq() < 1e-8) u.set(0, 0, -1); S.cup = u.normalize(); } /* the overhead view's own screen-up (last frame's picture), flattened */
+  const w = clamp((r - PUTT_CAM_UP.lo) / (PUTT_CAM_UP.hi - PUTT_CAM_UP.lo), 0, 1), k = w * w * (3 - 2 * w), U = S.cup;
+  if (k >= 1 && hh > 1e-6) { U.set(dx / hh, 0, dz / hh); camera.lookAt(camLook); return; } /* clear of vertical: exactly the plain lookAt (its up is this direction) */
+  if (k > 0 && hh > 1e-6) { const a = 1 - Math.pow(1 - k, Math.max(0, dt) * 60); U.x += (dx / hh - U.x) * a; U.z += (dz / hh - U.z) * a; const l = Math.hypot(U.x, U.z); if (l > 1e-6) { U.x /= l; U.z /= l; } else U.set(dx / hh, 0, dz / hh); } /* easing over to the look's own direction, at the same rate at any frame rate */
+  camera.up.copy(U); camera.lookAt(camLook); camera.up.set(0, 1, 0); }
 function updateFlight(dt) {
   const S = G.shot; const pos = _pos; if (PIN_CAM && S.pc) dt = PC.rate(S, dt); /* PIN_CAM: slow-mo on the close one */
   if (S.phase === 'air') {
@@ -536,7 +543,7 @@ function updateFlight(dt) {
   _lk.copy(pos); _lk.y -= hb * .22 * (1 - ws); lookFollow.lerp(_lk, (1 - Math.exp(-dt * 7)) * ein); /* aim a little under a high ball so the course stays in frame */
   S.kick = Math.max(0, (S.kick ?? (S.putt ? 0 : 7)) - dt * 9); S.fx = Math.max(0, (S.fx ?? Math.max(0, camera.fov - 52 - S.kick)) - dt * 4); camera.fov = 52 + S.kick * ein + S.fx; camera.updateProjectionMatrix();
   if (PIN_CAM && S.pc) PC.cam(S, pos, dt); /* PIN_CAM: the low camera by the flag takes over */
-  camera.position.copy(camFollow); camLook.copy(lookFollow); camera.lookAt(camLook);
+  camera.position.copy(camFollow); camLook.copy(lookFollow); if (PUTT_CAM_UP && S.fromTop) puttCamLook(S, dt); else camera.lookAt(camLook);
   if (S.sz) SZ.shake(S, dt); /* PERFECT sizzle: a small impact shake on top of the settled view (v340) */
 }
 const CARD_FAST2 = true; /* sd626 (Neil's tablet ?prof logs: finishShot 19-21 ms, in its timeout and in the frame; at 6x CPU here up to 14 ms, of which up to 9.6 ms was the next shot's caddie set-up: CARD_FAST's single first step ran on into the club pick (autoMode, pickClub, clubWind) before its first pause): a sliced set-up now pauses once more, right after the ball and lie are set, before the club pick, so the shot card's timeout only places the ball; the pick runs in the following frames' caddie slices as the rest already did. The same set-up, the same numbers (the club and mode were only ever applied when the pick finished). false = as v626 */
