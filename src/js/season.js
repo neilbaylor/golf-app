@@ -326,7 +326,7 @@ function scrBoard(fin) { if (fin) musSt = 'board'; /* after Day 1, and (Neil 12 
     <div class="sea-bhd">${crestEl(e.cid, 48)}<div style="flex:1;min-width:0;color:#fffaf0"><div class="sea-dsp" style="font-size:20px;line-height:1">${esc(e.name)}</div><div style="font-size:15px;opacity:.85">${sub}</div></div></div>
     <div class="sea-lead"><img src="${face(lead.w)}" alt="${esc(nm(lead.w))}"><div style="flex:1;min-width:0"><div class="sea-dsp" style="font-size:13px;opacity:.75">${fin ? 'Winner' : 'Day 1 Leader'}</div><div class="sea-dsp" style="font-size:24px;line-height:1.05">${esc(nm(lead.w))} ${tp(lead.tot)}</div><div class="sea-q">“${quip}”</div></div></div>
     <div class="sea-tab"><div class="sea-lb hd sea-dsp"><span style="text-align:center">Pos</span><span></span><span>Golfer</span><span style="text-align:center">D1</span><span style="text-align:center">D2</span><span style="text-align:right">Tot</span></div>${lbRows(R, fin ? 2 : 1)}</div>
-  </div>${fin ? goBtn('Interview ›', 'interview') : DAY1_HUB ? goBtn('Tour Hub ›', 'hub') : goBtn('Day 2 ›', 'booth', 2)}</div>`; }
+  </div>${fin ? goBtn('Next', 'interview') : DAY1_HUB ? goBtn('Done', 'hub') : goBtn('Day 2 ›', 'booth', 2)}</div>`; }
 const pickQ = a => a[rnd(0, a.length - 1)];
 
 /* Fern's interview: after every event. Two questions; three after winning The Peach (v989). Questions by where you finished, plus a few specials */

@@ -486,7 +486,7 @@ function updateFlight(dt) {
     if (sp > 1e-5) { mv.divideScalar(sp); ball.rotateOnWorldAxis(_fwd.crossVectors(_UP, mv).normalize(), sp / BALL_R * (S.putt ? 3.6 : 1.8)); } // the big cartoon ball turns quicker than true rolling so the roll reads as fast
     setDist(HUD_PIN_DIST ? Math.hypot(pos.x - PIN.u, -pos.z - PIN.v) : Math.hypot(pos.x - S.B.u, -pos.z - S.B.v), _bic);
     if (S.callPending && S.rollT >= T - 1 * 1.25) { S.callPending = false; if (!S.holed) callLie(S, S.endLie, S.end); } /* just before it stops: where it ended up, not where it landed */
-    if (S.rollT >= T && S.phase !== 'done') { S.phase = 'done'; setTimeout(finishShot, 650 + (PIN_CAM && PIN_CAM2 && S.pc && S.pc.on && !S.pc.skip ? (S.pc.nv ? S.pc.nv.hold : PIN_CAM2.hold + (PIN_CAM_ORBIT && S.pc.ob ? PIN_CAM_ORBIT.hold : 0)) : 0)); } /* (PC_NICE: its own hold) */ /* PIN_CAM2: the hold on the close one */
+    if (S.rollT >= T && S.phase !== 'done') { S.phase = 'done'; setTimeout(finishShot, 650 + (PIN_CAM && PIN_CAM2 && S.pc && S.pc.on && !S.pc.skip ? (S.pc.nv ? S.pc.nv.hold : PIN_CAM2.hold + (PIN_CAM_ORBIT && S.pc.ob ? PIN_CAM_ORBIT.hold : 0)) : 0) + (PC_GIMME_WAIT && S.pc && S.pc.on && pcGimmeEnd(S) ? PC_GIMME_WAIT : 0)); } /* (v0.65 PC_GIMME_WAIT) */ /* (PC_NICE: its own hold) */ /* PIN_CAM2: the hold on the close one */
     if (CARD_PREBUILD && S.holed && S.phase === 'done') cardPreStep(S); else if (CARD_SHOT && !S.holed && S.phase === 'done') cardShotStep(S); /* CARD_SHOT: the shot card, the same way */ /* CARD_PREBUILD: the hole card, a piece a frame, while finishShot's 650 ms run */
   }
   if (S.phase !== 'air') { const cm = comet.material, ci = cometInk.material; cm.opacity = ci.opacity = Math.max(0, (cm.opacity ?? 1) - dt * 2.2); cm.transparent = ci.transparent = true; if (cm.opacity <= 0) comet.visible = cometInk.visible = false; }
@@ -1813,6 +1813,8 @@ const BV_ALIGN = true; /* v0.48 (Neil 15 Dec: "strike control is a little right 
 function bvAlign(b) { const s = document.getElementById('strike'); if (!s || !b) return; const sr = s.getBoundingClientRect(); if (!sr.width) return; const br = b.getBoundingClientRect(); if (!br.width) return;
   const dx = Math.round((sr.left + sr.width / 2) - (br.left + br.width / 2) + (b._bvdx || 0)); if (dx !== (b._bvdx || 0)) { b._bvdx = dx; b.style.translate = dx ? dx + 'px 0' : ''; } } /* (its transform only moves it up and down, so the centres compare as drawn; 'translate' sits outside its scale) */
 const PC_NO_GREEN = true; /* v0.43 (Neil 15 Dec: "When pin cam shows up and we say Dart we don't need to also say GREEN! in yellow"): no ON THE GREEN stamp after the pin cam's sticker; false = as v0.42 */
+const PC_GIMME_WAIT = 150; /* v0.65 (Neil 15 Dec: "When pin cam plays. Let's wait 150ms longer before we show post hole modal (when next one is a gimmie)"): ms more before the hole card after a pin cam shot that leaves a gimme; 0 = as v0.63 */
+const pcGimmeEnd = S => !!(S && S.end && !S.holed && S.endLie === 'green' && Math.hypot(PIN.u - S.end.u, PIN.v - S.end.v) * 3 < 4.5); /* (finishShot's own gimme test: reads 4 ft or less on the green) */
 function callLie(S, L, at) { /* the caddie's call and the big stamp for where the ball is */
   const pinD = Math.hypot(PIN.u - at.u, PIN.v - at.v);
   const rv = L === 'water' && ravAt(at.u, at.v), rl = rv && ravLines(at.u, at.v); /* Hunt 9's ravine / bluff (H9_HAZARD) */
