@@ -270,6 +270,7 @@ function shapeName(c = totalCurve(), h = G.height) {
   const hw = h > .3 ? 'High' : h < -.3 ? 'Low' : '';
   if (!cw && !hw) return 'Straight'; if (!cw && h < -.6) return 'Stinger'; if (!cw) return hw; return (hw ? hw + ' ' : '') + cw;
 }
+const H1_AIM = { deg: 1 }; /* v0.69 (Neil 15 Dec, Hunt 1: picked 1 deg after seeing 2 and 3: "ok just move aim 1 degree left of now"; "just like a bit more left than now, should make you safe and also not in the trees on the left"; "show me 2 and 3"): Hunt 1's opening tee shot aimed deg further left (2; 3 the alternative) than the caddie's own plan (kept if a perfect strike in the wind still finishes clear). null = as v0.67 */
 const HUNT_TEE_PLAN = true; /* ROLLBACK: false -> as v385. Neil (16 Nov 20:02): "Let's have 2 on the hunt caddy aim you like 225 off the tee near the left fairway bunker. Driver there is too risky. Same with 8 at the hunt, 220 down the left there." With it on, the caddie's default off the tee (a re-tee too) on the Hunt's 2nd and 8th is a lay-up: not the driver but the shortest club that gets there for this golfer's power (TP_ROLL: the run-out it allows for when it picks), aimed at TEE_PLAN's spot, where it FINISHES on the fairway's left side (2: 225 yds, short of the left fairway bunker; 8: 220 yds). The landing target is that spot less the run-out a perfect calm strike of the plan really has (one roll of the plan's own flight), then the usual carry fit (caddieFitG: slope and wind). Can't get there: the longest non-driver club, full, down the same line. Any other club you pick (not the driver) aims down the same line; the driver gets v385's aim. The caddie says why (preLayup) */
 __SP.$fd5ec2ee = () => { if (HUNT_TEE_PLAN) VOICE.neil.preLayup = ['Driver brings trouble in. {club}, left side.', 'Lay it back to {Y}, left side by the bunker.', 'Leave the driver. {club} down the left.', '{club} to {Y}. Left side, nice and easy.'];
 }; /* HUNT_TEE_PLAN: everyone falls back to these ('bunker' only where the plan's spot has one) */
@@ -880,6 +881,11 @@ function* downRunG() { /* DOWN_RUN: -> true when it changed the caddie's club or
   put(s0); yield* psG(); return false; }
 __SP.$cd9224c3 = () => { if (DOWN_RUN) window.__DR = { get tr() { return downRunG.tr; }, get err() { return downRunG.err; } };
 }; /* DOWN_RUN: test hook */
+function* hunt1AimG() { /* H1_AIM: -> true when it turned Hunt 1's tee aim; G.h1a says what it did (tests) */
+  G.h1a = null; if (!H1_AIM || !H1_AIM.deg || CID !== 'hunt' || !HOLE || HOLE.n !== 1 || G.lie !== 'tee' || !G.ball || G.modeManual || G.mode !== 'full' || Math.hypot(G.ball.u, G.ball.v) > 15) return false;
+  const wv = caddieWv(), d0 = G.dir, a = Math.atan2(d0.u, d0.v) - H1_AIM.deg * Math.PI / 180; G.dir = { u: Math.sin(a), v: Math.cos(a) }; yield* psG();
+  const E = F3.slice ? yield* windEndG(wv) : windEnd(wv); if (!E || E.tree || E.wet || E.u == null) { G.dir = d0; yield* psG(); G.h1a = { kept: true }; return false; } /* (a perfect strike in the wind must still finish clear) */
+  G.h1a = { deg: -H1_AIM.deg, fin: { u: +E.u.toFixed(1), v: +E.v.toFixed(1) } }; G.caddieTree = false; return true; }
 function* caddieFitG(atPin) {
   G.caddieShort = false; G.caddieLong = false; G.caddieTree = false; G.caddieFl = null; if (CADDIE_CARRY) { const T = PUNCH_CLUB && G.ball ? targetUV() : null; yield* caddieCarryG(atPin); if (T) G.fitT = { ...T, atPin, ball: G.ball, dir: G.dir, D: G.D, club: G.club, mode: G.mode }; return; } /* PUNCH_CLUB: the spot this fit aimed the shot at, and what it left (a later move, e.g. a tree escape, makes it stale) */ if (atPin ? !CADDIE_ELEV : !AIM_ROLLFIT) return; if (!G.ball || G.mode === 'putt' || G.mode === 'sand' || G.lie === 'green') return;
   const b = G.ball, F = dmax(), lo = dmin(), a0 = Math.atan2(G.dir.u, G.dir.v), D0 = G.D, bad = l => l === 'water' || l === 'ob' || l === 'sand' || l === 'trees';
@@ -1048,7 +1054,8 @@ function* setupShotG(u, v, lie, pfOff = false) { TT_EP++; /* (CADDIE_TREE_TOPS /
   if (TEE_TURN && G.lie === 'tee' && (yield* teeTurnG())) { placeBall(); updateHUD(); tracerDirty = true; } /* TEE_TURN: the default's perfect strike ends in a tree: turn away from it */
   if (TREE_MARGIN && G.lie === 'tee' && (yield* treeMarginG())) { placeBall(); updateHUD(); tracerDirty = true; }
   if (TEE_CHUTE && G.lie === 'tee' && (yield* teeChuteG())) { placeBall(); updateHUD(); tracerDirty = true; }
-  if (HAZ_AIM && G.lie === 'tee' && (yield* hazAimG())) { placeBall(); updateHUD(); tracerDirty = true; } /* HAZ_AIM (v0.36): the aim weighs the golfer's miss spread against the penalty areas near it */ /* TEE_CHUTE (v941): room for an ordinary push or pull past the trees by the tee */ /* TREE_MARGIN: room either side for an ordinary miss */ /* TEE_FINISH: the default tee shot has to finish safe (else a lay-up that does) */
+  if (HAZ_AIM && G.lie === 'tee' && (yield* hazAimG())) { placeBall(); updateHUD(); tracerDirty = true; }
+  if (H1_AIM && G.lie === 'tee' && (yield* hunt1AimG())) { placeBall(); updateHUD(); tracerDirty = true; } /* H1_AIM (v0.69): Hunt 1's tee, a little further left */ /* HAZ_AIM (v0.36): the aim weighs the golfer's miss spread against the penalty areas near it */ /* TEE_CHUTE (v941): room for an ordinary push or pull past the trees by the tee */ /* TREE_MARGIN: room either side for an ordinary miss */ /* TEE_FINISH: the default tee shot has to finish safe (else a lay-up that does) */
 }
 function setupShot0(u, v, lie) { return runG(setupShotG(u, v, lie)); }
 /* TREE_UNSTICK: a ball never rests inside a trunk or a crown that comes down to the grass: out to the nearest free spot (straight out from the trunk, else round it), never into water or OB */
