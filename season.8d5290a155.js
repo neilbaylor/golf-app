@@ -933,6 +933,7 @@ html.seaRound #flyUI .recFly,html.seaRound #flyUI .recPace{display:none!importan
 .seaMed{position:absolute;left:-10px;top:-8px;width:30px;height:30px;box-sizing:border-box;border-radius:50%;background:#ffd23f;border:2.5px solid var(--ink,#1d2a1a);box-shadow:2px 2px 0 var(--ink,#1d2a1a);display:flex;align-items:center;justify-content:center;font:12px/1 var(--font-display,'Luckiest Guy',system-ui);letter-spacing:.02em;color:var(--ink,#1d2a1a);padding-top:2px;transform:rotate(-8deg);pointer-events:none;z-index:4}
 .seaMed.one{font-size:16px}.seaMed{width:auto;min-width:30px;padding-left:7px;padding-right:6px;border-radius:15px;gap:3px}.seaMed::after{content:'';width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--ink,#1d2a1a);margin-top:-2px;flex:none} /* v993: the badge's caret: tap for the leaderboard */ /* v979: a single digit fills the circle */ /* (v977: always yellow, was pink when leading) */
 html:not(.seaRound) .seaMed{display:none}
+.seaMed{background:#1d2a1a;color:#fffaf0}.seaMed::after{border-top-color:#fffaf0} /* v0.98: ink, was yellow */
 #seaPanel{position:fixed;z-index:60;width:220px;display:flex;flex-direction:column;background:#fffaf0;border:2.5px solid #1d2a1a;border-radius:16px;box-shadow:3px 5px 0 rgba(29,42,26,.85);overflow:hidden;font-family:var(--font-hand,'Patrick Hand',system-ui);color:#1d2a1a}
 #seaPanel[hidden],#seaSheet[hidden]{display:none}
 #seaPanel .sp-h{display:flex;align-items:center;gap:8px;padding:0 8px 0 0;border-bottom:2.5px solid #1d2a1a;color:#fffaf0}
