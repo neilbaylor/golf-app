@@ -3,6 +3,7 @@
 // Multiplayer: a WebSocket endpoint at /mp on the same port (a minimal hand-rolled RFC 6455, no packages), rooms in memory.
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const ELD = require('perf_hooks').monitorEventLoopDelay({ resolution: 10 }); ELD.enable(); /* /mp/stats: event-loop delay (how late the server answers), for load profiling */
+const STATUS_BAR = 'black'; /* v0.96 STATUS_SOLID (Neil 15 Dec: iOS 26 blurs whatever is drawn under a translucent status bar in the home-screen app; "let's just do 2"): a solid status bar, the game below it; 'black-translucent' = as before (re-add the app either way: iOS keeps the style it was added with) */
 const HEAD = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Tee Party</title>
@@ -15,7 +16,7 @@ const HEAD = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Tee Party","url":"https://teeparty.fun/"},{"@type":"VideoGame","name":"Tee Party","url":"https://teeparty.fun/","description":"A free and fast 3D golf game for your phone. Pull back and flick to swing, play multiple courses and challenge your friends. No download needed.","image":"https://teeparty.fun/icons/share-1200x630.png?v=4","genre":"Sports","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}]}</script>
 <meta name="theme-color" content="#1d2a1a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Tee Party">
+<meta name="apple-mobile-web-app-status-bar-style" content="${STATUS_BAR}"><meta name="apple-mobile-web-app-title" content="Tee Party">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=2">
 <!-- SEO_META (Neil 1 Dec 08:14, "we look weird in Google, can we change what appears there?"): a real description for search results, the site name, and a share card (1200x630) for links in messages and social apps; the game's own text is marked data-nosnippet so Google doesn't quote the HUD -->
