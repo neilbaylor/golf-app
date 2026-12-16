@@ -949,7 +949,7 @@ html:not(.seaRound) .seaMed{display:none}
 .sea-dsp{font-family:var(--font-display,'Luckiest Guy',system-ui);letter-spacing:.03em;font-weight:400}
 .sea-fr{display:grid;grid-template-columns:24px 24px minmax(0,1fr) 32px 28px;gap:6px;align-items:center;height:29px;padding:0 9px;border-bottom:1.5px dashed #c9b98f}
 .sea-fr.me{background:#fff3b8;box-shadow:inset 0 0 0 2.5px #ff5fa2}
-.sea-fr.hd{height:20px;font-size:10px;opacity:.6;border-bottom:0;padding-top:3px}
+.sea-fr.hd{height:20px;font-size:10px;opacity:.6;border-bottom:0;padding-top:3px}#flyUI .seaFly .sea-fr.hd{height:18.5px} /* v1.05: the first row 1.5px higher */
 .sea-fr .p{font-family:var(--font-display,'Luckiest Guy',system-ui);font-size:13px;text-align:center;padding-top:2px}
 .sea-fr img{width:24px;height:24px;border-radius:50%;border:2px solid #1d2a1a;box-sizing:border-box;background:#bfe6ff}
 .sea-fr b{font-weight:400;font-size:16px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
