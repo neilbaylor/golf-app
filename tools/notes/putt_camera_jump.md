@@ -117,3 +117,13 @@ app74x (same, PUTT_CAM_UP off).
   rise / drop from the start, yaw / pitch / fov swing, biggest one-frame step and turn (and when, which view), and the
   views passed. Sideways turns caught too. With his next log, read the putt whose rise is large and its stepAt / view
   changes (flight>result@ms): a rise at the flight->result handoff points at suspect 2 above.
+
+## 16 Dec, v1.17: the second path found
+- Neil's desktop `?prof` log (v1.16, 1799x911, 30 Hz, Peach National 1): two 180° flips, each in the first frames of a
+  putt struck from the overhead view (aimT 1, dn 2.3° from straight down), then a ~140° turn back ~0.3 s later.
+- Cause: puttCamLook eases the held screen-up toward the look's horizontal direction while r = hh/dy is between lo and
+  hi. The wide desktop overhead framing has the camera a touch past its look point, so that direction is the OPPOSITE
+  of the screen-up: the ease flips the picture in 1-2 frames (fast at 30 Hz), and flips it back once the chase camera
+  moves behind the ball. Reproduced in isolation (flip/sim.js: camera at 50 up, screen-up +z, look at -z): v1.16 turns
+  180 then back; v1.17 holds.
+- Fix (v1.17, PUTT_CAM_UP.hold): while the look points against the held screen-up, hold it; resume when it comes round.
