@@ -899,13 +899,13 @@ html.coachNote #coach::after{content:"\2193";background:none;border:0;width:auto
 #resGrid .st small{font-size:8px;letter-spacing:.04em;opacity:.6;white-space:nowrap}
 #resGrid .st b{font-size:13px;padding:1px 3px;border-radius:6px}
 #resGrid .st.good{background:none}
-#resGrid .st.good b{background:rgba(95,224,181,.5)}
+#result.final #resGrid .st.good b{background:rgba(95,224,181,.5)} /* v1.13: none on the post-shot card */
 #resGrid .st.wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:6px;margin-top:11px}
 #resGrid .st.wide .tbar{flex:1;height:16px;margin:0;border-width:2px;overflow:visible}
 #resGrid .st.wide small{font:12px/1 var(--font-display);letter-spacing:.05em;opacity:.8;padding-top:3px} /* the display face sits high: nudge it to the bar's centre line */ /* QUICK · SLOW, readable */
 #resGrid .st.wide .tbar i{border-radius:999px;background:#3fd6a0}
 #resGrid .st.wide .tbar u{top:-6px;bottom:-6px;width:7px;margin-left:-3.5px;border:2px solid var(--ink);border-radius:3px} /* where your swing landed */
-#resGrid .st.wide.good .tbar{box-shadow:0 0 0 2px var(--mint)}
+#result.final #resGrid .st.wide.good .tbar{box-shadow:0 0 0 2px var(--mint)} /* v1.13: none on the post-shot card */
 #resBtns{gap:6px}
 /* RES_BIG (Neil 11-15: "carry and the other data in the post shot table bigger font, too hard to read"): the shot card grows a little and every number and label in it gets bigger; the hole-out and round cards are untouched */
 #app.resBig #result:not(.final):not(.round){box-sizing:border-box;width:min(340px,calc(100% - 24px));padding:8px 12px 10px} /* 340 wide all in (was 298), never closer than 12 px to a side */
@@ -1594,7 +1594,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v1.12';
+const BOOT = { on: true }, BUILD = 'v1.13';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="hunt.a4804c2b4e.js" onerror="__splitFail()"></script>
 <script src="crew.48ee337655.js" onerror="__splitFail()"></script>
