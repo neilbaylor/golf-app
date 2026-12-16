@@ -112,7 +112,8 @@ __SP.RIV_M = () => (RIV_LIVE ? RIV_RX.exec(location.hash) || (OPEN_PICK === 'riv
 __SP.PV_M = () => (PV_LIVE ? PV_RX.exec(location.hash) || (PV_PUBLIC && OPEN_PICK === 'pinevalley' ? ['#pinevalley', undefined] : null) : null); /* (PV_PUBLIC: a fresh load that picked Coniferous opens on it, as RIV_M) */ /* PV_LIVE: opened by a Pine Valley link */
 const TUT_HOLE = true; /* Neil 11-21: the tutorial gets its own hole (an invented par 4, not Hunt 1), at #tutorial-hole while we design it. Nothing of it is built without that link. false = no tutorial course */
 const TUT_GATE = true; /* the tutorial: only what's lit can be touched (false = anything, as v488) */
-const DRIVE_TINT = true; /* Neil 11-21: the result card's Drive stat. Off the tee with less than a driver (every par 3), it's red only if the ball missed both the fairway and the green; a driver keeps the old rule (green for a full-length bomb, else red). false = as v491 */
+const DRIVE_TINT = true;
+const PAR3_CARD = true; /* v1.16 (Neil 16 Dec): the end-of-hole card on a par 3: "Tee shot" (how close it finished) in Drive's place, Fairway a plain "—"; false = as v1.15 */ /* Neil 11-21: the result card's Drive stat. Off the tee with less than a driver (every par 3), it's red only if the ball missed both the fairway and the green; a driver keeps the old rule (green for a full-length bomb, else red). false = as v491 */
 const TUT_READ = true; /* Neil 11-21: the tutorial's putt read comes from the real slope between the ball and the hole (false = the fixed line, as v491) */
 const TUT_AIM_KEEP = true; /* Neil 11-21: in the tutorial the tap that opens aim view never re-aims: it opens on the caddie's line at the green (false = the tap re-aims, as v492) */
 const TUT_PITCH_ONLY = true; /* Neil 11-21: at the tutorial's shot picker only Pitch can be picked, and only Pitch is spotlit (false = the whole row, as v492) */
