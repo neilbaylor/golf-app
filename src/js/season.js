@@ -955,7 +955,7 @@ html:not(.seaRound) .seaMed{display:none}
 .sea-fr img{width:24px;height:24px;border-radius:50%;border:2px solid #1d2a1a;box-sizing:border-box;background:#bfe6ff}
 .sea-fr b{font-weight:400;font-size:16px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sea-fr .t{font-family:var(--font-display,'Luckiest Guy',system-ui);font-size:15px;text-align:right;padding-top:2px}
-.sea-fr .h{font-size:13px;text-align:right;opacity:.65}
+.sea-fr .h{font-size:13px;text-align:right;opacity:.65}.sea-fr .t{padding-top:4.5px}.sea-fr .h{padding-bottom:2px} /* v1.07: both numbers on the row's middle */
 #flyUI .seaFly{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:max(14px,calc(env(safe-area-inset-top,0px) + 4px));width:232px;background:#fffaf0;border:3px solid #1d2a1a;border-radius:16px;box-shadow:3px 5px 0 rgba(29,42,26,.85);overflow:hidden;transform:rotate(1deg);font-family:var(--font-hand,'Patrick Hand',system-ui);color:#1d2a1a;pointer-events:none}
 #flyUI .seaFly .sf-h{display:flex;align-items:center;gap:8px;color:#fffaf0;padding:6px 9px 5px;border-bottom:3px solid #1d2a1a}
 #flyUI .seaFly .sf-h img{width:24px;height:24px;object-fit:contain;flex:none;background:#fffaf0;border:2px solid #1d2a1a;border-radius:50%;padding:2px;box-sizing:border-box}
