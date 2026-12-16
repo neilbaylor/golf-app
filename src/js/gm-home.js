@@ -482,7 +482,7 @@ function showRoundCard() { /* after the last hole: a real scorecard (nine holes 
   const fwH = H.filter(h => h.fw === true || h.fw === false), has = H.some(h => h.putts != null), drv = Math.max(0, ...H.map(h => h.drive || 0));
   const stats = [['Fairways', fwH.length ? `${fwH.filter(h => h.fw).length}/${fwH.length}` : '—'], ['Greens', has ? `${H.filter(h => h.gir).length}/${H.length}` : '—'], ['Putts', has ? sum(H, h => h.putts || 0) : '—'], ['Long drive', drv ? `${Math.round(drv)} yds` : '—']];
   $('#result').classList.add('round');
-  $('#resWord').textContent = ''; $('#resSub').textContent = '';
+  $('#resWord').textContent = ''; $('#resSub').textContent = ''; { const lc = $('#resLie'); if (lc) { lc.hidden = true; lc.textContent = ''; } } /* v0.92 LIE_LINE */
   $('#resCard').innerHTML = `<div class="rc"><div class="rtop"><div class="rwho"><b>${d < 0 ? (WAY_UNDER && d <= -WAY_UNDER ? 'Crazy low!' : 'Under par!') : d === 0 ? 'Level par!' : 'Round done!'}</b>${course} · ${who}</div><div class="rtot"><b>${tot}</b><span>${dt}</span></div></div>${(() => { try { return REC_ON ? REC.cardHtml(H) : ''; } catch (e) { return ''; } })()}${rows.map(table).join('')}<div class="rst">${stats.map(([k, v]) => `<div><i>${k}</i><b>${v}</b></div>`).join('')}</div></div>`;
   $('#resBtns').innerHTML = `<button class="btn quit" data-a="quit">Home</button><button class="btn go" data-a="newround">Play again</button>`; try { if (REC_ON) REC.wire(); } catch (e) {} /* COURSE_RECORDS */
   { const k = d < 0 ? 'roundGood' : d <= H.length ? 'roundOk' : 'roundBad'; setTimeout(() => AV.say(line(k), { mood: k === 'roundGood' ? 'happy' : k === 'roundBad' ? 'sad' : 'neutral', moodFor: 2.5 }), 700); } }
