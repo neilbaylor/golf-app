@@ -108,3 +108,12 @@ Neil (18:05): "kill the putt camera hunt for now, I haven't reproduced it lately
 Scripts: t/hunt.js (scenarios po/pn/pf/ch/ap/ho/rb, per-frame quaternion log, catcher events harvested per scenario),
 t/han.py (analysis), t/pcj.js (tutorial; PHONE + TOUCH), t/rp.js, t/sum.py, t/an.py. Builds: app74 (v0.72 + catcher),
 app74x (same, PUTT_CAM_UP off).
+
+## 15 Dec, v0.97 log and v0.99
+- Neil, v0.97 `?prof` log: "my last putt kinda did one", "jumped up I think". The catcher (v0.74) flagged only two
+  full-shot rises, which are the normal glide back to the ball (glide 0..1.5, y up ~35-70 yd and back over ~1.4 s).
+  Nothing on the putts: no step, pitch turn, rise or flip over their thresholds.
+- v0.99 PROF_CAMJ3: the log's "putt cameras" section: each putt from the stroke to 2.5 s after the ball stops, with
+  rise / drop from the start, yaw / pitch / fov swing, biggest one-frame step and turn (and when, which view), and the
+  views passed. Sideways turns caught too. With his next log, read the putt whose rise is large and its stepAt / view
+  changes (flight>result@ms): a rise at the flight->result handoff points at suspect 2 above.
