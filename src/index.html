@@ -187,7 +187,6 @@ if (HOME_WIDE) document.documentElement.classList.add('hwide');
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Patrick+Hand&family=Caveat:wght@700&display=swap">
-<style>#edgeSurf{display:none}@supports (-webkit-touch-callout: none) and (background-clip: text){html:not(.noEdge) #edgeSurf{display:block;position:fixed;left:0;right:0;top:0;height:11px;z-index:2147483646;pointer-events:none;background-color:#4f8cce;-webkit-background-clip:text;background-clip:text}html.seaOpen:not(.noEdge) #edgeSurf{background-color:#246f3e}} /* v0.89 EDGE_SURF: WebKit's top-edge sampler finds this fixed strip (11px, over its 10px thin-border cutoff) and colours the status-bar area from it instead of blurring the page; the background is clipped to the (empty) text, so nothing paints over the game */</style>
 <style>
 :root{
   /* Layout: full-bleed 3D course in a phone column; sticker-book HUD pinned top and bottom, swing dial centre-bottom */
@@ -1595,7 +1594,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v0.93';
+const BOOT = { on: true }, BUILD = 'v0.94';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>
@@ -1613,4 +1612,3 @@ const __SP = {}; /* the module files' outlined code, run by game.js in source or
 <script src="%%gm-mp%%" onerror="__splitFail()"></script>
 <script src="%%game%%" onerror="__splitFail()"></script>
 <script>try { if (localStorage.getItem('tp_season_on') !== '0') document.write('<script src="' + __splitN.season + '"><\/script>'); } catch (e) {} /* SEASON (v0.81 SEA_ALL, Neil 15 Dec: "turn tour on for everyone"): on unless this device opted out with #season-off */</script>
-<div id="edgeSurf" aria-hidden="true"></div><script>try { if (/[?&]edge=0/.test(location.search)) document.documentElement.classList.add('noEdge'); } catch (e) {} /* v0.89 EDGE_SURF: ?edge=0 = without it, for a side-by-side */</script>
