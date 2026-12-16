@@ -106,7 +106,7 @@ __SP.REC = () => ((() => {
   function tab(f) { if (f === mf || !mb) return; mf = f; const T = mb.querySelector('.recTabs'), k = TABS.findIndex(t => t[0] === f); if (T) { T.style.setProperty('--k', k); for (const b of T.querySelectorAll('button')) { const o = b.dataset.f === f; b.classList.toggle('on', o); b.setAttribute('aria-selected', o); } }
     mb.querySelector('.recList').innerHTML = rows(board(mc, f), mc, f); } /* (v874: the toggle slides and only the rows change: the card stays put) */
   function tee() { /* a hole starts (tpaHole): the round's first tee asks the server for its token */
-    try { $('#result').classList.remove('recOn'); mid(); } catch (e) {} const c = CID; if (!REC_ON || mp() || !on(c)) { if (st) { st = null; save(); } return; }
+    try { $('#result').classList.remove('recOn'); mid(); } catch (e) {} const c = CID; if (!REC_ON || mp() || !on(c) || NINE.one) { if (st) { st = null; save(); } return; } /* (v1.08 PLAYOFF_REAL: the tour's one-hole playoff is never a record round) */
     const f = fmt(c);
     if (HOLE_N === NINE.first(c) && !(ROUND.holes || []).length) { const s0 = st = { c, f, h: [], id: null };
       if (REC_LATER) { const t = pick(); if (t) { s0.id = t.id; s0.k = t.k; s0.at = t.at; s0.a = Math.max(0, Date.now() - t.at); s0.q = 1; save(); spare(); send(); return; } } save(); /* REC_LATER: the spare (no wait, works offline), then a fresh one for next time */

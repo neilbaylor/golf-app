@@ -281,12 +281,12 @@ const NINE_OVERLAP = 'all';
 const FLY_HUD1 = true; /* v993 (Neil 13 Dec): the golfer tile on the first hole's fly-over too (single player). false = as v992 */
 const FLY_HUD = true; /* Neil (11-16 17:43): during a hole's fly-over your golfer tile with your score stays on screen (not on the round's first hole). false = the whole HUD hides as before */
 const NINES_PICK = true; /* undo switch (Neil 11-16, picked option F): an 18-hole course plays the front 9, the back 9 or all 18 (two round F9 / B9 stickers under its selected card: NINEUI). false = every course plays all its holes, exactly as v359 */
-const NINE = { mp: null, /* NINES_PICK: which holes a round on this course plays. Saved per course (sg_nine_<id>, default 18); in an MP room the room's pick (mp) instead. A nine is a stretch of the course's own list: f9 = 1-9, b9 = 10-18 (HOLE_N stays the place in that list) */
+const NINE = { mp: null, one: null, /* PLAYOFF_REAL (v1.08, season.js): { c, h } while the tour's playoff is on: the round is that one hole (h, the place in the course's list) of course c; null = none */ /* NINES_PICK: which holes a round on this course plays. Saved per course (sg_nine_<id>, default 18); in an MP room the room's pick (mp) instead. A nine is a stretch of the course's own list: f9 = 1-9, b9 = 10-18 (HOLE_N stays the place in that list) */
   list(cid) { const c = COURSE_DEF[cid] || COURSE_DEF.hunt; return c.list || (c.list = c.holes()); },
   has(cid) { return NINES_PICK && !!COURSE_DEF[cid] && NINE.list(cid).length === 18; },
   get(cid) { if (!NINE.has(cid)) return '18'; if (NINE.mp) return NINE.mp; let v = null; try { v = JSON.parse(localStorage.getItem('sg_nine_' + cid)); } catch (e) {} return v === 'f9' || v === 'b9' ? v : '18'; },
   set(cid, v) { try { localStorage.setItem('sg_nine_' + cid, JSON.stringify(v)); } catch (e) {} },
-  span(cid, v) { const n = NINE.list(cid).length; if (!NINE.has(cid)) return [1, n]; v = v || NINE.get(cid); return v === 'f9' ? [1, 9] : v === 'b9' ? [10, 18] : [1, 18]; },
+  span(cid, v) { if (!v && NINE.one && NINE.one.c === cid) return [NINE.one.h, NINE.one.h]; /* (PLAYOFF_REAL: a one-hole round) */ const n = NINE.list(cid).length; if (!NINE.has(cid)) return [1, n]; v = v || NINE.get(cid); return v === 'f9' ? [1, 9] : v === 'b9' ? [10, 18] : [1, 18]; },
   first: cid => NINE.span(cid)[0], last: cid => NINE.span(cid)[1],
   next: (cur, k) => cur === '18' ? k : cur === k ? '18' : k, /* lit = the nines you'll play: both lit (18), tap one = just that nine; tap the lit one again = 18; tap the other = that nine */
   sub(cid, v) { v = v || NINE.get(cid); const [a, b] = NINE.span(cid, v), H = NINE.list(cid).slice(a - 1, b); return `${v === 'f9' ? 'Front 9' : v === 'b9' ? 'Back 9' : H.length + ' holes'} · Par ${H.reduce((t, h) => t + h.par, 0)}`; },
