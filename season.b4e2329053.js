@@ -148,7 +148,7 @@ const poKey = () => S.f.pl.h + '|' + S.f.pl.alive.join();
 const poLive = () => liveOk() && !!S.live.po && poOn() && !S.f.pl.done;
 function poOne(on) { try { NINE.one = on ? { c: ev(S.f.ev).cid, h: S.f.n } : null; } catch (e) {} } /* the game's round is the last hole alone (gm-holes NINE.span) */
 function poPlayed(d, quit) { /* PLAYOFF_REAL: you're in with d on playoff hole h (quit: you walked off): who's out, who's won, what the card says */
-  const P = S.f.pl, h = P.h, dr = { ...P.draw }, best = poBest(), o = { k: S.live ? S.live.k : 0, kind: '', txt: '' };
+  const P = S.f.pl, h = P.h, dr = { ...P.draw }, best = poBest(), o = { k: S.live ? S.live.k : 0, kind: '', txt: '', h }; /* (v1.09: h, for the card's line) */
   P.res.push({ h, me: quit ? null : d, o: dr });
   if (!quit && d < best) { P.out.push(...P.alive.map(w => [w, h])); P.alive = []; P.done = { win: S.who, h }; o.kind = 'win'; o.txt = `Your ${poW(d, 0).toLowerCase()} wins ${h > 1 ? `it on the ${ord(h)} extra hole` : 'the playoff'}!`; }
   else if (!quit && d === best) { const gone = P.alive.filter(w => dr[w] > best); P.out.push(...gone.map(w => [w, h])); P.alive = P.alive.filter(w => dr[w] === best); P.h++; poDeal();
@@ -181,8 +181,11 @@ function poCard(rs) { /* the end-of-hole card on the playoff hole: what happened
   if (!(PLAYOFF_REAL && S && S.live && S.live.po && poOn()) || rs.classList.contains('round') || !B || HOLE_N !== S.f.n) { if (el0) el0.remove(); return; }
   if (B.querySelector('[data-po]')) return; const P = S.f.pl; let o = P.last && P.last.k === S.live.k ? P.last : null; /* (already counted: shown again as it was) */
   if (!o) { if (P.done || !liveOk() || !B.querySelector('[data-a="restart"],[data-a="finish"],[data-a="nexthole"]')) { if (el0) el0.remove(); return; } o = poPlayed(G.stroke - HOLE.par); } /* (only a holed ball's card has those) */
-  const el = el0 || document.createElement('div'); el.className = 'seaPoL'; el.innerHTML = `<b class="sea-dsp">Playoff</b>${esc(o.txt)}`; B.before(el);
+  const el = el0 || document.createElement('div'); el.className = 'seaPoL'; if (el._t !== o.txt) { el._t = o.txt; el.innerHTML = `<div class="pc-f">${rig('chip', 38, 'listen', { head: true })}</div><div class="pc-t"><div class="sea-dsp pc-n">Chip · TPTV</div><p class="pc-l"></p></div>`; poType(el, o.txt); } B.before(el); /* v1.09 PO_CHIP: Chip says it */
+  { const sb = rs.querySelector('#resSub'); if (sb) sb.textContent = `Playoff · Hole ${o.h || Math.max(1, (S.f.pl.h || 1) - (o.kind === 'tie' ? 1 : 0))} · ${poThe()}`; } /* v1.09: the line under the score word */
   B.innerHTML = o.kind === 'tie' ? `<button class="btn quit" data-a="quit" data-po="1">Quit</button><button class="btn go" data-a="restart" data-po="1">Playoff · Hole ${P.h} ›</button>` : `<button class="btn go" data-a="finish" data-po="1">Final Board ›</button>`; }
+let poRAF = 0; function poType(el, t) { cancelAnimationFrame(poRAF); const p = el.querySelector('.pc-l'), sv = el.querySelector('.pc-f svg'), talk = on => { if (sv) sv.setAttribute('class', `tpr tp-live tp-${on ? 'always' : 'listen'} rig-chip`); }; if (!p) return; if (!SEA_TYPE) { p.textContent = t; return; } p.innerHTML = '<span></span><span style="opacity:0"></span>'; const a = p.firstChild, b = p.lastChild; b.textContent = t; talk(true); const t0 = performance.now(), clk = typeClock(t); let n = 0, pz0 = false;
+  const step = now => { if (!p.isConnected) return; const k = clk(now - t0); if (TYPE_PAUSE && TYPE_PAUSE.mouth) { const pz = typePaused(t, now - t0); if (pz !== pz0) { pz0 = pz; talk(!pz); } } if (k !== n) { n = k; a.textContent = t.slice(0, n); b.textContent = t.slice(n); } if (n < t.length) poRAF = requestAnimationFrame(step); else talk(false); }; poRAF = requestAnimationFrame(step); } /* v1.09 PO_CHIP: Chip's line types out on the card (as his fly-over line) */
 function poEnd() { if (!(S && S.live && S.live.po && poOn() && S.f.pl.done) || typeof QUIT === 'undefined') return false; try { poOne(false); $('#result').classList.add('round'); QUIT.home(); return true; } catch (e) { console.error(e); return false; } } /* Final Board ›: no one-hole round card, home (the tour comes back on the final board) */
 function poHook() { if (!PLAYOFF_REAL) return; poGreet();
   try { const os = AV.say; AV.say = function () { if (poQuiet) return; return os.apply(this, arguments); }; } catch (e) {}
@@ -322,7 +325,7 @@ const rig = (who, sz, talk, opts = {}) => { const tall = opts.head ? sz : Math.r
   return `<svg role="img" aria-label="${who === 'chip' ? 'Chip Doyle, TPTV play-by-play' : 'Fern Birdwell, TPTV on-course reporter'}" width="${sz}" height="${tall}" viewBox="${vb}" class="tpr tp-live tp-${talk} rig-${who}" style="display:block;overflow:hidden">${who === 'chip' ? SA_CHIP() : SA_FERN(!!opts.headset, !opts.headset && !opts.head)}</svg>`; };
 const SEA_TYPE = { cps: 30, read: 1500, perCh: 14 }; /* v957: the booth's lines type out (letters a second); then at least read ms (or perCh ms a letter) to read before the next. null = as v956 */
 let typeRAF = 0;
-const TYPE_PAUSE = { ms: 500, mouth: true }; /* (v1.06: 320 -> 500, the mouth stops for it) */ /* v1.04 (Neil 15 Dec: "take a small break after a period or exclamation mark"): a typed line stops ms after each sentence's . ! ? (followed by a space); null = no pauses */
+const TYPE_PAUSE = null; /* (v1.09b, Neil: 'go back to the old way'; was { ms: 500, mouth: true }) */ /* (v1.06: 320 -> 500, the mouth stops for it) */ /* v1.04 (Neil 15 Dec: "take a small break after a period or exclamation mark"): a typed line stops ms after each sentence's . ! ? (followed by a space); null = no pauses */
 const typeStops = t => { const o = []; if (TYPE_PAUSE) for (let i = 0; i < t.length - 1; i++) if ('.!?'.includes(t[i]) && /[\s]/.test(t[i + 1])) o.push(i + 1); return o; }; /* (TYPE_PAUSE: the letter counts after which it stops) */
 const typePaused = (t, el) => { if (!TYPE_PAUSE) return false; const cps = SEA_TYPE.cps, pm = TYPE_PAUSE.ms; let e = el; for (const s of typeStops(t)) { const ts = s * 1000 / cps; if (e < ts) return false; if (e < ts + pm) return true; e -= pm; } return false; }; /* v1.06: inside a sentence's pause? */
 const typeClock = t => { const st = typeStops(t), cps = SEA_TYPE.cps, pm = TYPE_PAUSE ? TYPE_PAUSE.ms : 0; return el => { let k = 0, e = el; for (const s of st) { const ts = s * 1000 / cps; if (e < ts) break; k = s; if (e < ts + pm) return Math.min(t.length, s); e -= pm; } return Math.min(t.length, Math.floor(e * cps / 1000)); }; }; /* TYPE_PAUSE: letters shown after el ms, with the stops */
@@ -1113,7 +1116,7 @@ html:not(.seaRound) .seaMed{display:none}
 #seaPanel.po .sp-h>.sea-dsp{white-space:nowrap}
 .sea-fr.po{grid-template-columns:24px minmax(0,1fr) 32px 26px}
 .sea-fr.po.out{opacity:.45}.sea-fr.po.out img{filter:grayscale(1)}
-#result .seaPoL{margin:10px 0 2px;padding:7px 11px 6px;background:#1d2a1a;color:#fffaf0;border-radius:12px;font:17px/1.2 var(--font-hand,'Patrick Hand',system-ui);text-align:left}
+#result .seaPoL{margin:10px 0 12px;padding:8px 11px 9px;background:#1d2a1a;color:#fffaf0;border-radius:12px;font:16px/1.15 var(--font-hand,'Patrick Hand',system-ui);text-align:left;display:flex;align-items:center;gap:9px}#result .seaPoL .pc-f{flex:none;width:42px;height:42px;border-radius:50%;background:#bfe6ff;border:2.5px solid #ffd23f;overflow:hidden;box-sizing:border-box;display:flex;align-items:center;justify-content:center}#result .seaPoL .pc-t{min-width:0;flex:1}#result .seaPoL .pc-n{font-size:11px;line-height:1;letter-spacing:.03em;color:#ffd23f;margin-bottom:3px}#result .seaPoL .pc-l{margin:0} /* v1.09 PO_CHIP: the fly-over's Chip strip */
 #result .seaPoL b{display:inline-block;font-size:11px;font-weight:400;background:#ff5fa2;color:#fff;border:2px solid #fffaf0;border-radius:7px;padding:3px 6px 0;margin-right:7px;vertical-align:1px}
 `;
 
