@@ -970,7 +970,9 @@ __SP.GEESE = () => ((() => { /* TUT_SCENE: geese grazing in the drive zone. Spri
       const k = g.st === 'off' && g.d <= 0 ? (Math.floor(g.f / .14) % 2 ? 'fly1' : 'fly2') : g.st === 'walk' ? (Math.floor(g.wt / .16) % 2 ? 'walk' : 'up') : g.down && g.st === 'graze' ? 'down' : 'up', t = tex(k, g.face); if (g.m.map !== t) { g.m.map = t; g.m.needsUpdate = true; }
       const bob = g.st === 'walk' ? .05 * Math.abs(Math.sin(g.wt * 9)) : 0; s.position.set(g.u, groundHeight(g.u, g.v) + g.y + bob, -g.v); } }
   function reset() { const G0 = HS && HS.ud && HS.ud.geese; if (!G0) return; G0.gone = false; G0.t0 = 0; for (const g of G0.L) { Object.assign(g, { u: g.u0, v: g.v0, y: 0, st: 'graze', down: R() < .5, t: R() * 3, d: 0, f: 0, wt: 0 }); g.s.visible = true; g.s.position.set(g.u, groundHeight(g.u, g.v), -g.v); } } /* TUT_AGAIN_INPLACE: back grazing where they started */
-  return { build, update, reset }; })());
+  const KINDS = ['up', 'down', 'walk', 'fly1', 'fly2'], sentW = new WeakSet(); /* TUT_PRE geese: every frame update() can show */
+  function preOne() { for (const k of KINDS) for (const f of [0, 1]) if (!T[k + f]) return tex(k, f); return null; } /* the next missing frame drawn (its texture; null: none left) */
+  return { build, update, reset, preOne, texs: () => Object.values(T), sent: (t, v) => v ? sentW.add(t) : sentW.has(t) }; })());
 function buildFountain() { const F = AUGD && AUGD.FOUNTAIN; if (!F) return; /* Hunt 5 and 6: the pond's aerating fountain. One quad, turned to the camera about the vertical in its vertex shader; no lights, no shadow, no ball contact */
   const Wd = F.h * 1.12, H = Wd * 672 / 512, gy = groundHeight(F.u, F.v), geo = new THREE.PlaneGeometry(Wd, H); geo.translate(0, H / 2 - 12 / 672 * H, 0); /* the art's foot sits 12 px off its bottom edge */ fountainMat(null, geo, F, gy); }
 function fountainMat(tex, geo, F, gy) { /* the fountain's material, and with geo its mesh into the hole (buildFountain); SHADER_WARM_HUNT takes the material alone (geo null), the very same shader */
