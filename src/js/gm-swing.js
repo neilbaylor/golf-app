@@ -1009,7 +1009,7 @@ function launch(sw) {
   if (G.mode === 'sand' && SAND_TOTAL) carry *= plan.cf || 1;                 /* sand: meter = where it finishes, fly only the carry part */
   if (G.mode === 'sand' && G.lieRoll < 1) carry /= G.lieRoll; // explosion shot: the sand is already priced in
   let launchA = plan.launchL + (Math.random() - .5) * (1.2 + (1 - q) * 2.5) * risk; if (flub === 'blade') launchA *= .4; const startP = plan.p;
-  const lad = LIE_APEX ? lieApexDrop(q) : 1; if (lad !== 1) launchA *= lad; /* LIE_APEX: a worse strike from a bad lie launches lower */
+  const lad = LIE_APEX ? (LIE_THIN && !quick ? 1 : lieApexDrop(q)) : 1; /* (v1.10 LIE_THIN: only a thin strike) */ if (lad !== 1) launchA *= lad; /* LIE_APEX: a worse strike from a bad lie launches lower */
   if ((LIES[G.lie].f || 1) < 1 && G.mode !== 'putt' && !(LIE_APEX && lieApexOn())) { // off a less-than-perfect lie the ball comes out a bit higher or lower: a flush strike barely varies, a poor one a little more (never wild)
     const spread = .04 + .1 * (1 - q); launchA *= 1 + clamp((Math.random() * 2 - 1) * spread, -.13, .13); }
   const tilt = clamp(plan.tiltL - th * smk * 1.6, -48, 48);                         // swing path: curve opposite the swipe
