@@ -909,6 +909,10 @@ const CSS = `
 #season .sea-lbx{width:40px;height:40px;border-radius:50%;border:2.5px solid #1d2a1a;background:#fffaf0;color:#1d2a1a;display:grid;place-items:center;padding:0;flex:none;box-shadow:2px 3px 0 #1d2a1a;cursor:pointer}#season .sea-lbx svg{width:15px;height:15px}#season .sea-lbx:active{transform:translate(0,2px);box-shadow:1px 1px 0 #1d2a1a}
 #season .sea-lbm .sea-tab{border-width:3px;border-radius:14px;box-shadow:3px 4px 0 #1d2a1a;color:#1d2a1a}#season .sea-lbm .sea-lb{height:min(var(--row),32px)}#season .sea-lbm .sea-lb.lbgap{height:18px;line-height:1}
 #season .sea-lbn{font-size:14px;line-height:1.15;opacity:.85;text-align:center}
+#season .sea-tab>.sea-lb:last-child,#season .sea-tab>.sea-mr:last-child{border-radius:0 0 14.5px 14.5px} /* v0.90: the pink ring follows the table's corner */
+#season .sea-lbm .sea-tab{overflow:visible}#season .sea-lbm .sea-tab>.sea-lb.hd{border-radius:11px 11px 0 0}#season .sea-lbm .sea-tab>.sea-lb:last-child{border-radius:0 0 11px 11px} /* v0.90: no clip mask in the tilted card (soft edge on iPhone) */
+#season .sea-pill:active{transform:translate(0,2px);box-shadow:1px 1px 0 #1d2a1a} /* v0.90 PRESS_SMALL */
+#boot .appBtn.mpBtn.seaBtn:active,.appBtn.mpBtn.seaBtn:active{transform:translate(0,2px) rotate(2deg);box-shadow:1px 1px 0 var(--ink,#1d2a1a)}
 @media (prefers-reduced-motion:reduce){#season .sea-lbm{animation:none}}
 #season .sea-cb .sea-pill{font-size:15px;padding:10px 16px 6px}
 #season .sea-endb{background:#fffaf0;color:#c41f62}

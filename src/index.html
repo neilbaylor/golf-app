@@ -642,7 +642,7 @@ html.nineOv #boot #mpLobby .course .nineBtns,html.nineOvAll #boot .course .nineB
 #boot .appBtn{appearance:none;display:flex;align-items:center;gap:5px;font:13px/1 var(--font-hand);color:var(--ink);background:var(--paper);border:2.5px solid var(--ink);border-radius:10px;box-shadow:2px 2px 0 var(--ink);padding:5px 9px 5px 7px;cursor:pointer}
 #boot .appBtn svg{width:15px;height:15px}
 #boot .appBtn.ic{padding:6px}
-#boot .appBtn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink)}
+#boot .appBtn:active{transform:translate(0,2px);box-shadow:1px 1px 0 var(--ink)}
 [hidden]{display:none!important} #result.pre[hidden]{display:block!important;transform:translateX(-300vw)!important;animation:none!important} /* CARD_PREBUILD: the hole card laid out off-screen (left) while it's built, never while shown; nothing inherited changes when it shows, so its insides keep their styles */ /* the game's own rule, so hidden panels stay hidden on any host */
 #ver{display:none}
 #holePill{position:absolute;inset:0;z-index:1001;background:rgba(29,42,26,.12);pointer-events:none} /* the small between-holes loader (Neil's mock): only while the next hole isn't built yet */
@@ -996,6 +996,7 @@ html.uiS #app #boot::before{margin-bottom:calc(-1 * clamp(10px,calc(2.2vh / var(
 #boot .appBtn.mpBtn{font:16px/1 var(--font-display);letter-spacing:.05em;text-transform:uppercase;background:var(--pink);color:#fff;text-shadow:0 1.5px 0 rgba(29,42,26,.55);padding:8px 13px 5px 10px;border-radius:12px 9px 13px 8px;transform:rotate(-2deg);box-shadow:2px 3px 0 var(--ink)}
 #boot .appBtn.mpBtn svg{width:23px;height:18px;margin-top:-3px}
 #boot .appBtn.mpBtn.offline{background:var(--paper-2);color:var(--ink);text-shadow:none;opacity:.85}
+#boot .appBtn.mpBtn:active{transform:translate(0,2px) rotate(-2deg);box-shadow:1px 1px 0 var(--ink)} /* v0.90 PRESS_SMALL */
 #mpCode{position:absolute;inset:0;z-index:72;display:flex;align-items:center;justify-content:center;background:rgba(20,32,16,.5);padding:20px}
 .mpCodeCard{width:min(330px,100%);padding:16px 16px 14px;text-align:center;transform:rotate(-.6deg);animation:drop .45s cubic-bezier(.3,1.6,.5,1)}
 .mpCodeCard b{display:block;font:26px/1 var(--font-display);letter-spacing:.04em}
@@ -1594,7 +1595,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v0.89';
+const BOOT = { on: true }, BUILD = 'v0.90';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>
