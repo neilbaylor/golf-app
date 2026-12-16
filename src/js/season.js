@@ -666,7 +666,7 @@ function scrTrophies() {
   const rep = S.rep, tone = rep.h + rep.s + rep.c ? [['Humble', rep.h], ['Steady', rep.s], ['Cocky', rep.c]].sort((a, b) => b[1] - a[1])[0][0] : '';
   return `<div class="sea-scr sea-tro3 nob"><div class="sea-s">
     <div class="sea-head"><button type="button" class="sea-pill" data-go="hub" data-nav="pop">‹ Tour</button></div>
-    <div class="sea-tc" style="gap:4px"><div class="sea-ttl">Trophy Room</div><div style="font-size:17px;opacity:.9">Season ${S.season} · ${nWins} Win${nWins === 1 ? '' : 's'}${tone ? ' · ' + tone : ''}</div>
+    <div class="sea-tc" style="gap:4px"><div class="sea-ttl">Trophy Room</div><div style="font-size:17px;opacity:.9">Season ${S.season} · ${nWins} Win${nWins === 1 ? '' : 's'}</div><!-- v1.18: no interview tone here -->
       <div class="sea-cm"><span class="sea-dsp" style="font-size:12px;opacity:.8">Career Money</span><span class="sea-dsp" style="font-size:22px;line-height:1;color:#7fd05c">${usd(career)}</span></div></div>
     <div class="sea-case"><span class="sea-dsp sea-ct">Money Titles</span>${titles.length ? titles.map(h => `<div class="sea-tr">${cupArt(h.season, S.who, 54, 64)}<span class="sea-plate s">Season ${h.season}</span></div>`).join('') : `<div class="sea-tr out">${art({ vb: SA.cup.vb, g: SA.cup.g.replace('>SEASON 1<', '><').replace('>NEIL<', '><') }, 64, 76, 'The Tee Party Cup, not won yet')}<span class="sea-trl" style="font-size:13px">Win the money list</span></div>`}</div>
     ${cur ? shelf(cur, true) : ''}${S.hist.map(h => shelf(h, false)).join('')}
