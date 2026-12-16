@@ -462,6 +462,7 @@ function puttCamLook(S, dt) { /* PUTT_CAM_UP: the screen's up held while the cam
   const P = camera.position, dx = camLook.x - P.x, dz = camLook.z - P.z, dy = P.y - camLook.y, hh = Math.hypot(dx, dz), r = dy > 1e-6 ? hh / dy : 1;
   if (!S.cup) { const u = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion); u.y = 0; if (u.lengthSq() < 1e-8) u.set(dx, 0, dz); if (u.lengthSq() < 1e-8) u.set(0, 0, -1); S.cup = u.normalize(); } /* the overhead view's own screen-up (last frame's picture), flattened */
   const w = clamp((r - PUTT_CAM_UP.lo) / (PUTT_CAM_UP.hi - PUTT_CAM_UP.lo), 0, 1), k = w * w * (3 - 2 * w), U = S.cup;
+  if (PUTT_CAM_UP.hold && hh > 1e-6 && U.x * dx + U.z * dz < 0) { camera.up.copy(U); camera.lookAt(camLook); camera.up.set(0, 1, 0); return; } /* v1.17 hold: the look points back against the screen-up: keep the picture as it is until it comes round */
   if (k >= 1 && hh > 1e-6) { U.set(dx / hh, 0, dz / hh); camera.lookAt(camLook); return; } /* clear of vertical: exactly the plain lookAt (its up is this direction) */
   if (k > 0 && hh > 1e-6) { const a = 1 - Math.pow(1 - k, Math.max(0, dt) * 60); U.x += (dx / hh - U.x) * a; U.z += (dz / hh - U.z) * a; const l = Math.hypot(U.x, U.z); if (l > 1e-6) { U.x /= l; U.z /= l; } else U.set(dx / hh, 0, dz / hh); } /* easing over to the look's own direction, at the same rate at any frame rate */
   camera.up.copy(U); camera.lookAt(camLook); camera.up.set(0, 1, 0); }
