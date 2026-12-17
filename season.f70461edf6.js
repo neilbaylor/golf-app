@@ -768,12 +768,12 @@ function flyCard(fu) { if (S.live.po && poOn()) return poFly(fu); /* (v1.08 PLAY
   }
 const TPTV_ON = true; /* v1.12 (Neil 16 Dec: back, as the ticker, after a full shot's card only); v961 had dropped it (one came in as he was about to putt) */
 const TPTV_C = { ms: 2750, yds: 40 }; /* v1.12: up for ms; only when the ball is yds+ from the pin and off the green */
-let tkPend = null, tkHole = '', tkObs = null;
+let tkPend = null, tkHole = '', tkObs = null; const TK_NOSELF = true; /* v1.34 TK_NOSELF (Neil 17 Dec: "I got a TPTV update about myself. That shouldn't happen"): no ticker line about your own moves; lines about the others stay. false = as v1.33 */
 function ticker(before) { if (!TPTV_ON) return; /* TPTV: a line when the board moves in a big way (you take the lead, you climb into the top 3, someone else takes over) */
   let R; try { R = liveRows(); } catch (e) { return; } const me = R.find(r => r.me), was = before.find(r => r.me), lead = R[0], lead0 = before[0]; let msg = null, who = me.w;
-  if (me.pos === 1 && was.pos !== 1) msg = `${S.name} ${R[1] && R[1].tot === me.tot ? 'joins the lead' : 'takes the lead'} at ${tp(me.tot)}!`;
-  else if (me.pos === 1 && was.pos === 1 && before.filter(r => r.tot === was.tot).length > 1 && !(R[1] && R[1].tot === me.tot)) msg = `${S.name} takes the outright lead at ${tp(me.tot)}.`;
-  else if (me.pos <= 3 && was.pos > 3) msg = `${S.name} climbs into ${me.lbl.startsWith('T') ? 'a tie for ' + ord(me.pos) : ord(me.pos)}.`;
+  if (!TK_NOSELF && me.pos === 1 && was.pos !== 1) msg = `${S.name} ${R[1] && R[1].tot === me.tot ? 'joins the lead' : 'takes the lead'} at ${tp(me.tot)}!`;
+  else if (!TK_NOSELF && me.pos === 1 && was.pos === 1 && before.filter(r => r.tot === was.tot).length > 1 && !(R[1] && R[1].tot === me.tot)) msg = `${S.name} takes the outright lead at ${tp(me.tot)}.`;
+  else if (!TK_NOSELF && me.pos <= 3 && was.pos > 3) msg = `${S.name} climbs into ${me.lbl.startsWith('T') ? 'a tie for ' + ord(me.pos) : ord(me.pos)}.`;
   else if (was.pos === 1 && me.pos !== 1) { msg = `${nm(lead.w)} passes ${S.name} for the lead.`; who = lead.w; }
   else if (!lead.me && lead.w !== lead0.w && !(R[1] && R[1].tot === lead.tot)) { /* (QA 13 Dec: only an outright new leader; a tie, or a tie re-ordered by holes played, says nothing) */ msg = `${nm(lead.w)} takes the lead at ${tp(lead.tot)}.`; who = lead.w; }
   if (!msg) return; tkPend = { who, msg }; tkArm(); } /* v1.12 TPTV_C: it waits for a full shot's card to be tapped away (tkArm) */ const TK_CALM = 5, TK_JIT = 1000; /* v958/v960 (Neil 13 Dec): 2.5 s of calm (half-second ticks), then a random 0-1 s more: 2.5-3.5 s */ /* (QA 13 Dec: waits for the hole card to go, the next hole to be built and its fly-over to be done, then 1.5 s of calm, so it never sits over the hole card or the fly-over's leaderboard) */
