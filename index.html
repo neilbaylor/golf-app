@@ -209,7 +209,7 @@ if (HOME_WIDE) document.documentElement.classList.add('hwide');
 html,body{height:100%}
 body{margin:0;background:var(--night);background-image:radial-gradient(circle at 20% 20%,rgba(255,255,255,.05) 0 2px,transparent 3px),radial-gradient(circle at 70% 60%,rgba(255,255,255,.04) 0 2px,transparent 3px);background-size:38px 38px,53px 53px;overflow:hidden;font-family:var(--font-hand);color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible{outline:3px dashed var(--pink);outline-offset:3px}
+*:focus,*:focus-visible{outline:none} /* v1.31 NO_FOCUS_RING (Neil 17 Dec: no focus rings anywhere; was button:focus-visible 3px dashed pink) */
 #app{position:relative;height:100%;max-width:520px;margin:0 auto;overflow:hidden;touch-action:none;background:var(--sky);color:var(--ink)}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 /* Neil 11-29 22:43 (drop view: 'Went in here' / '2 club lengths' over the lie and wind cards): the drop's ground labels (.dlbl) sit under the top HUD (#top, z 6): z-index 5, was 8 */
@@ -1596,7 +1596,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v1.30';
+const BOOT = { on: true }, BUILD = 'v1.31';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="hunt.a4804c2b4e.js" onerror="__splitFail()"></script>
 <script src="crew.7d663ecb5f.js" onerror="__splitFail()"></script>
