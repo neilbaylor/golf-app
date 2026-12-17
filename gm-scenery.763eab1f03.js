@@ -1989,7 +1989,7 @@ __SP.CHARS = () => ({ // attributes: 0 average · 1 good · 2 great; shape = the
   henry:  { name: 'Henry',  lefty: true,  pow: 0, acc: 2, sg: 1, putt: 1, shape: 'straight' }, /* Henry: Hunter's game, from the other side */
   nyz:    { name: 'Nyz',    lefty: false, pow: 1, acc: 0, sg: 1, putt: 2, shape: 'draw' },
   marsh:  { name: 'Marsh',  lefty: false, pow: 1, acc: 1, sg: 2, putt: 0, shape: 'draw' }, /* Marsh: Neil's game from the right side - draws it, great short game */ /* Nyz: a draw, and a putter that's as good as it gets */
-  piggy:  { name: 'Piggy',  lefty: false, pow: 1, acc: 0, sg: 2, putt: 1, shape: 'draw' }, /* PIGGY (Neil 16 Nov): his stats line. Cocky grinder: draws it, great short game, good putter */
+  piggy:  { name: 'Ryan',   lefty: false, pow: 1, acc: 2, sg: 0, putt: 1, shape: 'straight' }, /* RYAN (v1.35, Neil 17 Dec): he replaces Piggy and keeps the id 'piggy' (saved picks, tour saves, MP and the course records stay his). Right hand, hits it straight; power good, accuracy great, short game average, putting good */
   ...(MAE_LIVE ? { mae: { name: 'Mae', lefty: false, pow: 0, acc: 1, sg: 1, putt: 2, shape: 'straight' } } : {}), /* MAE (Neil 29 Nov): Henry's little sister, 6. Right-handed, straight, great putter, average power, good on the rest */
   ...(JT_LIVE ? { jt: { name: 'JT', lefty: false, pow: 2, acc: 1, sg: 1, putt: 0, shape: 'fade' } } : {}),
   ...(MCC_LIVE ? { mccarthy: { name: 'McCarthy', lefty: false, pow: 1, acc: 0, sg: 1, putt: 2, shape: 'fade' } } : {}) }); /* McCarthy (Neil 16 Dec): right hand, fades it; power good, accuracy average, short game good, putting great */ /* JT (Neil 6 Dec 11:55): power great, accuracy good, short game good, putting average. Right hand fade */

@@ -1,4 +1,5 @@
-"""Re-runnable: embeds the crew avatars (Hunter, Sean, Sherbo, Darren, Henry, Nyz, Marsh, Piggy, Mae, JT, McCarthy) from avatars/<who>/.
+"""Re-runnable: embeds the crew avatars (Hunter, Sean, Sherbo, Darren, Henry, Nyz, Marsh, Ryan, Mae, JT, McCarthy) from avatars/<who>/
+(v1.35: Ryan replaced Piggy and keeps the id 'piggy': his art is avatars/ryan/, embedded as 'piggy').
 In-game art = the hat version where the golfer has one; home-screen art = always the no-hat version.
 usage: python3 tools/crew_integrate.py [target]   (default target: src/js/crew.js, the body of window.__CREW;
 an old single-file game page is still handled, between its CREW_ART markers). Then python3 tools/build.py."""
@@ -7,8 +8,8 @@ from pathlib import Path
 R = Path(__file__).resolve().parents[1]
 p = sys.argv[1] if len(sys.argv) > 1 else str(R / 'src/js/crew.js'); s = open(p).read()
 C = str(R / 'avatars') + '/'
-GAME = {'hunter': 'hunter/avatar-hat.svg', 'sean': 'sean/avatar.svg', 'sherbo': 'sherbo/avatar-hat.svg', 'darren': 'darren/avatar-hat.svg', 'henry': 'henry/avatar-hat.svg', 'nyz': 'nyz/avatar-hat.svg', 'marsh': 'marsh/avatar-hat.svg', 'piggy': 'piggy/avatar-hat.svg', 'mae': 'mae/avatar-hat.svg', 'jt': 'jt/avatar-hat.svg', 'mccarthy': 'mccarthy/avatar-hat.svg'}   # what they wear (Mae: her mouse-ear headband; JT: his navy cap; McCarthy: his cream 1912 cap) on the course
-HOME = {'hunter': 'hunter/avatar.svg', 'sean': 'sean/avatar.svg', 'sherbo': 'sherbo/avatar.svg', 'darren': 'darren/avatar.svg', 'henry': 'henry/avatar.svg', 'nyz': 'nyz/avatar.svg', 'marsh': 'marsh/avatar.svg', 'piggy': 'piggy/avatar.svg', 'mae': 'mae/avatar.svg', 'jt': 'jt/avatar.svg', 'mccarthy': 'mccarthy/avatar.svg'}       # home screen: no hats
+GAME = {'hunter': 'hunter/avatar-hat.svg', 'sean': 'sean/avatar.svg', 'sherbo': 'sherbo/avatar-hat.svg', 'darren': 'darren/avatar-hat.svg', 'henry': 'henry/avatar-hat.svg', 'nyz': 'nyz/avatar-hat.svg', 'marsh': 'marsh/avatar-hat.svg', 'piggy': 'ryan/avatar-hat.svg', 'mae': 'mae/avatar-hat.svg', 'jt': 'jt/avatar-hat.svg', 'mccarthy': 'mccarthy/avatar-hat.svg'}   # what they wear (Mae: her mouse-ear headband; JT: his navy cap; McCarthy: his cream 1912 cap) on the course (Ryan, id piggy: Piggy's black cap with the iced strawberry drink)
+HOME = {'hunter': 'hunter/avatar.svg', 'sean': 'sean/avatar.svg', 'sherbo': 'sherbo/avatar.svg', 'darren': 'darren/avatar.svg', 'henry': 'henry/avatar.svg', 'nyz': 'nyz/avatar.svg', 'marsh': 'marsh/avatar.svg', 'piggy': 'ryan/avatar.svg', 'mae': 'mae/avatar.svg', 'jt': 'jt/avatar.svg', 'mccarthy': 'mccarthy/avatar.svg'}       # home screen: no hats
 def split(svg):  # -> background svg + head-layer svg (defs travel with the head), same as Neil's
     svg=svg.strip(); d0=svg.index('<defs>'); d1=svg.index('</defs>')+7; defs=svg[d0:d1]; h=svg.index('<g id="avHead">')
     return svg[:d0]+svg[d1:h]+'</svg>'+'<svg class="avHeadL" viewBox="0 0 100 100" aria-hidden="true">'+defs+svg[h:]
@@ -17,7 +18,7 @@ def tables(js):
     return m.group(1), b.group(1)
 lines=[]
 for who in ['hunter','sean','sherbo','darren','henry','nyz','marsh','piggy','mae','jt','mccarthy']:
-    g=split(open(C+GAME[who]).read()); h=split(open(C+HOME[who]).read()); M,B=tables(open(C+who+'/av-presets.js').read())
+    g=split(open(C+GAME[who]).read()); h=split(open(C+HOME[who]).read()); M,B=tables(open(C+GAME[who].split('/')[0]+'/av-presets.js').read())
     lines.append(f"AV.addArt('{who}', {json.dumps(g)}, {M}, {B}, {json.dumps(h)});")
 HEAD = 'window.__CREW = function (AV) {\n'
 if HEAD in s:  # src/js/crew.js: the whole body of window.__CREW

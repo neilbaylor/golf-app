@@ -88,17 +88,17 @@ const VOICE = {
     preGreen: ['Read it and roll it.'], pre: ['{D} yards. {club}. Little draw.', 'Easy tempo, {name}.', '{club}. Let\'s go.', 'Right to left, nice and smooth.'],
     home: ['Pick me. I\'ll chip it close.', 'Let\'s rock.', 'Short game\'s on tonight.'], picked: ['Let\'s rock!', 'Nice!'],
   },
-  piggy: { /* PIGGY: cocky, swagger, playful, never mean; draws it, and a wizard round the greens */
-    greet: ['Relax. I\'ve got this.'], clubRight: ['{club}. Obviously.', '{club}. Too easy.'], clubBold: ['{club}? Watch and learn.', 'Easy {club}. I\'m that good.'], clubShort: ['{club}… I\'ll find a way.', 'Short? I\'ll get it up and down anyway.'],
-    lefty: ['Lefty? I\'d still beat you.'], righty: ['Back to winning.'],
-    water: ['Meant to do that. Obviously.', 'Fish needed a ball.', 'Ball\'s fine. I\'m fine.'], trees: ['Tree got lucky.', 'Wanted a look from the woods.'], sand: ['Sand. My office.', 'Bunker? Best spot on the course.'],
-    stiff: ['Stiff. You\'re welcome.', 'Tap-in. Told you.'], green: ['On. Now watch this.', 'Green. Start writing the birdie.'], pured: ['Pured. Like I said.', 'That\'s the one I promised.', 'Little draw. Just like I drew it up.'], fairway: ['Fairway. Easy.', 'Drew it right in there.'],
-    rough: ['Rough? I\'ll still get it up and down.', 'Bit wild. Still beating you.', 'Grass is long. So is my highlight reel.'], holed: ['Told you!', 'Cash it in.', 'Never in doubt. Ever.'], lip: ['Lipped. The hole flinched.', 'That\'s robbery.'], hop: ['Too much juice. My bad.', 'Hot. I\'ll save it.'],
-    gimme: ['That\'s good.', 'I\'m picking it up.'], mulligan: ['Practice swing. Didn\'t count.', 'One more. Just for style.'], restart: ['From the top. Fine.'],
-    style: ['Looking good. Like me.', 'Fancy. I approve.', 'Nice. Suits me.'],
-    preSand: ['Sand. {D} out. I\'ll hole it.', 'Splash it close. Easy.'], preDeep: ['Buried. {club}, and watch the magic.', 'Deep stuff. Still getting up and down.'], preRough: ['Bit of a lie. {club}, {D} yards.', 'Rough. I\'ve escaped worse.'],
-    preGreen: ['Putter. My favourite toy.'], pre: ['{D} yards. {club}. Little draw.', 'Turn it over, {name}.', '{club}. Watch this.', 'Right to left. Easy.'],
-    home: ['Pick me. I\'m the best one here.', 'Short game? Mine\'s the best.', 'I\'ll draw it and get it up and down.', 'Go on. Pick the winner.'], picked: ['Obviously.', 'Smart pick.'],
+  piggy: { /* RYAN (v1.35, id 'piggy'): friendly and steady, smiling; hits it straight and trusts his aim; the sand is not his favourite */
+    greet: ['Morning! Let\'s play.'], clubRight: ['{club}. Right on.', '{club}. That\'s the one.'], clubBold: ['{club}? Need to catch it.', '{club}. Bit ambitious. Let\'s go.'], clubShort: ['{club}… that won\'t get there.', 'Gonna be short with the {club}.'],
+    lefty: ['Lefty? Let\'s see.'], righty: ['That\'s better.'],
+    water: ['Found the water. Next.', 'Wet one. Reload.', 'Splash. Fair enough.'], trees: ['Trees. Punch it out.', 'Bit of timber. No panic.'], sand: ['Sand. Not my favourite.', 'Beach. Just get it out.'],
+    stiff: ['Stiff! Lovely.', 'That\'s tap-in range.'], green: ['On the green. Good.', 'Green. Putter time.'], pured: ['Dead straight. Love it.', 'Right at it.', 'Flush. Never left the line.'], fairway: ['Middle of the fairway.', 'Straight down the pipe.'],
+    rough: ['Bit of rough. Still fine.', 'Just missed it. No bother.', 'Long grass. Play it smart.'], holed: ['In! Get in!', 'Drained it.', 'That\'s going in. Yes!'], lip: ['Lipped out. Ugh.', 'So close.'], hop: ['Bit firm.', 'Too much on it.'],
+    gimme: ['That\'s good.', 'Picking it up.'], mulligan: ['One more try.', 'Mulligan. Let\'s fix that.'], restart: ['From the top!'],
+    style: ['Looking sharp.', 'Nice. I like it.', 'Good look.'],
+    preSand: ['Sand. {D} out, just get it on.', 'Open the face. Nice and easy.'], preDeep: ['Buried. {club}, back in play.', 'Thick stuff. Just get it out.'], preRough: ['Rough. {club}, {D} yards.', 'Swing through it, {name}.'],
+    preGreen: ['Putter. Read it, roll it.'], pre: ['{D} yards. {club}. Straight at it.', 'Pick a target, {name}.', '{club}. Smooth.', 'Straight down the middle.'],
+    home: ['Pick me. I hit it straight.', 'Fairways and greens. That\'s me.', 'Let\'s go have a good round.', 'No hooks, no slices. Pick me.'], picked: ['Let\'s do it!', 'Good choice.'],
   },
   mae: { /* MAE: six, cheerful and proud, loves putting, happy to play with her big brother Henry; a miss is never a big deal */
     greet: ['Hi! I\'m ready!'], clubRight: ['{club}! Okay!', 'I like the {club}.'], clubBold: ['{club}? I\'m strong!', 'I can do it with the {club}!'], clubShort: ['{club}… I\'ll swing really hard.', 'Big swing with the {club}!'],
@@ -144,7 +144,7 @@ const ROUND_LINES = {
   henry:  { roundGood: ['I WON! Did I win? I won!', 'Best round EVER!'], roundOk: ['That was fun! Again?', 'I did pretty good!'], roundBad: ['Golf is hard. Again!', 'That doesn\'t count. Again!'] },
   marsh:  { roundGood: ['Under par. Rock and roll.', 'That round was a banger.'], roundOk: ['Solid. Short game saved me.', 'Not bad at all.'], roundBad: ['Rough gig. Same time next week?', 'Off key today.'] },
   nyz:    { roundGood: ['Putter was hot today.', 'Under par. Never in doubt.'], roundOk: ['Good round. Putted well.', 'I\'ll take that.'], roundBad: ['Even the putter couldn\'t save that.', 'Shake it off. Next one.'] },
-  piggy:  { roundGood: ['Told you. Under par.', 'Sign it. Frame it. Me.'], roundOk: ['Short game carried me. Again.', 'Not my best. Still beat somebody.'], roundBad: ['The course owes me one.', 'Bad day. Still the best short game here.'] },
+  piggy:  { roundGood: ['Under par! Fairways and greens.', 'What a round. Straight all day.'], roundOk: ['Solid round. I\'ll take it.', 'Not bad. Hit it straight.'], roundBad: ['Tough one. Good fun though.', 'We go again tomorrow.'] }, /* RYAN (v1.35, id 'piggy'): happy whatever the score */
   mae:    { roundGood: ['I did SO good!', 'Best putter ever! That\'s me!'], roundOk: ['That was fun! Again?', 'I made good putts!'], roundBad: ['Golf is tricky. Again!', 'Again! Again!'] }, /* MAE: a bad round is "again!" */
   jt:     { roundGood: ['Under par! What a day.', 'The fade was on all day.'], roundOk: ['Good round. Hit it great.', 'Solid day out. I\'ll take it.'], roundBad: ['Tough one. Still a great day out.', 'Next time. Love this game.'] }, /* JT: easygoing whatever the score */
   mccarthy: { roundGood: ['Under par! Putter was hot.', 'Now that\'s a round.'], roundOk: ['Not bad! Rolled a few in.', 'Solid. I\'ll take that.'], roundBad: ['Rough one. Good laughs though.', 'Same time tomorrow?'] } }; /* McCARTHY (v1.26): happy whatever the score */
