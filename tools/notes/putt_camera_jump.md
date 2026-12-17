@@ -127,3 +127,20 @@ app74x (same, PUTT_CAM_UP off).
   moves behind the ball. Reproduced in isolation (flip/sim.js: camera at 50 up, screen-up +z, look at -z): v1.16 turns
   180 then back; v1.17 holds.
 - Fix (v1.17, PUTT_CAM_UP.hold): while the look points against the held screen-up, hold it; resume when it comes round.
+
+## 16-17 Dec, v1.30: the root fix (CAM_UP + STRIKE_ONCE), patch tools/patches/v1_30_putt_flip.py
+- Neil's Android tablet `?prof` log (v1.24): flips of 142-159 deg mid-roll on Peach National 11 / 13, 0.1 deg from
+  straight down, and the putts were NOT marked "top". Why: a touch pointermove carries several coalesced samples, and
+  swingSample struck (impact -> launch) for every sample past the start line. The second strike ran with aimT already 0,
+  so fromTop was false and v1.17's PUTT_CAM_UP never applied. It replaced the first strike's shot with identical
+  power and tempo (the samples share a timestamp), played the strike sound twice, and sent multiplayer packets twice.
+  Reproduced with CDP touch events: 2 launchPutt calls, then a 160-180 deg flip.
+- STRIKE_ONCE: the samples are noted, and one strike happens once the event's samples are all in, from the last
+  sample past the line (the values players got before).
+- CAM_UP: every in-play camera aim goes through camAim(look) (gm-shot): updateCamera, updateFlight, the pin cam's
+  views, PC_FLYIN, nvCam, PC_FLOW's pcOrient, the hole-start snaps. Clear of vertical it gives exactly the plain lookAt. Within ~24 deg of
+  straight down OR up (a high wedge over a low camera also spun 60-90 deg a frame) the screen-up carries over from the
+  last frame and turns at most 360 deg/s. Looking back against it, it is held until the view is clear. A view at rest
+  settles onto the plain picture. A cut starts from the plain picture. PUTT_CAM_UP is only the fallback when CAM_UP is null.
+- PROF_CAMJ4: ?prof flags one-frame turns >= 20 deg and console.warns "[camj] ...".
+- Stress test: tools/perf/putt_flip_stress.js (see its header).

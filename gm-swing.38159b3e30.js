@@ -658,6 +658,7 @@ __SP.$4c3b255f = () => { dial.addEventListener('pointermove', e => {
   if (SW.phase !== 'back' && SW.phase !== 'down') return;
   const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
   for (const c of (ev.length ? ev : [e])) swingSample(c.clientX, c.clientY, performance.now());
+  if (STRIKE_ONCE && SW.hit) { const h = SW.hit; SW.hit = null; impact(h[0], h[1]); } /* STRIKE_ONCE: one strike a swing, with the last sample past the line: the very values the last of the old repeated strikes used */
 });
 };
 // METER_RATE: backswing fill per second at most (set per shot type)
@@ -682,7 +683,7 @@ function swingSample(x, y, t) {
   } else {
     SW.vis = Math.min(p, SW.max);
     SW.q = (t - SW.tLeave) / SW.ideal;
-    if (y <= SW.y0) { const a = SW.pts[SW.pts.length - 2]; const f = a && a.y !== y ? clamp((a.y - SW.y0) / (a.y - y), 0, 1) : 1; impact(a ? lerp(a.t, t, f) : t, x); }
+    if (y <= SW.y0) { const a = SW.pts[SW.pts.length - 2]; const f = a && a.y !== y ? clamp((a.y - SW.y0) / (a.y - y), 0, 1) : 1; if (STRIKE_ONCE) SW.hit = [a ? lerp(a.t, t, f) : t, x]; else impact(a ? lerp(a.t, t, f) : t, x); } /* STRIKE_ONCE: noted; struck once the event's samples are all in */
   }
 }
 function endSwing(e) {
