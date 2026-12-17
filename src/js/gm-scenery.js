@@ -1978,6 +1978,8 @@ const GAME_NAME = 'Tee Party';
 const MAE_LIVE = true; /* Neil 30 Nov 00:45: "Put Mae in the game" */
 /* JT_LIVE (Neil 6 Dec 11:55, "Let's add a new character JT"): JT joins the crew: his stats line in CHARS, his lines in VOICE / ROUND_LINES and his art (crew_integrate.py). Every golfer list (home picker, intro board, MP tiles, scorecards) is built from CHARS, so false keeps him off the roster exactly as v857 (a saved pick of JT falls back to Neil). */
 const JT_LIVE = true;
+/* MCC_LIVE (Neil 16 Dec, "Add a new player McCarthy"): McCarthy joins the crew: his stats line in CHARS, his lines in VOICE / ROUND_LINES and his art (crew_integrate.py). Every golfer list is built from CHARS, so false keeps him off the roster exactly as v1.25 (a saved pick of McCarthy falls back to Neil). */
+const MCC_LIVE = true;
 __SP.CHARS = () => ({ // attributes: 0 average · 1 good · 2 great; shape = the shot they hit by default
   neil:   { name: 'Neil',   lefty: true,  pow: 1, acc: 1, sg: 2, putt: 0, shape: 'draw' },
   hunter: { name: 'Hunter', lefty: false, pow: 0, acc: 2, sg: 1, putt: 1, shape: 'straight' },
@@ -1989,7 +1991,8 @@ __SP.CHARS = () => ({ // attributes: 0 average · 1 good · 2 great; shape = the
   marsh:  { name: 'Marsh',  lefty: false, pow: 1, acc: 1, sg: 2, putt: 0, shape: 'draw' }, /* Marsh: Neil's game from the right side - draws it, great short game */ /* Nyz: a draw, and a putter that's as good as it gets */
   piggy:  { name: 'Piggy',  lefty: false, pow: 1, acc: 0, sg: 2, putt: 1, shape: 'draw' }, /* PIGGY (Neil 16 Nov): his stats line. Cocky grinder: draws it, great short game, good putter */
   ...(MAE_LIVE ? { mae: { name: 'Mae', lefty: false, pow: 0, acc: 1, sg: 1, putt: 2, shape: 'straight' } } : {}), /* MAE (Neil 29 Nov): Henry's little sister, 6. Right-handed, straight, great putter, average power, good on the rest */
-  ...(JT_LIVE ? { jt: { name: 'JT', lefty: false, pow: 2, acc: 1, sg: 1, putt: 0, shape: 'fade' } } : {}) }); /* JT (Neil 6 Dec 11:55): power great, accuracy good, short game good, putting average. Right hand fade */
+  ...(JT_LIVE ? { jt: { name: 'JT', lefty: false, pow: 2, acc: 1, sg: 1, putt: 0, shape: 'fade' } } : {}),
+  ...(MCC_LIVE ? { mccarthy: { name: 'McCarthy', lefty: false, pow: 1, acc: 0, sg: 1, putt: 2, shape: 'fade' } } : {}) }); /* McCarthy (Neil 16 Dec): right hand, fades it; power good, accuracy average, short game good, putting great */ /* JT (Neil 6 Dec 11:55): power great, accuracy good, short game good, putting average. Right hand fade */
 const ME = () => CHARS[G.who] || CHARS.neil;
 const POW_LV = [236 / 246, 1, 256 / 246]; /* (15:55: 236 / 246 / 256, with CARRY_K) */ /* POW_LV (Neil 30 Nov 15:53, "make it 260/250/238, move the other clubs linearly"): a full driver carries 238 / 250 / 260 for Average / Good / Great power (was 235 / 250 / 265); every club scales by the same factor (x0.952 / x1 / x1.04, was x0.94 / x1 / x1.06), power swings 5% on top as before. null = as v723 */
 __SP.ATTR = () => ({ // what each level does

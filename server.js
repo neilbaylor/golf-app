@@ -62,7 +62,7 @@ const recDay = ms => { try { return new Date(ms).toLocaleDateString('en-CA', { t
 const recToday = () => { try { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); } catch (e) { return new Date().toISOString().slice(0, 10); } };
 function recSave() { try { fs.mkdirSync(REC_DIR, { recursive: true }); const tmp = REC_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify({ v: 2, b: REC_B })); fs.renameSync(tmp, REC_FILE); } catch (e) { console.error('[rec] save failed:', e.message); } }
 let REC_B = null; try { REC_B = JSON.parse(fs.readFileSync(REC_FILE, 'utf8')).b; } catch (e) {}
-const REC_CREW = [['neil', 'Neil'], ['hunter', 'Hunter'], ['sean', 'Sean'], ['sherbo', 'Sherbo'], ['darren', 'Darren'], ['henry', 'Henry'], ['nyz', 'Nyz'], ['marsh', 'Marsh'], ['piggy', 'Piggy'], ['mae', 'Mae'], ['jt', 'JT']]; /* v874 (Neil 11 Dec): the seeded records are random golfers, each playing as themselves */
+const REC_CREW = [['neil', 'Neil'], ['hunter', 'Hunter'], ['sean', 'Sean'], ['sherbo', 'Sherbo'], ['darren', 'Darren'], ['henry', 'Henry'], ['nyz', 'Nyz'], ['marsh', 'Marsh'], ['piggy', 'Piggy'], ['mae', 'Mae'], ['jt', 'JT'], ['mccarthy', 'McCarthy']]; /* v874 (Neil 11 Dec): the seeded records are random golfers, each playing as themselves */
 const recSeedRow = (s, d) => { const [g, n] = REC_CREW[crypto.randomInt(REC_CREW.length)]; return { n, g, s, d }; };
 let REC_V = 1; try { REC_V = JSON.parse(fs.readFileSync(REC_FILE, 'utf8')).v || 1; } catch (e) {}
 { const seed = !REC_B, d = recToday(); REC_B = REC_B || {}; for (const c in REC_PAR) { REC_B[c] = REC_B[c] || {}; for (const f in REC_PAR[c]) if (!Array.isArray(REC_B[c][f])) { const p = REC_PAR[c][f]; REC_B[c][f] = seed ? [p - 1, p, p + 1].map(s => recSeedRow(s, d)) : []; } }

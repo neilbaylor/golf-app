@@ -266,7 +266,7 @@ const crestEl = (cid, sz) => `<span class="sea-crest" style="width:${typeof sz =
 function scrStart() {
   mount();
   const nmv = esc(S && S.name ? S.name : sharedName() || cname(G.who || 'neil')), cur = S && S.who || (CHARS[G.who] ? G.who : 'neil');
-  root._who = cur; const tiles = roster().map(w => `<button type="button" class="sea-g${w === cur ? ' on' : ''}" data-go="pick" data-v="${w}" aria-pressed="${w === cur}"><img src="${face(w)}" alt=""><span>${esc(cname(w))}</span></button>`).join('');
+  root._who = cur; const tiles = roster().map(w => `<button type="button" class="sea-g${w === cur ? ' on' : ''}" data-go="pick" data-v="${w}" aria-pressed="${w === cur}"><img src="${face(w)}" alt=""><span${cname(w).length > 6 ? ' class="sea-gl"' : ''}>${esc(cname(w))}</span></button>`).join('');
   return `<div class="sea-scr sea-start"><div class="sea-s">
     <div class="sea-head"><button type="button" class="sea-pill" data-go="home">‹ Home</button></div>
     <div class="sea-tc"><div class="sea-ttl">New Tour</div></div>
@@ -865,6 +865,7 @@ const CSS = `
 #season .sea-g.on{border-color:#ff5fa2;box-shadow:0 0 0 2px #ff5fa2,2px 3px 0 #1d2a1a}
 #season .sea-g img{width:100%;aspect-ratio:1;display:block;border-bottom:3px solid #1d2a1a}
 #season .sea-g span{font-size:min(16px,4vw);line-height:1;padding-top:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#season .sea-g span.sea-gl{font-size:min(12.5px,2.9vw);letter-spacing:-.02em;padding-top:5.5px;padding-bottom:1.5px} /* v1.26: a long name (McCarthy) fits its tile */
 #season .sea-who{font-size:12px;align-self:center;background:#1d2a1a;color:#fffaf0;border-radius:999px;padding:5px 11px 2px}
 #season #seaNm{font:24px var(--font-hand,'Patrick Hand',system-ui);height:48px;box-sizing:border-box;border:3px solid #1d2a1a;border-radius:12px;padding:4px 12px 0;background:#fff;color:#1d2a1a;width:100%;min-width:0}
 #season .sea-booth{display:flex;flex-direction:column;background:#1d2a1a;padding-bottom:calc(var(--btnB) + var(--btnH) + 18px + env(safe-area-inset-bottom,0px));box-sizing:border-box}

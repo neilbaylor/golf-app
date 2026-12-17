@@ -122,6 +122,17 @@ const VOICE = {
     preGreen: ['Putter time. Nice and steady.'], pre: ['{D} yards. {club}. Little fade.', 'Start it left, let it drift back.', '{club}. Let it go, {name}.', 'Smooth tempo. Big finish.'],
     home: ['Pick me. I\'ll hit it a mile.', 'Big fade. Every time.', 'Let\'s have some fun out there.'], picked: ['Let\'s go!', 'Good call.'],
   },
+  mccarthy: { /* McCARTHY (v1.26): warm, upbeat, grinning; a steady fade and a putter he trusts on anything */
+    greet: ['Hey! Great day for it.'], clubRight: ['{club}. Perfect.', '{club}. That\'s the one.'], clubBold: ['{club}? I can get there.', '{club}. Bit of a rip.'], clubShort: ['{club}… gonna need a good one.', 'All of the {club}.'],
+    lefty: ['Lefty? Why not.'], righty: ['That\'s more like it.'],
+    water: ['Ah, wet one. Moving on.', 'Splash. Shake it off.', 'Water. Okay, okay.'], trees: ['Timber! We\'ll get out.', 'In the trees. No panic.'], sand: ['Beach day. Fine.', 'Sand. I can work with it.'],
+    stiff: ['Ooh, that\'s close!', 'Kick-in range. Lovely.'], green: ['On the dance floor.', 'Green. Putter time.'], pured: ['Oh, that\'s pure.', 'Little fade, right on line.', 'Felt like nothing. Great sign.'], fairway: ['Fairway. Easy.', 'Right where I wanted it.'],
+    rough: ['Bit of rough. No bother.', 'Faded a touch much. All good.', 'Long grass. Still a shot.'], holed: ['In! Ha, love it!', 'Get in the hole!', 'Never in doubt.'], lip: ['Lipped out! Come on!', 'So close. Next one.'], hop: ['Bit brave.', 'Too much pace.'],
+    gimme: ['That\'s good.', 'Picking that up.'], mulligan: ['One more go.', 'Mulligan. Friendly game.'], restart: ['From the top!'],
+    preSand: ['Splash it, {D} to go.', 'Open face, nice and easy.'], preDeep: ['Buried. {club}, just get it out.', 'Thick stuff. Back in play.'], preRough: ['Rough. {club}, {D} yards.', 'Swing through it, {name}.'],
+    preGreen: ['Putter. My favourite club.', 'Read it, roll it.'], pre: ['{D} yards. {club}. Little fade.', 'Start it left, let it come back.', '{club}. Smooth, {name}.', 'Nice and easy.'],
+    home: ['Pick me. I\'ll roll a few in.', 'Best putter here. Just saying.', 'Let\'s go have some fun.'], picked: ['Let\'s go!', 'Great pick.'],
+  },
 };
 /* end of round: something to say however it went (good: under/level par, ok: within about a bogey a hole, bad: worse) */
 const ROUND_LINES = {
@@ -135,7 +146,8 @@ const ROUND_LINES = {
   nyz:    { roundGood: ['Putter was hot today.', 'Under par. Never in doubt.'], roundOk: ['Good round. Putted well.', 'I\'ll take that.'], roundBad: ['Even the putter couldn\'t save that.', 'Shake it off. Next one.'] },
   piggy:  { roundGood: ['Told you. Under par.', 'Sign it. Frame it. Me.'], roundOk: ['Short game carried me. Again.', 'Not my best. Still beat somebody.'], roundBad: ['The course owes me one.', 'Bad day. Still the best short game here.'] },
   mae:    { roundGood: ['I did SO good!', 'Best putter ever! That\'s me!'], roundOk: ['That was fun! Again?', 'I made good putts!'], roundBad: ['Golf is tricky. Again!', 'Again! Again!'] }, /* MAE: a bad round is "again!" */
-  jt:     { roundGood: ['Under par! What a day.', 'The fade was on all day.'], roundOk: ['Good round. Hit it great.', 'Solid day out. I\'ll take it.'], roundBad: ['Tough one. Still a great day out.', 'Next time. Love this game.'] } }; /* JT: easygoing whatever the score */
+  jt:     { roundGood: ['Under par! What a day.', 'The fade was on all day.'], roundOk: ['Good round. Hit it great.', 'Solid day out. I\'ll take it.'], roundBad: ['Tough one. Still a great day out.', 'Next time. Love this game.'] }, /* JT: easygoing whatever the score */
+  mccarthy: { roundGood: ['Under par! Putter was hot.', 'Now that\'s a round.'], roundOk: ['Not bad! Rolled a few in.', 'Solid. I\'ll take that.'], roundBad: ['Rough one. Good laughs though.', 'Same time tomorrow?'] } }; /* McCARTHY (v1.26): happy whatever the score */
 __SP.$b6421f35 = () => { for (const k in ROUND_LINES) if (VOICE[k]) Object.assign(VOICE[k], ROUND_LINES[k]);
 };
 __SP.$9fb6d2a8 = () => { if (CADDIE_LINES) Object.assign(VOICE.neil, { ob: ['Out of bounds. Reload.', 'That\'s gone. White stakes.', 'OB. Deep breath.'], fringe: ['Just off the green. Fine.', 'Fringe. Putter\'s out.', 'On the collar. Close enough.'], pine: ['Pine straw. Playable.', 'In the straw. We can work with that.'], deep: ['Deep stuff. Ugh.', 'Buried in the thick.', 'That\'s the deep rough.'] });
