@@ -216,7 +216,7 @@ function tpaHole() { try { if (REC_ON) REC.tee(); } catch (e) {} /* COURSE_RECOR
 function playHole() { tpaHole();
   clearTimeout(G.resTO); if (G.drop) DROP.close(); FLY.stop();
   $('#result').hidden = true; $('#result').classList.remove('final'); app.classList.remove('resulting', 'flying', 'previewing', 'swinging', 'settling');
-  G.preview = null; G.camTween = null; G.stroke = 1; G.log = []; G.gimmeAdd = 0; G.view = 'swing'; G.aimGoal = 0; G.aimT = 0; aimFrame = null;
+  G.preview = null; G.camTween = null; if (PC_HANDOFF) PC.hstop(); /* (PC_HANDOFF) */ G.stroke = 1; G.log = []; G.gimmeAdd = 0; G.view = 'swing'; G.aimGoal = 0; G.aimT = 0; aimFrame = null;
   if (G.lefty !== handFor(G.who)) { G.lefty = handFor(G.who); setHand(false); G.curve = curveDefault(); }
   WIND.hole(HOLE_N); setupShotSliced(0, 0, 'tee'); { const s = swingPose(); camera.position.copy(s.pos); camLook.copy(s.look); camera.lookAt(camLook); }
   if (!CJ.g) tracer.visible = tracerInk.visible = rings.visible = true; updateHUD(); tracerDirty = true;
@@ -479,7 +479,7 @@ function frame(now) {
   updateTracer(); dashTex.offset.x = -(t * .9) % 1;
   { const show = G.aimT < .35 || G.view === 'flight', lc = scene.userData.lowClouds;
     for (const c of lc) { const near = camera.position.distanceTo(c.sp.position) / c.sp.scale.x, k = smooth(.9, 2.2, near); c.sp.visible = show && k > .01; c.sp.material.opacity = .92 * k; if (show && !RM) { c.sp.position.x = c.u0 + Math.sin(t * .03 * c.sp0 + c.ph) * 14; c.sp.position.y = c.y0 + Math.sin(t * .2 + c.ph) * 1.2; } } }
-  flag.g.visible = G.mode !== 'putt' && !(G.view === 'flight' && G.shot && G.shot.putt); flag.g.scale.setScalar(1 + smoother(G.aimT) * (shortGame() ? 1 : 2.6)); if (flag.jiggle > 0) { flag.jiggle = Math.max(0, flag.jiggle - dt * 1.6); flag.g.rotation.z = Math.sin(t * 38) * .05 * flag.jiggle; } else if (flag.g.rotation.z) flag.g.rotation.z = 0;
+  flag.g.visible = (G.mode !== 'putt' || !!(PC_HANDOFF && G.pcHold && G.pcHold.st === 'card')) && !(G.view === 'flight' && G.shot && G.shot.putt); /* (PC_HANDOFF: the flag stays in the pin cam's picture while the card is up) */ flag.g.scale.setScalar(1 + smoother(G.aimT) * (shortGame() ? 1 : 2.6)); if (flag.jiggle > 0) { flag.jiggle = Math.max(0, flag.jiggle - dt * 1.6); flag.g.rotation.z = Math.sin(t * 38) * .05 * flag.jiggle; } else if (flag.g.rotation.z) flag.g.rotation.z = 0;
   { const ea = smoother(G.aimT), ms = { putt: .045, chip: .3, pitch: .45, flop: .4, sand: .4 }[G.mode] || 1, base = G.mode === 'putt' ? ms : ms * (1 + ea * Math.max(.7, camera.position.distanceTo(rings.position) / 105 * (ms < 1 ? 1.6 : 1) - 1)); // bullseye grows with camera height in aim view
     rings.scale.setScalar(base * (1 + (RM ? 0 : Math.sin(t * 3) * .04))); } rings.rotation.y = t * .2;
   treeMk.visible = !!treeMk.userData.at && rings.visible && G.view !== 'flight' && G.mode !== 'putt';

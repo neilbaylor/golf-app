@@ -763,6 +763,8 @@ html.coachNote #coach::after{content:"\2193";background:none;border:0;width:auto
 #pcBars:before,#pcBars:after{content:"";position:absolute;left:0;right:0;height:8.5%;background:#121b10;transform:scaleY(0);transition:transform .4s cubic-bezier(.3,1,.4,1)}
 #pcBars:before{top:0;transform-origin:50% 0}#pcBars:after{bottom:0;transform-origin:50% 100%}
 #pcBars.on:before,#pcBars.on:after{transform:scaleY(1)}
+#pcBars.hand:not(.on):before,#pcBars.hand:not(.on):after{transition-duration:var(--pcOut,.5s)} /* v1.27 PC_HANDOFF: out with the card's drop */
+#pcFade{position:absolute;inset:0;pointer-events:none;z-index:3;background:#d6f0ff;opacity:0;transition:opacity var(--pcFo,.2s) cubic-bezier(.45,0,.55,1)}#pcFade.on{opacity:1;transition-duration:var(--pcFi,.12s)} /* v1.27 PC_HANDOFF: the far hand-off's dip to sky (the home seam's colour and ease) */
 #pcBurst{position:absolute;left:0;top:0;width:260px;height:260px;margin:-130px 0 0 -130px;pointer-events:none;z-index:4;visibility:hidden;will-change:transform,scale,opacity}
 #pcBurst.go{visibility:visible;animation:pcBurst 1.1s cubic-bezier(.2,1.3,.4,1) forwards}
 @keyframes pcBurst{0%{opacity:0;scale:.15}12%{opacity:1;scale:1.08}24%{scale:.97}34%,62%{opacity:1;scale:1}100%{opacity:0;scale:1.12}}
@@ -1414,7 +1416,7 @@ html.uiS #app #flyUI .fbug .recPace{transform-origin:0 100%}
     Promise.race([document.fonts.load('62px ' + f, 'Tee Party'), new Promise(function (r) { setTimeout(r, 3000); })]).then(ok, ok); })();</script>
   <canvas id="gl"></canvas>
   <div id="vig"></div><div id="hvig"></div>
-  <div id="pcBars"></div><div id="pcGlint"><svg viewBox="-15 -15 30 30" width="30" height="30"><path d="M0 -14 L3 -3 L14 0 L3 3 L0 14 L-3 3 L-14 0 L-3 -3Z" fill="#fff8d0" stroke="#1d2a1a" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+  <div id="pcBars"></div><div id="pcFade"></div><div id="pcGlint"><svg viewBox="-15 -15 30 30" width="30" height="30"><path d="M0 -14 L3 -3 L14 0 L3 3 L0 14 L-3 3 L-14 0 L-3 -3Z" fill="#fff8d0" stroke="#1d2a1a" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
   <div id="pcBurst"><svg viewBox="-130 -130 260 260" width="260" height="260"><defs><pattern id="pcHt" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2.6" fill="#ffd23f"/></pattern><radialGradient id="pcFd"><stop offset=".3" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="pcMk"><circle r="120" fill="url(#pcFd)"/></mask></defs><circle r="120" fill="url(#pcHt)" mask="url(#pcMk)" opacity=".9"/><g stroke="#1d2a1a" stroke-width="4.5" stroke-linecap="round"><path d="M-30 -24 l-30 -24"/><path d="M0 -38 l0 -36"/><path d="M30 -24 l30 -24"/><path d="M42 4 l38 2"/><path d="M-42 4 l-38 2"/><path d="M-24 26 l-18 14"/><path d="M24 26 l18 14"/></g></svg></div>
   <div id="pcStk"></div>
 
@@ -1594,7 +1596,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v1.26';
+const BOOT = { on: true }, BUILD = 'v1.27';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>
