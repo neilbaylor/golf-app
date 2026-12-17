@@ -1,0 +1,97 @@
+# v1.36 CAM_TAKE (Neil 17 Dec: "Sometimes the one that we use that follows the ball and then flips around before the ball
+# lands doesn't feel like the right one"). PROPOSAL: CAM_TAKE.v picks; null = as v1.31/v1.32.
+# Measured on v1.31 (fixed 30 fps clock, phone portrait), every full shot of 60+ yd whose end view stands beyond the landing
+# looking back turns round UNDER the ball: the follow camera is lerped in a straight line from behind the ball to that spot
+# between 50% and 80% of the flight, so it overtakes the ball right after the apex, looks almost straight up, and whips round:
+# drives 1260-2100 deg/s at the worst frame (40-70 deg in one 30 fps frame), 150-210 deg in ~0.4 s, the ball off screen for
+# 3-6 frames; low punches the same at 950 deg/s with the ball off screen for 10 frames. Three code paths do it:
+#   bcast: the v339 broadcast end spot (9 + carry*.05 yd past the landing, to one side, looking back): every drive and lay-up,
+#     and any shot landing 25+ yd from the green;
+#   near: the near-the-green spot ("the far side of the ball from the pin") when the ball lands past or level with the flag:
+#     that spot is beyond the landing, so it also turns round (470-990 deg/s on a 6 iron / wedge that lands by the flag);
+#   miss: CAM_SMART's green-side reverse ('short' / 'long': beyond the pin looking back over the flag), 300-1000 deg/s.
+# (The tower miss camera, the pin cam and its fly-in, chips / pitches under 60 yd and tree knock-downs are untouched.)
+# Options (letters combine; v is Neil's pick, 17 Dec: 'AC', "I like A+C I think"):
+#   A choose better: the turn-around only where it reads (a long, high flight: bcast carry >= A.carry, lifted apex >= A.apex,
+#     flight >= A.dur s; a miss reverse flight >= A.lDur s, apex >= A.lApex; never a punch, never the 'near' case); anywhere else
+#     the 'look on' take: the camera settles behind and beside the landing looking on down the line of play (landing past a
+#     nearby flag: short of the flag, looking on over it), and it never overtakes the ball (it stays gap + gapH*height yd behind).
+#   B refine the turn: the turn is an orbit round the ball itself (the ball stays framed, so the picture turns at the orbit's own
+#     rate) that starts while the ball is still rising (s0 of the flight, earlier on a short flight so it stays under cap deg/s,
+#     else a smaller turn) and is round by s1, with the ball still well up; then it eases to rest on the end spot, so the ball
+#     drops in toward a still camera. The path is checked for trees (none within clear yd of the camera, none between it and the ball), the ground and the bluff (higher, or the other side for bcast; else no orbit).
+#   C TV hand-off: a landing camera placed at the strike (the same end spot, a little further back and up: dolly, rise) that the
+#     picture cuts to at the apex (at least lead s before the landing, between min and max of the flight), already looking at
+#     the ball, which drops in while it pushes in slowly. Only with a clear view of the drop from there.
+# The end view itself (spot, aim, the miss camera's flag and ball mark) is unchanged; only the trip to it (B, C) or the choice (A).
+import re, pathlib
+R = pathlib.Path(__file__).resolve().parents[2]
+SH = R / 'src/js/gm-shot.js'; H = R / 'src/index.html'
+def edit(p, a, b):
+    s = p.read_text()
+    if b in s: return
+    assert s.count(a) == 1, (p.name, a[:80], s.count(a)); p.write_text(s.replace(a, b))
+
+CFG = ("const CAM_TAKE = { v: 'AC', A: { pit: 38, rate: null, edge: null, aim: 12, near: 60, pinOff: 30 }, B: { s0: .2, s1: .78, minS0: .12, cap: 125, h: [.5, .1], lift: .25, clear: 7, pinch: .35 }, C: { lead: 1.5, min: .5, max: .74, dolly: .14, rise: 1.2, up: [0, 4, 9], far: [1, 1.3], clear: 4 }, on: { gap: 7, gapH: .3, side: 3.5 } };"
+ " /* CAM_TAKE (v1.36 PROPOSAL, Neil 17 Dec: the follow camera that \"flips around before the ball lands\"): the flight camera's turn-around to a spot beyond the landing looking back (bcast, the near-the-green spot when it lands past the flag, the miss camera's green-side reverse) went in a straight line under the ball just after the apex (drives 1300-2100 deg/s, the ball off screen 3-6 frames). v (letters combine; Neil picked 'AC', 17 Dec: \"I like A+C I think\"): 'A' today's turn kept only where it reads (Neil 17 Dec: \"the camera turning 180 degrees works well, like on a low drive that goes by the camera ... doesn't work as well on a shot falling short of the green\"): any of the three turns, for any club, whose path, played out at the strike (as today's code would fly it), never looks up more than A.pit deg as it passes the ball (it goes by beside the ball, not under it; rate: deg/s and edge: the ball's offset in frame, null = not tested: a low ball that whooshes past turns fast and reads well) and whose end is readable: not short of the green it was aimed at (aim point within A.aim yd of the green, the miss camera's 'short'), and on an approach (landing within A.near yd of the flag) the flag within A.pinOff deg of the end view's aim; (a camera that looks on but still passes under or by the ball on its way and loses it, e.g. the near-the-green spot short of a long-carry landing, goes to the same spot the look-on way, never past the ball); anywhere else B or C (if in v), else the look-on take (behind and beside the landing looking on, never past the ball: on.gap + on.gapH x its height yd behind it); 'B' the turn as an orbit round the ball from s0 to s1 of the flight (earlier if it would pass cap deg/s, at most minS0; else a smaller turn), handed to the still end spot over h ([start as a share of the orbit, end s1 + h[1]]), lift x the ball's height higher and pinch of the way in mid-orbit (the horizon stays in, the camera stays over the fairway); 'C' a cut at the apex (lead s before landing at least, min..max of the flight) to a landing camera on the end spot (bcast: either side; up yd higher and far x further out where the view of the drop needs it), starting dolly x further out and rise yd up and pushing in to it; no tree crown within clear yd of either. Never with the pin cam (it has its own fly-in). null = as v1.31 */\n")
+
+FN = r'''function ctkTrees(S, L) { const x0 = Math.min(S.B.u, L.x) - 70, x1 = Math.max(S.B.u, L.x) + 70, z0 = Math.min(-S.B.v, L.z) - 70, z1 = Math.max(-S.B.v, L.z) + 70; return TREES.filter(t => !t.face && t.u > x0 && t.u < x1 && -t.v > z0 && -t.v < z1); } /* CAM_TAKE: the trees near the shot (once) */
+function ctkFree(C, TR, m = 0) { if (C.x > bluffU(-C.z) - 3 || C.y < groundHW(C.x, C.z) + 2) return false; for (const t of TR) if (Math.hypot(C.x - t.u, C.z + t.v) < t.r + 1.5 + m && C.y < (t.gy ?? (t.gy = groundHeight(t.u, t.v))) + t.h + 2 + m * .5) return false; return true; } /* a camera spot: not over the bluff, under the ground or in a tree */
+function ctkSeen(C, X, TR) { const sx = X.x - C.x, sz = X.z - C.z, sl = sx * sx + sz * sz || 1; for (let i = 1; i < 12; i++) { const k = i / 12 * .94, x = C.x + sx * k, z = C.z + sz * k; if (C.y + (X.y - C.y) * k < groundHW(x, z) + .3) return false; }
+  for (const t of TR) { const k = clamp(((t.u - C.x) * sx + (-t.v - C.z) * sz) / sl, 0, .97), d = Math.hypot(C.x + sx * k - t.u, C.z + sz * k + t.v); if (d > t.r * .95) continue; const y = C.y + (X.y - C.y) * k, g = t.gy ?? (t.gy = groundHeight(t.u, t.v)); if (y > g + t.h * .3 && y < g + t.h) return false; } return true; } /* nothing solid between C and X (pickCam's test) */
+function ctkOrb(T, bx, bz, cy, hb, tau, fd, rgt, out) { const u = clamp((tau - T.s0) / Math.max(1e-3, T.s1 - T.s0), 0, 1), e = u * u * (3 - 2 * u), th = lerp(T.th0, T.th, e), R = lerp(T.R0, T.R, e) * (1 - CAM_TAKE.B.pinch * Math.sin(Math.PI * u)), c = Math.cos(th), s = Math.sin(th) * T.sg; /* B: round the ball (its ground point), from behind it (th 0) to the end spot's angle, then eased onto that spot */
+  out.set(bx + (-fd.x * c + rgt.x * s) * R, lerp(cy + T.y0, T.E.y, e) + (T.up || 0) * smoother(clamp(u / .3, 0, 1)) + CAM_TAKE.B.lift * Math.max(0, hb) * Math.sin(Math.PI * u), bz + (-fd.z * c + rgt.z * s) * R); /* (up: over the trees on the way, gone by the end spot) */ out.lerp(T.E, smoother(clamp((tau - T.h0) / Math.max(1e-3, T.h1 - T.h0), 0, 1))); out.y = Math.max(out.y, groundHW(out.x, out.z) + 2.5); return out; }
+function ctkOnSpot(S, fd, rgt, L, aL, TR) { const O = CAM_TAKE.on, px = PIN.u - L.x, pz = -PIN.v - L.z, pa = px * fd.x + pz * fd.z; let back = 9 + Math.min(S.carry, 150) * .04; if (Math.hypot(px, pz) < 45 && pa < 0) back = Math.max(back, -pa + 9); /* landing past a nearby flag: short of the flag, looking on over it */
+  const sd = S.landSide || 1; for (const s of [sd, -sd, 0]) for (const up of [0, 4, 8]) { const C = new THREE.Vector3(L.x - fd.x * back + rgt.x * s * O.side, 0, L.z - fd.z * back + rgt.z * s * O.side); C.y = groundHW(C.x, C.z) + 4 + aL * .06 + Math.max(0, back - 15) * .12 + up; if (ctkFree(C, TR)) return C; } return null; }
+function ctkSim(S, fd, L, E, tau) { /* CAM_TAKE A: today's flight camera (the chase lerped to the end spot from half the flight), played out from now to the landing: the worst look up, turn rate and ball offset in frame */
+  const c = camFollow.clone(), l = lookFollow.clone(), d = new THREE.Vector3(), b = new THREE.Vector3(), h = 1 / 30, tv = Math.tan(camera.fov * Math.PI / 360), th = tv * (camera.aspect || .46); let yp = null, pit = 0, rate = 0, edge = 0, sw = 0;
+  for (let t = tau; t <= 1; t += h / S.dur) { const q = S.P(Math.min(t, 1)), gb = groundHW(q.u, -q.v), hb = Math.max(0, q.y - gb); b.set(q.u, q.y, -q.v); const w = clamp((t - .5) / .3, 0, 1), ws = w * w * (3 - 2 * w);
+    d.copy(b).addScaledVector(fd, -11 - t * 4 - hb * .2); d.y = Math.max(groundHW(d.x, d.z) + 3.5, q.y * .5 + 4 + gb * .5); const x0 = d.x, y0 = d.y, z0 = d.z; d.lerp(E, ws);
+    if (S.lcam) { if (CAM_RISE) d.y = Math.max(d.y, y0 + (E.y - y0) * (1 - (1 - ws) * (1 - ws))); if (CAM_ARC && ws > 0 && ws < 1) { const ax = x0 - L.x, az = z0 - L.z, bx = E.x - L.x, bz = E.z - L.z, a0 = Math.atan2(ax, az); let da = Math.atan2(bx, bz) - a0; da -= Math.round(da / (2 * Math.PI)) * 2 * Math.PI; sw = sw || Math.sign(da) || 1; if (Math.sign(da) === -sw) da += sw * 2 * Math.PI; const an = a0 + da * ws, r = lerp(Math.hypot(ax, az), Math.hypot(bx, bz), ws); d.x = L.x + Math.sin(an) * r; d.z = L.z + Math.cos(an) * r; d.y = Math.max(d.y, groundHW(d.x, d.z) + 3); } } /* (the miss camera's rise and arc) */
+    c.lerp(d, 1 - Math.exp(-h * (2.6 + ws * 1.5))); d.copy(b); d.y -= hb * .22 * (1 - ws); l.lerp(d, 1 - Math.exp(-h * 7));
+    const fx = l.x - c.x, fy = l.y - c.y, fz = l.z - c.z, fh = Math.hypot(fx, fz), yw = Math.atan2(fx, fz); pit = Math.max(pit, Math.atan2(fy, fh) * 180 / Math.PI); if (yp !== null) { let dy = yw - yp; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI; rate = Math.max(rate, Math.abs(dy) / h * 180 / Math.PI); } yp = yw;
+    const fl = Math.hypot(fh, fy) || 1, Fx = fx / fl, Fy = fy / fl, Fz = fz / fl, rx = -Fz, rz = Fx, rl = Math.hypot(rx, rz) || 1, ux = -Fy * Fx / rl, uy = fh / fl, uz = -Fy * Fz / rl, bx = b.x - c.x, by = b.y - c.y, bz = b.z - c.z, z = bx * Fx + by * Fy + bz * Fz;
+    edge = Math.max(edge, z < .5 ? 9 : Math.max(Math.abs((bx * rx + bz * rz) / rl / z / th), Math.abs((bx * ux + by * uy + bz * uz) / z / tv))); }
+  return { pit: Math.round(pit), rate: Math.round(rate), edge: +edge.toFixed(2) }; }
+function ctkPlan(S, fd, rgt, L, E, tree, tau) { const V = CAM_TAKE.v || '', T = S.ctk = { k: 'today', why: '' }; /* CAM_TAKE: once a shot, as soon as the miss camera is known */
+  if (S.pc || S.putt || tree || S.carry <= 60) { T.why = S.pc ? 'pin cam' : 'no swing'; return; }
+  const ex = E.x - L.x, ez = E.z - L.z, el = Math.hypot(ex, ez) || 1, al = ex * fd.x + ez * fd.z, la = ex * rgt.x + ez * rgt.z, kind = T.kind = S.lcam ? S.lcam.kind : S.nearGreen ? 'near' : 'bcast';
+  if (kind === 'tower') { T.why = 'tower'; return; } if (al / el < .17) { /* the end view looks on (no turn-around); with A, still played out: one that passes under the ball goes on to the same spot behind it */
+    if (V.includes('A')) { const sim = T.sim = ctkSim(S, fd, L, E, tau); if (sim.pit > CAM_TAKE.A.pit || sim.edge > 1) { T.k = 'on'; T.E = E.clone(); T.why = sim.pit > CAM_TAKE.A.pit ? 'passes under' : 'loses the ball'; return; } } T.why = 'looks on'; return; }
+  const aL = S.apex * (S.lk || SHOT_LIFT), A = CAM_TAKE.A, TR = ctkTrees(S, L), fall = () => { if (V.includes('A')) { const C = ctkOnSpot(S, fd, rgt, L, aL, TR); if (C) { T.k = 'on'; T.E = C; return; } } T.k = 'today'; };
+  if (V.includes('A')) { const Q = CAM_TAKE.A, gL = greenGap(L.x, -L.z), short = kind === 'short' || (greenGap(S.B.u + G.dir.u * G.D, S.B.v + G.dir.v * G.D) <= Q.aim && gL > 0 && (L.x - PIN.u) * fd.x + (L.z + PIN.v) * fd.z < 0), sim = T.sim = ctkSim(S, fd, L, E, tau); /* today's turn, played out before it happens: the same test for every club */
+    const px = PIN.u - E.x, pz = -PIN.v - E.z, vx = L.x - E.x, vz = L.z - E.z; let pa = Math.atan2(px, pz) - Math.atan2(vx, vz); pa = Math.abs(pa - Math.round(pa / (2 * Math.PI)) * 2 * Math.PI) * 180 / Math.PI; const behind = Math.hypot(PIN.u - L.x, -PIN.v - L.z) < Q.near && pa > Q.pinOff; /* an approach whose end view has the flag behind it or off the side */
+    if (!short && !behind && sim.pit <= Q.pit && (Q.rate == null || sim.rate <= Q.rate) && (Q.edge == null || sim.edge <= Q.edge)) { T.why = 'reads well'; return; } T.why = short ? 'short of the green' : behind ? 'flag behind' : 'looks up ' + sim.pit; }
+  T.E = E.clone(); T.sg = Math.sign(la) || S.landSide || 1;
+  if (V.includes('C')) { const Q = CAM_TAKE.C; let ta = .5, ym = -1e9; for (let i = 1; i < 40; i++) { const q = S.P(i / 40); if (q.y > ym) { ym = q.y; ta = i / 40; } }
+    T.tc = Math.max(tau, clamp(Math.max(ta + .04, 1 - Q.lead / S.dur), Q.min, Q.max)); const X = []; for (let i = 0; i <= 8; i++) { const q = S.P(T.tc + (1 - T.tc) * i / 8); X.push(new THREE.Vector3(q.u, q.y, -q.v)); } let cw = 'spot';
+    for (const sg of kind === 'bcast' ? [1, -1] : [1]) for (const up of Q.up) for (const far of Q.far) { const Ec = new THREE.Vector3(L.x + fd.x * al * far + rgt.x * la * sg * far, 0, L.z + fd.z * al * far + rgt.z * la * sg * far); Ec.y = E.y - groundHW(E.x, E.z) + groundHW(Ec.x, Ec.z) + up; /* the landing camera: the end spot (bcast: either side), further out and higher where the view needs it */
+      const E0 = new THREE.Vector3(L.x + (Ec.x - L.x) * (1 + Q.dolly), Ec.y + Q.rise, L.z + (Ec.z - L.z) * (1 + Q.dolly)); if (!ctkFree(Ec, TR, Q.clear) || !ctkFree(E0, TR, Q.clear)) continue; cw = 'view'; if (!X.every(x => ctkSeen(E0, x, TR) && ctkSeen(Ec, x, TR))) continue;
+      T.E = Ec; T.E0 = E0; T.k = 'cut'; return; }
+    T.why += ' cut blocked ' + cw; } /* C: a clear view of the drop from the landing camera */
+  if (V.includes('B')) { const Q = CAM_TAKE.B, s1 = Q.s1, rad = Q.cap * Math.PI / 180; for (const sg of kind === 'bcast' ? [T.sg, -T.sg] : [T.sg]) for (const up of [0, 6, 12, 20]) { const Ee = sg === T.sg ? E : new THREE.Vector3(L.x + fd.x * al - rgt.x * la, E.y, L.z + fd.z * al - rgt.z * la);
+      let th = Math.atan2(Math.abs(la), -al), s0 = Math.max(Q.minS0, Math.min(Q.s0, s1 - th * 1.5 / (rad * S.dur))), Ef = Ee; s0 = Math.max(s0, tau); const thMax = rad * (s1 - s0) * S.dur / 1.5; /* earlier on a short flight; still too quick: a smaller turn */
+      if (th > thMax) { th = thMax; Ef = new THREE.Vector3(L.x + (-fd.x * Math.cos(th) + rgt.x * sg * Math.sin(th)) * el, 0, L.z + (-fd.z * Math.cos(th) + rgt.z * sg * Math.sin(th)) * el); Ef.y = groundHW(Ef.x, Ef.z) + (E.y - groundHW(E.x, E.z)); }
+      const O = { E: Ef, sg, th, R: el, s0, s1, h0: lerp(s0, s1, Q.h[0]), h1: Math.min(.95, s1 + Q.h[1]), th0: 0, R0: 0, y0: 0, up }, P = new THREE.Vector3(); let ok = ctkFree(Ef, TR), bi = ok ? -1 : 99;
+      for (let i = 0; i <= 12 && ok; i++) { const t = s0 + (1 - s0) * i / 12, q = S.P(t), g = groundHW(q.u, -q.v), hb = Math.max(0, q.y - g); O.R0 = 15 + t * 4 + hb * .2; ctkOrb(O, q.u, -q.v, Math.max(g + 3.5, q.y * .5 + 4 + g * .5), hb, t, fd, rgt, P); ok = ctkFree(P, TR, Q.clear) && ctkSeen(P, new THREE.Vector3(q.u, q.y, -q.v), TR); if (!ok) bi = i; }
+      if (ok) { Object.assign(T, O); T.k = 'orbit'; return; } T.why += ' orbit blocked ' + sg + '/' + up + '@' + bi; } } /* B: the orbit's path clear of trees, the ground and the bluff (bcast: either side) */
+  fall(); } /* (B / C blocked, or A alone: the look-on take with A, else today's) */
+function camTake(S, pos, fd, rgt, L, E, chase, cx0, cy0, cz0, tau, hb, tree, ws) { /* CAM_TAKE: re-aims the flight camera's target (chase) for the chosen take; today's take leaves it alone */
+  if (S.ctk === undefined) { if (CAM_SMART && S.lcam === undefined) return; ctkPlan(S, fd, rgt, L, E, tree, tau); }
+  const T = S.ctk, air = S.phase === 'air'; if (!T || T.k === 'today') return;
+  if (T.k === 'on') { chase.set(cx0, cy0, cz0).lerp(T.E, ws); if (air) { const O = CAM_TAKE.on, ba = (pos.x - L.x) * fd.x + (pos.z - L.z) * fd.z, ca = (chase.x - L.x) * fd.x + (chase.z - L.z) * fd.z, lim = ba - O.gap - hb * O.gapH; if (ca > lim) chase.addScaledVector(fd, lim - ca); } chase.y = Math.max(chase.y, groundHW(chase.x, chase.z) + 2.5); return; } /* A: on to the look-on spot, always behind the ball */
+  if (T.k === 'orbit') { if (air && tau < T.s0) return; if (!T.go) { T.go = true; const ex = camFollow.x - pos.x, ez = camFollow.z - pos.z; T.th0 = Math.atan2((ex * rgt.x + ez * rgt.z) * T.sg, -(ex * fd.x + ez * fd.z)); T.R0 = Math.hypot(ex, ez); T.y0 = camFollow.y - cy0; T.s0 = tau; T.h0 = Math.max(T.h0, tau); T.snap = true; } /* starts exactly where the follow camera is */
+    if (air) ctkOrb(T, pos.x, pos.z, cy0, hb, tau, fd, rgt, chase); else chase.copy(T.E); return; }
+  if (T.k === 'cut') { if (air && tau < T.tc) return; if (!T.cut) T.cut = 1; chase.copy(T.E0).lerp(T.E, air ? smoother(clamp((tau - T.tc) / Math.max(1e-3, 1 - T.tc), 0, 1)) : 1); T.snap = true; } } /* C: the landing camera, pushing in */
+'''
+
+edit(SH, "const CAM_LOOK_T0 = .78;", CFG + FN + "const CAM_LOOK_T0 = .78;")
+edit(SH, "  if (CAM_SMART) { const gr = ghostRing, on = !!(S.lcam && S.lcam.T) && ws > .01;",
+ "  if (CAM_TAKE && CAM_TAKE.v && !S.putt && !cliff) camTake(S, pos, fd, rgt, L, bcast, chase, cx0, cy0, cz0, tau, hb, tree, ws); /* CAM_TAKE */\n  if (CAM_SMART) { const gr = ghostRing, on = !!(S.lcam && S.lcam.T) && ws > .01;")
+edit(SH, "camFollow.lerp(chase, k1); /* after a tree knocks it down: barely creep forward, just watch it drop */",
+ "camFollow.lerp(chase, k1); /* after a tree knocks it down: barely creep forward, just watch it drop */ if (S.ctk && S.ctk.snap) camFollow.copy(chase); /* CAM_TAKE: the orbit and the landing camera are placed exactly */")
+edit(SH, "lookFollow.lerp(_lk, (1 - Math.exp(-dt * 7)) * ein); /* aim a little under a high ball so the course stays in frame */",
+ "lookFollow.lerp(_lk, (1 - Math.exp(-dt * 7)) * ein); /* aim a little under a high ball so the course stays in frame */ if (S.ctk && S.ctk.cut === 1) { S.ctk.cut = 2; lookFollow.copy(_lk); } /* CAM_TAKE C: the cut starts on the ball */ else if (S.ctk && S.ctk.go && S.phase === 'air') lookFollow.lerp(_lk.setY(_lk.y + hb * .1 * (1 - ws)), smoother(clamp((tau - S.ctk.s0) * S.dur / .4, 0, 1))); /* CAM_TAKE B: through the orbit the look rides on the ball (caught up over 0.4 s), so the narrow portrait frame never loses it */")
+
+s = H.read_text(); s2 = re.sub(r"BUILD = 'v[0-9.]+'", "BUILD = 'v1.36'", s, count=1)
+if s2 != s: H.write_text(s2)
