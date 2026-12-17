@@ -209,7 +209,7 @@ function play(day) { const po = day === 'po'; /* (v1.08 PLAYOFF_REAL) */
   document.documentElement.classList.add('seaRound'); hidePanel();
   nav = null; musNext = null; const fromEl = SEA_CREST && typeof PTX !== 'undefined' && root.querySelector('.sea-booth .sea-chm img'); if (!fromEl) showScr(teeing(day)); else seaMus(); /* (v990: the crest path takes musNext's null itself, so it doesn't wait for the next screen) */ /* the cover stays up until the hole is on screen (no slide: it's the way into golf) */ /* (v964 SEA_CREST: from the booth, the crest transition instead) */
   const card = document.querySelector(`#courses .course[data-id="${cid}"]`); try { if (card) card.click(); } catch (er) { console.error(er); }
-  const tq = performance.now(), go = () => { if (fromEl) { const busy = typeof HOLESYS !== 'undefined' && HOLESYS.busy; if (busy && performance.now() - tq < 1500) return setTimeout(go, 80); if (busy) showScr(teeing(day)); else { root._teeOff = true; window.__ptxFrom = { el: fromEl, id: cid }; } }
+  const tq = performance.now(), go = () => { if (fromEl) { const busy = typeof HOLESYS !== 'undefined' && HOLESYS.busy; if (busy && performance.now() - tq < 3000) return setTimeout(go, 80); /* (v1.23: 1.5 -> 3 s) */ if (busy) showScr(teeing(day)); else { root._teeOff = true; window.__ptxFrom = { el: fromEl, id: cid }; } }
     try { seaPlay = true; $('#playBtn').click(); } catch (er) { console.error(er); } finally { seaPlay = false; window.__ptxFrom = null; }
     }; /* (v964: the booth goes as the hole takes over, under the closed iris: the poll below) */
   setTimeout(go, 60); /* (v944: seaPlay = this Play is Season's own) */
@@ -362,7 +362,7 @@ function boothLines(day) {
     L.push({ s: 'chip', t: `${mate ? `${S.name} goes off with ${nm(mate)}${G2.indexOf(mg) === G2.length - 1 ? ' in the final group' : ''}. ` : `${S.name} goes off first, on ${prn().p} own. `}I still think ${tp(g)} wins it. Here we go!` }); }
   return L; }
 const SEA_TVI = { ms: 1600 }; let tvTO = 0; /* v987 (Neil 13 Dec): the TPTV intro before the booth (ms on screen). null = as v986 */
-function scrBooth(day) { musNext = musTalk(); const po = day === 'po'; /* (v1.08 PLAYOFF_REAL: 'po', the playoff's booth) */
+function scrBooth(day) { try { window.__seaNext = ev().cid; if (typeof HOLESYS !== 'undefined') HOLESYS.ahead(); } catch (er) {} /* v1.23 SEA_PRE: the event's first hole built while the booth plays */ musNext = musTalk(); const po = day === 'po'; /* (v1.08 PLAYOFF_REAL: 'po', the playoff's booth) */
   const e = ev(), se = innerHeight < 720, anc = se ? 150 : 190, lines = po ? poLines() : boothLines(day);
   onPop = () => { boothFit(lines); /* v1.14 */ const go = () => { if (root._lines !== lines) return; speak(lines, 0); autoLine(); }; if (!SEA_TVI || matchMedia('(prefers-reduced-motion: reduce)').matches) return go(); const tv = root.querySelector('.sea-booth .sea-tvi'), done = () => { clearTimeout(tvTO); if (tv && tv.isConnected && !tv.classList.contains('out')) { tv.classList.add('out'); setTimeout(() => tv.remove(), 420); go(); } }; if (tv) tv.addEventListener('pointerdown', done, { once: true }); tvTO = setTimeout(done, SEA_TVI.ms); }; root._lines = lines; root._li = 0; root._day = day; /* (v987 SEA_TVI: the TPTV intro first; they talk after it) */
   return `<div class="sea-scr sea-booth">${SEA_TVI && !matchMedia('(prefers-reduced-motion: reduce)').matches ? `<div class="sea-tvi" style="--ec:${e.col}" aria-hidden="true"><div class="tvb"></div><div class="sea-dsp tvl">TPTV</div><div class="tvs"><span class="sea-dsp sea-live"><i></i>Live</span><span class="sea-dsp tvd">${esc(e.name)} · ${po ? 'Playoff' : 'Day ' + day}</span></div></div>` : ''}
@@ -414,7 +414,7 @@ function scrBoard(fin) { if (fin || DAY1_STING) musSt = 'board'; /* after Day 1,
   const plo = fin && S.f.pl && S.f.pl.done && lead.playoff, sub = fin ? (plo ? `Final · ${mine.pos === 1 ? 'Won in a Playoff' : 'Lost in a Playoff · ' + (mine.lbl.startsWith('T') ? 'T' + mine.pos : ord(mine.pos))} · Chip Said ${tp(S.f.guess)}` /* (v1.08 PLAYOFF_REAL) */ : `Final · You ${mine.pos === 1 ? 'Won' : 'Finished ' + (mine.lbl.startsWith('T') ? 'T' + mine.pos : ord(mine.pos))} · Chip Said ${tp(S.f.guess)}`) : `After Day 1 of 2 · Chip Thinks ${tp(S.f.guess)} Wins`;
   return `<div class="sea-scr sea-board" style="background:${e.col}"><div class="sea-s">
     <div class="sea-bhd">${crestEl(e.cid, 48)}<div style="flex:1;min-width:0;color:#fffaf0"><div class="sea-dsp" style="font-size:20px;line-height:1">${esc(e.name)}</div><div style="font-size:15px;opacity:.85">${sub}</div></div></div>
-    <div class="sea-lead"><img src="${face(lead.w)}" alt="${esc(nm(lead.w))}"><div style="flex:1;min-width:0"><div class="sea-dsp" style="font-size:13px;opacity:.75">${fin ? 'Winner' : 'Day 1 Leader'}</div><div class="sea-dsp" style="font-size:24px;line-height:1.05">${esc(nm(lead.w))} ${tp(lead.tot)}</div><div class="sea-q">“${quip}”</div></div></div>
+    <div class="sea-lead"><img src="${face(lead.w)}" alt="${esc(nm(lead.w))}"><div style="flex:1;min-width:0"><div class="sea-dsp" style="font-size:13px">${fin ? 'Winner' : 'Day 1 Leader'}</div><div class="sea-dsp" style="font-size:24px;line-height:1.05">${esc(nm(lead.w))} ${tp(lead.tot)}</div><div class="sea-q">“${quip}”</div></div></div>
     <div class="sea-tab"><div class="sea-lb hd sea-dsp"><span style="text-align:center">Pos</span><span></span><span>Golfer</span><span style="text-align:center">D1</span><span style="text-align:center">D2</span><span style="text-align:right">Tot</span></div>${lbRows(R, fin ? 2 : 1)}</div>
   </div>${fin ? goBtn('Next', 'interview') : DAY1_HUB ? goBtn('Done', 'hub') : goBtn('Day 2 ›', 'booth', 2)}</div>`; }
 const pickQ = a => a[rnd(0, a.length - 1)];
@@ -889,7 +889,7 @@ const CSS = `
 #season .sea-bub p{margin:0;font-size:20px;line-height:1.2}
 @media (max-height:720px){#season .sea-bub p{font-size:18px}#season .sea-talk{padding-top:8px}}
 #season .sea-board .sea-bhd{display:flex;align-items:center;gap:10px}
-#season .sea-lead{display:flex;align-items:center;gap:12px;background:#ffd23f;border:3.5px solid #1d2a1a;border-radius:18px;padding:10px 12px;box-shadow:4px 6px 0 #1d2a1a;transform:rotate(-1deg);flex:none}
+#season .sea-lead{display:flex;align-items:center;gap:12px;background:#ff5fa2;color:#fff;text-shadow:0 1.5px 0 rgba(29,42,26,.35);border:3.5px solid #1d2a1a;border-radius:18px;padding:10px 12px;box-shadow:4px 6px 0 #1d2a1a;transform:rotate(-1deg);flex:none}
 #season .sea-lead img{width:64px;height:64px;border-radius:14px;border:3px solid #1d2a1a;flex:none;box-sizing:border-box;background:#bfe6ff}
 #season .sea-q{font-size:15px;line-height:1.15}
 @media (max-height:720px){#season .sea-lead{padding:6px 12px}#season .sea-lead img{width:48px;height:48px}#season .sea-q{display:none}}
