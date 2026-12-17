@@ -302,8 +302,8 @@ function lbOpen(i) { if (!lbTap(i)) return; closeModal(); const D = lbData(i), e
     + `<div class="sea-tab"><div class="sea-lb hd sea-dsp"><span style="text-align:center">Pos</span><span></span><span>Golfer</span><span style="text-align:center">D1</span><span style="text-align:center">D2</span><span style="text-align:right">Tot</span></div>${rows}</div>${D.part ? '<div class="sea-lbn">The full leaderboard is kept from your next event on</div>' : ''}</div>`;
   root.appendChild(m); m.addEventListener('click', ev => { if (ev.target === m) lbClose(); });
   const c = m.firstChild; c.addEventListener('transitionrun', () => { if (c.style.opacity === '0') m.classList.add('out'); }); /* (a throw: the backdrop fades as the card flies) */
-  if (!root._lbFl && typeof REC !== 'undefined' && REC.fling) { root._lbFl = true; REC.fling(root, () => root.querySelector('.sea-modal.lbm .sea-lbm'), () => { lbClose(); return 'keep'; }); } } /* (the game's card toss: flung away closes it, a short drag springs back) */
-function lbClose() { const m = root && root.querySelector('.sea-modal.lbm'); if (!m || m._gone) return; m._gone = true; m.classList.add('out'); setTimeout(() => m.remove(), 200); }
+  if (!root._lbFl && typeof REC !== 'undefined' && REC.fling) { root._lbFl = true; REC.fling(root, () => root.querySelector('.sea-modal.lbm .sea-lbm'), () => { lbClose(true); return 'keep'; }); } } /* (the game's card toss: flung away closes it, a short drag springs back) */
+function lbClose(now) { const m = root && root.querySelector('.sea-modal.lbm'); if (!m || m._gone) return; m._gone = true; if (now) { m.remove(); return; } m.classList.add('out'); setTimeout(() => m.remove(), 200); } /* (v1.22: now = a toss, already flown off: close at once) */
 const DAY1_HUB = true; /* v0.63 (Neil 15 Dec: "After you finish day 1 let's go back to tour hub ... then the player can choose if they wanna do day 2"): the Day 1 board goes to the hub (Tee Off · Day 2 there); false = straight to the Day 2 booth (v0.62) */
 function scrHub() { lbBack(); /* (v0.84 HUB_BOARD) */
   const M = moneyRows(), me = M.find(r => r.me), lead = M[0], def = S.defending === S.who && me.pos === 1;
