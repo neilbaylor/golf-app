@@ -609,7 +609,8 @@ function settle() { /* the event's over: money, wins, the result row. Once (S.f.
   R.forEach(r => { if (r.pay) S.money[r.w] = (S.money[r.w] || 0) + r.pay; if (r.pos === 1 && r === R[0]) S.wins[r.w] = (S.wins[r.w] || 0) + 1; });
   S.res[S.f.ev] = { tot: mine.tot, pos: mine.pos, lbl: mine.lbl, pay: mine.pay, d: [S.f.me[0], S.f.me[1]], winner: R[0].w, wtot: R[0].tot };
   if (HUB_BOARD) lbKeep(R); /* (v0.84 HUB_BOARD: and the final board) */ S.f.paid = true; save(); }
-function scrPayday() { musSt = 'payday';
+const PAYDAY_STING = false; /* v1.39 (Neil 17 Dec): no sting on payday, the tour's music plays on. true = as v1.38 */
+function scrPayday() { musSt = PAYDAY_STING ? 'payday' : null;
   const R = finalBoard(), mine = R.find(r => r.me), e = ev(S.f.ev), was = (S.money[S.who] || 0) - mine.pay, M = moneyRows(), pos = M.find(r => r.me).pos, prev = S.f.mpos0 || pos, up = prev - pos;
   const words = n => { const o = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], t = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'], teen = ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
     const h = x => { let s = ''; if (x >= 100) { s += o[Math.floor(x / 100)] + ' hundred'; x %= 100; if (x) s += ' '; } if (x >= 20) { s += t[Math.floor(x / 10)]; if (x % 10) s += '-' + o[x % 10]; } else if (x >= 10) s += teen[x - 10]; else if (x) s += o[x]; return s; };
