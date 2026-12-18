@@ -2763,16 +2763,17 @@ const SAY_LEAN = true; /* sd626 (Neil's tablet ?prof logs: the greet line's time
 __SP.AV = () => ((() => {
   let head = $('#avHead'), body = $('#avBody'), eyeL = $('#avEyeL'), eyeR = $('#avEyeR'), brows = $('#avBrows'), mouth = $('#avMouth'), sweat = $('#avSweat'); const bubble = $('#say');
   bubble.textContent = ''; const sayA = document.createElement('span'), sayB = document.createElement('span'); sayB.style.opacity = '0'; bubble.append(sayA, sayB);
+  /* v1.41 MOUTH_FB: each gradient fill also names a solid colour, which WebKit paints when it drops the gradient (it painted nothing: skin showed in the open mouth) */
   let MOUTH = {
-    rest: ['M40.2 66.4 Q50 69.4 59.8 66.4 Q57.6 73.6 50 73.8 Q42.4 73.6 40.2 66.4Z', 'url(#avTe)'],
+    rest: ['M40.2 66.4 Q50 69.4 59.8 66.4 Q57.6 73.6 50 73.8 Q42.4 73.6 40.2 66.4Z', 'url(#avTe) #fffaf0'],
     closed: ['M42.2 68.2 Q50 71.4 57.8 68.0', 'none'],
-    small: ['M45 68.4 Q50 74 55 68.4 Q50 69.6 45 68.4Z', 'url(#avMo)'],
-    wide: ['M41.6 67.6 Q50 80 58.4 67.6 Q50 69.8 41.6 67.6Z', 'url(#avMo)'],
-    o: ['M46.8 70.6 a3.2 3.8 0 1 0 6.4 0 a3.2 3.8 0 1 0 -6.4 0Z', 'url(#avMo)'],
-    ee: ['M42 67.8 Q50 74.4 58 67.8 Q50 69.4 42 67.8Z', 'url(#avMo)'],
-    grin: ['M38.6 65.8 Q50 69.2 61.4 65.4 Q59.2 77 50 77.4 Q40.8 77 38.6 65.8Z', 'url(#avGr)'],
+    small: ['M45 68.4 Q50 74 55 68.4 Q50 69.6 45 68.4Z', 'url(#avMo) #4a1b1b'],
+    wide: ['M41.6 67.6 Q50 80 58.4 67.6 Q50 69.8 41.6 67.6Z', 'url(#avMo) #4a1b1b'],
+    o: ['M46.8 70.6 a3.2 3.8 0 1 0 6.4 0 a3.2 3.8 0 1 0 -6.4 0Z', 'url(#avMo) #4a1b1b'],
+    ee: ['M42 67.8 Q50 74.4 58 67.8 Q50 69.4 42 67.8Z', 'url(#avMo) #4a1b1b'],
+    grin: ['M38.6 65.8 Q50 69.2 61.4 65.4 Q59.2 77 50 77.4 Q40.8 77 38.6 65.8Z', 'url(#avGr) #4a1b1b'],
     frown: ['M43.2 72.2 Q50 67.4 56.8 72.2', 'none'],
-    shock: ['M45.6 71.6 a4.4 5.4 0 1 0 8.8 0 a4.4 5.4 0 1 0 -8.8 0Z', 'url(#avMo)'],
+    shock: ['M45.6 71.6 a4.4 5.4 0 1 0 8.8 0 a4.4 5.4 0 1 0 -8.8 0Z', 'url(#avMo) #4a1b1b'],
     tight: ['M43.4 69.6 Q47 68.6 50 69.4 T56.6 69', 'none'],
     wobble: ['M42 69.8 q2 -2 4 0 t4 0 t4 0 t4 0', 'none']
   };

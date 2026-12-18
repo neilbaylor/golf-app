@@ -1451,7 +1451,7 @@ html.uiS #app #flyUI .fbug .recPace{transform-origin:0 100%}
 <path d="M37.8 50.0 Q41.8 47.6 46.0 49.8 M54.0 49.8 Q58.2 47.6 62.2 50.0" fill="none" stroke="#1d2a1a" stroke-width="1.6" stroke-linecap="round"/>
 <path d="M52.2 51.8 Q53 56.4 53.4 59.6 M47.2 59.6 Q44.4 60.4 44.6 62.4 Q45 63.8 47.2 63.4 M52.8 59.6 Q55.6 60.4 55.4 62.4 Q55 63.8 52.8 63.4 M47.8 64.2 Q50 65.2 52.2 64.2" fill="none" stroke="#1d2a1a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <path id="avBrows" d="M35.6 47.8 Q40.6 46.0 46.6 46.9 M53.4 46.9 Q59.4 46.0 64.4 47.8" fill="none" stroke="#6a4b34" stroke-width="2.1" stroke-linecap="round"/>
-<path id="avMouth" d="M40.2 66.4 Q50 69.4 59.8 66.4 Q57.6 73.6 50 73.8 Q42.4 73.6 40.2 66.4Z" fill="url(#avTe)" stroke="#1d2a1a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="avMouth" d="M40.2 66.4 Q50 69.4 59.8 66.4 Q57.6 73.6 50 73.8 Q42.4 73.6 40.2 66.4Z" fill="url(#avTe) #fffaf0" stroke="#1d2a1a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
 <path id="avSweat" d="M68 34 q3 5 0 7 q-3 -2 0 -7z" fill="#8fd3ff" stroke="#1d2a1a" stroke-width="1.4" opacity="0"/>
 </g></g>
 </svg>
@@ -1596,7 +1596,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PAL_PUBLIC + BOOT_ALL: in every boot, like OslerBrook */) { window.__rivBoot = true; document.write('<script src="' + __splitN.riviera + '" onerror="__splitFail()"><\/script>'); } })(); /* Riviera: in the boot only on its own boot (else on demand, __rivLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v1.40';
+const BOOT = { on: true }, BUILD = 'v1.41';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>

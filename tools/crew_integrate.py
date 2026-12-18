@@ -16,9 +16,19 @@ def split(svg):  # -> background svg + head-layer svg (defs travel with the head
 def tables(js):
     m=re.search(r'^\s*let MOUTH = (\{.*?\n\s*\});', js, re.S | re.M); b=re.search(r'^\s*let BROWS = (\{.*?\n\s*\});', js, re.S | re.M)
     return m.group(1), b.group(1)
+# v1.41 MOUTH_FB (Neil 17 Dec, iPhone: "The inside of Neil's character mouth is often skin color but I'd expect it to be black or teethy with his mouth open"):
+# every mouth fill that is a gradient (url(#avMo) / #avGr / #avTe / Mae's #avLp) also names a solid fallback colour, the gradient's own main colour
+# (the dark mouth #4a1b1b, the teeth #fffaf0, Mae's lip pink). Where the gradient paints, nothing changes; where Safari drops the gradient paint, a fill
+# of url() alone paints nothing (the skin under the mouth shows through the outline) and with the fallback it paints the dark mouth. Applied here, to the
+# tables (av-presets.js) and to each art's avMouth, so the avatar sources and their generators stay as they are. Neil's own table: gm-scenery (v1_41_mouth.py).
+MOUTH_FB = {'avMo': '#4a1b1b', 'avGr': '#4a1b1b', 'avTe': '#fffaf0', 'avLp': '#ec8a98'}
+def fb_tab(t): return re.sub(r"'url\(#(av(?:Mo|Gr|Te|Lp))\)'", lambda m: "'url(#%s) %s'" % (m.group(1), MOUTH_FB[m.group(1)]), t)
+def fb_svg(svg):
+    i = svg.index('<path id="avMouth"'); j = svg.index('>', i)
+    return svg[:i] + re.sub(r'fill="url\(#(av(?:Mo|Gr|Te|Lp))\)"', lambda m: 'fill="url(#%s) %s"' % (m.group(1), MOUTH_FB[m.group(1)]), svg[i:j]) + svg[j:]
 lines=[]
 for who in ['hunter','sean','sherbo','darren','henry','nyz','marsh','piggy','mae','jt','mccarthy']:
-    g=split(open(C+GAME[who]).read()); h=split(open(C+HOME[who]).read()); M,B=tables(open(C+GAME[who].split('/')[0]+'/av-presets.js').read())
+    g=fb_svg(split(open(C+GAME[who]).read())); h=fb_svg(split(open(C+HOME[who]).read())); M,B=tables(open(C+GAME[who].split('/')[0]+'/av-presets.js').read()); M=fb_tab(M)
     lines.append(f"AV.addArt('{who}', {json.dumps(g)}, {M}, {B}, {json.dumps(h)});")
 HEAD = 'window.__CREW = function (AV) {\n'
 if HEAD in s:  # src/js/crew.js: the whole body of window.__CREW
