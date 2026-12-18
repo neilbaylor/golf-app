@@ -2787,19 +2787,42 @@ __SP.AV = () => ((() => {
   const st = { mood: 'neutral', moodT: 0, look: { x: 0, y: 0 }, lookT: { x: 0, y: 0 }, glanceT: 0, nextSacc: 1.5, nextBlink: 2.5, blinkT: -1, dbl: false,
     text: '', shown: 0, typeAcc: 0, hideT: 0, viseme: 'rest', visT: 0, focus: false, nod: 0, shake: 0, hop: 0, queue: [] };
   let lastM = '', lastB = '', lastH = '', headL = head.ownerSVGElement, idleM = 'rest', idleT = 3;
+  /* AV_PAINT: one svg for every golfer's gradients, the first thing in <body> (never display:none, never moved or rebuilt); one copy per distinct gradient */
+  const PAINT = AV_PAINT ? (() => { const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), d = document.createElementNS(NS, 'defs'); s.id = 'avPaint'; s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false'); s.setAttribute('width', '0'); s.setAttribute('height', '0'); s.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;pointer-events:none'; s.appendChild(d); document.body.insertBefore(s, document.body.firstChild); return { d, by: new Map(), n: 0 }; })() : null;
+  const PS_RE = /<(linearGradient|radialGradient)\b[^>]*\bid="(av[A-Za-z0-9]*)"[^>]*>[\s\S]*?<\/\1>/g;
+  function paintOut(html) { const ren = {}; /* AV_PAINT: an art's gradients move to #avPaint (the same markup, parsed as the art is); its url()s point there */
+    const out = html.replace(/<defs>([\s\S]*?)<\/defs>/g, (all, inner) => { const rest = inner.replace(PS_RE, (g, tag, id) => { const key = g.replace(` id="${id}"`, ''); let nid = PAINT.by.get(key);
+      if (!nid) { nid = 'tpP' + (++PAINT.n) + id.slice(2); PAINT.by.set(key, nid); const t = document.createElement('div'); t.innerHTML = '<svg>' + g.replace(` id="${id}"`, ` id="${nid}"`) + '</svg>'; PAINT.d.appendChild(t.firstChild.firstChild); }
+      ren[id] = nid; return ''; }); return rest.trim() ? `<defs>${rest}</defs>` : ''; });
+    return { html: out.replace(/url\(#(av[A-Za-z0-9]*)\)/g, (m, id) => ren[id] ? `url(#${ren[id]})` : m), ren }; }
+  function paint(who) { const a = ART[who]; if (!PAINT || !a || a.painted) return; const Ga = paintOut(a.html), M = a.home === a.html ? Ga : paintOut(a.home);
+    for (const k in Ga.ren) if (k in M.ren && M.ren[k] !== Ga.ren[k]) return; /* (two arts of one golfer that disagree on a gradient keep their own, as v1.41: the one mouth table can't point at both) */
+    const ren = { ...M.ren, ...Ga.ren }, T = {}; for (const k in a.MOUTH) { const m = a.MOUTH[k]; T[k] = [m[0], m[1].replace(/url\(#(av[A-Za-z0-9]*)\)/g, (x, id) => ren[id] ? `url(#${ren[id]})` : x)]; }
+    a.html = Ga.html; a.home = M.html; a.MOUTH = T; a.painted = true; }
+  function fixMouth(html, T) { /* AV_MOUTH_FIXED: the art's one mouth path -> a group of paths, one per fill the table uses (the art's own first), each fill fixed; only the one with the art's own fill has a shape */
+    return html.replace(/<path id="avMouth"([^>]*?)\s*(?:\/>|><\/path>)/, (all, at) => { const d0 = (at.match(/ d="([^"]*)"/) || [])[1], f0 = (at.match(/ fill="([^"]*)"/) || [])[1]; if (d0 == null || f0 == null || !T) return all;
+      const rest = at.replace(/ d="[^"]*"/, '').replace(/ fill="[^"]*"/, ''), fs = [f0]; for (const k in T) if (fs.indexOf(T[k][1]) < 0) fs.push(T[k][1]);
+      return '<g id="avMouth">' + fs.map(f => `<path data-ms=" ${Object.keys(T).filter(k => T[k][1] === f).join(' ')} " d="${f === f0 ? d0 : ''}" fill="${f}"${rest}/>`).join('') + '</g>'; }); }
+  function prep(who) { const a = ART[who]; if (!a || a.prepped) return; a.prepped = true; if (AV_PAINT) paint(who); /* AV_PAINT, AV_MOUTH_FIXED: every art (Neil's boot art too) goes through here once */
+    if (AV_MOUTH_FIXED) { const h = a.html, hm = a.home; a.html = fixMouth(h, a.MOUTH); a.home = hm === h ? a.html : fixMouth(hm, a.MOUTH); } }
+  function mouthSet(g, T, key) { const m = T && T[key]; if (!g || !m || g.tagName.toLowerCase() !== 'g') return false; const k = ' ' + key + ' '; /* AV_MOUTH_FIXED: a state = the shape on the path with its fill, an empty d on the rest */
+    for (const p of g.children) { const v = (p.getAttribute('data-ms') || '').indexOf(k) >= 0 ? m[0] : ''; if (p.getAttribute('d') !== v) p.setAttribute('d', v); } return true; }
+  function mouthCopy(a, b) { if (!a || !b || a.tagName.toLowerCase() !== 'g' || b.tagName.toLowerCase() !== 'g' || a.children.length !== b.children.length) return false; [...a.children].forEach((c, j) => { const v = c.getAttribute('d'), t = b.children[j]; if (t.getAttribute('d') !== v) t.setAttribute('d', v); }); return true; }
   // characters: each has its own art (two SVGs: background + head layer) and its own mouth/brow shapes; the animation code is shared
   const ART = { neil: { html: [...$('#player').querySelectorAll('svg')].map(v => v.outerHTML).join(''), MOUTH, BROWS } }; ART.neil.home = ART.neil.html;
   if (NEIL_VISOR) { /* NEIL_VISOR: game art = the visor version (sweat drop moved below the bill); home art stays as is */
     const h = ART.neil.html.replace('<path id="avMouth"', (NEIL_VISOR_LOGO ? NEIL_VISOR_SVG.replace('<path d="M23.0 42.8', NEIL_VISOR_LOGO_SVG + '<path d="M23.0 42.8') : NEIL_VISOR_SVG) + '<path id="avMouth"').replace('d="M68 34 q3 5 0 7 q-3 -2 0 -7z"', 'd="M67.6 44.2 q2.6 4.2 0 5.8 q-2.6 -1.6 0 -5.8z"');
-    if (h !== ART.neil.html) { ART.neil.html = h; const pl = $('#player'); pl.querySelectorAll('svg').forEach(v => v.remove()); pl.insertAdjacentHTML('afterbegin', h); if (AV_REPAINT) setTimeout(() => { try { artKick(pl); } catch (e) {} }, 0);
+    if (h !== ART.neil.html) { ART.neil.html = h; if (AV_PAINT || AV_MOUTH_FIXED) { prep('neil'); MOUTH = ART.neil.MOUTH; } /* AV_PAINT, AV_MOUTH_FIXED */ const pl = $('#player'); pl.querySelectorAll('svg').forEach(v => v.remove()); pl.insertAdjacentHTML('afterbegin', ART.neil.html); if (AV_REPAINT) setTimeout(() => { try { artKick(pl); } catch (e) {} }, 0);
       head = $('#avHead'); body = $('#avBody'); eyeL = $('#avEyeL'); eyeR = $('#avEyeR'); brows = $('#avBrows'); mouth = $('#avMouth'); sweat = $('#avSweat'); headL = head.ownerSVGElement; } }
+  if ((AV_PAINT || AV_MOUTH_FIXED) && !ART.neil.prepped) { prep('neil'); MOUTH = ART.neil.MOUTH; const pl = $('#player'); pl.querySelectorAll('svg').forEach(v => v.remove()); pl.insertAdjacentHTML('afterbegin', ART.neil.html); if (AV_REPAINT) setTimeout(() => { try { artKick(pl); } catch (e) {} }, 0);
+    head = $('#avHead'); body = $('#avBody'); eyeL = $('#avEyeL'); eyeR = $('#avEyeR'); brows = $('#avBrows'); mouth = $('#avMouth'); sweat = $('#avSweat'); headL = head.ownerSVGElement; } /* AV_PAINT, AV_MOUTH_FIXED, no visor: Neil's boot art prepared too */
   function artKick(pl) { if (!AV_REPAINT) return; pl.querySelectorAll('image').forEach(im => { const u = im.getAttribute('href') || im.getAttribute('xlink:href'); if (!u) return; const I = new Image(); I.src = u; (I.decode ? I.decode() : Promise.resolve()).catch(() => {}).then(() => { if (!im.isConnected) return; im.setAttribute('href', u); const v = im.ownerSVGElement; if (v) { v.style.opacity = '.999'; requestAnimationFrame(() => { v.style.opacity = ''; }); } }); }); } /* AV_REPAINT (Neil 11-22, iPhone: his face was see-through, sky blue, in the tutorial until he switched away and back): the face picture is decoded, then the head is nudged to repaint, so Safari never keeps a frame drawn before the picture was ready */
   function setChar(who) {
     const a = ART[who] || ART.neil, pl = $('#player'); pl.querySelectorAll('svg').forEach(v => v.remove()); pl.insertAdjacentHTML('afterbegin', a.html); artKick(pl);
     head = $('#avHead'); body = $('#avBody'); eyeL = $('#avEyeL'); eyeR = $('#avEyeR'); brows = $('#avBrows'); mouth = $('#avMouth'); sweat = $('#avSweat'); headL = head.ownerSVGElement;
     MOUTH = a.MOUTH; BROWS = a.BROWS; lastM = lastB = lastH = ''; pl.querySelector('.nametag').textContent = CHARS[who].name; pl.setAttribute('aria-label', `Player ${CHARS[who].name}. Tap to change player`);
   }
-  function addArt(who, html, mouthT, browsT, homeHtml) { ART[who] = { html, home: homeHtml || html, MOUTH: mouthT || ART.neil.MOUTH, BROWS: browsT || ART.neil.BROWS }; } // home = the no-hat look for the home screen
+  function addArt(who, html, mouthT, browsT, homeHtml) { ART[who] = { html, home: homeHtml || html, MOUTH: mouthT || ART.neil.MOUTH, BROWS: browsT || ART.neil.BROWS }; if (AV_PAINT || AV_MOUTH_FIXED) prep(who); } // home = the no-hat look for the home screen
   const vowelMap = c => /[ae]/i.test(c) ? 'wide' : /[ou]/i.test(c) ? 'o' : /[iy]/i.test(c) ? 'ee' : /[mbp]/i.test(c) ? 'closed' : /[\s.,!?…'’-]/.test(c) ? 'closed' : 'small';
   function setTalking(on) { if (on !== app.classList.contains('talking')) app.classList.toggle('talking', on); }
   function say(text, opts = {}) {
@@ -2864,7 +2887,7 @@ __SP.AV = () => ((() => {
     if (!talking && (!mood || mood === 'neutral')) { idleT -= dt; if (idleT <= 0) { const P = ['rest', 'rest', 'rest', 'closed', 'closed', 'small']; idleM = P[Math.floor(Math.random() * P.length)]; idleT = idleM === 'rest' ? 5 + Math.random() * 5 : 2.5 + Math.random() * 2.5; } } else { idleM = 'rest'; idleT = 2.5; } // idle: not frozen on one face
     let mKey = talking ? st.viseme : ({ focus: 'tight', watch: 'o', oops: 'shock', sad: 'frown', happy: 'grin', proud: 'grin', nervous: 'wobble' }[mood] || idleM);
     if (talking && (mood === 'happy' || mood === 'proud') && st.viseme === 'closed') mKey = 'rest';
-    if (mKey !== lastM) { const m = MOUTH[mKey]; setA(mouth, 'd', m[0]); setA(mouth, 'fill', m[1]); lastM = mKey; }
+    if (mKey !== lastM) { const m = MOUTH[mKey]; if (!(AV_MOUTH_FIXED && mouthSet(mouth, MOUTH, mKey))) { setA(mouth, 'd', m[0]); setA(mouth, 'fill', m[1]); } lastM = mKey; } /* AV_MOUTH_FIXED: only d changes */
     setA(sweat, 'opacity', mood === 'nervous' || (st.focus && SW.vis > 1) ? 1 : 0);
     // head motion
     st.nod = Math.max(0, st.nod - dt * .9); st.shake = Math.max(0, st.shake - dt * .9); st.hop = Math.max(0, st.hop - dt * 1.6);
@@ -2876,7 +2899,8 @@ __SP.AV = () => ((() => {
     else { const hs = `translate(${(st.look.x * 1.2).toFixed(1)}%,${ty.toFixed(1)}%) rotate(${rot.toFixed(1)}deg)`; if (hs !== lastH) { headL.style.transform = hs; lastH = hs; } } // composited: the head layer moves without repainting
     setA(body, 'transform', `translate(0 ${(-Math.sin(st.hop * Math.PI) * 2).toFixed(1)})`);
   }
-  return { say, hushPre, hush, setMood, glance, focus, update, setChar, addArt, art: who => (ART[who] || ART.neil).html, homeArt: who => (ART[who] || ART.neil).home, has: who => !!ART[who], tables: who => ART[who] || ART.neil };
+  return { say, hushPre, hush, setMood, glance, focus, update, setChar, addArt, art: who => (ART[who] || ART.neil).html, homeArt: who => (ART[who] || ART.neil).home, has: who => !!ART[who], tables: who => ART[who] || ART.neil,
+    paintDefs: html => { if (!PAINT) return ''; const ids = new Set(); String(html).replace(/url\(#(tpP[A-Za-z0-9]+)\)/g, (m, id) => ids.add(id)); const X = new XMLSerializer(); let s = ''; ids.forEach(id => { const e = PAINT.d.querySelector('#' + id); if (e) s += X.serializeToString(e); }); return s ? `<defs>${s}</defs>` : ''; }, mouthSet, mouthCopy }; /* AV_MOUTH_FIXED: mouthSet(el, table, state), mouthCopy(from, to) for the other copies' callers; AV_PAINT: the gradients an art uses, for an svg that is its own document (the tour's photo faces) */
 })());
 /* CREW_ART_BEGIN — generated by crew_integrate.py */
 __SP.$bff26bfb = () => { __CREW(AV);

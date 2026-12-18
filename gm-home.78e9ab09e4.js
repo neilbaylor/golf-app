@@ -455,7 +455,8 @@ __SP.HOMEAV = () => ((() => {
   function retile(tile) { /* the loop moved the view a lap (or another copy of the picked golfer is the one in view): the live face, its expression and the bubble move to that copy */
     if (!f || !tile || tile === f.tile) return; const o = f, i = tile.dataset.i, q = id => tile.querySelector('#b' + i + id); f = { tile, eL: q('avEyeL'), eR: q('avEyeR'), mo: q('avMouth'), br: q('avBrows') };
     [['eL', ['cx', 'cy', 'ry']], ['eR', ['cx', 'cy', 'ry']], ['mo', ['d', 'fill']], ['br', ['d']]].forEach(([k, as]) => { if (o[k] && f[k]) as.forEach(a => { const v = o[k].getAttribute(a); if (v != null) setA(f[k], a, a === 'fill' ? v.replace('url(#b' + o.tile.dataset.i + 'av', 'url(#b' + i + 'av') : v); }); });
-    if (o.mo && T && T.MOUTH && T.MOUTH.rest) { const m = T.MOUTH.rest; setA(o.mo, 'd', m[0]); setA(o.mo, 'fill', m[1].replace('url(#av', `url(#b${o.tile.dataset.i}av`)); } /* the copy left behind rests its mouth */
+    if (AV_MOUTH_FIXED) AV.mouthCopy(o.mo, f.mo); /* AV_MOUTH_FIXED: the mouth's paths' shapes move over (its fills never change) */
+    if (o.mo && T && T.MOUTH && T.MOUTH.rest && !(AV_MOUTH_FIXED && AV.mouthSet(o.mo, T.MOUTH, 'rest'))) { const m = T.MOUTH.rest; setA(o.mo, 'd', m[0]); setA(o.mo, 'fill', m[1].replace('url(#av', `url(#b${o.tile.dataset.i}av`)); } /* the copy left behind rests its mouth */
     const b = $('#hbub'); if (b && !b.hidden) place(b); }
   function hideBub(now) { const b = $('#hbub'); if (!b || b.hidden) return; if (now) { b.hidden = true; b.classList.remove('out'); return; } b.classList.add('out'); clearTimeout(b._to); b._to = setTimeout(() => { if (b.classList.contains('out')) { b.hidden = true; b.classList.remove('out'); } }, 260); } /* fades out instead of popping */
   function update(dt) {
@@ -472,6 +473,7 @@ __SP.HOMEAV = () => ((() => {
     const ry = Math.max(.25, 2.9 * lid), ex = look.x * 2.2, ey = look.y * 1.8;
     if (f.eL) { setA(f.eL, 'cx', (42 + ex).toFixed(1)); setA(f.eL, 'cy', (54 + ey).toFixed(1)); setA(f.eL, 'ry', ry.toFixed(1)); }
     if (f.eR) { setA(f.eR, 'cx', (58 + ex).toFixed(1)); setA(f.eR, 'cy', (54 + ey).toFixed(1)); setA(f.eR, 'ry', ry.toFixed(1)); }
+    if (mKey !== lastM && f.mo && T.MOUTH[mKey] && AV_MOUTH_FIXED && AV.mouthSet(f.mo, T.MOUTH, mKey)) lastM = mKey; /* AV_MOUTH_FIXED */
     if (mKey !== lastM && f.mo && T.MOUTH[mKey]) { const m = T.MOUTH[mKey]; setA(f.mo, 'd', m[0]); setA(f.mo, 'fill', m[1].replace('url(#av', `url(#b${f.tile.dataset.i}av`)); lastM = mKey; }
     if (f.br && T.BROWS) setA(f.br, 'd', T.BROWS[talk ? 'happy' : 'neutral']);
   }
@@ -604,7 +606,7 @@ async function runIntro() {
     const [l, r] = eyes(f); if (l) { l.setAttribute('cx', (42 + ex).toFixed(1)); l.setAttribute('cy', (54 + ey).toFixed(1)); } if (r) { r.setAttribute('cx', (58 + ex).toFixed(1)); r.setAttribute('cy', (54 + ey).toFixed(1)); } };
   const MOODS = { rest: 'neutral', closed: 'neutral', small: 'neutral', tight: 'focus', o: 'up', grin: 'happy', ee: 'happy' };
   const face = (f, key) => { const k = f.dataset.k, T = AV.tables(f.dataset.who), m = T.MOUTH && T.MOUTH[key]; if (!m) return; const mo = f.querySelector(`#i${k}avMouth`), br = f.querySelector(`#i${k}avBrows`);
-    if (mo) { mo.setAttribute('d', m[0]); mo.setAttribute('fill', m[1].replace(/url\(#av/g, `url(#i${k}av`)); } if (br && T.BROWS && T.BROWS[MOODS[key]]) br.setAttribute('d', T.BROWS[MOODS[key]]); };
+    if (mo && !(AV_MOUTH_FIXED && AV.mouthSet(mo, T.MOUTH, key))) { mo.setAttribute('d', m[0]); mo.setAttribute('fill', m[1].replace(/url\(#av/g, `url(#i${k}av`)); } /* AV_MOUTH_FIXED: only d changes */ if (br && T.BROWS && T.BROWS[MOODS[key]]) br.setAttribute('d', T.BROWS[MOODS[key]]); };
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const moodT = setInterval(() => { if (stop || !faces.length) return; const f = pick(faces); if (f.classList.contains('hl')) return; face(f, pick(['rest', 'rest', 'closed', 'closed', 'small'])); }, 1500); // now and then one face relaxes or settles: subtle, not a show
   const blink = f => { const [l, r] = eyes(f); [l, r].forEach(e => { if (!e) return; const ry = e.getAttribute('ry'); e.setAttribute('ry', .3); setTimeout(() => e.setAttribute('ry', ry), 140); }); };
