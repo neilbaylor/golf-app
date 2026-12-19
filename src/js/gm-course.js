@@ -245,7 +245,7 @@ function glrBack(e) { if (e.target !== GLR.cv || !GLR.lost) return; clearTimeout
 function glrWiped() { const x = GLR.sx; if (!x) return false; try { if (x.isContextLost && x.isContextLost()) return true; return x.getImageData(32, 32, 1, 1).data[3] === 0; } catch (e) { return false; } } /* (the textures painted on 2D canvases (flags, toon ramps, grain, sky) would come back blank: only a reload paints them all again) */
 function glrAfter() { GLR.lost = false; GLR.gen++; if (GLR.cc !== null) renderer.setClearColor(GLR.cc, GLR.ca); const v = new THREE.Vector4(); renderer.setRenderTarget(null); renderer.setViewport(renderer.getViewport(v)); renderer.setScissor(renderer.getScissor(v)); renderer.setScissorTest(false);
   glrHooks(); if (typeof HOLESYS !== 'undefined') HOLESYS.glRestore(); else glrDone(); } /* (HOLESYS paints the pictures only the GPU had and calls glrDone once the hole on screen is back) */
-function glrHooks() { if (GBQ.gl) GBQ.md = GBQ.gl.getExtension('WEBGL_multi_draw'); if (TBQ.gl) TBQ.md = TBQ.gl.getExtension('WEBGL_multi_draw'); try { ACS.ext = undefined; } catch (e) {} for (const f of GLR.on) try { f(); } catch (e) { console.error(e); } } /* (the old context's extension objects draw nothing) */
+function glrHooks() { if (MEM_FREE) try { memRestore(); } catch (e) { console.error(e); } /* MEM_FREE */ if (GBQ.gl) GBQ.md = GBQ.gl.getExtension('WEBGL_multi_draw'); if (TBQ.gl) TBQ.md = TBQ.gl.getExtension('WEBGL_multi_draw'); try { ACS.ext = undefined; } catch (e) {} for (const f of GLR.on) try { f(); } catch (e) { console.error(e); } } /* (the old context's extension objects draw nothing) */
 function glrShow() { if (!GLR.hold) return; GLR.hold = false; glrHold(false); const ms = Math.round(performance.now() - GLR.at); GLR.ms.push(ms); glrNote('drawn again ' + ms + ' ms after the loss'); } /* (the hole on screen, its stand-ins till it's painted again) */
 function glrDone() { glrShow(); if (!GLR.busy) return; GLR.busy = false; const ms = Math.round(performance.now() - GLR.at); GLR.full.push(ms); glrNote('all back ' + ms + ' ms after the loss'); }
 function glrFail(why) { if (GLR.failing) return; GLR.failing = true; clearTimeout(GLR.to); glrNote(why); try { if (GLR.noSwap || GLR.swaps >= 3) throw new Error(GLR.noSwap ? 'off (test)' : 'three fresh canvases already'); glrSwap(); } catch (er) { glrNote('fresh canvas failed: ' + (er && er.message)); glrReload(); } finally { GLR.failing = false; } }
@@ -1190,7 +1190,7 @@ function detailTex() {
   g.beginPath(); for (let i = 0; i < 140; i++) { const x = R() * 256, y = R() * 256; g.moveTo(x - 3, y - 4); g.lineTo(x, y + 1); g.lineTo(x + 3, y - 4); } g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1.2; g.stroke();
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO_CAP ? Math.min(ANISO_CAP, maxAniso) : maxAniso; /* ANISO_CAP (Neil 11-22): the grass detail strokes at 4x too, like the ground map */ return t;
 }
-__SP.DETAIL = () => (detailTex());
+__SP.DETAIL = () => (memFree(detailTex(), () => detailTex().image)); /* (MEM_FREE: memFree is a no-op when off) */
 __SP.$6992d980 = () => { SHARED.add(DETAIL);
 };
 const MP_FACE_BIG = true;
@@ -1266,7 +1266,7 @@ function groundMat(map, scale) {
       #include <fog_fragment>
       }`, fog: true
   });
-  GMATS.push(m); if (COURSE_TINT && TINT.cur) m.uniforms.gmul.value.copy(TINT.cur); m.uniforms.map.value = map; m.uniforms.detail.value = DETAIL; m.uniforms.uvScale.value.set(scale, scale); if (scale === 1 && GREENTEX) { m.uniforms.gmap.value = GREENTEX.tex; m.uniforms.gbox.value.copy(GREENTEX.box); } return m;
+  GMATS.push(m); if (MEM_LEAK) m.addEventListener('dispose', gmatGone); /* MEM_LEAK */ if (COURSE_TINT && TINT.cur) m.uniforms.gmul.value.copy(TINT.cur); m.uniforms.map.value = map; m.uniforms.detail.value = DETAIL; m.uniforms.uvScale.value.set(scale, scale); if (scale === 1 && GREENTEX) { m.uniforms.gmap.value = GREENTEX.tex; m.uniforms.gbox.value.copy(GREENTEX.box); } return m;
 }
 // the green + fringe get their own hi-res painting (the course map is only ~5.5 px/yd): ~21 px/yd, drawn over the course in the ground shader
 const GREEN_STYLE = 'BC'; // A stripes · B checkerboard + sticker rim · C crown glow, mower rings, stitched fringe ('' = off)
@@ -1394,11 +1394,13 @@ function* normG(g, N) { /* NORM_SLICE: g.computeVertexNormals() for an indexed g
   for (let i = 0; i < A.count; i += N * 2) { normFix(A, i, Math.min(A.count, i + N * 2), v[0]); yield; } A.needsUpdate = true; }
 function buildOuter() { const it = buildOuterG(false); while (!it.next().done); } /* all at once */
 function* buildOuterG(ck) { /* the land round the painted map (per hole). BUILD_SLICE4 (ck): handed back a few rings at a time (the same numbers) */
+  const t = MEM_SHARE && MEMS.get('outer') ? MEMS.get('outer').t : (() => { const oc = () => { /* MEM_SHARE: the same 256 px land every hole: one shared texture */
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const R = rng(9);
   g.fillStyle = '#5fa23d'; g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(40,110,40,${.05 + R() * .06})`; g.beginPath(); g.arc(R() * 256, R() * 256, 10 + R() * 30, 0, 7); g.fill(); }
   g.beginPath(); for (let i = 0; i < 500; i++) { const x = R() * 256, y = R() * 256; g.moveTo(x, y); g.lineTo(x + 3, y - 5); } g.strokeStyle = 'rgba(25,75,25,.25)'; g.lineWidth = 1.2; g.stroke();
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO_CAP ? Math.min(ANISO_CAP, maxAniso) : maxAniso; /* ANISO_CAP (Neil 11-22): the land round the course at 4x too */
+  return c; }; const t = new THREE.CanvasTexture(oc()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO_CAP ? Math.min(ANISO_CAP, maxAniso) : maxAniso; /* ANISO_CAP (Neil 11-22): the land round the course at 4x too */
+  if (MEM_SHARE) { SHARED.add(t); MEMS.set('outer', { t }); } memFree(t, oc, !MEM_SHARE); return t; })(); /* MEM_SHARE / MEM_FREE */
   if (AUGD) { /* Augusta: the land runs on past the painted map in rings, carrying the lidar ground out and easing it to one level far off (no bluff, no lake) */
     const u0 = MAP.U0 + .4, u1 = MAP.U1 - .4, v0 = MAP.V0 + .4, v1 = MAP.V1 - .4, base = [], side = (a, b, n) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(L / 3)); for (let i = 0; i < k; i++) base.push([a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k, n[0], n[1]]); };
     const corner = (p, a0) => { for (let i = 0; i <= 6; i++) { const a = a0 + i / 6 * Math.PI / 2; base.push([p[0], p[1], Math.cos(a), Math.sin(a)]); } }; /* walked anticlockwise; each corner fans its normal round a quarter turn */

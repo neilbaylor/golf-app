@@ -44,7 +44,7 @@ function labRivBackdrop() { /* LAB_RIVBACK: the far canopy ring and the ridge ca
   const d = AUGD, B = d.LAB.backdrop, base = (d.hFar ?? 0) - 3, pv = d.PIN ? (d.PIN[1] ?? d.PIN.v ?? 300) : 300;
   let sd = 31; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   { /* the canopy: three rows painted on one canvas (far: a soft rolling hazy band; mid: dense rounded crowns; near: tall eucalyptus over a darker mass), three cylinder bands, one geometry */
-    const W = 2048, RH = 256, c = document.createElement('canvas'); c.width = W; c.height = RH * 3; const x = c.getContext('2d'); x.lineJoin = 'round'; x.lineCap = 'round';
+    const W = 2048, RH = 256, MS = MEM_SHARE && MEMS.get('rivC'), sd0 = sd, pc = () => { sd = sd0; /* MEM_FREE: painted again from the same seed; MEM_SHARE: the same on every hole */ const c = document.createElement('canvas'); c.width = W; c.height = RH * 3; const x = c.getContext('2d'); x.lineJoin = 'round'; x.lineCap = 'round';
     const wrap = (fn, X) => { fn(X); if (X < 140) fn(X + W); if (X > W - 140) fn(X - W); };
     const blob = (X, y, r, cols, ink) => { x.beginPath(); for (let a = 0; a <= 6.3; a += .5) { const rr = r * (.82 + R() * .3); x.lineTo(X + Math.cos(a) * rr * 1.15, y + Math.sin(a) * rr * .8); } x.closePath(); x.fillStyle = cols[Math.floor(R() * cols.length)]; x.fill(); if (ink) { x.strokeStyle = ink; x.lineWidth = 1.6; x.stroke(); } };
     { const GL = RH - 6, F = ['#a9b6a6', '#b2beaf', '#a1af9f']; x.fillStyle = F[0]; x.beginPath(); x.moveTo(0, GL); for (let X = 0; X <= W; X += 8) x.lineTo(X, GL - 60 - 18 * Math.sin(X / W * Math.PI * 6) - 8 * Math.sin(X / W * Math.PI * 22 + 1)); x.lineTo(W, GL); x.closePath(); x.fill();
@@ -56,7 +56,7 @@ function labRivBackdrop() { /* LAB_RIVBACK: the far canopy ring and the ridge ca
       for (let X = 4; X < W; X += 14 + R() * 18) { const th = 120 + R() * 100, cw = 12 + R() * 10, lean = (R() - .5) * 8, showT = R() < .4;   /* a tree: a column of crown clumps up from the mass; a pale trunk glimpsed now and then */
         wrap(X => { if (showT) { x.strokeStyle = 'rgba(216,207,188,.9)'; x.lineWidth = 3; x.beginPath(); x.moveTo(X, GL - 40); x.lineTo(X + lean, GL - th * .55); x.stroke(); }
           const n = 4 + Math.floor(R() * 4); for (let k = 0; k < n; k++) { const f = k / (n - 1), bx = X + lean * f + (R() - .5) * cw * 1.3, by = GL - 80 - (th - 80) * f + (R() - .5) * 10; blob(bx, by, cw * (.55 + R() * .4) * (1.1 - f * .35), N_, 'rgba(36,46,32,.45)'); } }, X); } }
-    const tex = new THREE.CanvasTexture(c); tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4;
+    return c; }, tex = MS ? MS.t : new THREE.CanvasTexture(pc()); if (MS) sd = MS.sd; else { tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4; if (MEM_SHARE) { SHARED.add(tex); MEMS.set('rivC', { t: tex, sd }); } memFree(tex, pc, !MEM_SHARE); } /* (sd: the ridge's stream goes on from where the canopy's left it) */
     const cv = pv * .7, Bd = (B.canopy && B.canopy.bands) || [[330, 50, 2], [520, 46, 1], [820, 64, 0]], N = 72, pos = [], uv = [], idx = []; let k = 0;
     for (const [Rr, Hh, row] of Bd) { const reps = Math.round(2 * Math.PI * Rr / 520), v0 = (2 - row) / 3 + .004, v1 = (3 - row) / 3 - .004;
       for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, X = Math.cos(a) * Rr, Z = -(cv + Math.sin(a) * Rr); pos.push(X, base, Z, X, base + Hh, Z); uv.push(i / N * reps, v0, i / N * reps, v1); }
@@ -64,7 +64,7 @@ function labRivBackdrop() { /* LAB_RIVBACK: the far canopy ring and the ridge ca
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .02, depthWrite: true, side: THREE.DoubleSide, fog: false })); m.frustumCulled = false; m.userData.ink = false; m.name = 'labRivCanopy'; HS.add(m); }
   if (B.ridge !== false) { /* the ridge: one painted card behind the green, facing the tee: a hazy wooded hill, its treeline bumpy, a few pale houses with red-tile roofs just peeking out of it */
-    const RG = B.ridge || {}, W = 2048, H = 160, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.lineJoin = 'round';
+    const RG = B.ridge || {}, W = 2048, H = 160, rk = 'rivR' + (RG.houses ?? 9), MS = MEM_SHARE && MEMS.get(rk), sd0 = sd, pc = () => { sd = sd0; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.lineJoin = 'round';
     const top = X => 70 - 26 * Math.sin(X / W * Math.PI * 1.3 + .4) - 10 * Math.sin(X / W * Math.PI * 5 + 1) - 4 * Math.sin(X / W * Math.PI * 17);   /* (the card: ~0.88 yd a px both ways; the ridge line 35-110 px up) */
     x.fillStyle = '#b0bcb3'; x.beginPath(); x.moveTo(0, H); for (let X = 0; X <= W; X += 6) x.lineTo(X, top(X)); x.lineTo(W, H); x.closePath(); x.fill();
     const nh = RG.houses ?? 9, hs = []; for (let i = 0; i < nh; i++) hs.push(120 + (W - 240) * (i + .2 + R() * .6) / nh);
@@ -72,7 +72,7 @@ function labRivBackdrop() { /* LAB_RIVBACK: the far canopy ring and the ridge ca
       x.fillStyle = '#e2ded5'; x.fillRect(hx - w / 2, ty - wh, w, wh + 12); x.fillStyle = '#c99382'; x.beginPath(); x.moveTo(hx - w / 2 - 2, ty - wh + .5); x.lineTo(hx - w / 2 + rh, ty - wh - rh); x.lineTo(hx + w / 2 - rh, ty - wh - rh); x.lineTo(hx + w / 2 + 2, ty - wh + .5); x.closePath(); x.fill(); }
     for (let X = 0; X < W; X += 5 + R() * 7) { const y = top(X) + 6 + R() * 26 + (R() < .5 ? 14 : 0), r = 4 + R() * 6; x.beginPath(); x.ellipse(X, y, r * 1.3, r * .8, 0, 0, 7); x.fillStyle = ['#a8b5ab', '#b0bcb3', '#a2afa5', '#b8c3ba'][Math.floor(R() * 4)]; x.fill(); } /* the trees round and in front of the houses: most of each house hidden */
     for (let X = 0; X < W; X += 4 + R() * 6) { x.beginPath(); x.arc(X, top(X) + 2, 3 + R() * 5, Math.PI, 0); x.fillStyle = R() < .5 ? '#b0bcb3' : '#a8b5ab'; x.fill(); }
-    const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+    return c; }, tex = MS ? MS.t : new THREE.CanvasTexture(pc()); if (!MS) { tex.anisotropy = 4; if (MEM_SHARE) { SHARED.add(tex); MEMS.set(rk, { t: tex }); } memFree(tex, pc, !MEM_SHARE); } /* MEM_SHARE / MEM_FREE */
     const vv = pv + (RG.dv ?? 650), Wd = RG.w ?? 1800, Hd = Wd * H / W, gy = base - 8 + (RG.lift ?? 0);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(Wd, Hd), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .05, depthWrite: true, fog: false })); m.position.set(RG.u ?? 0, gy + Hd / 2, -vv); m.userData.ink = false; m.name = 'labRivRidge'; m.renderOrder = -1; m.matrixAutoUpdate = false; m.updateMatrix(); HS.add(m); } }
 function labForm(j, t) { return !j.LAB ? undefined : LAB_EUC && j.LAB.eucalyptus && t.form === 'euc' ? 'euc' : LAB_PALM && j.LAB.palms && (t.form === 'palm' || t.palm === true) ? 'palm' : undefined; } /* LAB_EUC / LAB_PALM: a lab hole's named tree forms -> tree code (strings, so no clash with the numeric codes); undefined = the usual codes */
@@ -151,7 +151,7 @@ function labClubTex() { if (LAB_CLUB_TEX) return LAB_CLUB_TEX; const S = 1024, R
   row(3, 5, 21, (W, H) => { g.fillStyle = '#f2e2c2'; g.fillRect(0, 0, W, H); arch(W / 2, 16.4, 2.2, 3.2, '#3d3530'); g.fillStyle = '#8a3b26'; g.fillRect(0, H - .3, W, .3); }); /* the cupola (only its top shows above the gable block) */
   row(4, 20, 4, (W, H) => { g.fillStyle = '#b4523a'; g.fillRect(0, 0, W, H); for (let y = 0; y < H; y += .32) { g.fillStyle = y % .64 < .32 ? 'rgba(80,25,15,.28)' : 'rgba(225,140,100,.18)'; g.fillRect(0, y, W, .1); } for (let i = 0; i < 260; i++) { g.fillStyle = R() < .5 ? 'rgba(120,45,25,.25)' : 'rgba(215,120,80,.25)'; g.fillRect(R() * W, R() * H, .3 + R() * .8, .12); } }); /* clay tiles */
   g.save(); g.fillStyle = '#5d8a43'; g.fillRect(0, 5 * RH, S, S - 5 * RH); for (let i = 0; i < 60; i++) { g.fillStyle = R() < .5 ? 'rgba(40,70,30,.35)' : 'rgba(150,190,90,.25)'; g.fillRect(R() * S, 5 * RH + R() * (S - 5 * RH), 6 + R() * 30, 2 + R() * 4); } g.restore(); /* (row 5: the bank's turf and hedges, for a clubhouse off the hole's grid) */
-  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; LAB_CLUB_TEX = { t, RH: RH / S }; return LAB_CLUB_TEX; }
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; LAB_CLUB_TEX = { t, RH: RH / S }; memFree(t, () => { const k = LAB_CLUB_TEX; LAB_CLUB_TEX = null; try { return labClubTex().t.image; } finally { LAB_CLUB_TEX = k; } }); /* MEM_FREE */ return LAB_CLUB_TEX; }
 function labClub() { /* LAB_CLUB: the clubhouse on its hill (Riviera 1 / 18 / 10 ...): three hip-roofed blocks with painted faces, one mesh, one draw (~40 triangles); per-face shade from the sun (vertex colours) */
   const T = labClubTex(), rv = k => [1 - (k + 1) * T.RH, 1 - k * T.RH], pos = [], uv = [], col = [], idx = [], sun = new THREE.Vector3(-.55, .5, .35).normalize();
   const quad = (A, B, C, D, rowk, n) => { const [v0, v1] = rv(rowk), k = pos.length / 3, sh = .72 + .28 * Math.max(0, n.dot(sun)); [A, B, C, D].forEach(p => pos.push(p.x, p.y, p.z)); uv.push(0, v0, 1, v0, 1, v1, 0, v1); for (let i = 0; i < 4; i++) col.push(sh, sh, sh); idx.push(k, k + 1, k + 2, k, k + 2, k + 3); };
@@ -950,7 +950,7 @@ __SP.GEESE = () => ((() => { /* TUT_SCENE: geese grazing in the drive zone. Spri
     g.beginPath(); g.ellipse(0, 0, 44, 30, 0, 0, 7); fillInk('#1c1b19', 10);
     g.beginPath(); g.moveTo(-10, 8); g.quadraticCurveTo(14, 2, 30, 18); g.quadraticCurveTo(10, 34, -10, 20); g.closePath(); g.fillStyle = '#fbf8f0'; g.fill(); /* the chinstrap */
     g.fillStyle = '#fbf8f0'; g.beginPath(); g.arc(-18, -9, 4.5, 0, 7); g.fill(); g.restore(); /* the eye's glint */
-    const t = new THREE.CanvasTexture(c); SHARED.add(t); return t; }
+    const t = new THREE.CanvasTexture(c); SHARED.add(t); memFree(t, () => art(kind, flip).image); /* MEM_FREE */ return t; }
   const tex = (k, f) => T[k + f] || (T[k + f] = art(k, f));
   const _r = new THREE.Vector3();
   function build(grp, spots) { const L = []; for (const [u, v] of spots) { const m = new THREE.SpriteMaterial({ map: tex('up', 0), transparent: true, alphaTest: .05 }), s = new THREE.Sprite(m); s.center.set(.5, 0); s.scale.set(2, 1.5, 1); s.position.copy(new THREE.Vector3(u, groundHeight(u, v), -v)); grp.add(s);
@@ -1222,7 +1222,7 @@ function labBackdrop(outer) { /* LAB_BACKDROP: the far forest and the clubhouse 
   if (L.canopyRing) { /* three cylinder bands of painted pine canopy round the hole's middle (near: longleaf pines over a dark mass; mid: dense crowns; far: a soft rolling band), one geometry, one material: 1 draw, 432 tris; no fog (pre-hazed) */
     const CR = L.canopyRing, warm = CR.palette === 'warm', P = warm ? { mass: '#4b5a30', near: '#5f6e38', nearHi: '#a59a4c', rim: '#f0c26a', ink: '#2c291b', trunk: '#5b3f2b', mid: '#9a8c5e', midHi: '#b6a26c', midInk: 'rgba(60,48,30,.5)', far: '#d6b48d', farHi: '#e5c7a0', glow: ['rgba(255,196,138,.85)', 'rgba(255,214,160,.45)', 'rgba(255,230,190,0)'], outer: [.78, .7, .45] }
       : { mass: '#3d6338', near: '#4d7a45', nearHi: '#6f9c5d', ink: '#22311e', trunk: '#5b3f2b', mid: '#6b8f69', midHi: '#80a37b', midInk: 'rgba(34,49,30,.55)', far: '#9fb8a3', farHi: '#b4c8b5', glow: null, outer: [.52, .62, .46] }; if (LAB_PV_LOOK && CR.pal) Object.assign(P, CR.pal); /* LAB_PV_LOOK: the hole's own wall colours */
-    const Wc = 2048, RH = 256, c = document.createElement('canvas'); c.width = Wc; c.height = RH * 3; const x = c.getContext('2d'); x.lineJoin = 'round'; x.lineCap = 'round'; const R = rng(18);
+    const Wc = 2048, RH = 256, pk = MEM_SHARE ? 'pvC' + JSON.stringify(P) : '', MS = MEM_SHARE && MEMS.get(pk), pc = () => { /* MEM_SHARE: one per palette; MEM_FREE: painted again from the same seed */ const c = document.createElement('canvas'); c.width = Wc; c.height = RH * 3; const x = c.getContext('2d'); x.lineJoin = 'round'; x.lineCap = 'round'; const R = rng(18);
     const wrap = (fn, X) => { fn(X); if (X < 120) fn(X + Wc); if (X > Wc - 120) fn(X - Wc); };
     { const GL = RH - 6; if (P.glow) { const g = x.createLinearGradient(0, GL - 40, 0, 4); g.addColorStop(0, P.glow[0]); g.addColorStop(.45, P.glow[1]); g.addColorStop(1, P.glow[2]); x.fillStyle = g; x.fillRect(0, 4, Wc, GL - 4); }
       x.fillStyle = P.far; x.beginPath(); x.moveTo(0, GL); for (let X = 0; X <= Wc; X += 8) x.lineTo(X, GL - (70 + 22 * Math.sin(X / Wc * Math.PI * 6) + 10 * Math.sin(X / Wc * Math.PI * 22 + 1) + 5 * Math.sin(X / Wc * Math.PI * 70))); x.lineTo(Wc, GL); x.closePath(); x.fill();
@@ -1234,7 +1234,7 @@ function labBackdrop(outer) { /* LAB_BACKDROP: the far forest and the clubhouse 
         wrap(X => { x.strokeStyle = P.trunk; x.lineWidth = 4; x.beginPath(); x.moveTo(X, GL); x.lineTo(X + lean, cy + 8); x.stroke(); x.strokeStyle = P.ink; x.lineWidth = 1.2; x.stroke();
           for (let k = 0; k < 4; k++) { const bx = X + lean + (R() - .5) * cw * 1.4, by = cy + (R() - .3) * 22, br = cw * (.45 + R() * .35); x.beginPath(); x.ellipse(bx, by, br * 1.25, br * .7, 0, 0, 7); x.fillStyle = k % 2 ? P.near : P.nearHi; x.fill(); x.strokeStyle = P.ink; x.lineWidth = 2.4; x.stroke();
             if (P.rim) { x.beginPath(); x.ellipse(bx, by, br * 1.2, br * .66, 0, Math.PI * 1.1, Math.PI * 1.75); x.strokeStyle = P.rim; x.lineWidth = 2.2; x.stroke(); } } }, X); } }
-    const tex = new THREE.CanvasTexture(c); tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4;
+    return c; }, tex = MS ? MS.t : new THREE.CanvasTexture(pc()); if (!MS) { tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4; if (MEM_SHARE) { SHARED.add(tex); MEMS.set(pk, { t: tex }); } memFree(tex, pc, !MEM_SHARE); }
     const rad = CR.radii || [430, 680, 1050], hts = CR.heights || [62, 58, 80], cv = (AUGD.PIN ? AUGD.PIN[1] : 400) * .7, base = hF - 3, N = 72, pos = [], uv = [], idx = []; let k = 0;
     [[rad[0], hts[0], 2], [rad[1], hts[1], 1], [rad[2], P.glow ? 150 : hts[2], 0]].forEach(([Rr, H, row]) => { const reps = Math.round(2 * Math.PI * Rr / 520), v0 = (2 - row) / 3 + .004, v1 = (3 - row) / 3 - .004;
       for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, X = Math.cos(a) * Rr, Z = -(cv + Math.sin(a) * Rr); pos.push(X, base, Z, X, base + H, Z); uv.push(i / N * reps, v0, i / N * reps, v1); }
@@ -1370,7 +1370,7 @@ function teeSign() { /* TEE_SIGN */
     txt(prac ? 'PRACTICE' : 'HOLE', X - 96, prac ? 42 : 48, tc);
     txt(String(labNo()), X + 66, labNo() > 9 ? 168 : 186, inv ? inv.fg : (TEE_NUM && TEE_NUM[CID]) || '#ffd23f', TEE_NUM && TEE_NUM[CID] === INK ? '#fffaf0' : INK, inv ? 10 : 18); /* (TEE_NUM) */ /* (TEE_SIGN_INV: the number in green too) */ /* (Neil 11-29 22:45: the practice sign carries a 1 too, no star) */
     txt(`PAR ${HOLE.par} · ${HOLE.yds}`, X + 138, 44, tc, inv ? null : INK, 9); };
-  paint(); const tex = new THREE.CanvasTexture(cvs); tex.anisotropy = Math.min(4, maxAniso || 1);
+  paint(); const tex = new THREE.CanvasTexture(cvs); tex.anisotropy = Math.min(4, maxAniso || 1); memFree(tex, () => { cvs.width = cvs.height = 512; paint(); return cvs; }, true); /* MEM_FREE (the font's late repaint below: painted again by the setter) */
   if (document.fonts && !document.fonts.check('96px "Luckiest Guy"')) document.fonts.ready.then(() => { paint(); tex.needsUpdate = true; }).catch(() => {});
   const grp = new THREE.Group(); grp.position.copy(W(cu, cv, groundHeight(cu, cv))); const lu = -f.u * 7 - cu, lv = -f.v * 7 - cv; grp.rotation.y = Math.atan2(lu, -lv); /* faces the golfer behind the ball */
   const bw = C.w, face = new THREE.Mesh(new THREE.PlaneGeometry(bw, bw), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .4 })); face.position.y = C.post + bw / 2; grp.add(face); if (TEE_SIGN_SHARP) { const fm = face.material, bs = (+TEE_SIGN_SHARP.bias).toFixed(2); fm.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'vec4 texelColor = texture2D( map, vUv, ' + bs + ' ); texelColor = mapTexelToLinear( texelColor ); diffuseColor *= texelColor;'); }; fm.customProgramCacheKey = () => 'teeSignSharp' + bs; } /* TEE_SIGN_SHARP */
@@ -1526,11 +1526,11 @@ __SP.CRITTERS = () => ((() => {
     if (!S.mask) { x.fillStyle = S.hawk ? '#3b2a1c' : INK; x.beginPath(); x.arc(30.2, 27.6, .9, 0, 7); x.arc(33.8, 27.6, .9, 0, 7); x.fill(); }
     if (!S.crest && !S.hawk) { x.strokeStyle = '#f4f1ea'; x.lineWidth = .8; x.beginPath(); x.arc(30.2, 27.6, 1.6, -2.6, -.6); x.stroke(); x.beginPath(); x.arc(33.8, 27.6, 1.6, -2.6, -.6); x.stroke(); } /* robin's white eye-arcs */ };
   /* the wingbeat as a smooth cycle: tips from high over the back (0) down below the body (half way) and back up */
-  fr(0, () => sq(false)); fr(1, () => sq(true));
+  const paintA = () => { fr(0, () => sq(false)); fr(1, () => sq(true)); /* (MEM_FREE: the frames, again on a restore) */
   if (SQ_LIFE) { fr(38, () => sq(false, 'flick')); fr(39, () => sq(false, 'nibble')); }
-  SPC.forEach((S, k) => { for (let j = 0; j < 8; j++) { const a = j / 8 * Math.PI * 2, cu = Math.cos(a); fr(2 + k * 9 + j, () => bird(S, 28.5 - 16.5 * cu, 2 + 8 * cu, Math.max(0, cu) * (Math.sin(a) < 0 ? 1 : .4))); } fr(2 + k * 9 + 8, () => bird(S, 30, 5)); });
+  SPC.forEach((S, k) => { for (let j = 0; j < 8; j++) { const a = j / 8 * Math.PI * 2, cu = Math.cos(a); fr(2 + k * 9 + j, () => bird(S, 28.5 - 16.5 * cu, 2 + 8 * cu, Math.max(0, cu) * (Math.sin(a) < 0 ? 1 : .4))); } fr(2 + k * 9 + 8, () => bird(S, 30, 5)); }); }; paintA();
   window.__critterAtlas = c;
-  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; /* mipmapped: crisp up close, no shimmer far off */
+  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; /* mipmapped: crisp up close, no shimmer far off */ memFree(tex, () => { c.width = FW * COLS; c.height = FW * ROWS; x.lineJoin = x.lineCap = 'round'; paintA(); return c; }); /* MEM_FREE */
   const NB = 16, NS = SQ_LIFE ? 5 : 3, N = NB + NS, base = new THREE.PlaneGeometry(1, 1); base.translate(0, .5, 0); // anchored at the feet
   const geo = new THREE.InstancedBufferGeometry(); geo.index = base.index; geo.setAttribute('position', base.attributes.position); geo.setAttribute('uv', base.attributes.uv);
   const iPos = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), iDat = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); // pos + screen roll; frame, size (signed = facing), alpha, pivot height
@@ -1718,7 +1718,8 @@ __SP.flag = () => ((() => {
   const fg = new THREE.PlaneGeometry(1.6, 1, 12, 3); fg.translate(.8, 0, 0);
   const fl = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: ft, side: THREE.FrontSide, transparent: true, alphaTest: .5 })); fl.position.y = PH - .55; g.add(fl);
   const flB = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: ftB, side: THREE.BackSide, transparent: true, alphaTest: .5 })); flB.position.y = PH - .55; g.add(flB);
-  const repaint = () => { paintFlag(fc); paintFlag(fcB, true); ft.needsUpdate = true; ftB.needsUpdate = true; };
+  const fpc = back => () => { const k = document.createElement('canvas'); k.width = 512; k.height = 320; paintFlag(k, back); return k; }; memFree(ft, fpc(false)); memFree(ftB, fpc(true)); /* MEM_FREE */
+  const repaint = () => { const a = MEM_FREE ? ft.image : fc, b = MEM_FREE ? ftB.image : fcB; if (!MEM_FREE || a.width) paintFlag(a); if (!MEM_FREE || b.width) paintFlag(b, true); ft.needsUpdate = true; ftB.needsUpdate = true; }; /* (MEM_FREE: a let-go face (0 x 0) isn't painted here: the setter paints it again, crest and number in) */
   if (document.fonts) document.fonts.ready.then(repaint); { const im = FLAG_ART.img; im.decode ? im.decode().then(repaint).catch(() => {}) : im.addEventListener('load', repaint); } // repaint once the number's font and the crest have loaded
   const fo = new THREE.Group(); // (border now painted into the flag)
   fg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(fg.attributes.position.count * 3).fill(1), 3)); fl.material.vertexColors = flB.material.vertexColors = true;
@@ -1735,7 +1736,8 @@ __SP.flag = () => ((() => {
   function pre() { /* FLAG_PRE: this hole's own pair of faces (called inside the hole's build, with its variables), or null if the crest or the font isn't in yet */
     const im = FLAG_ART && FLAG_ART.img; if (!(im && im.complete && im.naturalWidth > 0 && (!document.fonts || document.fonts.check('96px "Luckiest Guy"')))) return null;
     const a = document.createElement('canvas'), b = document.createElement('canvas'); a.width = b.width = 512; a.height = b.height = 320; paintFlag(a); paintFlag(b, true);
-    const t = new THREE.CanvasTexture(a); t.anisotropy = 4; const tB = new THREE.CanvasTexture(b); tB.anisotropy = 4; tB.wrapS = THREE.RepeatWrapping; tB.repeat.x = -1; tB.offset.x = 1; return { ft: t, ftB: tB }; } /* (made as ft / ftB above) */
+    const t = new THREE.CanvasTexture(a); t.anisotropy = 4; const tB = new THREE.CanvasTexture(b); tB.anisotropy = 4; tB.wrapS = THREE.RepeatWrapping; tB.repeat.x = -1; tB.offset.x = 1;
+    if (MEM_FREE) { const fp = back => () => { const k = document.createElement('canvas'); k.width = 512; k.height = 320; paintFlag(k, back); return k; }; memFree(t, fp(false), true); memFree(tB, fp(true), true); } /* MEM_FREE: the hole's own pair (painted again with its variables) */ return { ft: t, ftB: tB }; } /* (made as ft / ftB above) */
   function free(P) { if (!P) return; if (fl.material.map === P.ft || flB.material.map === P.ftB) { fl.material.map = ft; flB.material.map = ftB; repaint(); } P.ft.dispose(); P.ftB.dispose(); } /* FLAG_PRE: a dropped hole's pair (never the one on show: if it were, the shared faces are painted back first) */
   function setHole() { g.position.copy(W(PIN.u, PIN.v, groundHeight(PIN.u, PIN.v))); if (ptW) { const m = PV_CREST && ptPV && FLAG_ART && FLAG_ART.col ? ptPV : FLAG_ART && (FLAG_ART.white || FLAG_ART.pink) ? ptW : pt; /* (PV_CREST: Coniferous's pin, white with its burgundy band) */ /* (TUT_FLAG_PINK: the tutorial's white pin) */ if (pole.material.map !== m) pole.material.map = m; } /* PAL_PUBLIC: the pin's colour follows the course */ if (FLAG_PRE) { const P = HS && HS.ud && HS.ud.flag; if (P) { fl.material.map = P.ft; flB.material.map = P.ftB; return; } if (fl.material.map !== ft) { fl.material.map = ft; flB.material.map = ftB; } } /* FLAG_PRE: the hole's own faces, already on the GPU (none: painted here, as before) */ const im = FLAG_ART.img, ready = FLAG_ONCE && im && im.complete && im.naturalWidth > 0 && (!document.fonts || document.fonts.check('96px "Luckiest Guy"')); repaint(); if (ready) return; /* FLAG_ONCE */ if (im.decode) im.decode().then(repaint).catch(() => {}); else im.addEventListener('load', repaint); } /* a new hole: to its pin, with its number (and its course's crest) */
   return { g, fl, fo, base, jiggle: 0, wave, setHole, aim, pre, free, paint: paintFlag };

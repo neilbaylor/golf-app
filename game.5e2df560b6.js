@@ -175,7 +175,7 @@ const TEE_SIGN = __SP.TEE_SIGN();
 const CRITTERS = __SP.CRITTERS();
 const CONFETTI = __SP.CONFETTI();
 const flag = __SP.flag();
-const ballTex = __SP.ballTex();
+const ballTex = __SP.ballTex(); memFree(ballTex, () => __SP.ballTex().image); /* (MEM_FREE) */
 const ball = __SP.ball();
 __SP.$4a125a95();
 const ballInk = __SP.ballInk();
