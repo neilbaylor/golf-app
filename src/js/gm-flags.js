@@ -239,3 +239,6 @@ function mskRm(o) { if (arguments.length === 1 && o && o.parent === this && o.__
 function mskClr() { const ch = this.children; for (let i = 0; i < ch.length; i++) if (ch[i].__mc !== undefined) ch[i].__mp = undefined; return MSK.clr.call(this); } /* MATRIX_SKIP: the same for clear() */
 function mskIn() { const O = THREE.Object3D.prototype; if (O.updateMatrixWorld !== mskUMW) { O.updateMatrixWorld = mskUMW; O.remove = mskRm; O.clear = mskClr; } MSK.on = true; return true; } /* MATRIX_SKIP: ours in, as this file loads (before the start-up makes any object) */
 const MSK_IN = MATRIX_SKIP && mskIn();
+
+const GREEN_ONE_LINE = true; /* v1.46 (Neil 19 Dec): a shot that ends on the green says its line once; the next putt's pre-shot line is skipped. false = as v1.45 */
+const LBX_FAST = true; /* v1.46 (Neil 19 Dec): the tour hub board's X just closes it; a press on a close button is never a card drag. false = as v1.45 */

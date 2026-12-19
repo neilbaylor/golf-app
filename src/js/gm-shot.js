@@ -789,7 +789,7 @@ __SP.$3dce150c = () => { $('#resBtns').addEventListener('click', e => {
   if (a === 'finish') { try { if (REC_ON) REC.hole(HOLE.n, G.stroke); } catch (e) {} /* COURSE_RECORDS */ ROUND.holes.push(holeStats(G.log)); try { const H = ROUND.holes; tpa('round_end', { course: CID, holes: H.length, strokes: H.reduce((t, h) => t + h.strokes, 0), to_par: H.reduce((t, h) => t + h.strokes - h.par, 0), mins: TPH.r ? Math.round((Date.now() - TPH.r) / 6e3) / 10 : null }); TPH.r = 0; } catch (e) {} showRoundCard(); return; }
   if (a === 'newround') { if (HOLE_N !== NINE.first(CID)) { HOLELOAD.go(NINE.first(CID), [], true); return; } ROUND.holes = []; } if (a !== 'next') G.preview = null;
   $('#result').hidden = true; app.classList.remove('resulting');
-  if (a === 'next') { G.stroke++; newWind(); setTimeout(() => sayPre(() => AV.say(preShotLine(), { pre: true })), 900); } /* (PRE_WAIT) */ /* (pre: PRE_LINE_LIVE) */
+  if (a === 'next') { G.stroke++; newWind(); const g1 = GREEN_ONE_LINE && G.greenSaid === G.stroke - 1 && G.lie === 'green'; G.greenSaid = null; if (!g1) setTimeout(() => sayPre(() => AV.say(preShotLine(), { pre: true })), 900); } /* GREEN_ONE_LINE: the card's green line is enough */ /* (PRE_WAIT) */ /* (pre: PRE_LINE_LIVE) */
   else if (a === 'retry') { G.stroke -= G.gimmeAdd || 0; if (G.log) { G.log.pop(); if (G.gimmeAdd && G.log.length) G.log.pop(); } G.gimmeAdd = 0; restorePrev(); startCamTween(1.1); AV.say(line('mulligan')); }
   else if (a === 'penalty') { G.stroke += 2; if (G.log && G.log.length) G.log[G.log.length - 1].pen = 1; }
   else if (a === 'drop') { G.stroke += 2; if (G.log && G.log.length) G.log[G.log.length - 1].pen = 1; DROP.open(); return; }
@@ -1961,7 +1961,7 @@ function callLie(S, L, at) { /* the caddie's call and the big stamp for where th
   else if (L === 'water') AV.say(HAZ_WORDS && hazKind(at.u, at.v) === 'marsh' ? HAZ_K.lines.marsh[Math.floor(Math.random() * HAZ_K.lines.marsh.length)] : line('water'), { mood: 'sad', force: true }); /* (HAZ_WORDS: a marsh) */
   else if (L === 'trees') AV.say(line('trees'), { mood: 'oops', force: true });
   else if (L === 'sand') AV.say(line('sand'), { mood: 'sad', force: true });
-  else if (L === 'green') AV.say(line(pinD < 4 ? 'stiff' : 'green'), { mood: 'happy', force: true });
+  else if (L === 'green') { AV.say(line(pinD < 4 ? 'stiff' : 'green'), { mood: 'happy', force: true }); G.greenSaid = G.stroke; } /* (GREEN_ONE_LINE: remembered) */
   else if (CADDIE_LINES && L === 'fringe') AV.say(line('fringe'), { mood: 'happy', force: true });
   else if ((CADDIE_LINES && (L === 'ob' || L === 'pine' || L === 'deep')) || (FESCUE && L === 'fescue')) AV.say(line(L), { mood: 'sad', force: true }); /* CADDIE_LINES: each gets its own call (they all used to say a rough line) */
   else if (FWY_MOOD && L === 'fairway' && fwyMiss(at)) AV.say(line(fwyMiss(at)), { mood: 'neutral', force: true }); /* FWY_MOOD: went for the green in regulation and finished on the fairway: no celebrating */
