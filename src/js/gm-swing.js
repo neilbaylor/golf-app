@@ -741,8 +741,9 @@ function buzz(ms) { if (BOOT.on) return; try { navigator.vibrate && navigator.vi
 __SP.trail = () => ($('#trail'));
 __SP.tctx = () => (trail.getContext('2d'));
 let trailPts = [], trailAlpha = 0, trailFading = false, trailHold = 0, trailLabel = '', trailSub = '';
-function sizeTrail() { const r = RECT.app; trail.width = r.width * PR; trail.height = r.height * PR; trail._k = null; /* resizing wipes the canvas: draw it again */ }
-function trailReset() { trailPts = []; trailAlpha = 1; trailFading = false; trailHold = 0; trailLabel = ''; trailSub = ''; }
+const TRAIL_LAZY = false; /* v1.53 (Neil 19 Dec): the full-screen finger-trail canvas holds a 0 x 0 backing while no trail is drawn (it was app size x PR all the time, ~5 MB at PR 2): sized as a swing starts, freed once the trail has faded and its last clear is shown. The same canvas size while it draws, the same strokes. false = as v1.52 */
+function sizeTrail() { const r = RECT.app; if (TRAIL_LAZY && !trail._on) { if (trail.width || trail.height) trail.width = trail.height = 0; trail._k = null; return; } /* TRAIL_LAZY: not drawing: no backing (sized when a swing starts) */ trail.width = r.width * PR; trail.height = r.height * PR; trail._k = null; /* resizing wipes the canvas: draw it again */ }
+function trailReset() { if (TRAIL_LAZY && !trail._on) { trail._on = true; sizeTrail(); tctx.clearRect(0, 0, 1, 1); } /* TRAIL_LAZY: the backing for this swing, made here as the finger goes down (the clear makes it now, not in the first frame that draws the trail) */ trailPts = []; trailAlpha = 1; trailFading = false; trailHold = 0; trailLabel = ''; trailSub = ''; }
 function trailPush(x, y, ph) { const r = RECT.app; trailPts.push({ x: (x - r.left) * PR, y: (y - r.top) * PR, ph }); }
 function trailFade() { trailFading = true; }
 let trailDirty = false;
@@ -753,7 +754,8 @@ function trailDer() { const c = trail._d; if (c && c.p === trailPts && c.n === t
   for (const p of trailPts) { hi = Math.min(hi, p.y); lo = Math.max(lo, p.y); if (p.ph === 'down') dn.push(p); } return (trail._d = { p: trailPts, n: trailPts.length, hi, lo, dn }); }
 function drawTrail(dt) {
   const live = trailAlpha > 0 && trailPts.length > 1; if (live !== trail._live) { trail.style.visibility = live ? 'visible' : 'hidden'; trail._live = live; }
-  if (!trailDirty && !live) return;
+  if (TRAIL_LAZY && live && !trail._on) { trail._on = true; sizeTrail(); } /* TRAIL_LAZY (a safety: a trail to draw has its backing) */
+  if (!trailDirty && !live) { if (TRAIL_LAZY && trail._on && trailFading) { trail._on = false; sizeTrail(); } /* TRAIL_LAZY: faded and cleared: the backing goes */ return; }
   const was = trailAlpha > 0 && trailPts.length > 1;
   if (trailFading) { if (trailHold > 0) trailHold -= dt; else trailAlpha = Math.max(0, trailAlpha - dt * (trailLabel ? 1.4 : 2.2)); }
   trailDirty = was;

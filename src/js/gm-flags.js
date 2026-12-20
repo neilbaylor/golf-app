@@ -46,6 +46,13 @@ __SP.$48125821 = () => { if (!HAS_CLASS) try { const N = t => t.replace(/\s+/g, 
 }; /* HAS_CLASS off: the sheet's two rules back to v868's :has() selectors (same place, same specificity) */
 const TEXT_DATA = true; /* perf-ui: per-frame text (the flight's yardage, the bubbles' typing, the fps chip) changes its one text node's data instead of replacing the node with textContent: the same text, no node swap, no :has() invalidation of #app each time. false = as v868 */
 function setTxt(el, v) { const t = String(v), c = el.firstChild; if (TEXT_DATA && t && c && c.nodeType === 3 && !c.nextSibling) { if (c.data !== t) c.data = t; } else el.textContent = t; } /* TEXT_DATA */
+const BUBBLE_FIXED = true; /* v1.53 (Neil 19 Dec): a speech bubble's line is laid out once, whole, before it types; the letters not typed yet are hidden by a CSS highlight (::highlight(bubT), color: transparent) whose start moves a letter at a time: no text change, so no style recalc or layout per letter (the old way moved text between two spans). Without CSS.highlights (iOS < 17.2): the two spans, as before. false = as v1.52 */
+const BUBT = { h: null, /* BUBBLE_FIXED: set(el, text) puts the whole line in el (one text node) with all of it unseen and answers true (false: not available, do it the old way); show(el, n): the first n letters seen (all of them: the highlight lets go of el); off(el) */
+  ok() { if (this.h === null) { this.h = false; try { if (BUBBLE_FIXED && typeof Highlight === 'function' && typeof CSS !== 'undefined' && CSS.highlights) { this.h = new Highlight(); CSS.highlights.set('bubT', this.h); } } catch (e) { this.h = false; } } return !!this.h; },
+  set(el, t) { if (!el || !this.ok()) return false; this.off(el); const gone = []; this.h.forEach(r => { if (!r.endContainer.isConnected) gone.push(r); }); gone.forEach(r => this.h.delete(r)); /* (lines whose screen went away) */
+    t = String(t); el.textContent = t; const n = el.firstChild; if (n && t.length) { const r = new Range(); r.setStart(n, 0); r.setEnd(n, t.length); this.h.add(r); el._bt = r; } return true; },
+  show(el, k) { const r = el && el._bt; if (!r) return; const n = r.endContainer; if (n.nodeType !== 3 || k >= r.endOffset) { this.off(el); return; } if (r.startOffset !== k) r.setStart(n, Math.max(0, k)); },
+  off(el) { const r = el && el._bt; if (r) { this.h.delete(r); el._bt = null; } } };
 __SP.$478f601d = () => { if (typeof THREE === 'undefined') {
   const d = document.createElement('div'); d.id = 'err'; d.className = 'card';
   d.textContent = 'The 3D engine could not load. Check your connection and reload.';
