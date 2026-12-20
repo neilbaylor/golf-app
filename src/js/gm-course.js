@@ -700,10 +700,20 @@ function mapwWorker() { /* MAP_WORKER: the worker's side: replays a recorded pai
       if (v && !v.pre && v.buf && v.w === W && v.h === H && v.buf.byteLength === v.w * v.h * 4 && (!M || (v.mini && v.mini.byteLength === M.w * M.h * 4))) { const mini = M ? v.mini : null; mcTouch(key, v.buf.byteLength + (v.mini ? v.mini.byteLength : 0)); j.cv.width = j.cv.height = 1; J.delete(d.id); postMessage({ id: d.id, buf: v.buf, mini, hit: 1 }, mini ? [v.buf, mini] : [v.buf]); return; }
       paint(); })); }
   function mcSyncPut(d) { const bm = d.bm; try { if (!MC.db || !bm || bm.width !== d.w || bm.height !== d.h) return; const c = new OffscreenCanvas(d.w, d.h), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bm, 0, 0); const buf = x.getImageData(0, 0, d.w, d.h).data.buffer; c.width = c.height = 1; if (mcOpaque(buf)) mcPut(d.key, buf, null, d.w, d.h, d.pre); } catch (err) {} finally { try { bm.close(); } catch (err) {} } } /* MAPC_SYNC: the page's own painting (a copy of its canvas, 1:1), read back and kept here, off the page's thread */
+  function pvPass(d) { /* PV_FLOOR_WORKER (v1.56): Coniferous's woods floor and turf (labPVPaintG) on the map's pixels, the same canvas calls in the same order (the numbers worked out on the page) */
+    try { const W = d.w, H = d.h, c0 = new OffscreenCanvas(W, H), g = c0.getContext('2d', { willReadFrequently: true }); g.putImageData(new ImageData(new Uint8ClampedArray(d.buf), W, H), 0, 0); d.buf = null;
+      if (d.wf) { const c = new OffscreenCanvas(W, H), x = c.getContext('2d', { willReadFrequently: true }), T = d.tr, P = d.pp, N = d.pn; x.fillStyle = d.col; x.beginPath(); for (let i = 0; i < T.length; i += 3) { x.moveTo(T[i] + T[i + 2], T[i + 1]); x.arc(T[i], T[i + 1], T[i + 2], 0, 7); } x.fill();
+        x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; for (let q = 0, k = 0; q < N.length; q++) { x.beginPath(); for (let i = 0; i < N[q]; i++, k += 2) { if (i) x.lineTo(P[k], P[k + 1]); else x.moveTo(P[k], P[k + 1]); } x.closePath(); x.fill(); }
+        g.drawImage(c, 0, 0); c.width = c.height = 1; }
+      let a = g.getImageData(0, 0, W, H).data;
+      if (d.tm) { const [mr, mg, mb] = d.tm; let op = true; for (let i = 0; i < a.length; i += 4) { if (a[i + 3] !== 255) op = false; const r = a[i], gg = a[i + 1], b = a[i + 2], w = Math.max(0, Math.min(1, (gg - Math.max(r, b) - 4) / 30)); if (w <= 0) continue; a[i] = r * (1 + (mr - 1) * w); a[i + 1] = gg * (1 + (mg - 1) * w); a[i + 2] = b * (1 + (mb - 1) * w); }
+        if (!op) { g.putImageData(new ImageData(a, W, H), 0, 0); a = g.getImageData(0, 0, W, H).data; } } /* (not all opaque: put back and read again, as the page does) */
+      c0.width = c0.height = 1; postMessage({ id: d.id, buf: a.buffer }, [a.buffer]); } catch (err) { postMessage({ id: d.id, err: 'pv: ' + String(err && err.message || err) }); } }
   onmessage = e => { const d = e.data; if (d.t === 'tile') { try { const T = 384, c = new OffscreenCanvas(T, T), x = c.getContext('2d', { willReadFrequently: true }); if (d.k === 'fescue') fescueDraw(x, T, rng(96), d.ft); else needleDraw(x, T, rng(90)); const bm = c.transferToImageBitmap(); postMessage({ t: 'tile', k: d.k, bm }, [bm]); } catch (err) { postMessage({ t: 'tile', k: d.k, err: String(err && err.message || err) }); } return; } /* TILE_WORKER */ try {
     if (d.t === 'img') { IMG.set(d.k, d.bm); return; }
     if (d.t === 'put') { mcWhen(() => mcSyncPut(d)); return; } if (d.t === 'touch') { mcWhen(() => mcTouch(d.key, d.size)); return; } /* MAPC_SYNC */
     if (d.t === 'open') { const cv = new OffscreenCanvas(d.w, d.h), g = cv.getContext('2d', { willReadFrequently: true }); if (!g) throw new Error('no 2d'); J.set(d.id, { id: d.id, cv, g, S: [], O: new Map(), ck: !!d.ck && !MC.bad, Q: [] }); return; } /* (ck: MAP_CACHE, the ops are kept till the end, not drawn as they come) */
+    if (d.t === 'pv') { pvPass(d); return; } /* PV_FLOOR_WORKER */
     const j = J.get(d.id); if (!j) return;
     if (d.t === 'ops') { for (const x of d.s) j.S.push(x); if (j.ck) { j.Q.push(d.n); mwProg(j, true); return; } runF(j, d.n); return; } /* (MAPW_LIVE: runF) */
     if (d.t === 'end') { if (j.ck) { endCached(j, d); return; } endJob(j, d, null); return; } /* (MAP_CACHE: endJob is the old end) */
@@ -814,7 +824,12 @@ __SP.MAPW = () => ((() => { /* MAP_WORKER: the worker and its jobs */
       const B = Math.max(16, Math.floor(131072 / W)); for (let y = 0; y < H; y += B) { g.putImageData(im, 0, 0, 0, y, W, Math.min(B, H - y)); if (y + B < H) yield flushCv(cv); } /* a band of rows a slice (opaque pixels: put back exactly as the worker drew them) */
       done = true; ST.done++; return cv; }
     finally { if (!done) { j.drop(); ST.fell++; ST.again = !!(MAPW_LIVE && j.again && !j.rc.bad && !bad); ST.why = j.rc.bad || (bad ? 'worker off' : j.again ? 'worker restarted (' + ST.rs + ')' : 'dropped'); } } }
-  return { paint, ok: () => !!get(), get bad() { return bad; }, st: ST, post(m, tr) { const wk = get(); if (!wk) throw new Error('no worker'); wk.postMessage(m, tr || []); } }; })()); /* (MAPC_SYNC: tr, what it hands over) */
+  function* pv(o, buf) { /* PV_FLOOR_WORKER: the map's pixels (buf, handed over) through the worker's pass. The new pixel buffer; null if it never came back (buf may be gone then: buf.byteLength 0) */
+    const wk = get(); if (!wk) return null; const id = ++seq, j = { id, state: 0, buf: null, pending: 0, wk, gen, t0: performance.now(), pv: true }; jobs.set(id, j);
+    try { wk.postMessage(Object.assign({ t: 'pv', id, buf: buf.buffer }, o), [buf.buffer]); } catch (e) { jobs.delete(id); if (buf.byteLength) return null; if (MAPW_LIVE) restart('post'); else fail('post'); return null; }
+    let ok = false; try { const f0 = fgNow(); while (j.state === 0) { yield HATCH_WAIT; if (j.state !== 0) break; if (MAPW_LIVE) { const q = fgNow() - Math.max(seen, f0); if (q > MAPW_LIVE.stall) restart('no word for ' + Math.round(q / 1000) + ' s'); } else if (performance.now() - j.t0 > 20000) fail('timeout'); }
+      ok = j.state === 1 && !!j.buf; return ok ? j.buf : null; } finally { if (j.state === 0) jobs.delete(id); j.buf = null; } } /* (a build dropped while it waits: the answer, when it comes, finds no job) */
+  return { paint, pv, ok: () => !!get(), get bad() { return bad; }, st: ST, post(m, tr) { const wk = get(); if (!wk) throw new Error('no worker'); wk.postMessage(m, tr || []); } }; })()); /* (MAPC_SYNC: tr, what it hands over) */
 __SP.$5c356d13 = () => { try { window.__MAPW = MAPW; } catch (e) {}
 }; /* (test hook) */ /* (post: TILE_WORKER's requests) */
 const MAP_DIRECT = true; /* sd626 phase 2 v2 (Neil 11-28: 'go on v2'): with MAP_WORKER, the worker's finished pixels were put into a new main-thread map canvas (25 MB, a band of rows a slice; its first band paid for the new canvas: 47-64 ms at 4x CPU) and MAP_STRIPS then read that canvas back in bands to upload it. Now (WebGL2) the map texture is made from a placeholder holding the worker's pixel buffer, upload() sends its rows straight from that buffer (mapStripsD: the same rows, bands and flip as MAP_STRIPS) and drops it, and the worker also draws the mini map's shrunk base (MINI.makeG's own banded draw) and sends it back, so no main-thread map canvas exists at all. The same texture bytes and the same mini map. WebGL1, no worker or any fallback: as MAP_WORKER (v1). false = as v635 */
@@ -1324,7 +1339,7 @@ function* greenTexG0(ck, wcv = null, wg = null) { if (!GREEN_STYLE) return null;
   return { tex, box: new THREE.Vector4(u0, -v1, u1 - u0, v1 - v0) };
 }
 function* courseSteps() { /* the hole's painted map, then the ground it's draped on */
-courseTex = new THREE.CanvasTexture(LAB_POST_SLICE ? yield* labPostPaintG(yield* paintCourseSteps(BUILD_CHUNK2)) : labPostPaint(yield* paintCourseSteps(BUILD_CHUNK2))); /* LAB_POST_SLICE */ courseTex.anisotropy = ANISO_CAP ? Math.min(ANISO_CAP, maxAniso) : maxAniso; /* ANISO_CAP */ if (TEX_FREE) courseTex.onUpdate = texFree;
+courseTex = new THREE.CanvasTexture(LAB_POST_SLICE ? yield* mapPostG(BUILD_CHUNK2) /* (PV_FLOOR_WORKER: labPostPaintG of paintCourseSteps, painted again if lost) */ : labPostPaint(yield* paintCourseSteps(BUILD_CHUNK2))); /* LAB_POST_SLICE */ courseTex.anisotropy = ANISO_CAP ? Math.min(ANISO_CAP, maxAniso) : maxAniso; /* ANISO_CAP */ if (TEX_FREE) courseTex.onUpdate = texFree;
 const course = new THREE.Mesh(new THREE.PlaneGeometry(MAP.U1 - MAP.U0, MAP.V1 - MAP.V0), groundMat(courseTex, 1));
 if (GROUND_BATCH) course.userData.gbMat = gbMat(course.material); /* GROUND_BATCH */
 course.rotation.x = -Math.PI / 2; course.position.set((MAP.U0 + MAP.U1) / 2, 0, -(MAP.V0 + MAP.V1) / 2); HS.add(course);
