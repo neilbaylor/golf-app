@@ -522,6 +522,7 @@ function bandHatch(g, d) { /* HATCH_BG: on g, a canvas holding the map's rows d.
    the iPhone. The boot's own builds (driven straight through), no worker or OffscreenCanvas (Safari before 16.4), or no answer in 8 s: painted here as before.
    false = as v579 */
 __SP.ROUGH_WORKER = () => (!/[?&]rw=0/.test(location.search)); /* ON (Neil 24 Nov on his iPhone with ?rw=1: "feels very smooth"). ?rw=0 turns it off for a session; ROLLBACK: false -> as v579 */
+let TW_STEP = false; /* TEX_WORKER2 (v1.60): true only inside a background build step (HOLESYS.step, a sliced build nobody waits for): its textures may be painted by the worker */
 let BUILD_SYNC = false; /* (ROUGH_WORKER: true while HOLESYS.boot drives builds straight through: no worker job then, its answer could never come in) */
 function roughDraw(g, P) { /* ROUGH_WORKER: the map's opening layers from P (see ROUGH.kick), as paintCourseSteps draws them. The worker's code too (its source is sent) */
   g.fillStyle = '#5c9c3a'; if (P.B > 1) for (let k = 0; k < P.B; k++) { const y0 = Math.floor(P.H * k / P.B), y1 = Math.floor(P.H * (k + 1) / P.B); g.fillRect(0, y0, P.W, y1 - y0); } else g.fillRect(0, 0, P.W, P.H);
@@ -709,11 +710,19 @@ function mapwWorker() { /* MAP_WORKER: the worker's side: replays a recorded pai
       if (d.tm) { const [mr, mg, mb] = d.tm; let op = true; for (let i = 0; i < a.length; i += 4) { if (a[i + 3] !== 255) op = false; const r = a[i], gg = a[i + 1], b = a[i + 2], w = Math.max(0, Math.min(1, (gg - Math.max(r, b) - 4) / 30)); if (w <= 0) continue; a[i] = r * (1 + (mr - 1) * w); a[i + 1] = gg * (1 + (mg - 1) * w); a[i + 2] = b * (1 + (mb - 1) * w); }
         if (!op) { g.putImageData(new ImageData(a, W, H), 0, 0); a = g.getImageData(0, 0, W, H).data; } } /* (not all opaque: put back and read again, as the page does) */
       c0.width = c0.height = 1; postMessage({ id: d.id, buf: a.buffer }, [a.buffer]); } catch (err) { postMessage({ id: d.id, err: 'pv: ' + String(err && err.message || err) }); } }
+  function txFont(d) { /* TEX_WORKER2: the page's @font-face rules for the lettering, loaded here */
+    try { if (typeof FontFace === 'undefined' || !self.fonts) throw new Error('no FontFace here'); const L = d.faces.map(f => { const ff = new FontFace(f.f, f.s, f.d); self.fonts.add(ff); return ff.load(); });
+      Promise.all(L).then(() => postMessage({ t: 'fontok', ok: true }), err => postMessage({ t: 'fontok', ok: false, err: String(err && err.message || err) })); } catch (err) { postMessage({ t: 'fontok', ok: false, err: String(err && err.message || err) }); } }
+  function txJob(d) { /* TEX_WORKER2: a texture's recorded painting on an OffscreenCanvas made as the page makes its canvases; back as an ImageBitmap flipped and not premultiplied (what WebGL makes of the canvas with three's flipY / premultiplyAlpha), sent straight to the GPU. terr: drawn on the page instead */
+    const no = err => postMessage({ id: d.id, terr: String(err && err.message || err) });
+    try { if (d.fonts) for (const f of d.fonts) if (!self.fonts || !self.fonts.check(f)) throw new Error('font not in: ' + f); const cv = new OffscreenCanvas(d.w, d.h), g = cv.getContext('2d'); if (!g) throw new Error('no 2d'); texRun(g, d.s, new Map(), IMG, d.n, 0, d.n.length, false);
+      createImageBitmap(cv, { imageOrientation: 'flipY', premultiplyAlpha: 'none' }).then(bm => { cv.width = cv.height = 1; postMessage({ id: d.id, bm }, [bm]); }, no); } catch (err) { no(err); } }
   onmessage = e => { const d = e.data; if (d.t === 'tile') { try { const T = 384, c = new OffscreenCanvas(T, T), x = c.getContext('2d', { willReadFrequently: true }); if (d.k === 'fescue') fescueDraw(x, T, rng(96), d.ft); else needleDraw(x, T, rng(90)); const bm = c.transferToImageBitmap(); postMessage({ t: 'tile', k: d.k, bm }, [bm]); } catch (err) { postMessage({ t: 'tile', k: d.k, err: String(err && err.message || err) }); } return; } /* TILE_WORKER */ try {
     if (d.t === 'img') { IMG.set(d.k, d.bm); return; }
     if (d.t === 'put') { mcWhen(() => mcSyncPut(d)); return; } if (d.t === 'touch') { mcWhen(() => mcTouch(d.key, d.size)); return; } /* MAPC_SYNC */
     if (d.t === 'open') { const cv = new OffscreenCanvas(d.w, d.h), g = cv.getContext('2d', { willReadFrequently: true }); if (!g) throw new Error('no 2d'); J.set(d.id, { id: d.id, cv, g, S: [], O: new Map(), ck: !!d.ck && !MC.bad, Q: [] }); return; } /* (ck: MAP_CACHE, the ops are kept till the end, not drawn as they come) */
     if (d.t === 'pv') { pvPass(d); return; } /* PV_FLOOR_WORKER */
+    if (d.t === 'tx') { txJob(d); return; } if (d.t === 'font') { txFont(d); return; } /* TEX_WORKER2 */
     const j = J.get(d.id); if (!j) return;
     if (d.t === 'ops') { for (const x of d.s) j.S.push(x); if (j.ck) { j.Q.push(d.n); mwProg(j, true); return; } runF(j, d.n); return; } /* (MAPW_LIVE: runF) */
     if (d.t === 'end') { if (j.ck) { endCached(j, d); return; } endJob(j, d, null); return; } /* (MAP_CACHE: endJob is the old end) */
@@ -789,6 +798,49 @@ class RecCtx { /* MAP_WORKER: a 2D context that writes its draws down for the wo
   getImageData() { return { data: new Uint8ClampedArray(4), width: 1, height: 1 }; } /* (flushCv's 1-px read: nothing to wait for here) */
   mark() { this.n.push(60, this.S.length); } /* MAPC_PRE: the kept map ends here (with how many strings it uses) */
   drawImage() { this.fail('drawImage'); } putImageData() { this.fail('putImageData'); } }
+function texRun(g, S, O, IMG, n, i0, i1, nd) { /* TEX_WORKER2: plays a TexRec record (ops i0..i1) on g: the worker's canvas, or the page's (what stayed here, or all of it if the worker's picture never came); nd: no pixels drawn, only the state (paths, clips, transforms, styles) brought up to that point */
+  let i = i0; while (i < i1) { const op = n[i++];
+    switch (op) {
+      case 0: g.save(); break; case 1: g.restore(); break; case 2: g.beginPath(); break; case 3: g.closePath(); break;
+      case 4: g.moveTo(n[i], n[i + 1]); i += 2; break; case 5: g.lineTo(n[i], n[i + 1]); i += 2; break;
+      case 6: g.quadraticCurveTo(n[i], n[i + 1], n[i + 2], n[i + 3]); i += 4; break;
+      case 7: g.arc(n[i], n[i + 1], n[i + 2], n[i + 3], n[i + 4], !!n[i + 5]); i += 6; break;
+      case 8: g.ellipse(n[i], n[i + 1], n[i + 2], n[i + 3], n[i + 4], n[i + 5], n[i + 6], !!n[i + 7]); i += 8; break;
+      case 9: g.rect(n[i], n[i + 1], n[i + 2], n[i + 3]); i += 4; break;
+      case 10: if (!nd) g.fill(); break; case 11: if (!nd) g.fill(O.get(n[i])); i++; break; case 12: if (!nd) g.stroke(); break; case 13: if (!nd) g.stroke(O.get(n[i])); i++; break;
+      case 14: g.clip(); break; case 15: g.clip(O.get(n[i++])); break;
+      case 16: if (!nd) g.fillRect(n[i], n[i + 1], n[i + 2], n[i + 3]); i += 4; break;
+      case 17: g.translate(n[i], n[i + 1]); i += 2; break; case 18: g.rotate(n[i++]); break;
+      case 19: g.setTransform(n[i], n[i + 1], n[i + 2], n[i + 3], n[i + 4], n[i + 5]); i += 6; break;
+      case 20: { const k = n[i++], a = []; for (let q = 0; q < k; q++) a.push(n[i++]); g.setLineDash(a); break; }
+      case 21: g.bezierCurveTo(n[i], n[i + 1], n[i + 2], n[i + 3], n[i + 4], n[i + 5]); i += 6; break;
+      case 30: g.fillStyle = S[n[i++]]; break; case 31: g.fillStyle = O.get(n[i++]); break;
+      case 32: g.strokeStyle = S[n[i++]]; break; case 33: g.strokeStyle = O.get(n[i++]); break;
+      case 34: g.lineWidth = n[i++]; break; case 35: g.lineCap = S[n[i++]]; break; case 36: g.lineJoin = S[n[i++]]; break; case 37: g.miterLimit = n[i++]; break;
+      case 38: g.globalAlpha = n[i++]; break; case 39: g.globalCompositeOperation = S[n[i++]]; break; case 40: g.imageSmoothingEnabled = !!n[i++]; break; case 41: g.lineDashOffset = n[i++]; break;
+      case 50: O.set(n[i], g.createRadialGradient(n[i + 1], n[i + 2], n[i + 3], n[i + 4], n[i + 5], n[i + 6])); i += 7; break;
+      case 51: O.set(n[i], g.createLinearGradient(n[i + 1], n[i + 2], n[i + 3], n[i + 4])); i += 5; break;
+      case 52: O.get(n[i]).addColorStop(n[i + 1], S[n[i + 2]]); i += 3; break;
+      case 53: O.set(n[i], g.createPattern(IMG.get(n[i + 1]), S[n[i + 2]])); i += 3; break;
+      case 54: O.set(n[i++], new Path2D()); break;
+      case 55: O.get(n[i]).moveTo(n[i + 1], n[i + 2]); i += 3; break; case 56: O.get(n[i]).lineTo(n[i + 1], n[i + 2]); i += 3; break; case 57: O.get(n[i++]).closePath(); break;
+      case 58: { const p = new Path2D(); p.moveTo(n[i + 1], n[i + 2]); p.ellipse(n[i + 3], n[i + 4], n[i + 5], n[i + 6], n[i + 7], 0, 7); O.get(n[i]).addPath(p); i += 8; break; }
+      case 60: i++; break;
+      case 70: if (!nd) g.clearRect(n[i], n[i + 1], n[i + 2], n[i + 3]); i += 4; break; case 71: g.scale(n[i], n[i + 1]); i += 2; break;
+      case 72: g.font = S[n[i++]]; break; case 73: g.textAlign = S[n[i++]]; break; case 74: g.textBaseline = S[n[i++]]; break;
+      case 75: if (!nd) g.fillText(S[n[i]], n[i + 1], n[i + 2]); i += 3; break; case 76: if (!nd) g.strokeText(S[n[i]], n[i + 1], n[i + 2]); i += 3; break;
+      case 77: if (!nd) g.drawImage(IMG.get(n[i]), n[i + 1], n[i + 2], n[i + 3], n[i + 4]); i += 5; break; case 78: if (!nd) g.drawImage(IMG.get(n[i]), n[i + 1], n[i + 2]); i += 3; break;
+      default: throw new Error('op ' + op); } } }
+class TexRec extends RecCtx { /* TEX_WORKER2: RecCtx with what the textures' painting also uses (clearRect, scale, lettering, pictures). tx / im / cl: where the first lettering / picture / clip call is (the page may keep what follows); fonts: the lettering's fonts */
+  constructor(job) { super(job); Object.assign(this.st, { font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic' }); this.tx = -1; this.im = -1; this.cl = -1; this.fonts = new Set(); }
+  clip(p) { if (this.cl < 0) this.cl = this.n.length; super.clip(p); }
+  clearRect(x, y, w, h) { this.n.push(70, x, y, w, h); } scale(x, y) { this.n.push(71, x, y); }
+  set font(v) { this.st.font = String(v); this.n.push(72, this.s(v)); } get font() { return this.st.font; }
+  set textAlign(v) { this.st.textAlign = String(v); this.n.push(73, this.s(v)); } get textAlign() { return this.st.textAlign; }
+  set textBaseline(v) { this.st.textBaseline = String(v); this.n.push(74, this.s(v)); } get textBaseline() { return this.st.textBaseline; }
+  txt(op, t, x, y, mw) { if (mw !== undefined) { this.fail('maxWidth'); return; } if (this.tx < 0) this.tx = this.n.length; this.fonts.add(this.st.font); this.n.push(op, this.s(t), x, y); }
+  fillText(t, x, y, mw) { this.txt(75, t, x, y, mw); } strokeText(t, x, y, mw) { this.txt(76, t, x, y, mw); }
+  drawImage(im, a, b, c, d) { const L = arguments.length; if (L !== 3 && L !== 5) { this.fail('drawImage ' + L); return; } const k = this.job.img(im); if (k == null) { this.fail('picture'); return; } if (this.im < 0) this.im = this.n.length; if (L === 3) this.n.push(78, k, a, b); else this.n.push(77, k, a, b, c, d); } }
 __SP.MAPW = () => ((() => { /* MAP_WORKER: the worker and its jobs */
   let w = null, bad = !MAP_WORKER, seq = 0, gen = 0, IMK = new WeakMap(); const jobs = new Map(), IMW = new Map(); let imk = 0; /* (IMW: MAPW_IMG_WAIT, the jobs waiting on an image still on its way) (MAPW_LIVE: gen, the worker's generation; IMK starts again with each worker) */
   let fgT = 0, fgL = 0, seen = 0; const fgNow = () => { const t = performance.now(); if (fgL) { const d = t - fgL; if (d > 0 && d < 1000 && !document.hidden) fgT += d; } fgL = t; return fgT; }; /* MAPW_LIVE: visible-page time (a hidden or frozen tab's gap doesn't count); seen: the worker's last word */
@@ -797,8 +849,8 @@ __SP.MAPW = () => ((() => { /* MAP_WORKER: the worker and its jobs */
   function fail(why) { if (!bad) { console.warn('MAP_WORKER off:', why); ST.off = String(why).slice(0, 60); } bad = true; /* (PROF_MAPW: the reason, for ?prof) */ for (const j of jobs.values()) { j.state = 2; } jobs.clear(); try { if (w) w.terminate(); } catch (e) {} w = null; }
   function get() { if (bad) return null; if (w) return w;
     try { if (typeof OffscreenCanvas === 'undefined' || typeof Worker === 'undefined' || typeof createImageBitmap !== 'function' || typeof OffscreenCanvas.prototype.getContext !== 'function') throw 0;
-      w = new Worker(URL.createObjectURL(new Blob([(TILE_WORKER ? `${rng}\n${needleDraw}\n${fescueDraw}\n` : '') + `const MAPC_CFG = ${JSON.stringify(MAP_CACHE || null)};\nconst MAPW_PROG = ${MAPW_LIVE ? +MAPW_LIVE.prog : 0};\n${mapcKeyOf}\n` + /* (MAPW_LIVE: how often it sends a note) */ `(${mapwWorker})();` /* (MAP_CACHE: its settings) */], { /* (TILE_WORKER: the tiles' drawing and their random numbers) */ type: 'text/javascript' })));
-      const me = w; w.onmessage = e => { if (MAPW_LIVE && w !== me) return; seen = fgNow(); const d = e.data; if (d && d.t === 'prog') return; /* MAPW_LIVE: only the current worker is heard; any word counts as alive */ if (d && d.t === 'tile') { tileGot(d); return; } /* TILE_WORKER */ const j = jobs.get(d.id); if (d.err) { if (MAPW_LIVE) { restart('error: ' + d.err); return; } if (j) j.state = 2; fail(d.err); return; } if (!j) return; jobs.delete(d.id); j.buf = d.buf; j.mini = d.mini || null; j.state = 1; ST.fails = 0; ST.wmax = Math.max(ST.wmax || 0, performance.now() - j.t0); /* (MAPW_LIVE: a job done: the failures in a row start again; the longest job, for ?prof) */ if (d.hit) ST.hit = (ST.hit || 0) + 1; if (d.hit === 2) ST.phit = (ST.phit || 0) + 1; }; /* (MAP_CACHE: hits counted; MAPC_PRE's too) */ /* (MAP_CACHE: hits counted) */
+      w = new Worker(URL.createObjectURL(new Blob([(TILE_WORKER ? `${rng}\n${needleDraw}\n${fescueDraw}\n` : '') + `const MAPC_CFG = ${JSON.stringify(MAP_CACHE || null)};\nconst MAPW_PROG = ${MAPW_LIVE ? +MAPW_LIVE.prog : 0};\n${mapcKeyOf}\n${texRun}\n` + /* (TEX_WORKER2: texRun) */ /* (MAPW_LIVE: how often it sends a note) */ `(${mapwWorker})();` /* (MAP_CACHE: its settings) */], { /* (TILE_WORKER: the tiles' drawing and their random numbers) */ type: 'text/javascript' })));
+      const me = w; w.onmessage = e => { if (MAPW_LIVE && w !== me) return; seen = fgNow(); const d = e.data; if (d && d.t === 'prog') return; /* MAPW_LIVE: only the current worker is heard; any word counts as alive */ if (d && d.t === 'tile') { tileGot(d); return; } /* TILE_WORKER */ if (d && d.t === 'fontok') { twFontAns(d); return; } if (d && d.terr !== undefined) { const j = jobs.get(d.id); if (j) { jobs.delete(d.id); j.terr = d.terr; j.state = 2; if (j.cb) try { j.cb(); } catch (er) {} } return; } /* TEX_WORKER2: a texture job it couldn't draw (drawn here; the worker carries on) */ const j = jobs.get(d.id); if (d.err) { if (MAPW_LIVE) { restart('error: ' + d.err); return; } if (j) j.state = 2; fail(d.err); return; } if (!j) return; jobs.delete(d.id); j.buf = d.buf; j.bm = d.bm || null; j.mini = d.mini || null; j.state = 1; if (j.cb) try { j.cb(); } catch (er) {} /* (TEX_WORKER2: bm, a texture's picture; cb, the probe's) */ ST.fails = 0; ST.wmax = Math.max(ST.wmax || 0, performance.now() - j.t0); /* (MAPW_LIVE: a job done: the failures in a row start again; the longest job, for ?prof) */ if (d.hit) ST.hit = (ST.hit || 0) + 1; if (d.hit === 2) ST.phit = (ST.phit || 0) + 1; }; /* (MAP_CACHE: hits counted; MAPC_PRE's too) */ /* (MAP_CACHE: hits counted) */
       w.onerror = e => { if (MAPW_LIVE && w !== me) return; if (MAPW_LIVE) restart('error ' + (e && e.message)); else fail('error ' + (e && e.message)); }; } catch (e) { bad = true; w = null; ST.off = e === 0 ? 'not supported here' : 'no start: ' + String(e && e.message || e).slice(0, 50); } return w; } /* (PROF_MAPW: the reason, for ?prof) */
   function open(W, H) { const wk = get(); if (!wk) return null; const id = ++seq;
     const j = { id, state: 0, buf: null, pending: 0, ended: false, wk, gen, t0: performance.now() }; /* (MAPW_LIVE: the worker it was opened on) */
@@ -829,7 +881,58 @@ __SP.MAPW = () => ((() => { /* MAP_WORKER: the worker and its jobs */
     try { wk.postMessage(Object.assign({ t: 'pv', id, buf: buf.buffer }, o), [buf.buffer]); } catch (e) { jobs.delete(id); if (buf.byteLength) return null; if (MAPW_LIVE) restart('post'); else fail('post'); return null; }
     let ok = false; try { const f0 = fgNow(); while (j.state === 0) { yield HATCH_WAIT; if (j.state !== 0) break; if (MAPW_LIVE) { const q = fgNow() - Math.max(seen, f0); if (q > MAPW_LIVE.stall) restart('no word for ' + Math.round(q / 1000) + ' s'); } else if (performance.now() - j.t0 > 20000) fail('timeout'); }
       ok = j.state === 1 && !!j.buf; return ok ? j.buf : null; } finally { if (j.state === 0) jobs.delete(id); j.buf = null; } } /* (a build dropped while it waits: the answer, when it comes, finds no job) */
-  return { paint, pv, ok: () => !!get(), get bad() { return bad; }, st: ST, post(m, tr) { const wk = get(); if (!wk) throw new Error('no worker'); wk.postMessage(m, tr || []); } }; })()); /* (MAPC_SYNC: tr, what it hands over) */
+  /* TEX_WORKER2: texture jobs. TW.v: the probe's verdict (null: not yet; false: worker not used for textures; { clip, img, text }: textures with clips / pictures / lettering may be drawn there too: a texture goes to the worker whole or not at all). fs: the lettering's fonts (0 not asked, 1 asking, 2 sent, 3 none) */
+  const TW = { v: null, q: [], fs: 0, faces: null, fGen: -1, fOk: false, ik: 0, IK: new WeakMap(), pr: 0, why: '', n: 0, here: 0, probeMs: 0 };
+  const twDesc = b => { const o = {}; let i = 0; while (i < b.length) { const c = b.indexOf(':', i); if (c < 0) break; let j = c + 1, dp = 0, q = ''; for (; j < b.length; j++) { const h = b[j]; if (q) { if (h === q) q = ''; } else if (h === '"' || h === "'") q = h; else if (h === '(') dp++; else if (h === ')') dp--; else if (h === ';' && !dp) break; } o[b.slice(i, c).trim().toLowerCase()] = b.slice(c + 1, j).trim(); i = j + 1; } return o; }; /* (an @font-face body's descriptors; a data: url's ';' stays inside its url()) */
+  function twKick() { if (TW.fs) return; TW.fs = 1; /* the lettering's fonts for the worker: the page's own Google Fonts sheet (from the cache), its @font-face rules for TEX_WORKER2.fonts */
+    (async () => { const ln = [...document.querySelectorAll('link[rel="stylesheet"]')].find(l => /fonts\.googleapis\.com/.test(l.href)); if (!ln) throw new Error('no font sheet'); const css = await (await fetch(ln.href, { cache: 'force-cache' })).text(), F = [];
+      for (const m of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) { const o = twDesc(m[1]), fam = (o['font-family'] || '').replace(/^\s*["']|["']\s*$/g, ''); if (!TEX_WORKER2.fonts.includes(fam) || !o.src) continue; const d = {}; for (const [k, v] of [['font-style', 'style'], ['font-weight', 'weight'], ['font-stretch', 'stretch'], ['unicode-range', 'unicodeRange'], ['font-display', 'display']]) if (o[k]) d[v] = o[k]; F.push({ f: fam, s: o.src, d }); }
+      if (!F.length) throw new Error('no faces'); TW.faces = F; TW.fs = 2; twFontsSend(); })().catch(e => { TW.fs = 3; TW.why = 'fonts: ' + String(e && e.message || e).slice(0, 60); twProbe(); }); }
+  function twFontsSend() { const wk = get(); if (!wk || !TW.faces) return; TW.fGen = gen; TW.fOk = false; try { wk.postMessage({ t: 'font', faces: TW.faces }); } catch (e) {} }
+  function twFontAns(d) { if (TW.fGen !== gen) return; TW.fOk = !!d.ok; if (!d.ok) TW.why = 'worker fonts: ' + String(d.err || '').slice(0, 60); twProbe(); }
+  function twVerdict(v, why) { TW.v = v; if (why) TW.why = why; if (!v) console.warn('TEX_WORKER2: textures painted here (' + why + ')'); const Q = TW.q; TW.q = []; for (const j of Q) twShip(j); }
+  function twGL(src, flip) { /* the probe: src sent to a 256 x 256 GL texture as three sends a canvas (flip, no premultiply) or as twStripG sends the worker's picture (no flip), and read back */
+    const gl = renderer.getContext(), t = gl.createTexture(), fb = gl.createFramebuffer(), rb = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING), px = new Uint8Array(262144);
+    try { renderer.state.activeTexture(gl.TEXTURE0); renderer.state.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flip); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 256, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); if (gl.checkFramebufferStatus(gl.READ_FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return null; gl.readPixels(0, 0, 256, 256, gl.RGBA, gl.UNSIGNED_BYTE, px); return gl.getError() === gl.NO_ERROR ? px : null; }
+    finally { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rb); gl.deleteFramebuffer(fb); gl.deleteTexture(t); renderer.state.bindTexture(gl.TEXTURE_2D, null); } }
+  function twProbe() { if (TW.pr) return; TW.pr = 1; /* once a page: the probe painted here and sent to the GPU as three sends a canvas, and painted in the worker and sent as its pictures are, read back, compared band by band */
+    const go = () => { try { const t0 = performance.now(), I = FLAG_ART && FLAG_ART.img, im = I && I.complete && I.naturalWidth ? I : null, fl = !!(document.fonts && document.fonts.check('40px "Luckiest Guy"'));
+        const A = document.createElement('canvas'); A.width = A.height = 256; twProbePaint(A.getContext('2d'), im); const a = twGL(A, true); A.width = A.height = 0; TW.probeMs = performance.now() - t0; if (!a) { twVerdict(false, 'probe: no GL read'); return; }
+        const j = tex(null, g => twProbePaint(g, im), 256, 256, true); if (!j) { twVerdict(false, 'probe not recorded'); return; }
+        j.cb = () => twIdle(() => { try { if (j.state !== 1 || !j.bm || j.bm.width !== 256 || j.bm.height !== 256) { twVerdict(false, 'probe: ' + (j.terr || 'lost')); return; } const t1 = performance.now(), u = twGL(j.bm, false); try { j.bm.close(); } catch (e) {} if (!u) { twVerdict(false, 'probe: no GL read'); return; }
+            const eq = (y0, y1) => { for (let i = y0 * 1024; i < y1 * 1024; i++) if (a[i] !== u[i]) return false; return true; }, G = [0, 1, 2, 3].map(k => eq(192 - k * 64, 256 - k * 64)); /* (canvas rows 64k..64k+63: GL rows bottom up) */ TW.probeMs += performance.now() - t1; TW.probe = [G.map(Number).join(''), !!im, fl, TW.fOk];
+            twVerdict(G[0] ? { clip: G[1], img: !!im && G[2], text: G[3] && fl && TW.fOk } : false, G[0] ? '' : 'probe: shapes differ'); } catch (e) { twVerdict(false, 'probe ' + (e && e.message)); } });
+        twShip(j, true); } catch (e) { twVerdict(false, 'probe ' + (e && e.message)); } };
+    const f = document.fonts, idle = () => twIdle(go); if (f && f.ready) f.ready.then(idle, idle); else idle(); } /* (each half in an idle moment, once the page's fonts are in) */
+  const twIdle = (fn, n = 0) => { if (window.requestIdleCallback) requestIdleCallback(d => { if (d.timeRemaining() < 30 && n < 40) twIdle(fn, n + 1); else fn(); }); else setTimeout(fn, 0); }; /* (an idle period with room in it: the probe's first canvas and GL use cost 15-30 ms once) */
+  function twImg(j, im) { /* a picture a texture draws (the course crest): an ImageBitmap of it sent to this worker once; its number */
+    if (!im || !((im instanceof HTMLImageElement && im.complete && im.naturalWidth) || im instanceof HTMLCanvasElement)) return null; let e = TW.IK.get(im);
+    if (!e || e.gen !== gen) { const g0 = gen; e = { k: 1e6 + (++TW.ik), gen }; TW.IK.set(im, e); e.p = createImageBitmap(im).then(bm => { if (w && gen === g0) { w.postMessage({ t: 'img', k: e.k, bm }, [bm]); return true; } try { bm.close(); } catch (x) {} return false; }, () => false); }
+    j.imgs.set(e.k, im); j.ip.push(e.p); return e.k; }
+  function texOpen(c, W, H) { if (!TEX_WORKER2 || !renderer.capabilities.isWebGL2 || !get()) return null; twKick(); const j = { id: ++seq, state: 0, tw: true, c, W: c ? c.width : W, H: c ? c.height : H, wk: w, gen, t0: 0, sent: false, iw: false, imgs: new Map(), ip: [], bm: null, cb: null }; j.rc = new TexRec(j); j.img = im => twImg(j, im); return j; } /* the recorder (j.rc) of canvas c's painting; texEnd sends it */
+  function texEnd(j, probe) { if (j.rc.bad) { console.warn('TEX_WORKER2: painted here (' + j.rc.bad + ')'); return false; } if (!probe) twShip(j); return j.state === 3 ? 0 : true; } /* true: on its way (twOn); 0: painted on its canvas here already; false: paint it here (it couldn't be written down) */
+  function tex(c, paint, W, H, probe) { const j = texOpen(c, W, H); if (!j) return null; try { paint(j.rc); } catch (e) { j.rc.fail('throw ' + (e && e.message)); } const r = texEnd(j, probe); return r ? j : r === 0 ? 0 : null; } /* paint(g) written down for the worker: the job; 0: drawn on c here; null: paint it on c yourself */
+  const twNo = (j, why) => { j.state = 2; j.terr = why; if (j.cb) try { j.cb(); } catch (e) {} };
+  const twHere = j => { const rc = j.rc; texRun(j.c.getContext('2d'), rc.S, new Map(), j.imgs, rc.n, 0, rc.n.length, false); j.rc = null; TW.here++; }; /* (the very calls the page would have made, on its canvas) */
+  function twShip(j, probe) { if (j.state !== 0 || j.sent || !j.rc) return; const V = TW.v, rc = j.rc, fo = [...rc.fonts]; if (!probe && V === null) { if (TW.q.indexOf(j) < 0) { TW.q.push(j); j.queued = true; } return; } /* (waits for the probe's verdict) */
+    if (TW.faces && TW.fGen !== gen) twFontsSend(); /* (a new worker: the fonts again; lettering waits for them) */
+    if (!probe && (!V || (rc.tx >= 0 && !(V.text && TW.fOk && TW.fGen === gen && fo.every(f => document.fonts.check(f)))) || (rc.im >= 0 && !V.img) || (rc.cl >= 0 && !V.clip))) { if (j.c && !j.queued) { j.state = 3; twHere(j); } else twNo(j, !V ? 'off' : 'here'); return; } /* (a texture the worker can't draw exactly: drawn here now, or at upload if it waited for the verdict) */
+    const send = () => { if (j.state !== 0 || j.sent) return; const wk = get(); if (!wk) { twNo(j, 'no worker'); return; } const n = rc.n, nb = new Float64Array(n.length); for (let i = 0; i < n.length; i++) nb[i] = n[i];
+      j.sent = true; j.iw = false; j.wk = wk; j.gen = gen; j.t0 = performance.now(); jobs.set(j.id, j); try { wk.postMessage({ t: 'tx', id: j.id, w: j.W, h: j.H, n: nb, s: rc.S.slice(), fonts: !probe && rc.tx >= 0 ? fo : null }, [nb.buffer]); } catch (e) { jobs.delete(j.id); twNo(j, 'post'); } };
+    if (rc.im >= 0) { const g0 = gen; j.iw = true; Promise.all(j.ip).then(ok => { if (j.state !== 0) return; if (gen !== g0 || !ok.every(Boolean)) { j.iw = false; twNo(j, 'picture'); return; } send(); }); } else send(); } /* (its pictures are in the worker before it) */
+  function* twApply(t) { /* upload(): the worker's picture becomes the texture's image (twStripG sends it), or, if it never came, the calls are made here on the texture's own canvas */
+    const j = t.__tw, c = t.image; t.__tw = null; if (!j || !c || !c.getContext) return; const f0 = fgNow();
+    while (j.state === 0) { if (!j.sent && !(j.iw && fgNow() - f0 < 500)) { j.state = 2; j.terr = j.iw ? 'picture late' : 'not sent'; break; } yield HATCH_WAIT; if (j.state !== 0 || !j.sent) continue;
+      if (MAPW_LIVE) { const q = fgNow() - Math.max(seen, f0); if (q > MAPW_LIVE.stall) restart('no word for ' + Math.round(q / 1000) + ' s'); } else if (performance.now() - j.t0 > 20000) fail('timeout'); }
+    if (j.state === 0) { j.state = 2; jobs.delete(j.id); }
+    if (j.state === 1 && j.bm && j.bm.width === c.width && j.bm.height === c.height) { t.__twC = c; t.image = j.bm; t.__twBm = true; j.rc = null; TW.n++; }
+    else { if (j.bm) try { j.bm.close(); } catch (e) {} TW.why2 = j.terr || 'size'; if (j.rc) twHere(j); }
+    j.bm = null; t.version++; }
+  const twOn = (t, j) => { if (j) { t.__tw = j; t.version = 0; } return t; }; /* the texture waits for its picture (version 0: three sends nothing till twApply) */
+  const twDrop = t => { if (t && t.__tw) t.__tw = null; }; /* (painted again here meanwhile: the worker's picture isn't wanted) */
+  return { paint, pv, tex, texOpen, texEnd, twApply, twOn, twDrop, get tw() { return TW; }, ok: () => !!get(), get bad() { return bad; }, st: ST, post(m, tr) { const wk = get(); if (!wk) throw new Error('no worker'); wk.postMessage(m, tr || []); } }; })()); /* (MAPC_SYNC: tr, what it hands over) */
 __SP.$5c356d13 = () => { try { window.__MAPW = MAPW; } catch (e) {}
 }; /* (test hook) */ /* (post: TILE_WORKER's requests) */
 const MAP_DIRECT = true; /* sd626 phase 2 v2 (Neil 11-28: 'go on v2'): with MAP_WORKER, the worker's finished pixels were put into a new main-thread map canvas (25 MB, a band of rows a slice; its first band paid for the new canvas: 47-64 ms at 4x CPU) and MAP_STRIPS then read that canvas back in bands to upload it. Now (WebGL2) the map texture is made from a placeholder holding the worker's pixel buffer, upload() sends its rows straight from that buffer (mapStripsD: the same rows, bands and flip as MAP_STRIPS) and drops it, and the worker also draws the mini map's shrunk base (MINI.makeG's own banded draw) and sends it back, so no main-thread map canvas exists at all. The same texture bytes and the same mini map. WebGL1, no worker or any fallback: as MAP_WORKER (v1). false = as v635 */
