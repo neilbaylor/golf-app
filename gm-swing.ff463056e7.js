@@ -741,9 +741,19 @@ function buzz(ms) { if (BOOT.on) return; try { navigator.vibrate && navigator.vi
 __SP.trail = () => ($('#trail'));
 __SP.tctx = () => (trail.getContext('2d'));
 let trailPts = [], trailAlpha = 0, trailFading = false, trailHold = 0, trailLabel = '', trailSub = '';
-const TRAIL_LAZY = false; /* v1.53 (Neil 19 Dec): the full-screen finger-trail canvas holds a 0 x 0 backing while no trail is drawn (it was app size x PR all the time, ~5 MB at PR 2): sized as a swing starts, freed once the trail has faded and its last clear is shown. The same canvas size while it draws, the same strokes. false = as v1.52 */
+const TRAIL_LAZY = true; /* v1.54: on, the backing made ahead (TRAIL_ARM), not at touch-down. v1.53 (Neil 19 Dec): the full-screen finger-trail canvas holds a 0 x 0 backing while no trail is drawn (it was app size x PR all the time, ~5 MB at PR 2): sized as a swing starts, freed once the trail has faded and its last clear is shown. The same canvas size while it draws, the same strokes. false = as v1.52 */
 function sizeTrail() { const r = RECT.app; if (TRAIL_LAZY && !trail._on) { if (trail.width || trail.height) trail.width = trail.height = 0; trail._k = null; return; } /* TRAIL_LAZY: not drawing: no backing (sized when a swing starts) */ trail.width = r.width * PR; trail.height = r.height * PR; trail._k = null; /* resizing wipes the canvas: draw it again */ }
-function trailReset() { if (TRAIL_LAZY && !trail._on) { trail._on = true; sizeTrail(); tctx.clearRect(0, 0, 1, 1); } /* TRAIL_LAZY: the backing for this swing, made here as the finger goes down (the clear makes it now, not in the first frame that draws the trail) */ trailPts = []; trailAlpha = 1; trailFading = false; trailHold = 0; trailLabel = ''; trailSub = ''; }
+const TRAIL_ARM = { calm: .3, ric: 300 }; /* v1.54 TRAIL_LAZY: the backing is made once the swing has been possible and calm for calm s (in an idle callback, at most ric ms later), not at touch-down */
+const TRAIL_LONG = { full: 1, power: 1, punch: 1 }; /* v1.54 TRAIL_LAZY: after these shots the backing goes while the ball flies (the next swing is a walk away); the short game keeps it */
+function trailCan() { return !BOOT.on && !!G.ball && (G.view === 'swing' || G.view === 'aim') && SW.phase === 'idle' && !HOLESYS.busy && !app.classList.contains('flying') && !app.classList.contains('droning') && !app.classList.contains('atHome'); } /* TRAIL_LAZY: a swing is possible now */
+function trailGone() { return BOOT.on || HOLESYS.busy || app.classList.contains('droning') || app.classList.contains('atHome') || ((G.view === 'flight' || G.view === 'result') && !!TRAIL_LONG[G.mode]); } /* TRAIL_LAZY: no swing soon */
+function trailArm() { if (!TRAIL_LAZY || trail._on) return; trail._on = true; sizeTrail(); tctx.clearRect(0, 0, 1, 1); } /* TRAIL_LAZY: size the canvas and make its backing (the clear makes it now) */
+function trailFree() { if (!TRAIL_LAZY) return; trail._calm = 0; if (!trail._on) return; trail._on = false; sizeTrail(); } /* TRAIL_LAZY: 0 x 0 */
+function trailWatch(dt) { /* TRAIL_LAZY, each play frame with no trail on screen: arm once calm, free once not needed soon */
+  if (trail._on) { if (SW.phase !== 'back' && SW.phase !== 'down' && trailGone()) trailFree(); return; }
+  if (!trailCan()) { trail._calm = 0; return; } trail._calm = (trail._calm || 0) + dt; if (trail._calm < TRAIL_ARM.calm || trail._ric) return;
+  if (typeof requestIdleCallback === 'function') { trail._ric = 1; requestIdleCallback(() => { trail._ric = 0; if (!trail._on && trailCan()) trailArm(); }, { timeout: TRAIL_ARM.ric }); } else trailArm(); }
+function trailReset() { if (TRAIL_LAZY && !trail._on) { trail._on = true; sizeTrail(); tctx.clearRect(0, 0, 1, 1); trail._late = (trail._late || 0) + 1; } /* TRAIL_LAZY: a safety net only since v1.54 (TRAIL_ARM made it already); trail._late counts these */ trailPts = []; trailAlpha = 1; trailFading = false; trailHold = 0; trailLabel = ''; trailSub = ''; }
 function trailPush(x, y, ph) { const r = RECT.app; trailPts.push({ x: (x - r.left) * PR, y: (y - r.top) * PR, ph }); }
 function trailFade() { trailFading = true; }
 let trailDirty = false;
@@ -755,7 +765,7 @@ function trailDer() { const c = trail._d; if (c && c.p === trailPts && c.n === t
 function drawTrail(dt) {
   const live = trailAlpha > 0 && trailPts.length > 1; if (live !== trail._live) { trail.style.visibility = live ? 'visible' : 'hidden'; trail._live = live; }
   if (TRAIL_LAZY && live && !trail._on) { trail._on = true; sizeTrail(); } /* TRAIL_LAZY (a safety: a trail to draw has its backing) */
-  if (!trailDirty && !live) { if (TRAIL_LAZY && trail._on && trailFading) { trail._on = false; sizeTrail(); } /* TRAIL_LAZY: faded and cleared: the backing goes */ return; }
+  if (!trailDirty && !live) { if (TRAIL_LAZY) trailWatch(dt); /* TRAIL_LAZY (v1.54): made ahead when calm, let go when not needed soon */ return; }
   const was = trailAlpha > 0 && trailPts.length > 1;
   if (trailFading) { if (trailHold > 0) trailHold -= dt; else trailAlpha = Math.max(0, trailAlpha - dt * (trailLabel ? 1.4 : 2.2)); }
   trailDirty = was;
