@@ -28,6 +28,27 @@ SEA_Z = 1.0   # m OD: the sea's level in the game (about mid tide: a strand of b
 MOURNE = [(54.1795, -5.9206, 850, 0), (54.1878, -5.9417, 767, 0), (54.1676, -5.8850, 656, 0), (54.1960, -5.9560, 586, 0), (54.2030, -5.9420, 280, 0), (54.1600, -5.8700, 420, 0),
           (54.1845, -5.9925, 739, 1), (54.1440, -5.9800, 747, 1), (54.1905, -6.0170, 680, 1), (54.1560, -6.0300, 600, 1)]
 TOWN = ((54.2140, -5.8880), (54.2005, -5.8866)); HOTEL = (54.2156, -5.8862); CLUBHOUSE = (54.2170, -5.8840)  # the hotel carries its own spire (Neil's photos 02-03); the clubhouse: white, red roof (approximate position)
+def mourne_dem():
+    """the Mournes from Copernicus GLO-30 (30 m DSM, (c) DLR / ESA Copernicus, free licence): ~240 m grid, south-west of the course, 3.5 km out and beyond, above 25 m; vertices as course-local metres (east, north) and height"""
+    Z = np.load(D + 'mourne_cop30.npz'); z = Z['z']; lat0, lon0, dlat, dlon = float(Z['lat0']), float(Z['lon0']), float(Z['dlat']), float(Z['dlon'])
+    st = 8; zs = z[::st, ::st]; ny, nx = zs.shape
+    E = np.zeros((ny, nx)); N = np.zeros((ny, nx))
+    for i in range(ny):
+        for j in range(nx): E[i, j], N[i, j] = ll2m(lat0 - i * st * dlat, lon0 + j * st * dlon)
+    dist = np.hypot(E, N); az = (np.degrees(np.arctan2(E, N)) + 360) % 360
+    keep = (dist > 3500) & (az > 150) & (az < 275)
+    vi = -np.ones((ny, nx), int); V = []
+    for i in range(ny):
+        for j in range(nx):
+            if keep[i, j]: vi[i, j] = len(V); V.append([int(round(E[i, j] / 10)), int(round(N[i, j] / 10)), int(round(max(0, zs[i, j])))])
+    T = []
+    for i in range(ny - 1):
+        for j in range(nx - 1):
+            a, b, c, e = vi[i, j], vi[i, j + 1], vi[i + 1, j], vi[i + 1, j + 1]
+            if min(a, b, c, e) < 0: continue
+            T += [int(a), int(c), int(b), int(b), int(c), int(e)]
+    return {'v': [x for p in V for x in p], 't': T, 'step_m': round(st * 30.9), 'src': 'Copernicus GLO-30 DEM (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA'}
+
 def mourne():
     def az_d(lat, lon):
         e, n = ll2m(lat, lon); return (math.degrees(math.atan2(e, n)) + 360) % 360, math.hypot(e, n)
@@ -197,6 +218,8 @@ def main(out, holes):
     starts = {n: HW[n][0] for n in HW}
     global SEA_LINE, MOURNE_D
     MOURNE_D = mourne()
+    global MDEM
+    MDEM = mourne_dem(); print('mourne dem', len(MDEM['v']) // 3, 'verts', len(MDEM['t']) // 3, 'tris')
     cp = np.array([p for P in coast for p in P if -600 < p[0] < 900 and -900 < p[1] < 450])
     cm = cp.mean(0); _, _, vt = np.linalg.svd(cp - cm); t = vt[0]; nrm = np.array([-t[1], t[0]])
     land_c = np.mean([HW[k][0] for k in '1234'], 0)
@@ -224,6 +247,13 @@ def main(out, holes):
         zm = sea_filled(Eg, Ng)
         ztee = float(z_at(*F.T))
         Hy = (zm - ztee) / YD
+        teeP = [P for P in ([F.uv(q) for q in f['P']] for f in feats['tee']) if any(hu0 < u < hu1 and hv0 < v < hv1 for u, v in P)]
+        if teeP and False:   # (v1.61: off again: the tees keep the lidar's raised platform, its open sides edged in boards by the paint) CD_TEE: each tee platform's bank eased over ~3 yd (a natural bank, not a step); the tee top keeps the lidar's level
+            tm = np.zeros(uu.shape, bool); pts_ = np.c_[uu.ravel(), vv.ravel()]
+            for P in teeP: tm.ravel()[Path(P).contains_points(pts_)] = True
+            dt = ndimage.distance_transform_edt(~tm) * d; sm_ = ndimage.gaussian_filter(Hy, 1.4)
+            w_ = np.clip((dt - .5) / 3.0, 0, 1) * np.clip((6.0 - dt) / 2.0, 0, 1); w_ = np.where(tm, 0, w_)
+            Hy = Hy * (1 - w_) + sm_ * w_
         box = (hu0, hu1, hv0, hv1)
         def tf(P): return [F.uv(p) for p in P]
         def keep(P, pad=0):
@@ -308,6 +338,13 @@ def main(out, holes):
         waste_m = (beachm | blow) & inC & ~play
         PINE = mask_polys(waste_m, hu0, hv0, d, tol=.6, min_area=12)
         sea_m = (zm <= SEA_Z) & inC
+        # heather patches (CD_HEATH paint): through the marram and the OSM heath, away from play
+        ii, jj = np.where((marram | heath) & inC & (dist_play > 4) & land)
+        HEATH = []
+        if len(ii):
+            Rh = np.random.default_rng(3000 + n)
+            for s0 in Rh.choice(len(ii), size=min(700, int(len(ii) * d * d / 90)), replace=False):
+                HEATH.append([round(float(uu[ii[s0], jj[s0]] + Rh.uniform(-1, 1)), 1), round(float(vv[ii[s0], jj[s0]] + Rh.uniform(-1, 1)), 1), round(float(Rh.uniform(2.0, 5.5)), 1)])
         # straw-dry rough on the dune shoulders and banks (Riviera's LAB.dry paint): rough cells on a slope or raised, not beside the fairway
         drym = land & ~play & ~marram & ~beachm & ~rev & (dist_play > 2.5) & ((slope_s > 6) | (above > .8)) & inC
         drym = ndimage.binary_opening(drym, iterations=1)
@@ -320,7 +357,20 @@ def main(out, holes):
         # islands: gorse (kind 1, some in bloom: kind 6) and heather (kind 4: a low pad in the heather tones)
         R = np.random.default_rng(1000 + n)
         isl = []; stones = []; lip = []
-        for b in BUNK:   # wispy marram along each bunker's outer edge (the islands' blade tufts, gold: f = 1)
+        for t_ in TEES:   # marram along each tee's edge (not its front), leaning in over the mown edge
+            P = t_['poly']; A2 = poly_area(P); o = 1 if A2 > 0 else -1
+            for i in range(len(P)):
+                a_, b_ = P[i], P[(i + 1) % len(P)]; Ls = math.dist(a_, b_)
+                if Ls < 1e-6: continue
+                tu, tv = (b_[0] - a_[0]) / Ls, (b_[1] - a_[1]) / Ls; nu_, nv_ = o * tv, -o * tu
+                if nv_ > .7: continue
+                for t in np.arange(0, Ls, .7):
+                    if R.random() < .35: continue
+                    oo = float(R.uniform(.6, 2.0)); uu_, vv_ = a_[0] + tu * t + nu_ * oo, a_[1] + tv * t + nv_ * oo
+                    i2 = int(round((vv_ - hv0) / d)); j2 = int(round((uu_ - hu0) / d))
+                    if 0 <= i2 < nv and 0 <= j2 < nu and fw_or_green[i2, j2]: continue
+                    lip.append([round(uu_, 2), round(vv_, 2), round(math.atan2(nv_, nu_), 2), int(R.random() < .5), round(float(R.uniform(1.6, 3.0)), 2)])
+        for b in BUNK:   # the bunker beards: long leaning mops along each bunker's outer edge
             P = b['poly']; A2 = poly_area(P); o = 1 if A2 > 0 else -1
             for i in range(len(P)):
                 a_, b_ = P[i], P[(i + 1) % len(P)]; Ls = math.dist(a_, b_)
@@ -328,7 +378,7 @@ def main(out, holes):
                 tu, tv = (b_[0] - a_[0]) / Ls, (b_[1] - a_[1]) / Ls; nu_, nv_ = o * tv, -o * tu
                 for t in np.arange(0, Ls, .55):
                     if R.random() < .3: continue
-                    oo = float(R.uniform(.35, 1.4)); lip.append([round(a_[0] + tu * t + nu_ * oo, 2), round(a_[1] + tv * t + nv_ * oo, 2), round(math.atan2(nv_, nu_), 2), 1])
+                    oo = float(R.uniform(.2, 1.1)); lip.append([round(a_[0] + tu * t + nu_ * oo, 2), round(a_[1] + tv * t + nv_ * oo, 2), round(math.atan2(nv_, nu_), 2), 1, round(float(R.uniform(1.3, 2.3)), 2)])
         def free(u, v, r):
             i = int(round((v - hv0) / d)); j = int(round((u - hu0) / d))
             if not (0 <= i < nv and 0 <= j < nu): return False
@@ -353,17 +403,21 @@ def main(out, holes):
                     i2 = int(round((v - hv0) / d)); j2 = int(round((u - hu0) / d))
                     if not (0 <= i2 < nv and 0 <= j2 < nu) or not mask[i2, j2] or not free(u, v, a * .6): continue
                     isl.append([round(u, 1), round(v, 1), round(a, 2), round(b, 2), round(float(R.uniform(0, 6.28)), 2), kinds[int(R.integers(len(kinds)))], round(float(R.uniform(*hh)), 2)])
-        stands(scrub & ~play, 1 / 40.0, [1, 1, 6], (1.8, 3.4), (1.4, 2.3), 2.6, 5)   # OSM gorse (Ulex): banks that swallow the dune faces
-        stands(heath & marram & ~scrub, 1 / 260.0, [1, 1, 6], (1.5, 3.0), (1.2, 2.0), 2.2, 4)   # gorse banks in the OSM heath
+        stands(scrub & ~play, 1 / 22.0, [7], (3.2, 6.0), (2.4, 3.6), 4.2, 6)   # OSM gorse (Ulex): banks of big masses over the dune faces (kind 7: CD_GORSE)
+        stands(heath & marram & ~scrub, 1 / 70.0, [7], (2.8, 5.4), (2.1, 3.2), 3.8, 6)   # gorse banks in the OSM heath
+        stands(marram & ~heath & ~scrub & (slope_s > 12) & (dist_play > 9), 1 / 420.0, [7], (2.6, 5.0), (2.0, 3.0), 3.4, 5)   # and on the steeper dune faces
         scatter(heath & marram & ~scrub, 1 / 70.0, [1, 6, 6, 4, 4, 4], (1.0, 2.2), (.5, 1.2))  # OSM heath: gorse and heather
         scatter(marram & ~heath & ~scrub & (dist_play > 14), 1 / 260.0, [1, 6, 4, 4], (.9, 1.8), (.4, 1.0))  # a little through the dunes
         # marram clumps: long leaning mops (the bunker beards' instanced mesh) through the band where the rough gives way to the dunes, all leaning down the prevailing south-westerly
         lean = math.radians((45 - F.bearing()) % 360); ii, jj = np.where(marram & inC & (dist_play > 2) & (dist_play < 26))
         if len(ii):
-            for s0 in R.choice(len(ii), size=min(2600, int(len(ii) * d * d / 3.2)), replace=False):
+            for s0 in R.choice(len(ii), size=min(3000, int(len(ii) * d * d / 2.4)), replace=False):
                 u = float(uu[ii[s0], jj[s0]] + R.uniform(-1, 1)); v = float(vv[ii[s0], jj[s0]] + R.uniform(-1, 1))
-                lip.append([round(u, 2), round(v, 2), round(lean + float(R.normal(0, .35)), 2), 1, round(float(R.uniform(1.5, 2.6)), 2)])
-        if len(isl) > 500: isl = [isl[i] for i in sorted(R.choice(len(isl), 500, replace=False))]   # (a ceiling on the islands' instances: Coniferous carries 121-213, each a few bushes)
+                lip.append([round(u, 2), round(v, 2), round(lean + float(R.normal(0, .35)), 2), int(R.random() < .55), round(float(R.uniform(2.2, 3.8)), 2)])
+        g7 = [x for x in isl if x[5] == 7]; o7 = [x for x in isl if x[5] != 7]
+        if len(g7) > 460: g7 = [g7[i] for i in sorted(R.choice(len(g7), 460, replace=False))]
+        if len(o7) > 160: o7 = [o7[i] for i in sorted(R.choice(len(o7), 160, replace=False))]
+        isl = g7 + o7   # (a ceiling on the islands' instances: Coniferous carries 121-213, each a few bushes)
         for f in feats['breakwater']:
             P = tf(f['P'])
             if not keep(P, 40): continue
@@ -415,11 +469,11 @@ def main(out, holes):
             'islands': {'isl': isl, 'stones': stones, 'lip': lip, 'wasteLie': 'sand', 'tuftFar': 100, 'tuftNear': 60,
                         'pal': {'shrub': ['#2f3f1f', '#36471f', '#2a3a1c', '#3b4b25', '#33441f', '#2c3d1b', '#405126', '#374a22'],
                                 'broom': ['#e8b923', '#f0c534', '#e0a51e', '#3c4c24', '#efc23a', '#33441f'],
-                                'fescue': ['#6a4552', '#73505a', '#5e3f4b', '#7b5a5e', '#664a50'],
+                                'fescue': ['#9e2f5c', '#b4406c', '#8a2a50', '#c0507a', '#963a62'],
                                 'skirt': ['#8f7f5c', '#857655', '#9a8964'],
                                 'pad': ['#6f7d45', '#7a8a4c', '#66753f'],
                                 'lip': ['#9a9a5c', '#a8a464', '#8c8e54', '#b8ad6e', '#949456', '#c2b478'],
-                                'rust': ['#c9ab6a', '#d6b978', '#bfa060', '#ddc285'], 'lean': .32}},
+                                'rust': ['#d3c287', '#c9b67a', '#ddcd98', '#bcaa70'], 'lean': .32}},
             'bunkerLip': {'mops': {'gap': -0.95, 'k0': 1.55, 'k1': 1.25, 'p1': .8, 'p2': .22, 'step': .26}, 'faceW': .9, 'face': 'rgba(255,250,238,.5)',
                           'shadeW': .42, 'shade': 'rgba(78,58,34,.58)', 'lip': '#6b6a3a', 'step': .4, 'gap': .2, 'jit': .4, 'r0': .13, 'r1': .22},
             'waste': {'sand': '#e9dcbc', 'mottle': ['#f2e8d0', '#e1d2ae', '#efe3c6', '#d9c9a2', '#f6eedb'], 'scrub': '#6d7247', 'straw': '#a08a5a',
@@ -429,7 +483,8 @@ def main(out, holes):
             'obGrey': False,
             'triCap': {'far': [5, 4], 'inkCut': 260, 'flyFar': True, 'lumpFar': [5, 4], 'ulumpFar': [5, 4], 'moundFar': [8, 3]},   # (Coniferous's: the far bushes and mounds in fewer facets)
             'dry': DRY,
-            'mourne': dict(MOURNE_D, brg=round(F.bearing(), 2)),
+            'heath': HEATH,
+            'mourne': dict(MOURNE_D, brg=round(F.bearing(), 2), tee=[round(float(F.T[0]), 1), round(float(F.T[1]), 1)], sea=SEA_Z),
         }
         meta = {'attribution': {'lidar': '2021 NI 3D Coastal Survey LiDAR DTM (DfI / OSNI, Open Government Licence)', 'map': '\u00a9 OpenStreetMap contributors (ODbL)'},
                 'ztee_m': round(ztee, 2), 'course': 'countydown', 'ground': 'dtm2021', 'bearing_deg': round(F.bearing(), 2),
@@ -455,9 +510,10 @@ if __name__ == '__main__':
     D = main(out, holes)
     crest = os.popen('python3 ' + os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crest_placeholder.py')).read().strip()
     assert crest.startswith('data:image/png;base64,')
+    js_m = "const CD_MTN = " + json.dumps(MDEM, separators=(',', ':')) + "; /* CD_DEM: the Mournes, Copernicus GLO-30 (course-local 10 m units east, north; metres up) */\n"
     js = ("'use strict'; /* Tee Party: course `countydown` (Course 6, its own link only: CD_ON). Ground: 2021 NI 3D Coastal Survey LiDAR DTM, contains public sector information licensed under the Open Government Licence v3.0; "
           "map data (c) OpenStreetMap contributors (ODbL). Built by tools/countydown/build_cd.py */\n"
           "const CD_LOGO = '" + crest + "'; /* a plain placeholder crest (tools/countydown/crest_placeholder.py) until Neil draws one */\n"
-          "const CD_HOLES = " + json.dumps(D, separators=(',', ':'), ensure_ascii=False) + ";\n")
+          "const CD_HOLES = " + json.dumps(D, separators=(',', ':'), ensure_ascii=False) + ";\n" + js_m)
     open(out, 'w', encoding='utf-8').write(js)
     print('wrote', out, os.path.getsize(out))
