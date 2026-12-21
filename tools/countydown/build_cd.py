@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """countydown holes 1-9 (Tee Party): OSM (out geom) + the 2021 NI coastal LiDAR DTM -> src/js/countydown.js
 Usage: python3 tools/countydown/build_cd.py src/js/countydown.js [holes=1,...,9]   (then python3 tools/patches/v1_63_cd_holes5_9.py; python3 tools/build.py)
+(v1.69 CD_Z20GND: the 2-yd ground needs the z20 cache first: python3 tools/countydown/z20_ground.py fetch; python3 tools/countydown/z20_ground.py smooth. The greens' fine grids: tools/countydown/fetch_z20.py)
 Inputs (not in the repo): /home/claude/rcd/data/osm_geom.json (Overpass out geom, (c) OpenStreetMap contributors, ODbL),
 /home/claude/rcd/data/e21/z17.npy + meta.txt (Full_NI_Elevation z17 LERC tiles, OGL), /home/claude/rcd/data/dtm/J*.asc (2010 OSNI 1 m DTM, OGL: only inland gaps in the 2021 survey, holes 5 on: GAP10_FROM), the summits' published positions (MOURNE below; no mountain DEM was reachable).
 Everything placed comes from those sources; the rules that turn them into game features are listed in RULES below."""
@@ -67,6 +68,7 @@ def pot_bowls(Hy, BUNK, F, ztee, hu0, hv0, d):
             t = np.clip(((q[:, None, :] - a[None]) * ab[None]).sum(2) / L2[None], 0, 1); c = a[None] + ab[None] * t[..., None]
             return np.sqrt(((q[:, None, :] - c) ** 2).sum(2)).min(1)
         ins = pth.contains_points(pts); ed = edist(pts); E, N = F.en(pts[:, 0], pts[:, 1]); zf = (z_at(E, N) - ztee) / YD
+        zg = (gnd_z(E, N) - ztee) / YD if GND_ON else zf; zg = np.where(np.isnan(zg), zf, zg)   # (CD_Z20GND: the rim the bowl is cut from is the z20 ground's; its depth is v1.68's)
         rim = ~ins & (ed > 1.0) & (ed < 2.5) & ~np.isnan(zf); fl = ins & ~np.isnan(zf)
         if rim.sum() < 4 or fl.sum() < 3: continue
         rz = float(np.median(zf[rim])); real = float(np.clip(rz - np.percentile(zf[fl], 15), 0, 2.2))
@@ -76,6 +78,7 @@ def pot_bowls(Hy, BUNK, F, ztee, hu0, hv0, d):
         gin = pth.contains_points(g); ged = edist(g); sel = gin | (ged < .6)
         if not sel.any(): continue
         dd = np.where(gin, ged, -ged); k = np.clip((dd + .6) / 1.6, 0, 1); k = k * k * (3 - 2 * k)   # (a steep revetted face: full depth 1 yd in from the edge)
+        rg = rim & ~np.isnan(zg); rz = float(np.median(zg[rg])) if GND_ON and rg.sum() >= 4 else rz
         tgt = rz - real * k; ii, jj = gi.ravel()[sel], gj.ravel()[sel]; Hy[ii, jj] = np.minimum(Hy[ii, jj], tgt[sel])
         out.append(round(real, 2))
     return out
@@ -105,6 +108,27 @@ def gf_blocks(a):
             if blk.size and not np.isnan(blk).all(): P.append(((e[i] + e[i + 1] - 1) / 2, (e[j] + e[j + 1] - 1) / 2, float(np.nanmean(blk))))
     return B, P
 GF_NEED = set()   # (tiles gf_src wanted and didn't find)
+# CD_Z20GND (v1.69, Neil 21 Dec): the whole 2-yd ground from the z20 tiles too, by the greens' method (each LERC block's mean at its middle, C1 Clough-Tocher across the tiles, the GF_SIG
+# Gaussian), cached by tools/countydown/z20_ground.py (fetch, smooth). The z17 mosaic packs each 5.6 m block to +-0.1 m: on hole 1 the z17 ground was 6.3 cm RMS off z20 (44 cm at worst) and
+# gave the fairways ripples of ~4% slope that aren't there. z17 stays only where z20 has no data (the sea's edge and the survey's gaps), blended in over GND_FADE yd; the lies, rough,
+# marram, heather and gorse are still laid out from the z17 ground (so each hole's look stays as v1.68 placed it), as are the tee's reference height, the sea line and the pots' depths
+GND_ON = True
+GND_CACHE, GND_FADE = '/home/claude/rcd/data/e21/z20g', 6.0
+GND_MISS = set(); _GND_T = {}; GND_STAT = {}
+def gnd_z(E, N):
+    """the smoothed z20 ground (z20_ground.py smooth: every second z20 pixel) at local metres, bilinear; NaN where it has no data (or its tile isn't cached: GND_MISS)"""
+    O = 20037508.342787404; Rz = 2 * O / (256 * 2 ** 20); x, y = m2merc(np.asarray(E, float), np.asarray(N, float)); off = RES / 2 / Rz   # (pixel centres read as gf_src reads them)
+    gc = ((x + O) / Rz - off) / 2; gr = ((O - y) / Rz - off) / 2; c0 = np.floor(gc).astype(np.int64); r0 = np.floor(gr).astype(np.int64); fc = gc - c0; fr = gr - r0
+    def at(R, C):
+        out = np.full(R.shape, np.nan, np.float64); tr, tc = R // 128, C // 128
+        for key in set(zip(tr.ravel().tolist(), tc.ravel().tolist())):
+            if key not in _GND_T:
+                f = f'{GND_CACHE}/{key[0]}_{key[1]}.npy'; _GND_T[key] = np.load(f) if os.path.exists(f) else None
+            A = _GND_T[key]
+            if A is None: GND_MISS.add(key); continue
+            m = (tr == key[0]) & (tc == key[1]); out[m] = A[R[m] - key[0] * 128, C[m] - key[1] * 128]
+        return out
+    return (at(r0, c0) * (1 - fc) + at(r0, c0 + 1) * fc) * (1 - fr) + (at(r0 + 1, c0) * (1 - fc) + at(r0 + 1, c0 + 1) * fc) * fr
 def gf_src(F, GREEN, Z=None, sig=None):
     """the z20 tiles (cached in GF_ZDIR, one per ~22 m) round this green, as a bilinear height function (local metres -> m), or None (no tiles: z17).
     The service's LERC tiles keep each 8x8-ish block to within 0.1 m: at z17 / z18 a block spans 5.6 / 2.8 m of a green, flat to a single level (steps of up to 0.2 m at its edges,
@@ -418,6 +442,12 @@ def main(out, holes):
         zm = sea_filled(Eg, Ng, gap10=n >= GAP10_FROM)
         ztee = float(z_at(*F.T))
         Hy = (zm - ztee) / YD
+        Hy17 = Hy   # (the z17 ground: the lies, rough and plants below are laid out from it, as in v1.68)
+        if GND_ON:   # CD_Z20GND: the ground itself from z20 wherever it has data (and z17 had land there: z17's gaps keep their sea / 2010 fill), z17 blended in over GND_FADE yd at its edge
+            zg = gnd_z(Eg, Ng); ok = ~np.isnan(zg) & ~np.isnan(z_at(Eg, Ng))
+            x_ = np.clip(ndimage.distance_transform_edt(ok) * d / GND_FADE, 0, 1); wg = x_ * x_ * (3 - 2 * x_)
+            Hy = (np.where(ok, zm + wg * (np.where(ok, zg, 0) - zm), zm) - ztee) / YD
+            GND_STAT[n] = {'z20': round(float(ok.mean()), 4), 'full': round(float((wg >= 1).mean()), 4)}
         teeP = [P for P in ([F.uv(q) for q in f['P']] for f in feats['tee']) if any(hu0 < u < hu1 and hv0 < v < hv1 for u, v in P)]
         if teeP and False:   # (v1.61: off again: the tees keep the lidar's raised platform, its open sides edged in boards by the paint) CD_TEE: each tee platform's bank eased over ~3 yd (a natural bank, not a step); the tee top keeps the lidar's level
             tm = np.zeros(uu.shape, bool); pts_ = np.c_[uu.ravel(), vv.ravel()]
@@ -487,8 +517,8 @@ def main(out, holes):
         dist_play = ndimage.distance_transform_edt(~play) * d
         # height above the nearest playing surface
         idx = ndimage.distance_transform_edt(~fw_or_green, return_distances=False, return_indices=True)
-        above = (Hy - Hy[tuple(idx)]) * YD
-        gy, gx = np.gradient(Hy * YD, d * YD); slope = np.degrees(np.arctan(np.hypot(gx, gy)))
+        above = (Hy17 - Hy17[tuple(idx)]) * YD
+        gy, gx = np.gradient(Hy17 * YD, d * YD); slope = np.degrees(np.arctan(np.hypot(gx, gy)))
         slope_s = ndimage.uniform_filter(slope, 3)
         land = zm > SEA_Z + 0.6
         heath = rast([tf(f['P']) for f in feats['heath'] if keep(tf(f['P']), 60)])
@@ -668,6 +698,7 @@ def main(out, holes):
         if GFD and os.environ.get('CD_GF_DUMP'):
             np.savez(os.environ['CD_GF_DUMP'] + f'/gf{n}.npz', u0=GFD[0], v0=GFD[1], r=GFD[4], w=GFD[5], ins=GFD[6], zt=ztee, T=F.T, f=F.f, green=np.array(GREEN))
         GF = gf_pack(GFD, gf_src(F, GREEN)) if GF_ON and GFD else None
+        if GND_ON: meta['gnd'] = dict(src=f'z20 tiles (LERC block means, Clough-Tocher, Gaussian {GF_SIG} m)', **GND_STAT[n])   # (CD_Z20GND: the share of the 2-yd grid on z20, and fully so)
         POTD = pot_bowls(Hy, BUNK, F, ztee, hu0, hv0, d) if POTS else []; meta['pots'] = {'n': len(POTD), 'depth_yd': sorted(POTD)} if POTS else None   # (CD_POTS)
         gcell = Path(GREEN).contains_points(np.c_[uu.ravel(), vv.ravel()]).reshape(uu.shape)
         gs = np.hypot(*np.gradient(Hy, d)) * 100; gmed = float(np.median(gs[gcell])) if gcell.any() else 0.0
