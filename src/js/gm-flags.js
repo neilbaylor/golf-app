@@ -259,4 +259,5 @@ function mskIn() { const O = THREE.Object3D.prototype; if (O.updateMatrixWorld !
 const MSK_IN = MATRIX_SKIP && mskIn();
 
 const GREEN_ONE_LINE = true; /* v1.46 (Neil 19 Dec): a shot that ends on the green says its line once; the next putt's pre-shot line is skipped. false = as v1.45 */
+const LBX_TAP = 400; /* v1.77 (Neil 21 Dec 15:09: the board's X opened the money list): ms after the X closes the tour hub's board in which that tap's own click, now over the hub, does nothing. 0 = as v1.76 */
 const LBX_FAST = true; /* v1.46 (Neil 19 Dec): the tour hub board's X just closes it; a press on a close button is never a card drag. false = as v1.45 */
