@@ -1982,6 +1982,7 @@ const PC_NO_GREEN = true; /* v0.43 (Neil 15 Dec: "When pin cam shows up and we s
 const PC_GIMME_WAIT = 150; /* v0.65 (Neil 15 Dec: "When pin cam plays. Let's wait 150ms longer before we show post hole modal (when next one is a gimmie)"): ms more before the hole card after a pin cam shot that leaves a gimme; 0 = as v0.63 */
 const pcGimmeEnd = S => !!(S && S.end && !S.holed && S.endLie === 'green' && Math.hypot(PIN.u - S.end.u, PIN.v - S.end.v) * 3 < 4.5); /* (finishShot's own gimme test: reads 4 ft or less on the green) */
 const CARD_NO_LIE = true; /* v0.86 (Neil 15 Dec: "we don't need to show where the ball is ... Remove that title"): the post-shot card has no lie title (a holed shot keeps its score word); its Shot · shape · club line is bold and a touch bigger; false = as v0.85 */
+function kickLine(S) { if (!KICK_LINE || !S || S.putt || !S.rd || !S.land || !S.end) return undefined; const x = (S.end.u - S.land.u) * S.rd.v - (S.end.v - S.land.v) * S.rd.u; return Math.abs(x) > KICK_LINE.yd ? t => !KICK_LINE.no.test(t) : undefined; } /* v1.86 KICK_LINE: the lines that still fit a ball that kicked sideways after landing (undefined: all of them) */
 function callLie(S, L, at) { /* the caddie's call and the big stamp for where the ball is */
   const pinD = Math.hypot(PIN.u - at.u, PIN.v - at.v);
   const rv = L === 'water' && ravAt(at.u, at.v), rl = rv && ravLines(at.u, at.v); /* Hunt 9's ravine / bluff (H9_HAZARD) */
@@ -1993,7 +1994,7 @@ function callLie(S, L, at) { /* the caddie's call and the big stamp for where th
   else if (CADDIE_LINES && L === 'fringe') AV.say(line('fringe'), { mood: 'happy', force: true });
   else if ((CADDIE_LINES && (L === 'ob' || L === 'pine' || L === 'deep')) || (FESCUE && L === 'fescue')) AV.say(line(L), { mood: 'sad', force: true }); /* CADDIE_LINES: each gets its own call (they all used to say a rough line) */
   else if (FWY_MOOD && L === 'fairway' && fwyMiss(at)) AV.say(line(fwyMiss(at)), { mood: 'neutral', force: true }); /* FWY_MOOD: went for the green in regulation and finished on the fairway: no celebrating */
-  else if (L === 'fairway' || L === 'fringe') AV.say(line(S.tq === 'perfect' ? 'pured' : 'fairway'), { mood: 'happy', force: true });
+  else if (L === 'fairway' || L === 'fringe') { let k = S.tq === 'perfect' ? 'pured' : 'fairway'; const ok = kickLine(S); if (ok && k === 'pured' && !(VOICE[G.who] && VOICE[G.who].pured || VOICE.neil.pured).some(ok)) k = 'fairway'; AV.say(line(k, ok), { mood: 'happy', force: true }); } /* v1.86 KICK_LINE */
   else AV.say(line('rough'), { mood: 'sad', force: true });
   if (L === 'green' && ['chip', 'pitch', 'flop', 'sand'].includes(G.mode)) return; /* a short-game shot that finds the green needs no stamp */
   if (PC_NO_GREEN && L === 'green' && S.pc && S.pc.word && S.pc.landed) return; /* (v0.45: also when fast-forwarded: the sticker still shows) */ /* PC_NO_GREEN: the pin cam already said Dart! (or Stuffed! / Kick in!) */

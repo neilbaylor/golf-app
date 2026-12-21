@@ -34,6 +34,9 @@ __SP.PHYS = () => ((() => {
     }
     return { pts: out, t, v: { x: vx, y: vy, z: vz }, spin: w / RPM, apex: apex / YD, axis: { x: ax, y: ay, z: az } };
   }
+  function sideKick(groundH, X, Z, tx, tz, vn, L, lie) { const S = SIDE_KICK, f = S.lie[lie] || 0; if (!(f > 0) || !(S.k > 0)) return 0; /* v1.86 SIDE_KICK: the sideways speed (m/s, + = to the right of travel (-tz, tx)) a bounce at X, Z (yd) gains from the ground's fall across the line */
+    const sp = S.span, c0 = (groundH(X + tz * sp, Z - tx * sp) - groundH(X - tz * sp, Z + tx * sp)) / (2 * sp), c = Math.max(-S.smax, Math.min(S.smax, c0)); /* the left side's height minus the right side's: + = it falls away to the right */
+    const dv = Math.max(-S.cap, Math.min(S.cap, S.k * f * (1 + L.e) * vn * c)); return dv === 0 ? 0 : { x: -tz * dv, z: tx * dv }; }
   // ground: bounces + roll. lieAt(u,v) and grad(u,v) work in yards (u = x, v = -z)
   function ground(...a) { const g = groundG(...a); let r; while (!(r = g.next()).done); return r.value; } /* CADDIE_FAST3: the roll below, run straight through (the caddie's look-aheads run it with pauses) */
   function* groundG(f, lieAt, groundH, grad, dt = 1 / 120, cup = false, lastOnly = false) { /* lastOnly (CADDIE_FAST, the caddie's look-ahead): pts holds just the final point */
@@ -61,7 +64,7 @@ __SP.PHYS = () => ((() => {
         const B = first ? L.bite * Math.pow(Math.max(0, SS ? spin * SAND_SPIN_K : spin) / 9000, 1.1) * (.25 + Math.sin(th)) : 0;
         const slopeT = hs > .01 ? (g.u * vx / hs + g.v * -vz / hs) : 0; // + = landing into an upslope
         const k = Math.max(L.k0 ?? -.35, 1 - L.fric - Math.sin(th) * (.5 + .9 * B) - slopeT * 2.2); // lots of spin + steep landing = it checks (or zips back)
-        vx *= k; vz *= k; vy = vn * L.e;
+        const skv = SIDE_KICK && hs > .01 ? sideKick(groundH, x / YD, z / YD, vx / hs, vz / hs, vn, L, lie) : 0; /* v1.86 SIDE_KICK (from the line it came in on) */ vx *= k; vz *= k; vy = vn * L.e; if (skv !== 0) { vx += skv.x; vz += skv.z; }
         if (first && tilt > .02) { const kick = L.grip * tilt * Math.min(1.2, Math.max(0, spin) / 9000) * hs * .12; vx += kx * kick; vz += kz * kick; } // first bite: a sideways hop the way it curved
         spin *= first ? (lie === 'green' || lie === 'fringe' ? .86 : .7) : .95; first = false; y = gh; // a receptive green keeps most of the spin
         events.push({ t, type: 'bounce', lie });
