@@ -373,20 +373,20 @@ function tuftMat(map) {
    plus a lean and a sway in the wind: the top of each tuft is pushed downwind (more in a stronger wind), breathing on a slow wave that rolls across the field.
    Two uniforms, set once a frame (FESCUE_U); no per-frame allocation */
 __SP.FESCUE_U = () => ({ t: { value: 0 }, w: { value: new THREE.Vector2() }, b: { value: new THREE.Vector4(0, 0, 0, 1) } }); /* b (FESCUE_THICK): the resting ball (x, z) and the camera (x, z) */
-__SP.FESCUE_FX = () => ((() => { let tex = null, mat = null;
-  function texture() { if (tex) return tex; const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'), Rn = rng(55); g.lineCap = 'round';
-    const gr = g.createLinearGradient(0, 128, 0, 0); gr.addColorStop(0, '#5c8a34'); gr.addColorStop(.3, '#8fa246'); gr.addColorStop(.55, '#d2b45e'); gr.addColorStop(1, '#f2dc9a');
-    const gr2 = g.createLinearGradient(0, 128, 0, 0); gr2.addColorStop(0, '#4f7c2e'); gr2.addColorStop(.4, '#7c9a40'); gr2.addColorStop(.75, '#c4a656'); gr2.addColorStop(1, '#e8cf88');
+__SP.FESCUE_FX = () => ((() => { let tex = null, mat = null, stex = null, smat = null; /* (CF_MARRAM: stex / smat, the straw tufts' own) */
+  function texture(st) { if (st ? stex : tex) return st ? stex : tex; const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'), Rn = rng(55); g.lineCap = 'round';
+    const gr = g.createLinearGradient(0, 128, 0, 0); gr.addColorStop(0, (st ? '#7a6c42' : '#5c8a34')); gr.addColorStop(.3, (st ? '#a08c5a' : '#8fa246')); gr.addColorStop(.55, (st ? '#c8b07a' : '#d2b45e')); gr.addColorStop(1, (st ? '#eedcae' : '#f2dc9a'));
+    const gr2 = g.createLinearGradient(0, 128, 0, 0); gr2.addColorStop(0, (st ? '#6e5434' : '#4f7c2e')); gr2.addColorStop(.4, (st ? '#946c40' : '#7c9a40')); gr2.addColorStop(.75, (st ? '#b98a52' : '#c4a656')); gr2.addColorStop(1, (st ? '#e0bc84' : '#e8cf88'));
     const NBL = FESCUE_THICK ? 17 : 10, B = []; for (let i = 0; i < NBL; i++) { const x0 = 32 + (i / (NBL - 1) - .5) * (FESCUE_THICK ? 28 : 24) + (Rn() - .5) * 4, top = 5 + Rn() * 36, lean = (x0 - 32) * (FESCUE_THICK ? .85 : 1.05) + (Rn() - .4) * 12, bow = (Rn() - .5) * 8; /* a clump: blades fanning out from a narrow base */ B.push({ x0, top, lean, bow, head: Rn() < (FESCUE_THICK ? .42 : .7), g: i % 3 === 1 ? gr2 : gr }); }
-    if (FESCUE_THICK) { const gb = g.createLinearGradient(0, 128, 0, 30); gb.addColorStop(0, '#4c7a2c'); gb.addColorStop(.5, '#7f9a40'); gb.addColorStop(1, '#bfa654'); /* FESCUE_THICK: a lower, greener layer behind, filling the clump's base */
+    if (FESCUE_THICK) { const gb = g.createLinearGradient(0, 128, 0, 30); gb.addColorStop(0, (st ? '#6a6038' : '#4c7a2c')); gb.addColorStop(.5, (st ? '#8e7e50' : '#7f9a40')); gb.addColorStop(1, (st ? '#b49e6c' : '#bfa654')); /* FESCUE_THICK: a lower, greener layer behind, filling the clump's base */
       for (let i = 0; i < 12; i++) { const x0 = 32 + (i / 11 - .5) * 34 + (Rn() - .5) * 5, top = 34 + Rn() * 40, lean = (x0 - 32) * .7 + (Rn() - .5) * 10, bow = (Rn() - .5) * 8; B.unshift({ x0, top, lean, bow, head: false, g: gb }); } }
     const curve = b => { g.beginPath(); g.moveTo(b.x0, 127); g.quadraticCurveTo(b.x0 + b.bow, 64, b.x0 + b.lean, b.top); };
     for (const b of B) { curve(b); g.lineWidth = 3.3; g.strokeStyle = INK; g.stroke(); }
     for (const b of B) { curve(b); g.lineWidth = FESCUE_THICK ? 2.2 : 1.9; g.strokeStyle = b.g; g.stroke(); }
     for (const b of B) if (b.head) { const ex = b.x0 + b.lean, ey = b.top, dx = b.lean - b.bow, dy = b.top - 64, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L; /* seed heads: spikelets hanging off the last stretch of the blade */
-      for (let k = 0; k < 3; k++) { const px = ex - ux * k * 6, py = ey - uy * k * 6, sd = k % 2 ? 1 : -1, an = Math.atan2(uy, ux) + sd * .55; g.save(); g.translate(px + Math.cos(an) * 2.5, py + Math.sin(an) * 2.5); g.rotate(an + 1.57); g.beginPath(); g.ellipse(0, 0, 2, 3.8, 0, 0, 7); g.fillStyle = INK; g.fill(); g.beginPath(); g.ellipse(0, 0, 1.35, 3.1, 0, 0, 7); g.fillStyle = '#f7e8b4'; g.fill(); g.restore(); } }
-    tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; SHARED.add(tex); return tex; }
-  function material() { if (mat) return mat; mat = new THREE.MeshBasicMaterial({ map: texture(), alphaTest: .5, side: THREE.DoubleSide, alphaToCoverage: true }); SHARED.add(mat);
+      for (let k = 0; k < 3; k++) { const px = ex - ux * k * 6, py = ey - uy * k * 6, sd = k % 2 ? 1 : -1, an = Math.atan2(uy, ux) + sd * .55; g.save(); g.translate(px + Math.cos(an) * 2.5, py + Math.sin(an) * 2.5); g.rotate(an + 1.57); g.beginPath(); g.ellipse(0, 0, 2, 3.8, 0, 0, 7); g.fillStyle = INK; g.fill(); g.beginPath(); g.ellipse(0, 0, 1.35, 3.1, 0, 0, 7); g.fillStyle = (st ? '#f4e6c0' : '#f7e8b4'); g.fill(); g.restore(); } }
+    const tx = new THREE.CanvasTexture(c); tx.anisotropy = 4; SHARED.add(tx); if (st) stex = tx; else tex = tx; return tx; } /* (CF_MARRAM: st, the straw palette: wheat-brown blades, every third rust, pale tips) */
+  function material(st) { if (st ? smat : mat) return st ? smat : mat; const mat0 = mat; mat = new THREE.MeshBasicMaterial({ map: texture(st), alphaTest: .5, side: THREE.DoubleSide, alphaToCoverage: true }); SHARED.add(mat);
     mat.onBeforeCompile = sh => { sh.uniforms.uFT = FESCUE_U.t; sh.uniforms.uFW = FESCUE_U.w; sh.uniforms.uFB = FESCUE_U.b;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vTD;\nuniform float uFT;\nuniform vec2 uFW;\nuniform vec4 uFB;').replace('#include <project_vertex>', [
         'vec4 mvPosition = vec4(transformed, 1.0);', 'float fPh = 0.0, fS = 1.0;', '#ifdef USE_INSTANCING', 'mvPosition = instanceMatrix * mvPosition;', 'fPh = instanceMatrix[3].x * .21 + instanceMatrix[3].z * .17; fS = instanceMatrix[1].y;', ...(FESCUE_THICK ? [ /* a tuft within ~2 yds of the resting ball, on the camera's side of it, lies down: the stand is thick, but the ball stays in sight */
@@ -394,7 +394,7 @@ __SP.FESCUE_FX = () => ((() => { let tex = null, mat = null;
           'mvPosition.y = instanceMatrix[3].y + (mvPosition.y - instanceMatrix[3].y) * (1.0 - .85 * fHd); fS *= 1.0 - fHd;'] : []), '#endif',
         'float fK = position.y * position.y * fS;', 'mvPosition.xz += uFW * fK * (.6 + .3 * sin(uFT * 1.7 - fPh) + .1 * sin(uFT * 4.1 + fPh * 2.3));', 'mvPosition = modelViewMatrix * mvPosition;', 'gl_Position = projectionMatrix * mvPosition;', 'vTD = -mvPosition.z;'].join('\n'));
       sh.uniforms.uFadeK = FADE_K; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTD;\nuniform float uFadeK;').replace('#include <alphatest_fragment>', 'diffuseColor.a *= smoothstep(100.0, 55.0, vTD / uFadeK);\n' + grassAT()); }; /* GRASS_SOFT */
-    return mat; }
+    if (st) { smat = mat; mat = mat0; return smat; } return mat; }
   const geo = () => { const tg = new THREE.BufferGeometry(); /* two crossed quads, 1 wide, 1 tall, standing on the ground */
     tg.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0, 0, 0, -.5, 0, 0, .5, 0, 1, .5, 0, 1, -.5], 3));
     tg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1], 2)); tg.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); return tg; };
@@ -421,7 +421,18 @@ __SP.FESCUE_FX = () => ((() => { let tex = null, mat = null;
     for (let i = 0; i < NB; i++) { const a = fa + (i / (NB - 1) - .5) * (FESCUE_THICK ? 4.5 : 4.2) + (Rn() - .5) * .3, d = FESCUE_THICK ? .24 + Rn() * .5 : .28 + Rn() * .38, u = G.ball.u + Math.sin(a) * d, v = G.ball.v + Math.cos(a) * d, w = FESCUE_THICK ? .55 + Rn() * .3 : .45 + Rn() * .25, h = FESCUE_THICK ? .45 + Rn() * .35 : .32 + Rn() * .3; /* (FESCUE_THICK: more blades round it, and taller) */
       _e.set(0, Rn() * 3.14, 0); _q.setFromEuler(_e); _p.set(u, groundHeight(u, v) - .03, -v); near.setMatrixAt(i, _m.compose(_p, _q, _s.set(w, h, w))); }
     near.instanceMatrix.needsUpdate = true; near.visible = true; }
-  return { buildG, atBall }; })());
+  function* strawG() { /* CF_MARRAM (v1.63): Course 6's marram (these tufts, CD_FESC-sized) poking out of Coniferous's waste beds, in the straw texture (a little rust by instance), sparse: clusters of 2-6 a yd or two across (one per ~70 sq yd of bed) and singles (one per ~160), within 100 yd of the hole's line; none on a fairway, bunker or path; one instanced draw, faded and culled as the fescue (102 yd); its own seeded draws; the lie stays the bed's */
+    const PB = AUGD && AUGD.PINE; if (!PB || !PB.length) return; const Rf = rng(2626), C = AUGD.CL && AUGD.CL.length > 1 ? AUGD.CL : [[0, 0], [0, 400]], FW = lipPolys(AUGD.FWY || []), BK = lipPolys(AUGD.BUNK || []), K = CF_MARRAM_K, pts = [];
+    const dCL = (u, v) => { let m = 1e9; for (let i = 1; i < C.length; i++) m = Math.min(m, lipSegD(u, v, C[i - 1], C[i])); return m; }, SG = []; for (const p of AUGD.PATHS || []) for (let i = 1; i < p.length; i++) SG.push([p[i - 1], p[i]]);
+    const ok = (P, u, v) => inPoly(u, v, P) && lipNear(FW, u, v, .8) > .7 && lipNear(BK, u, v, .5) > .4 && !SG.some(([A, B]) => lipSegD(u, v, A, B) < 1.4);
+    for (const P of PB) { yield; const b = lipBox(P), A = (b[1] - b[0]) * (b[3] - b[2]);
+      for (let i = 0, n = Math.round(A / K.cl); i < n; i++) { const cu = b[0] + Rf() * (b[1] - b[0]), cv = b[2] + Rf() * (b[3] - b[2]); if (!inPoly(cu, cv, P) || dCL(cu, cv) > K.near) continue; const m = 2 + Math.floor(Rf() * 5), ra = .6 + Rf() * 1.4; for (let j = 0; j < m; j++) { const a = Rf() * 6.283, r = ra * Math.sqrt(Rf()), u = cu + Math.cos(a) * r, v = cv + Math.sin(a) * r; if (ok(P, u, v)) pts.push([u, v, j ? .7 + Rf() * .35 : 1]); } }
+      for (let i = 0, n = Math.round(A / K.single); i < n; i++) { const u = b[0] + Rf() * (b[1] - b[0]), v = b[2] + Rf() * (b[3] - b[2]); if (dCL(u, v) <= K.near && ok(P, u, v)) pts.push([u, v, .8 + Rf() * .3]); } }
+    if (!pts.length) return; yield; const g0 = geo(), m0 = material(true), e = new THREE.Euler(), qq = new THREE.Quaternion(), L = [];
+    for (let i = 0; i < Math.min(pts.length, K.max); i++) { if (i % 250 === 249) yield; const [u, v, f] = pts[i], w = (.7 + Rf() * .35) * K.w, h = (.6 + Rf() * .5) * K.h * f, p = W(u, v, groundHeight(u, v) - .05), rust = Rf() < .22, k = .9 + Rf() * .2;
+      e.set((Rf() - .5) * .12, Rf() * 3.14, (Rf() - .5) * .12); qq.setFromEuler(e); L.push({ p, m: new THREE.Matrix4().compose(p, qq, new THREE.Vector3(w, h, w)), c: rust ? new THREE.Color(k, k * .8, k * .62) : new THREE.Color(k, k * .97, k * .9), r: Math.max(w, h) }); }
+    cullInst(g0, m0, L, { ud: { tuft: true, fescue: true }, hideBeyond: 102 }); }
+  return { buildG, atBall, strawG }; })());
 function fescueAtBall() { FESCUE_FX.atBall(); } /* FESCUE (placeBall) */
 __SP.hemiL = () => (new THREE.HemisphereLight(0xfff3dc, 0x4f7d35, 0.55));
 __SP.$9609c1c8 = () => { scene.add(hemiL);
