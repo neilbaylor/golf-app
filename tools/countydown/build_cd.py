@@ -58,9 +58,11 @@ def mourne():
     top = round(max(p[1] for p in pk) * 1.25, 2)
     return {'a': [150, 275], 'pk': pk, 'top': top, 'r': 2100, 'town': sorted([round(az_d(*TOWN[0])[0], 1), round(az_d(*TOWN[1])[0], 1)]), 'hotel': round(az_d(*HOTEL)[0], 1), 'club': round(az_d(*CLUBHOUSE)[0], 1),
             'src': 'painted: summits at their published positions and heights, seen from the course; the town, hotel and spire by position'}
-# Neil's Championship Links card, White tees (74.0 / 131), 6,878 yd, par 71 (out 35, in 36); no stroke index on it (shown as a dash)
-CARD18 = {1: (5, 523), 2: (4, 424), 3: (4, 475), 4: (3, 215), 5: (4, 429), 6: (4, 369), 7: (3, 135), 8: (4, 424), 9: (4, 427), 10: (3, 188), 11: (4, 430), 12: (5, 478), 13: (4, 423), 14: (3, 202), 15: (4, 454), 16: (4, 318), 17: (4, 416), 18: (5, 548)}
-CARD = {k: (v[0], v[1], None) for k, v in CARD18.items()}
+# Neil's Championship Links card, White tees (74.0 / 131), 6,878 yd, par 71 (out 35, in 36): (par, yards, men's stroke index)
+# stroke index (v1.62, Neil 20 Dec 17:18): GolfPass's Championship Links scorecard; the club's own pages confirm 3 = 3, 4 = 15, 6 = 11, 14 = 12
+CARD18 = {1: (5, 523, 13), 2: (4, 424, 9), 3: (4, 475, 3), 4: (3, 215, 15), 5: (4, 429, 7), 6: (4, 369, 11), 7: (3, 135, 17), 8: (4, 424, 1), 9: (4, 427, 5), 10: (3, 188, 18), 11: (4, 430, 8), 12: (5, 478, 16), 13: (4, 423, 2), 14: (3, 202, 12), 15: (4, 454, 4), 16: (4, 318, 14), 17: (4, 416, 10), 18: (5, 548, 6)}
+assert sorted(v[2] for v in CARD18.values()) == list(range(1, 19))
+CARD = CARD18
 
 def poly_area(P):
     a = 0.0
@@ -172,6 +174,18 @@ def b64h(a):
     q = np.clip(np.round(a * 100), -32768, 32767).astype('<i2')
     return base64.b64encode(q.tobytes()).decode()
 
+TEE_MID, TEE_ROOM = 1.0, 3.2   # v1.62: the White spot kept this many metres in from both sides of its box, across the line off it (the game's two markers sit square to that line, about 2.4 yd either side of the ball, 1 yd in from the edge); each metre short costs TEE_MID m of card distance
+def lat_room(P, q, g):
+    """the room from q to the box's edge across the line off the tee (the lesser side, metres; 0 if q is outside)"""
+    a = np.array(q, float); b = np.array(g[1] if math.dist(g[0], g[1]) > 1 else g[-1], float); f = b - a; f /= (np.hypot(*f) or 1); r = np.array([f[1], -f[0]]); PP = Path(P)
+    if not PP.contains_point(tuple(a)): return 0.0
+    out = []
+    for sgn in (1, -1):
+        t = 0.0
+        while t < 15 and PP.contains_point(tuple(a + r * sgn * (t + .25))): t += .25
+        out.append(t)
+    return min(out)
+
 def white_tee(g, n, tees):
     """the White tee: of the tee boxes by this hole's start, the one whose distance to the pin along the hole line best matches the card; none within 10 yd: the point that far back along the line"""
     want = CARD18[n][1] * YD; seg = [math.dist(g[i], g[i + 1]) for i in range(len(g) - 1)]; Ltot = sum(seg)
@@ -195,10 +209,10 @@ def white_tee(g, n, tees):
         (x0, y0), (x1, y1) = P.min(0), P.max(0); xs, ys = np.meshgrid(np.arange(x0, x1, .5), np.arange(y0, y1, .5)); pts = np.c_[xs.ravel(), ys.ravel()]
         pts = pts[Path(P).contains_points(pts)] if len(pts) else pts
         for q in (pts if len(pts) else [c]):
-            o2, s2 = proj(q); cands.append((abs((Ltot - s2) - want) + .05 * o2, tuple(q), s2, o2))
-    cands.sort()
-    if cands and cands[0][0] <= 10 * YD:
-        _, c, s_, off = cands[0]; pick = {'how': 'tee box', 'yd_to_pin': round((Ltot - s_) / YD, 1), 'off_line_yd': round(off / YD, 1)}
+            o2, s2 = proj(q); er = abs((Ltot - s2) - want); cands.append((er + .05 * o2 + TEE_MID * max(0.0, TEE_ROOM - lat_room(P, q, g)), tuple(q), s2, o2, er))
+    cands.sort(); ok = [k for k in cands if k[4] <= 10 * YD]   # (within 10 yd of the card's distance; the room across the box only chooses among those spots)
+    if ok:
+        _, c, s_, off, _ = ok[0]; pick = {'how': 'tee box', 'yd_to_pin': round((Ltot - s_) / YD, 1), 'off_line_yd': round(off / YD, 1)}
         _, i = at(s_); return [c] + list(g[i + 1:]), pick
     s_ = max(0.0, Ltot - want); p, i = at(s_)
     return [p] + list(g[i + 1:]), {'how': 'on the line (no tee box within 10 yd)', 'yd_to_pin': round(want / YD, 1), 'nearest_box_off_yd': round(cands[0][0] / YD, 1) if cands else None}
@@ -481,7 +495,7 @@ def main(out, holes):
             'bunkerSand': '#e8dbbd',
             'sandTex': {'pits': .35, 'col': 'rgba(150,126,90,.2)', 'hi': 'rgba(255,250,236,.5)', 'streak': .08},
             'obGrey': False,
-            'triCap': {'far': [5, 4], 'inkCut': 260, 'flyFar': True, 'lumpFar': [5, 4], 'ulumpFar': [5, 4], 'moundFar': [8, 3]},   # (Coniferous's: the far bushes and mounds in fewer facets)
+            'triCap': {'far': [5, 4], 'inkCut': 260, 'flyFar': True, 'lumpFar': [5, 4], 'ulumpFar': [5, 4], 'moundFar': [8, 3], 'stoneFar': 0},   # (Coniferous's: the far bushes and mounds in fewer facets; v1.62 stoneFar: the revetment's rocks past the far-detail distance as 20-facet stones, CD_STONE_FAR)
             'dry': DRY,
             'heath': HEATH,
             'mourne': dict(MOURNE_D, brg=round(F.bearing(), 2), tee=[round(float(F.T[0]), 1), round(float(F.T[1]), 1)], sea=SEA_Z),
@@ -494,7 +508,7 @@ def main(out, holes):
         gs = np.hypot(*np.gradient(Hy, d)) * 100; gmed = float(np.median(gs[gcell])) if gcell.any() else 0.0
         meta['green_slope'] = {'soften_k': round(min(1.0, 3.2 / gmed), 2) if gmed > 3.2 else None, 'note': f'lidar green median {gmed:.1f}%'}
         par, yds, hcp = CARD[n]
-        D[str(n)] = {'HOLE': {'n': n, 'par': par, 'yds': yds, 'hcp': '\u2013'}, 'realName': None,
+        D[str(n)] = {'HOLE': {'n': n, 'par': par, 'yds': yds, 'hcp': hcp}, 'realName': None,
                      'CL': rnd(CL), 'holeLine': rnd(CL), 'lenYds': round(sum(math.dist(CL[i - 1], CL[i]) for i in range(1, len(CL))), 1),
                      'PIN': {'u': 0.0, 'v': L},
                      'GREEN': {'c': [round(float(c[0]), 1), round(float(c[1]), 1)], 'rx': round(float(rx), 1), 'ry': round(float(ry), 1), 'rot': round(rot, 3), 'poly': rnd(GREEN)},
