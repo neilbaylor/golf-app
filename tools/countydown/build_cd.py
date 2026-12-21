@@ -79,6 +79,96 @@ def pot_bowls(Hy, BUNK, F, ztee, hu0, hv0, d):
         tgt = rz - real * k; ii, jj = gi.ravel()[sel], gj.ravel()[sel]; Hy[ii, jj] = np.minimum(Hy[ii, jj], tgt[sel])
         out.append(round(real, 2))
     return out
+# CD_FINE (v1.67, Neil 20 Dec 20:06: 'Add finer ground just where it matters ... Just do the greens'): each green, its fringe and a few yards of collar get a 0.5-yd height grid from the
+# same 2021 LiDAR (z17, ~0.7 m; z18 tiles where fetched), stored as the fine ground MINUS the 2-yd grid's own bilinear height (the game adds it back), so the 2-yd ground is untouched and the fine
+# detail fades to nothing by GF_OUT yd off the green (and 1 yd short of any bunker). Nothing shaped by hand: the LiDAR minus its own 2-yd sampling, weighted by distance only
+GF_ON = True
+GF_S, GF_IN, GF_OUT, GF_BK = 0.5, 2.6, 5.5, (.6, 1.8)   # grid step; full weight out to the fringe's edge (2.6 yd), none from GF_OUT yd off the green; bunkers: none within GF_BK[0] yd of the sand, full from GF_BK[1]
+GF_Z, GF_ZDIR, GF_SIG = 20, '/home/claude/rcd/data/e21/z%d', .25   # the greens' tiles (z20, ~0.09 m pixels, decoded to .npy per tile: tools/countydown/fetch_z20.py), and the Gaussian (ground metres) over their LERC blocks
+def poly_edist(P, q):
+    a = np.asarray(P, float); b_ = np.roll(a, -1, 0); ab = b_ - a; L2 = (ab ** 2).sum(1) + 1e-9; out = np.empty(len(q))
+    for k in range(0, len(q), 4000):
+        Q = q[k:k + 4000]; t = np.clip(((Q[:, None, :] - a[None]) * ab[None]).sum(2) / L2[None], 0, 1); c = a[None] + ab[None] * t[..., None]
+        out[k:k + 4000] = np.sqrt(((Q[:, None, :] - c) ** 2).sum(2)).min(1)
+    return out
+def gf_blocks(a):
+    """one z20 tile (256 x 256): its LERC block size B (one per tile, 8-32 px: where nearly every row steps at once) and each block's mean height at the block's middle (pixel row, col)"""
+    ch = (np.abs(np.diff(a, axis=1)) > 1e-6).sum(0); cr = (np.abs(np.diff(a, axis=0)) > 1e-6).sum(1); B = 0
+    for cnt in (ch, cr):
+        q = np.nonzero(cnt >= 200)[0]
+        if len(q) > 2: B = max(B, int(np.bincount(np.diff(q)).argmax()))
+    if B < 2: B = 8
+    e = list(range(0, 256, B)) + [256]; P = []
+    for i in range(len(e) - 1):
+        for j in range(len(e) - 1):
+            blk = a[e[i]:e[i + 1], e[j]:e[j + 1]]
+            if blk.size and not np.isnan(blk).all(): P.append(((e[i] + e[i + 1] - 1) / 2, (e[j] + e[j + 1] - 1) / 2, float(np.nanmean(blk))))
+    return B, P
+GF_NEED = set()   # (tiles gf_src wanted and didn't find)
+def gf_src(F, GREEN, Z=None, sig=None):
+    """the z20 tiles (cached in GF_ZDIR, one per ~22 m) round this green, as a bilinear height function (local metres -> m), or None (no tiles: z17).
+    The service's LERC tiles keep each 8x8-ish block to within 0.1 m: at z17 / z18 a block spans 5.6 / 2.8 m of a green, flat to a single level (steps of up to 0.2 m at its edges,
+    the green's real humps lost); at z20 a block is ~0.7 m and a green's own rise across it is far under the 0.2 m step, so each block holds its own middle height to about a centimetre.
+    Each block's mean at its middle (gf_blocks), joined by a smooth (C1) Clough-Tocher surface across all the tiles, then a light Gaussian (GF_SIG m)"""
+    Z = Z or GF_Z; sig = GF_SIG if sig is None else sig; dd = GF_ZDIR % Z
+    if not os.path.isdir(dd): os.makedirs(dd, exist_ok=True)
+    P = np.array(GREEN, float); m = GF_OUT + 2; corners = [F.en(u, v) for u in (P[:, 0].min() - m, P[:, 0].max() + m) for v in (P[:, 1].min() - m, P[:, 1].max() + m)]
+    O = 20037508.342787404; Rz = 2 * O / (256 * 2 ** Z); xs, ys = zip(*[m2merc(e, n_) for e, n_ in corners])
+    c0, c1 = int((min(xs) + O) / Rz // 256), int((max(xs) + O) / Rz // 256); r0, r1 = int((O - max(ys)) / Rz // 256), int((O - min(ys)) / Rz // 256)
+    A = np.full(((r1 - r0 + 1) * 256, (c1 - c0 + 1) * 256), np.nan, np.float32); pts = []; miss = False
+    for r in range(r0, r1 + 1):
+        for c in range(c0, c1 + 1):
+            f = f'{dd}/{r}_{c}.npy'
+            if not os.path.exists(f): GF_NEED.add((Z, r, c)); miss = True; continue
+            B_, P_ = gf_blocks(np.load(f)); pts += [((r - r0) * 256 + y_, (c - c0) * 256 + x_, z_) for y_, x_, z_ in P_]
+    if miss: return None
+    from scipy.interpolate import CloughTocher2DInterpolator
+    pts = np.array(pts); yy, xx = np.mgrid[0:A.shape[0], 0:A.shape[1]]
+    A = CloughTocher2DInterpolator(pts[:, :2], pts[:, 2])(yy, xx).astype(np.float32)   # (the blocks' middles joined smoothly, across tile edges too: no steps, no creases)
+    A = np.where(np.isnan(A), np.nanmean(A), A)   # (outside the outermost middles, half a block at the mosaic's rim: never sampled)   # (a tile not fetched yet: tools/countydown/fetch_z20.py)
+    if sig: A = ndimage.gaussian_filter(A, sig * K / Rz, mode='nearest')   # (sig ground metres -> Mercator pixels)
+    X0 = -O + c0 * 256 * Rz; Y0 = O - r0 * 256 * Rz; off = RES / 2 / Rz   # (the tiles' samples sit on pixel corners, and z17.npy is read as pixel centres, half a z17 pixel off: these are read with the same offset so the two line up; fitted on z18: exactly this)
+    def z(e, n_):
+        x, y = m2merc(e, n_); cc = (x - X0) / Rz - off; rr = (Y0 - y) / Rz - off
+        ci = np.clip(np.floor(cc).astype(int), 0, A.shape[1] - 2); ri = np.clip(np.floor(rr).astype(int), 0, A.shape[0] - 2); fc = cc - ci; fr = rr - ri
+        return A[ri, ci] * (1 - fc) * (1 - fr) + A[ri, ci + 1] * fc * (1 - fr) + A[ri + 1, ci] * (1 - fc) * fr + A[ri + 1, ci + 1] * fc * fr
+    z.tiles = (Z, r0, r1, c0, c1); return z
+def fine_green(F, GREEN, BUNK, Hq, hu0, hv0, d, ztee, zsrc=None):
+    """the green's fine grid: (u0, v0, nu, nv, residual yd (rows v, cols u), weight) on a GF_S grid; Hq the 2-yd grid as the game decodes it"""
+    zsrc = zsrc or z_at; P = np.array(GREEN, float); s = GF_S
+    u0 = math.floor((P[:, 0].min() - GF_OUT - .5) / s) * s; u1 = math.ceil((P[:, 0].max() + GF_OUT + .5) / s) * s
+    v0 = math.floor((P[:, 1].min() - GF_OUT - .5) / s) * s; v1 = math.ceil((P[:, 1].max() + GF_OUT + .5) / s) * s
+    nu = int(round((u1 - u0) / s)) + 1; nv = int(round((v1 - v0) / s)) + 1
+    uu, vv = np.meshgrid(u0 + np.arange(nu) * s, v0 + np.arange(nv) * s); q = np.c_[uu.ravel(), vv.ravel()]
+    E, N = F.en(uu, vv); zf = (zsrc(E, N) - ztee) / YD
+    Hn = Hq.shape; fx = np.clip((uu - hu0) / d, 0, Hn[1] - 1.001); fy = np.clip((vv - hv0) / d, 0, Hn[0] - 1.001); i = fx.astype(int); j = fy.astype(int); a_ = fx - i; b_ = fy - j
+    hb = (Hq[j, i] * (1 - a_) + Hq[j, i + 1] * a_) * (1 - b_) + (Hq[j + 1, i] * (1 - a_) + Hq[j + 1, i + 1] * a_) * b_   # (the game's hAt)
+    r = zf - hb
+    ins = Path(P).contains_points(q).reshape(uu.shape); ed = poly_edist(P, q).reshape(uu.shape); dout = np.where(ins, 0, ed)
+    x = np.clip((dout - GF_IN) / (GF_OUT - GF_IN), 0, 1); w = 1 - x * x * (3 - 2 * x)
+    for b in BUNK:
+        B = np.array(b['poly'], float)
+        if B[:, 0].max() < u0 - 3 or B[:, 0].min() > u1 + 3 or B[:, 1].max() < v0 - 3 or B[:, 1].min() > v1 + 3: continue
+        bi = Path(B).contains_points(q).reshape(uu.shape); bd = np.where(bi, 0, poly_edist(B, q).reshape(uu.shape))
+        y = np.clip((bd - GF_BK[0]) / (GF_BK[1] - GF_BK[0]), 0, 1); w = w * (y * y * (3 - 2 * y))
+    r = np.where(np.isnan(r), 0, r); w = np.where(np.isnan(zf), 0, w)
+    return u0, v0, nu, nv, r, w, ins
+
+def gf_pack(G, src):
+    """CD_FINE's grid for the game: the residual (fine minus 2-yd, x its weight) in thousandths of a yard, row by row as steps from the cell before (each row starts from 0): a byte (int8) a step,
+    or -128 then the step as int16 LE when it is past +-127 (a steep bank edge: a few dozen cells a green); base64. And the weight every 4th cell (2 yd) as 0-255, for the green's relief light"""
+    u0, v0, nu, nv, r, w, ins = G; q = .001; a = np.round(r * w / q).astype(int); B = bytearray(); big = 0
+    for j in range(nv):
+        rec = 0
+        for i in range(nu):
+            dd = int(a[j, i] - rec); rec = int(a[j, i])
+            if -127 <= dd <= 127: B += int(dd).to_bytes(1, 'little', signed=True)
+            else: B += b'\x80' + int(dd).to_bytes(2, 'little', signed=True); big += 1
+    w4 = w[::4, ::4]
+    return {'u0': round(float(u0), 2), 'v0': round(float(v0), 2), 'd': GF_S, 'nu': int(nu), 'nv': int(nv), 'q': q, 'b64': base64.b64encode(bytes(B)).decode(),
+            'wk': 4, 'wnu': int(w4.shape[1]), 'wnv': int(w4.shape[0]), 'w64': base64.b64encode(np.round(w4 * 255).astype('u1').tobytes()).decode(),
+            'src': f'z{src.tiles[0]} tiles ({(src.tiles[2] - src.tiles[1] + 1) * (src.tiles[4] - src.tiles[3] + 1)}), Gaussian {GF_SIG} m' if src else 'z17', 'esc': int(big)}
+
 def mourne_dem():
     """the Mournes from Copernicus GLO-30 (30 m DSM, (c) DLR / ESA Copernicus, free licence): ~240 m grid, south-west of the course, 3.5 km out and beyond, above 25 m; vertices as course-local metres (east, north) and height"""
     Z = np.load(D + 'mourne_cop30.npz'); z = Z['z']; lat0, lon0, dlat, dlon = float(Z['lat0']), float(Z['lon0']), float(Z['dlat']), float(Z['dlon'])
@@ -574,6 +664,10 @@ def main(out, holes):
                 'ztee_m': round(ztee, 2), 'course': 'countydown', 'ground': 'dtm2021', 'bearing_deg': round(F.bearing(), 2),
                 'tee_ll_frame': [round(float(F.T[0]), 2), round(float(F.T[1]), 2)], 'sea_z_m': SEA_Z, 'rules': RULES if n == holes[0] else None,
                 'white_tee': TEE_PICK, 'card18': CARD18 if n == holes[0] else None, 'counts': {'dry': len(DRY), 'fescue': len(FESC), 'waste': len(PINE), 'isl': len(isl), 'stones': len(stones), 'bunkers': len(BUNK), 'water': len(WATER)}}
+        GFD = fine_green(F, GREEN, BUNK, np.round(Hy * 100) / 100, hu0, hv0, d, ztee, gf_src(F, GREEN)) if (GF_ON or os.environ.get('CD_GF_DUMP')) else None   # (CD_FINE: against the 2-yd grid before the pots are dug, so the pots stay as they are)
+        if GFD and os.environ.get('CD_GF_DUMP'):
+            np.savez(os.environ['CD_GF_DUMP'] + f'/gf{n}.npz', u0=GFD[0], v0=GFD[1], r=GFD[4], w=GFD[5], ins=GFD[6], zt=ztee, T=F.T, f=F.f, green=np.array(GREEN))
+        GF = gf_pack(GFD, gf_src(F, GREEN)) if GF_ON and GFD else None
         POTD = pot_bowls(Hy, BUNK, F, ztee, hu0, hv0, d) if POTS else []; meta['pots'] = {'n': len(POTD), 'depth_yd': sorted(POTD)} if POTS else None   # (CD_POTS)
         gcell = Path(GREEN).contains_points(np.c_[uu.ravel(), vv.ravel()]).reshape(uu.shape)
         gs = np.hypot(*np.gradient(Hy, d)) * 100; gmed = float(np.median(gs[gcell])) if gcell.any() else 0.0
@@ -585,7 +679,7 @@ def main(out, holes):
                      'GREEN': {'c': [round(float(c[0]), 1), round(float(c[1]), 1)], 'rx': round(float(rx), 1), 'ry': round(float(ry), 1), 'rot': round(rot, 3), 'poly': rnd(GREEN)},
                      'other_greens': OG, 'FWL': FWL, 'FWR': FWR, 'fairways': FWY, 'tees': TEES, 'bunkers': BUNK, 'water': [], 'ob': [],
                      'PINE': PINE, 'BUSHES': [], 'TREES': [], 'paths': PATHS, 'crop': crop,
-                     'H': {'u0': hu0, 'v0': hv0, 'd': d, 'nu': nu, 'nv': nv, 'b64': b64h(Hy)}, 'FESCUE': FESC, 'lake': lake, 'meta': meta, 'LAB': LAB}
+                     'H': {'u0': hu0, 'v0': hv0, 'd': d, 'nu': nu, 'nv': nv, 'b64': b64h(Hy)}, 'FESCUE': FESC, 'lake': lake, 'meta': meta, 'LAB': LAB, **({'GF': GF} if GF else {})}
         print(n, 'tee', TEE_PICK, 'L', L, 'crop', crop, 'H', nu, nv, 'fwy', len(FWY), sum(f['own'] for f in FWY), 'tees', len(TEES), [t['used'] for t in TEES][:3], 'bunk', len(BUNK), 'OG', len(OG),
               'fesc', len(FESC), 'waste', len(PINE), 'water', len(WATER), 'isl', len(isl), 'stones', len(stones), 'paths', len(PATHS), 'FWL', len(FWL), 'lake', lake, 'ztee', round(ztee, 1))
     return D
