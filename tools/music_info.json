@@ -47,5 +47,12 @@
   "full": 5.29375,
   "lufs": -16.0,
   "gain_db": 3.9
+ },
+ "euro": {
+  "L": 49.606083,
+  "full": 51.106083,
+  "lufs": -16.0,
+  "gain_db": -1.4,
+  "src": "Coastal Links (Suno, Neil 21 Dec), ~96.8 BPM; 80-beat seamless loop 3.3063 -> 52.9124 s of the song, one-beat equal-power crossfade into the beat before the start, 0.5 s pre / 1 s post; for the European Open's booth and interview (not wired yet: waits for the 6-course tour)"
  }
 }
