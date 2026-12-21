@@ -533,7 +533,7 @@ function frame(now) {
     const _cvr = COVER_SKIP && glCovered(); if (COVER_PARK) { _cov.on = _cvr; if (_cvr) cpPark(); else cpWake(); } /* COVER_PARK (glCovered once a frame, as before, made first) */
     homeCam(dt); HCL.update(true, t); CRITTERS.update(dt, t); if (!(COVER_AV && _cvr)) HOMEAV.update(dt); /* COVER_AV */ if (HOME_NO_READ) READ.update(dt, false); /* HOME_NO_READ (v914): no green-reading arrows on the home fly-over */
     flag.wave(t); if (HOME_BG_WARM) try { HOMESNAP.frame(now); } catch (e) {} /* HOME_BG_WARM: a still of this course's home view, once */
-    if (!HOME_CULL_DRAWN) updateCull(); { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; } HLOOK.set(true); /* HOME_LOOK */
+    if (!HOME_CULL_DRAWN) updateCull(); { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; if (LOOK_COURSE && TINT.fk !== 1) { scene.fog.near *= TINT.fk; scene.fog.far *= TINT.fk; } } HLOOK.set(true); /* HOME_LOOK */
     const _hd = !_cvr && hfpsOK(now); if (HOME_CAD_GAP) { if (CJ.g && (!_hd || !HCG.k)) cadSlice(); HCG.k = _hd ? Math.max(0, HCG.k - 1) : 4; } /* HOME_CAD_GAP */ if (HOME_BAND_CULL && _hd) hbcFrame(); /* HOME_BAND_CULL */ if (HOME_CULL_DRAWN && _hd) updateCull(); /* HOME_CULL_DRAWN: only for a frame that is drawn */ if (_hd && FULL_WARM_BG && !FULL_WARM_BG.done && HOLESYS.homeReady()) { try { if (HOLESYS.warmAll()) FULL_WARM_BG.done = true; } catch (e) { FULL_WARM_BG.done = true; } } /* FULL_WARM_BG: one course a drawn frame, before the frame's own draw covers it */
     if (_hd) { /* COVER_SKIP: nothing of the fly-over can show under the lobby or the finished sky dip */ /* (HOME_FPS: a refresh skipped keeps the last picture on screen) */
     if (SHADER_WARM_PLAY && SWP.q) swpFrame(!HOLESYS.busy); /* SHADER_WARM_PLAY (home: before this frame's draw) */
@@ -564,7 +564,7 @@ function frame(now) {
     else G._rdG = false;
     READ.update(dt, onG || FLY.green || (G.view !== 'flight' && (G.aimT > .4 || (GC_SCRATCH && GC_SCRATCH.frame ? GCF_RD : ['putt', 'pitch', 'flop', 'sand']).includes(G.mode)))); }
   updateCull();
-  { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; } HLOOK.set(false); /* HOME_LOOK: the course's own look in play */ // the higher the camera, the thinner the haze
+  { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; if (LOOK_COURSE && TINT.fk !== 1) { scene.fog.near *= TINT.fk; scene.fog.far *= TINT.fk; } } HLOOK.set(false); /* HOME_LOOK: the course's own look in play */ // the higher the camera, the thinner the haze
   if (SHADER_WARM_PLAY && SWP.q) swpFrame(!HOLESYS.busy && G.view !== 'flight' && SW.phase === 'idle' && !FLY.on && !G.camTween && !G.drop); /* SHADER_WARM_PLAY (play: a still moment, before this frame's draw) */
   const _bg = scene.background; if (_bg && _bg.isTexture && skyHidden()) scene.background = null; /* sky fully hidden by the ground: skip its pass */
   if (SWING_DRAWS && SWING_DRAWS.sky && scene.background) skyLast(); /* SWING_DRAWS.sky: the sky after the opaque pass */
