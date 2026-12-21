@@ -4,6 +4,7 @@
    no signal), so the game still opens. The content-hashed scripts (game/crew/hunt/aug.<hash>.js) are cache-first: a new build has new names.
    three.js (cdnjs, versioned URL) and the fonts are kept after first use. A page is only kept once its scripts are kept too (never a page whose
    scripts are missing), and scripts no kept page names are dropped. Kill switch: SW_ON = false in the page unregisters this and deletes its caches. */
+const SW_FRESH = true; /* SW_FRESH (v1.85, Neil 21 Dec, his tablet stuck on a days-old build): a restored tab or a Back asks for the page 'from cache first', and passing that on never reached the server; the page is now always checked with it (no-cache: a 304 when nothing changed). false = as v1.84 */
 const FAST_OFF = { ms: 2500 }; /* FAST_OFF (Neil 30 Nov 22:21, "offline does work but it takes a long time to realise it's offline"): with no signal the page request waited for the network to give up (iOS can take many seconds in airplane mode) before falling back to the kept copy. Now: known offline (navigator.onLine false) -> the kept page at once; otherwise the network gets 2.5 s, then the kept page is used (and a page that arrives later is still kept for next time). The fonts' stylesheet is served from the kept copy straight away. null = network first with no time limit, as before */
 const CACHE = 'tp-1', HASHED = /^\/(game|crew|hunt|aug|osler|tut|riviera|pinevalley|season|gm-[a-z0-9]+)\.[0-9a-f]{10}\.js$/, NAMES = /\b(?:game|crew|hunt|aug|osler|tut|riviera|pinevalley|countydown|season|gm-[a-z0-9]+)\.[0-9a-f]{10}\.js\b/g; /* (gm-*: the game code's parts, SPLIT_MORE) */ /* osler: OslerBrook (Neil's secret link): kept once fetched, never prefetched */
 const MUS = /^\/music\/[a-z0-9-]+\.[0-9a-f]{10}\.m4a$/, MUSN = /music\/[a-z0-9-]+\.[0-9a-f]{10}\.m4a/g; /* v933 MUSIC: kept once played (never fetched ahead) */
@@ -33,7 +34,8 @@ self.addEventListener('fetch', e => {
   if (u.origin === self.location.origin) {
     if (q.mode === 'navigate' || u.pathname === '/' || u.pathname === '/index.html') {
       e.respondWith((async () => { const hit = await caches.match('/', IV); if (FAST_OFF && hit && self.navigator && self.navigator.onLine === false) return hit; /* FAST_OFF: known offline: the kept page at once */
-        const net = fetch(q).then(r => { if (r.ok) e.waitUntil(keepPage(r.clone()).catch(() => {})); return r; });
+        let fq = q; if (SW_FRESH) { try { fq = new Request(q, { cache: 'no-cache' }); } catch (er) {} } /* SW_FRESH */
+        const net = fetch(fq).then(r => { if (r.ok) e.waitUntil(keepPage(r.clone()).catch(() => {})); return r; });
         if (!FAST_OFF || !hit) { try { return await net; } catch (er) { if (hit) return hit; throw er; } }
         return await new Promise(res => { let done = false; const t = setTimeout(() => { if (!done) { done = true; res(hit); } }, FAST_OFF.ms); net.then(r => { if (!done) { done = true; clearTimeout(t); res(r); } }, () => { if (!done) { done = true; clearTimeout(t); res(hit); } }); }); })()); /* network first: the cached page only when it fails, or (FAST_OFF) when the network hasn't answered in FAST_OFF.ms (the new page is still kept when it arrives, for next time) */
       return; }
