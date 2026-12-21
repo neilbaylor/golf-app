@@ -1607,7 +1607,7 @@ __SP.CRITTERS = () => ((() => {
   // background life: a couple of loose flocks circling high over the course and a few squirrels hopping between trunks near the ball.
   // All of them are camera-facing stickers from one small atlas, drawn in ONE instanced draw call; the CPU work is ~12 tiny updates a frame.
   /* 128px cells (drawn at 2x on a 64-unit grid), 16 to a row: two squirrel frames, then nine per bird (an eight-step wingbeat + a glide) */
-  const FW = 128, COLS = 16, NF = SQ_LIFE ? 40 : 38, ROWS = Math.ceil(NF / COLS), c = document.createElement('canvas'); c.width = FW * COLS; c.height = FW * ROWS; const x = c.getContext('2d'); x.lineJoin = x.lineCap = 'round';
+  const FW = 128, COLS = 16, NF = SQ_LIFE ? 40 : 38, c = document.createElement('canvas'); let ROWS = Math.ceil(NF / COLS); /* (CD_GULLS: a fourth row, the first time Course 6 is played) */ c.width = FW * COLS; c.height = FW * ROWS; const x = c.getContext('2d'); x.lineJoin = x.lineCap = 'round';
   const fr = (i, f) => { x.save(); x.translate((i % COLS) * FW, Math.floor(i / COLS) * FW); x.scale(FW / 64, FW / 64); f(); x.restore(); };
   const sq = (run, pose) => { /* squirrel; pose (SQ_LIFE): 'flick' = tail swept out behind, 'nibble' = head down over an acorn */ const fl = pose === 'flick', nb = pose === 'nibble'; //, facing right, feet at the bottom of the frame
     x.fillStyle = '#b36f3c'; x.strokeStyle = INK; x.lineWidth = 3.2;
@@ -1657,19 +1657,63 @@ __SP.CRITTERS = () => ((() => {
     x.fillStyle = S.mask ? '#f08a2a' : S.hawk ? '#d9b445' : S.bars ? INK : '#e8b23a'; x.beginPath(); x.moveTo(30.6, 29.6); x.lineTo(32, 32.6 + (S.hawk ? .4 : 0)); x.lineTo(33.4, 29.6); x.closePath(); x.fill(); /* beak */
     if (!S.mask) { x.fillStyle = S.hawk ? '#3b2a1c' : INK; x.beginPath(); x.arc(30.2, 27.6, .9, 0, 7); x.arc(33.8, 27.6, .9, 0, 7); x.fill(); }
     if (!S.crest && !S.hawk) { x.strokeStyle = '#f4f1ea'; x.lineWidth = .8; x.beginPath(); x.arc(30.2, 27.6, 1.6, -2.6, -.6); x.stroke(); x.beginPath(); x.arc(33.8, 27.6, 1.6, -2.6, -.6); x.stroke(); } /* robin's white eye-arcs */ };
+  /* CD_GULLS: Clover Links' seaside birds, in the atlas's fourth row (added only once Course 6 is played): a herring gull seen from below (eight wingbeat steps, a glide, a banking glide and the
+     hang into the wind) and an oystercatcher side-on (stand, probe, walk, two wingbeats). Same 64-unit cells, same ink as the land birds */
+  const GUC = { w: '#f1f3f4', tr: '#c6ced5', b: '#fdfdfb', tip: '#202326', bill: '#f3c531', spot: '#d9442a', foot: '#eaa08c' };
+  const gull = (tipY, bow, fold, mode) => { /* mode: 0 a wingbeat step or the glide, 1 banking (the left wing tipped up, so foreshortened; mirrored for the right), 2 hanging in the wind (wings crooked, tips swept back, tail fanned, feet down) */
+    const C = GUC, hang = mode === 2;
+    const wing = side => {
+      const k = mode === 1 && side < 0 ? .6 : 1, sp = 29.5 * k * (1 - fold * .12), ch = 6.4 * (1 - fold * .15) * (k < 1 ? .8 : 1), ty = mode === 1 ? (side < 0 ? tipY - 6 : tipY + 2.5) : tipY;
+      const sx = 32 + side * 3.2, wx = 32 + side * (hang ? 11.5 : 13.5) * k, wy = hang ? 26.5 - bow : 29 - bow * .55, tx = 32 + side * sp, tyy = hang ? ty + 8 : ty;
+      const path = () => { x.beginPath(); x.moveTo(sx, 30.5); x.quadraticCurveTo(lerp(sx, wx, .5), wy - 1, wx, wy); x.quadraticCurveTo(lerp(wx, tx, .55), lerp(wy, tyy, .35) - bow * .35, tx, tyy);
+        x.quadraticCurveTo(lerp(wx, tx, .45), lerp(wy, tyy, .55) + ch * .95, wx + side * .6, wy + ch); x.quadraticCurveTo(lerp(sx, wx, .5), 30.5 + ch + .6, sx, 30.5 + ch + 1.4); x.closePath(); };
+      x.fillStyle = C.w; path(); x.fill(); x.save(); path(); x.clip();
+      x.strokeStyle = C.tr; x.lineWidth = 2.8; x.beginPath(); x.moveTo(sx, 30.5 + ch + 1.4); x.quadraticCurveTo(lerp(sx, wx, .5), 30.5 + ch + .6, wx + side * .6, wy + ch); x.quadraticCurveTo(lerp(wx, tx, .45), lerp(wy, tyy, .55) + ch * .95, tx, tyy); x.stroke(); /* the grey trailing edge */
+      const bx = lerp(wx, tx, .44), by = lerp(wy, tyy, .44); x.fillStyle = C.tip; x.beginPath(); x.moveTo(bx - side * 1.5, by - 14); x.lineTo(bx + side * 3.5, by + 14); x.lineTo(32 + side * 40, by + 14); x.lineTo(32 + side * 40, by - 14); x.closePath(); x.fill(); /* the black wingtip */
+      x.fillStyle = '#ffffff'; x.beginPath(); x.arc(lerp(wx, tx, .86), lerp(wy, tyy, .86) + 2.2, 1.25, 0, 7); x.fill(); /* its white mirror */
+      x.restore(); path(); x.strokeStyle = INK; x.lineWidth = 1.7; x.stroke(); };
+    x.strokeStyle = INK; x.lineWidth = 1.7;
+    const tw = hang ? 6.6 : 4.4, tl = hang ? 47.5 : 46.5; x.fillStyle = C.b; x.beginPath(); x.moveTo(29.6, 38); x.lineTo(32 - tw, tl); x.quadraticCurveTo(32, tl + 1.6, 32 + tw, tl); x.lineTo(34.4, 38); x.closePath(); x.fill(); x.stroke(); /* the short square tail */
+    if (hang) { x.fillStyle = C.foot; x.lineWidth = 1.4; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(32 + s * 1.6, 40); x.lineTo(32 + s * 3.4, 45.5); x.lineTo(32 + s * .6, 45.5); x.closePath(); x.fill(); x.stroke(); } x.lineWidth = 2; } /* the pink feet let down */
+    wing(-1); wing(1);
+    x.fillStyle = C.b; x.strokeStyle = INK; x.lineWidth = 1.7; x.beginPath(); x.ellipse(32, 34, 4.5, 8.2, 0, 0, 7); x.fill(); x.stroke(); /* the white body */
+    x.fillStyle = C.bill; x.lineWidth = 1.5; x.beginPath(); x.moveTo(30.7, 23.2); x.lineTo(32, 18.4); x.lineTo(33.3, 23.2); x.closePath(); x.fill(); x.stroke(); /* the yellow bill */
+    x.fillStyle = C.spot; x.beginPath(); x.arc(32.35, 20.6, .7, 0, 7); x.fill(); /* its red spot */
+    x.fillStyle = C.b; x.lineWidth = 1.7; x.beginPath(); x.arc(32, 25.6, 3.8, 0, 7); x.fill(); x.stroke(); /* the head */
+    x.fillStyle = INK; x.beginPath(); x.arc(30.3, 25, .85, 0, 7); x.arc(33.7, 25, .85, 0, 7); x.fill(); };
+  const oyc = pose => { /* an oystercatcher side-on, facing right, feet at the foot of the cell: 'stand', 'probe' (bill down in the sand), 'walk', 'fly1' (wings up), 'fly2' (wings down) */
+    const fly = pose === 'fly1' || pose === 'fly2', pr = pose === 'probe', wk = pose === 'walk', BK = '#1b1c1f', WH = '#fbfbf8', OR = '#ec5a1f', PK = '#efa7a1';
+    x.lineJoin = x.lineCap = 'round';
+    if (!fly) { const L = wk ? [[29, 48, 24.5, 61.5], [34, 48, 37.5, 61]] : [[29.5, 48, 28.5, 61.5], [34, 48, 35, 61.5]]; /* the pink legs */
+      for (const [lw, col] of [[4, INK], [2.2, PK]]) { x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); for (const [a, b, c2, d] of L) { x.moveTo(a, b); x.lineTo(c2, d); } x.stroke(); } }
+    x.save(); if (pr) { x.translate(31, 47); x.rotate(.6); x.translate(-31, -47); } if (fly) { x.translate(0, -8); }
+    if (fly) { x.strokeStyle = INK; x.lineWidth = 3.4; x.beginPath(); x.moveTo(20, 44.5); x.lineTo(13, 46); x.stroke(); x.strokeStyle = PK; x.lineWidth = 1.8; x.stroke(); } /* the legs trailed behind */
+    const body = () => { x.beginPath(); x.moveTo(17, 41); x.quadraticCurveTo(22, 35.5, 32, 35); x.quadraticCurveTo(41, 35, 43, 40); x.quadraticCurveTo(43, 49, 32, 49.5); x.quadraticCurveTo(22, 49, 17, 41); x.closePath(); };
+    x.fillStyle = WH; body(); x.fill(); x.save(); body(); x.clip(); x.fillStyle = BK; x.beginPath(); x.moveTo(10, 30); x.lineTo(50, 30); x.lineTo(50, 46); x.quadraticCurveTo(38, 44, 33, 42.5); x.quadraticCurveTo(24, 41, 10, 43); x.closePath(); x.fill(); x.restore(); /* black above, white below */
+    x.strokeStyle = INK; x.lineWidth = 2; body(); x.stroke();
+    if (!fly) { x.strokeStyle = WH; x.lineWidth = 1.3; x.beginPath(); x.moveTo(22, 41.2); x.quadraticCurveTo(28, 40.2, 34, 41.4); x.stroke(); } /* the white bar on the folded wing */
+    x.fillStyle = BK; x.strokeStyle = INK; x.lineWidth = 2; x.beginPath(); x.moveTo(37, 43); x.quadraticCurveTo(41, 34, 44, 31); x.lineTo(49, 33.5); x.quadraticCurveTo(46, 39, 43, 45); x.closePath(); x.fill(); x.stroke(); /* the neck */
+    x.beginPath(); x.ellipse(46.3, 31.6, 4.1, 3.7, -.15, 0, 7); x.fill(); x.stroke(); /* the head */
+    x.fillStyle = OR; x.lineWidth = 1.5; x.beginPath(); x.moveTo(50.5, 30.2); x.lineTo(62, 33.3); x.lineTo(62.2, 34.3); x.lineTo(50.6, 33.2); x.closePath(); x.fill(); x.stroke(); /* the long orange bill */
+    x.fillStyle = '#d9261c'; x.beginPath(); x.arc(47.4, 30.6, 1.35, 0, 7); x.fill(); x.fillStyle = '#ffd25a'; x.beginPath(); x.arc(47.4, 30.6, .55, 0, 7); x.fill(); /* the red eye */
+    if (fly) { const up = pose === 'fly1', wing = () => { x.beginPath(); x.moveTo(26, 39); if (up) { x.quadraticCurveTo(22, 24, 13, 8); x.quadraticCurveTo(25, 19, 36, 38); } else { x.quadraticCurveTo(22, 52, 11, 63); x.quadraticCurveTo(27, 55, 36, 42); } x.closePath(); };
+      x.fillStyle = BK; wing(); x.fill(); x.save(); wing(); x.clip(); x.strokeStyle = WH; x.lineWidth = 2.6; x.beginPath(); if (up) { x.moveTo(29, 38); x.quadraticCurveTo(24, 25, 15, 11); } else { x.moveTo(30, 42); x.quadraticCurveTo(23, 52, 13, 61); } x.stroke(); x.restore(); /* the long white wing stripe */
+      x.strokeStyle = INK; x.lineWidth = 2; wing(); x.stroke(); }
+    x.restore(); };
+  const GLA = { grown: false }, paintG = () => { for (let j = 0; j < 8; j++) { const a = j / 8 * Math.PI * 2, cu = Math.cos(a); fr(48 + j, () => gull(28.5 - 11 * cu, 1.5 + 5 * cu, Math.max(0, cu) * (Math.sin(a) < 0 ? 1 : .4), 0)); } fr(56, () => gull(29.5, 3.5, 0, 0)); fr(57, () => gull(29.5, 3, 0, 1)); fr(58, () => gull(31, 5, 0, 2)); ['stand', 'probe', 'walk', 'fly1', 'fly2'].forEach((p, k) => fr(59 + k, () => oyc(p))); }; /* CD_GULLS: cells 48-63 */
   /* the wingbeat as a smooth cycle: tips from high over the back (0) down below the body (half way) and back up */
   const paintA = () => { fr(0, () => sq(false)); fr(1, () => sq(true)); /* (MEM_FREE: the frames, again on a restore) */
   if (SQ_LIFE) { fr(38, () => sq(false, 'flick')); fr(39, () => sq(false, 'nibble')); }
-  SPC.forEach((S, k) => { for (let j = 0; j < 8; j++) { const a = j / 8 * Math.PI * 2, cu = Math.cos(a); fr(2 + k * 9 + j, () => bird(S, 28.5 - 16.5 * cu, 2 + 8 * cu, Math.max(0, cu) * (Math.sin(a) < 0 ? 1 : .4))); } fr(2 + k * 9 + 8, () => bird(S, 30, 5)); }); }; paintA();
+  SPC.forEach((S, k) => { for (let j = 0; j < 8; j++) { const a = j / 8 * Math.PI * 2, cu = Math.cos(a); fr(2 + k * 9 + j, () => bird(S, 28.5 - 16.5 * cu, 2 + 8 * cu, Math.max(0, cu) * (Math.sin(a) < 0 ? 1 : .4))); } fr(2 + k * 9 + 8, () => bird(S, 30, 5)); }); if (GLA.grown) paintG(); /* CD_GULLS */ }; paintA();
   window.__critterAtlas = c;
   const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; /* mipmapped: crisp up close, no shimmer far off */ memFree(tex, () => { c.width = FW * COLS; c.height = FW * ROWS; x.lineJoin = x.lineCap = 'round'; paintA(); return c; }); /* MEM_FREE */
-  const NB = 16, NS = SQ_LIFE ? 5 : 3, N = NB + NS, base = new THREE.PlaneGeometry(1, 1); base.translate(0, .5, 0); // anchored at the feet
+  const NB = 16, NS = SQ_LIFE ? 5 : 3, N = NB + NS + (CD_GULLS ? CD_GULLS.oyc || 0 : 0) /* (CD_GULLS: the oystercatchers, drawn only on Clover Links) */, base = new THREE.PlaneGeometry(1, 1); base.translate(0, .5, 0); // anchored at the feet
   const geo = new THREE.InstancedBufferGeometry(); geo.index = base.index; geo.setAttribute('position', base.attributes.position); geo.setAttribute('uv', base.attributes.uv);
   const iPos = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), iDat = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); // pos + screen roll; frame, size (signed = facing), alpha, pivot height
-  iPos.setUsage(THREE.StreamDrawUsage); iDat.setUsage(THREE.StreamDrawUsage); geo.setAttribute('iPos', iPos); geo.setAttribute('iDat', iDat); geo.instanceCount = N;
-  const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, fogC: { value: new THREE.Color() }, fogR: { value: new THREE.Vector2(240, 1050) } },
-    vertexShader: `attribute vec4 iPos; attribute vec4 iDat; varying vec2 vUv; varying float vA; varying float vD;
-      void main(){ float s=iDat.y, f=iDat.x, col=mod(f,${COLS}.0), row=floor(f/${COLS}.0); vUv=vec2(((s<0.0?1.0-uv.x:uv.x)+col)/${COLS}.0,1.0-(row+1.0-uv.y)/${ROWS}.0);
+  iPos.setUsage(THREE.StreamDrawUsage); iDat.setUsage(THREE.StreamDrawUsage); geo.setAttribute('iPos', iPos); geo.setAttribute('iDat', iDat); geo.instanceCount = CD_GULLS ? NB + NS : N; /* (CD_GULLS: gHole sets it) */
+  const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, fogC: { value: new THREE.Color() }, fogR: { value: new THREE.Vector2(240, 1050) }, ...(CD_GULLS ? { rowsN: { value: ROWS } } : {}) },
+    vertexShader: `${CD_GULLS ? 'uniform float rowsN; ' : ''}attribute vec4 iPos; attribute vec4 iDat; varying vec2 vUv; varying float vA; varying float vD;
+      void main(){ float s=iDat.y, f=iDat.x, col=mod(f,${COLS}.0), row=floor(f/${COLS}.0); vUv=vec2(((s<0.0?1.0-uv.x:uv.x)+col)/${COLS}.0,1.0-(row+1.0-uv.y)/${CD_GULLS ? 'rowsN' : ROWS + '.0'});
         vec4 mv=viewMatrix*vec4(iPos.xyz,1.0); float d=-mv.z; vD=d; vA=iDat.z*smoothstep(900.0,420.0,d);
         vec2 p=position.xy-vec2(0.0,iDat.w); float cr=cos(iPos.w), sr=sin(iPos.w); mv.xy+=vec2(cr*p.x-sr*p.y,sr*p.x+cr*p.y)*abs(s); gl_Position=projectionMatrix*mv; }`,
     fragmentShader: `uniform sampler2D map; uniform vec3 fogC; uniform vec2 fogR; varying vec2 vUv; varying float vA; varying float vD;
@@ -1707,10 +1751,64 @@ __SP.CRITTERS = () => ((() => {
       if (Math.hypot(tu - G.ball.u, tv - G.ball.v) > 5 && SQ_GRASS[lieAt(tu, tv)]) { q.tu = tu; q.tv = tv; q.st = 'run'; q.nx = 'forage'; q.hop = 0; if (SND_SQUIRREL) try { SND.sqRun(q); } catch (e) {} return; } }
     q.t = 1 + R() * 3; };
   const _r = new THREE.Vector3(), _up = new THREE.Vector3(); const TAU = Math.PI * 2;
+  /* CD_GULLS: on Clover Links the sixteen land birds give their places to a few herring gulls (over the sea and the dunes) and two oystercatchers on the beach take two more; the same mesh, the same one draw */
+  const GL = { grown: false, act: false, g: [], o: [], N0: NB + NS }; const _gp = []; /* (_gp: where each gull is, for SND's gull calls) */
+  function gGrow() { if (GLA.grown) return; GLA.grown = true; ROWS = 4; if (mat.uniforms.rowsN) mat.uniforms.rowsN.value = ROWS; /* the atlas's fourth row: painted once, the first time Course 6 is played */
+    if (tex.__rp && !c.width) { tex.needsUpdate = true; return; } /* (MEM_FREE: its canvas has gone: the repaint paints it at the new size) */
+    c.width = FW * COLS; c.height = FW * ROWS; x.lineJoin = x.lineCap = 'round'; paintA(); tex.needsUpdate = true; }
+  const gGH = (u, v, y0) => { let h = 0; try { h = groundHeight(u, v); } catch (e) {} return isFinite(h) ? Math.max(y0, h) : y0; };
+  function gHole() { /* a new hole: CD_GULLS on Clover Links, else as before */
+    GL.act = !!(CD_GULLS && CD_ON && CID === 'countydown' && AUGD && PIN); geo.instanceCount = GL.act ? N : GL.N0; GL.g = []; GL.o = []; _gp.length = 0;
+    for (let i = GL.N0; i < N; i++) { D[i * 4 + 2] = 0; P[i * 4 + 1] = -50; }
+    if (!GL.act) return; gGrow(); const Q = CD_GULLS, Lk = AUGD.lake, y0 = Lk ? Lk.y : 0, Rg = rng(((HOLE && HOLE.n) || 1) * 7919 + 31), sea = Lk ? (Math.sign(Lk.n[0]) || 1) : 1, vL = PIN.v;
+    const n = Math.min(NB, Q.n), cu = v => { try { return centerU(clamp(v, 0, vL)); } catch (e) { return PIN.u * clamp(v / Math.max(1, vL), 0, 1); } };
+    const role = ['sky', 'sea', 'dune', 'sky', 'sea', 'dune', 'sea', 'dune'];
+    for (let i = 0; i < n; i++) { const ro = role[i % role.length] === 'sea' && !Lk ? 'dune' : role[i % role.length], sd = ro === 'dune' ? (Lk ? -sea : (i % 2 ? 1 : -1)) : sea; /* sky: over the hole ahead, low enough to sit in the sky band of the tee view and under the fly-over's camera; sea: out over the shore; dune: over the dunes on the other side */
+      const va = ro === 'sky' ? lerp(vL * .35, vL * .8, Rg()) : lerp(-20, vL + 80, (i + Rg()) / n), ru = (ro === 'sky' ? 18 : 22) + Rg() * (ro === 'sky' ? 16 : 22), rv = ru * (1.15 + Rg() * .5), c0 = cu(va);
+      let off = ro === 'sky' ? Rg() * 25 : Q.side[0] + Rg() * (Q.side[1] - Q.side[0]); if (ro === 'sea') { const us = c0 - Lk.s(c0, va) / Lk.n[0]; off = clamp((us - c0) * sd + 10 + Rg() * 40, 40, Q.side[1] + 90); } /* (out past the shore, but never so far out it can't be seen) */
+      const u0 = c0 + sd * off, hi = ro === 'sky' ? Q.sky[0] + Rg() * (Q.sky[1] - Q.sky[0]) : Q.h[0] + Rg() * (Q.h[1] - Q.h[0]), sp = Q.speed * (.85 + Rg() * .3);
+      GL.g.push({ cu: u0, cv: va, ru, rv, h: gGH(u0, va, y0) + hi, w: sp / ((ru + rv) / 2) * (Rg() < .5 ? -1 : 1), a: Rg() * 6.283, dph: Rg() * 6.283, hang: 0, hold: 0, hT: 4 + Rg() * 14, fN: 0, fT: 1 + Rg() * 6, ph2: 0, rot: 0, turn: 0, bk: 0, sz: Q.sz * (.88 + Rg() * .24) }); }
+    if (!(Q.oyc > 0)) return; const vm = Math.min(vL * .55, 240), um = cu(vm); let best = null; /* the pair: on the beach if it's near the hole; else on the short rough at the dune edge by the drive zone, out of play (oystercatchers feed on short coastal grass too; never in the tall fescue, which would hide them) */
+    if (Lk) { const tu = -Lk.n[1], tv = Lk.n[0], s0 = Lk.s(um, vm), bu = um - Lk.n[0] * s0, bv = vm - Lk.n[1] * s0;
+      for (let k = -12; k <= 12; k++) { const pu = bu + tu * k * 10, pv = bv + tv * k * 10; let s = 30; for (; s >= -60; s -= 1) if (gGH(pu + Lk.n[0] * s, pv + Lk.n[1] * s, -1e9) > y0 + .25) break; if (s < -59 || s > 29) continue;
+        const qu = pu + Lk.n[0] * (s - Q.oycIn), qv = pv + Lk.n[1] * (s - Q.oycIn), h = gGH(qu, qv, -1e9); if (!(h > y0 + .2 && h < y0 + 3.5) || Math.abs(qu - cu(qv)) < 32) continue;
+        const d = Math.hypot(qu - um, qv - vm); if (d < Q.oycBeach && (!best || d < best.d)) best = { d, u: qu, v: qv, tu, tv }; } }
+    if (!best) { const OK = { rough: 1 }; for (const sd of Lk ? [sea, -sea] : [1, -1]) { for (let off = 28; off <= 52 && !best; off += 4) for (let dv = 0; dv <= 60 && !best; dv += 10) for (const z of dv ? [dv, -dv] : [0]) { const qv = vm + z, qu = cu(qv) + sd * off; let lie = ''; try { lie = lieAt(qu, qv); } catch (e) {}
+        if (OK[lie] && Math.abs(gGH(qu + 1, qv, -1e9) - gGH(qu - 1, qv, -1e9)) < .6 && Math.abs(gGH(qu, qv + 1, -1e9) - gGH(qu, qv - 1, -1e9)) < .6) best = { u: qu, v: qv, tu: 0, tv: 1 }; } if (best) break; } }
+    if (!best) return; const nu = best.tv, nv = -best.tu; for (let m = 0; m < Math.min(Q.oyc, N - GL.N0); m++) GL.o.push({ u: best.u + best.tu * m * 1.7 + nu * m * .7, v: best.v + best.tv * m * 1.7 + nv * m * .7, hu: best.u, hv: best.v, st: 'stand', t: .5 + Rg() * 2, f: 59, face: Rg() < .5 ? 1 : -1, tu: 0, tv: 0, n: 0, y: 0, tw: best.tu, tz: best.tv, nu, nv, y0: -1e9 });
+  }
+  function gStep(dt, t) { /* the gulls: slow loops, long glides with now and then a few slow beats, a bank on the turns, and in a breeze, now and then, hanging into the wind */
+    const Q = CD_GULLS, W = G.wind || { mph: 8, ang: 0 }, wu = Math.cos(W.ang), wv = Math.sin(W.ang), mph = W.mph || 0, TAU = Math.PI * 2;
+    for (let i = 0; i < NB; i++) { const j = i * 4, g = GL.g[i]; if (!g) { D[j + 2] = 0; P[j + 1] = -50; continue; }
+      g.hT -= dt; if (g.hT <= 0) { if (g.hold) { g.hold = 0; g.hT = 12 + R() * 20; } else if (mph >= Q.hangMph && R() < .65) { g.hold = 1; g.hT = 4 + R() * 5; } else g.hT = 6 + R() * 10; }
+      g.hang += ((g.hold ? 1 : 0) - g.hang) * Math.min(1, dt * .8); const sp = 1 - g.hang; g.a += g.w * sp * dt;
+      const dr = Math.sin(t * .021 + g.dph) * Q.drift * Math.min(1, mph / 12), u = g.cu + Math.cos(g.a) * g.ru + wu * dr, v = g.cv + Math.sin(g.a) * g.rv + wv * dr; /* (the loop wanders downwind and back with the breeze) */
+      let fu = -Math.sin(g.a) * g.ru * Math.sign(g.w), fv = Math.cos(g.a) * g.rv * Math.sign(g.w); const fl = Math.hypot(fu, fv) || 1; fu = fu / fl * sp - wu * g.hang; fv = fv / fl * sp - wv * g.hang; /* the way it faces: along its loop, or into the wind as it hangs */
+      const vx = fu * _r.x - fv * _r.z, vy = fu * _up.x - fv * _up.z, k = Math.min(1, Math.hypot(vx, vy) / (Math.hypot(fu, fv) || 1e-6) * 1.6);
+      let goal = Math.atan2(vy, vx) - Math.PI / 2; goal = k * Math.atan2(Math.sin(goal), Math.cos(goal)); let d = goal - g.rot; d = Math.atan2(Math.sin(d), Math.cos(d)); const st = d * Math.min(1, dt * 2.5); g.rot += st;
+      if (dt > 0) g.turn += (st / dt - g.turn) * Math.min(1, dt * 2); if (Math.abs(g.turn) > Q.bank) g.bk = Math.sign(g.turn); else if (Math.abs(g.turn) < Q.bank * .55) g.bk = 0; /* (banked while it turns on screen; a little hysteresis) */
+      let fr = 56, lift = 0; const sz = g.sz;
+      if (g.fN > 0) { g.ph2 += dt * Q.rate * (1 + g.hang * .4); if (g.ph2 >= TAU * 1.25) { g.ph2 -= TAU; if (--g.fN <= 0) g.fT = 3 + R() * 8; } if (g.fN > 0) { fr = 48 + Math.floor(g.ph2 / TAU * 8) % 8; lift = Math.sin(g.ph2) * .05 * sz; } } /* a few slow beats, from wings level to wings level */
+      else { g.fT -= dt; if (g.fT <= 0) { g.fN = 2 + (R() * 3 | 0); g.ph2 = TAU * .25; } fr = g.hang > .55 ? 58 : g.bk ? 57 : 56; }
+      const h = g.h + Math.sin(t * .23 + g.dph) * 2.5 + Math.sin(t * 1.6 + g.dph) * .3 * g.hang + lift;
+      let al = 1; if (Q.aimFade && G.aimT > .02 && !MENU.on) { const below = smooth(4, -2, h - camera.position.y); al = 1 - smooth(.15, .7, G.aimT) * below; } /* the aim view looks down on the course: a gull below the camera would sit on the grass under the aim, so it fades out there */
+      P[j] = u; P[j + 1] = h; P[j + 2] = -v; P[j + 3] = g.rot; D[j] = fr; D[j + 1] = sz * (fr === 57 && g.bk < 0 ? -1 : 1); D[j + 2] = al; D[j + 3] = .5;
+      const q = _gp[i] || (_gp[i] = { x: 0, y: 0, z: 0 }); q.x = u; q.y = h; q.z = -v; }
+    _gp.length = GL.g.length; }
+  function oStep(dt) { /* the oystercatchers: stand, walk a few steps along the tideline, probe the sand; a ball that lands near them puts them up, and they fly off low along the shore */
+    const Q = CD_GULLS; for (let m = 0; m < N - GL.N0; m++) { const j = (GL.N0 + m) * 4, q = GL.o[m]; if (!q || q.st === 'gone') { D[j + 2] = 0; P[j + 1] = -50; continue; }
+      if (q.st !== 'fly' && G.ball && Math.hypot(G.ball.u - q.u, G.ball.v - q.v) < Q.flush) { for (const o of GL.o) if (o.st !== 'gone') { o.st = 'fly'; o.t = 0; const s = (G.ball.u - o.u) * o.tw + (G.ball.v - o.v) * o.tz >= 0 ? -1 : 1; o.tu = o.tw * s; o.tv = o.tz * s; } }
+      q.t -= dt;
+      if (q.st === 'fly') { q.t += 2 * dt; q.u += q.tu * 9 * dt; q.v += q.tv * 9 * dt; q.y = Math.min(4, q.y + dt * 3); q.f = (q.t * 7 | 0) % 2 ? 63 : 62; q.face = (q.tu * _r.x - q.tv * _r.z) >= 0 ? 1 : -1; if (q.t > 7) q.st = 'gone'; }
+      else if (q.st === 'walk') { const du = q.tu - q.u, dv = q.tv - q.v, L = Math.hypot(du, dv), s = .7 * dt; q.n += dt; q.f = (q.n * 5.5 | 0) % 2 ? 61 : 59; if (L <= s) { q.u = q.tu; q.v = q.tv; q.st = 'stand'; q.t = .8 + R() * 2.5; q.f = 59; } else { q.u += du / L * s; q.v += dv / L * s; q.face = (du * _r.x - dv * _r.z) >= 0 ? 1 : -1; } }
+      else if (q.st === 'probe') { q.n -= dt; if (q.n <= 0) { q.f = q.f === 60 ? 59 : 60; q.n = q.f === 60 ? .35 + R() * .5 : .25 + R() * .4; } if (q.t <= 0) { q.st = 'stand'; q.f = 59; q.t = .6 + R() * 2; } }
+      else if (q.t <= 0) { const r = R(); if (r < .5) { const a = (R() - .5) * 7, b = (R() - .5) * 1.4; let tu = q.hu + q.tw * a + q.nu * b, tv = q.hv + q.tz * a + q.nv * b; if (Math.hypot(tu - q.u, tv - q.v) < .8) { tu = q.u + q.tw * 2; tv = q.v + q.tz * 2; } q.tu = tu; q.tv = tv; q.st = 'walk'; q.n = 0; }
+        else if (r < .85) { q.st = 'probe'; q.t = 1.5 + R() * 2.5; q.n = 0; q.f = 59; } else { q.face *= -1; q.t = .8 + R() * 2; } }
+      P[j] = q.u; P[j + 1] = gGH(q.u, q.v, q.y0) + q.y - .02; P[j + 2] = -q.v; P[j + 3] = 0; D[j] = q.f; D[j + 1] = Q.oycSz * q.face; D[j + 2] = 1; D[j + 3] = 0; } }
   function update(dt, t) {
     if (RM) dt *= .5;
     _r.set(1, 0, 0).applyQuaternion(camera.quaternion); _up.set(0, 1, 0).applyQuaternion(camera.quaternion);
-    for (let i = 0; i < NB; i++) { const b = birds[i], f = b.f, a = f.ph + t * f.w - b.k * (f.gap || .018); // follow-the-leader along the loop
+    if (GL.act) gStep(dt, t); else /* CD_GULLS */ for (let i = 0; i < NB; i++) { const b = birds[i], f = b.f, a = f.ph + t * f.w - b.k * (f.gap || .018); // follow-the-leader along the loop
       const u = f.cu + Math.cos(a) * f.ru + b.ou + Math.sin(t * .4 + b.fl) * 2, v = f.cv + Math.sin(a) * f.rv + b.ov;
       const glide = Math.sin(t * .35 + b.glide) > (f.hawk ? -.55 : .45); /* an eight-step wingbeat, with long glides between */
       if (!glide) b.ph2 = (b.ph2 + dt * b.rate) % TAU; const sz = (f.s || 2.6) * b.sz, hb = f.h + b.oh + Math.sin(t * .7 + b.fl) * 1.2, h = hb + (glide ? 0 : Math.sin(b.ph2) * .07 * sz); /* the body lifts a touch on each downstroke */
@@ -1727,10 +1825,11 @@ __SP.CRITTERS = () => ((() => {
       else { const du = q.tu - q.u, dv = q.tv - q.v, L = Math.hypot(du, dv), sp = 4.2 * dt; frame = 1; q.hop += dt * 5.5; lift = Math.abs(Math.sin(q.hop * Math.PI)) * .22;
         if (L <= sp) { q.u = q.tu; q.v = q.tv; q.st = 'sit'; q.t = 1.5 + R() * 4; lift = 0; } else { q.u += du / L * sp; q.v += dv / L * sp; q.face = (du * _r.x - dv * _r.z) >= 0 ? 1 : -1; } }
       const ok = q.u < 1e8; P[i * 4] = ok ? q.u : 0; P[i * 4 + 1] = ok ? groundHeight(q.u, q.v) + lift - .02 : -50; P[i * 4 + 2] = ok ? -q.v : 0; P[i * 4 + 3] = 0; D[i * 4] = frame; D[i * 4 + 1] = .62 * q.face; D[i * 4 + 2] = ok ? 1 : 0; D[i * 4 + 3] = 0; }
+    if (GL.act) oStep(dt); /* CD_GULLS */
     if (scene.fog) { mat.uniforms.fogC.value.copy(scene.fog.color); mat.uniforms.fogR.value.set(scene.fog.near, scene.fog.far); }
     iPos.needsUpdate = true; iDat.needsUpdate = true;
   }
-  return { update, hole() { place(); for (const q of sqs) q.u = 1e9; }, sqs }; /* (sqs: SND_SQUIRREL reads where they are) */ /* a new hole: the flocks move over it, the squirrels find new trees */
+  return { update, hole() { place(); for (const q of sqs) q.u = 1e9; if (CD_GULLS) gHole(); /* CD_GULLS */ }, sqs, get gulls() { return GL.act ? _gp : null; } }; /* (sqs: SND_SQUIRREL reads where they are) */ /* a new hole: the flocks move over it, the squirrels find new trees */
 })());
 const CONFETTI_LEAN = true; /* cf585 (Neil: frame rate drops at the hole-out confetti): every frame rebuilt the matrix (Euler -> quaternion -> compose -> copy) of all 420 pieces for 5 s, even the ones not flying this time (a par flies 40: 380 at scale 0 every frame), the second pop's pieces still waiting in the cup, and pieces lying settled on the grass. Those matrices are the same as last frame, so they're skipped until they change (a waiting piece until it starts, a settled one until its fade starts); every piece is written on the first frame. The buffer the GPU draws is the same. false = as v585 */
 const HOLE_CALM = true; /* cf585: the next hole's background build (calm frames only) already waited out the roll and the card's camera move (~2.7 s from holed), then ran its slices (4.5 ms budget, single steps longer) under the confetti's last ~2.5 s. Now it also waits while the confetti is in the air (5 s from the pop). A tap on Next before it's done builds it under the loading pill exactly as before (that path ignores calm). false = as v585 */
@@ -2536,6 +2635,40 @@ __SP.SND = () => ((() => {
     return te - t;
   }
 
+  /* ---------- CD_GULLS: Clover Links' seaside calls, made here like the other birds (no recordings): a herring gull's "kyow" / laugh and a distant curlew's "cour-lee" ---------- */
+  function gullCall(c, o, t, pan, vol, lp) { /* a buzzy, nasal sawtooth through two formants, its pitch flung up and falling away; one oscillator, one envelope, every note on the same lanes. Returns its length (s) */
+    const x = vox(c, o, vol, lp, pan), s = c.createOscillator(), f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), g2 = c.createGain(), g = c.createGain(), v = c.createOscillator(), vg = c.createGain();
+    s.type = 'sawtooth'; f1.type = f2.type = 'bandpass'; f1.frequency.value = rr(1500, 1800); f1.Q.value = 2.2; f2.frequency.value = rr(2900, 3400); f2.Q.value = 3.5; g2.gain.value = .55;
+    s.connect(f1); f1.connect(g); s.connect(f2); f2.connect(g2); g2.connect(g); g.connect(x); v.frequency.value = rr(55, 80); vg.gain.value = rr(18, 34); v.connect(vg); vg.connect(s.frequency); /* (a little rasp) */
+    const F = s.frequency, A = g.gain; A.setValueAtTime(0, t); F.setValueAtTime(700, t); let te = t;
+    const note = (t0, fa, fb, fc, d, a) => { F.setValueAtTime(fa, t0); F.exponentialRampToValueAtTime(fb, t0 + d * .22); F.exponentialRampToValueAtTime(fc, t0 + d); A.setValueAtTime(0, t0); A.linearRampToValueAtTime(a, t0 + Math.min(.03, d * .2)); A.setValueAtTime(a, t0 + d * .55); A.linearRampToValueAtTime(0, t0 + d); te = Math.max(te, t0 + d); };
+    const f = rr(560, 680), r = R();
+    if (r < .45) { /* the long call: a drawn-out "kyaaow", then a run of shorter ones, falling and fading */ let t0 = t; note(t0, f * 1.05, f * 1.9, f * 1.15, rr(.42, .55), 1); t0 = te + rr(.08, .14); const n = 2 + (R() * 4 | 0);
+      for (let i = 0; i < n; i++) { const d = rr(.16, .22), k = 1 - i * .1; note(t0, f * 1.1 * k, f * 1.75 * k, f * 1.2 * k, d, .75 * (1 - i / (n + 1) * .6)); t0 = te + rr(.07, .12); } }
+    else if (r < .8) { /* one or two plaintive "kyow"s */ note(t, f, f * 1.8, f * 1.1, rr(.3, .4), .9); if (R() < .6) note(te + rr(.25, .5), f * .97, f * 1.75, f * 1.05, rr(.28, .36), .7); }
+    else { /* a quick "ha-ha-ha" */ let t0 = t; const n = 3 + (R() * 3 | 0); for (let i = 0; i < n; i++) { note(t0, f * 1.3, f * 1.6, f * 1.25, .1, .7 * (1 - i * .1)); t0 = te + rr(.05, .08); } }
+    s.start(t); s.stop(te + .05); v.start(t); v.stop(te + .05); return te - t;
+  }
+  function curlewCall(c, o, t, pan, vol, lp) { /* the curlew: a clear, rising whistle "cour-lee", two or three times, or now and then its bubbling song (rising notes that run into a trill); far off: dull and with an echo off the water. Returns its length (s) */
+    const x = vox(c, o, vol, lp, pan), s = c.createOscillator(), h = c.createOscillator(), hg = c.createGain(), g = c.createGain(), v = c.createOscillator(), vg = c.createGain(), dl = c.createDelay(.6), dg = c.createGain();
+    s.type = h.type = 'sine'; hg.gain.value = .12; h.connect(hg); s.connect(g); hg.connect(g); g.connect(x); v.frequency.value = rr(5, 7); vg.gain.value = rr(12, 22); v.connect(vg); vg.connect(s.frequency); /* (a slow waver) */
+    dl.delayTime.value = rr(.22, .32); dg.gain.value = .22; g.connect(dl); dl.connect(dg); dg.connect(x); /* the echo */
+    const F = s.frequency, H = h.frequency, A = g.gain; A.setValueAtTime(0, t); F.setValueAtTime(1800, t); H.setValueAtTime(3600, t); let te = t;
+    const note = (t0, fa, fb, d, a, at) => { for (const [P, k] of [[F, 1], [H, 2]]) { P.setValueAtTime(fa * k, t0); P.exponentialRampToValueAtTime(fb * k, t0 + d); } A.setValueAtTime(0, t0); A.linearRampToValueAtTime(a, t0 + d * (at || .3)); A.setValueAtTime(a, t0 + d * .7); A.linearRampToValueAtTime(0, t0 + d); te = Math.max(te, t0 + d); };
+    const b = rr(1750, 1950);
+    if (R() < .7) { const n = 2 + (R() < .5 ? 1 : 0); let t0 = t; for (let i = 0; i < n; i++) { note(t0, b, b * 1.12, rr(.26, .32), .7, .35); note(te + rr(.06, .1), b * 1.1, b * rr(1.42, 1.52), rr(.4, .5), 1, .25); t0 = te + rr(.45, .7); } }
+    else { let t0 = t, d = .3; for (let i = 0; i < 6; i++) { note(t0, b * (1 + i * .05), b * (1.18 + i * .06), d, .55 + i * .07, .3); t0 = te + .07; d *= .86; } for (let i = 0; i < 12; i++) { const f = b * rr(1.5, 1.58); note(t0, f, f * .97, .045, .8 * (1 - i / 16), .3); t0 += .055; } }
+    for (const z of [s, h, v]) { z.start(t); z.stop(te + .05); } return te - t;
+  }
+  const _gv = typeof THREE === 'object' ? new THREE.Vector3() : null;
+  function seaCall() { /* CD_GULLS: a gull (from where one is flying, if one is about) or, less often, a far-off curlew, in place of the woodland birds on Clover Links. Same bus and gate as the birds */
+    const Q = CD_GULLS.snd, t = ac.currentTime + .05, o = amb || bus;
+    if (R() < Q.curlewP) { curlewCall(ac, o, t, rr(-.75, .75), Q.curlew, Q.curlewLp); N.curlew = (N.curlew || 0) + 1; return; }
+    let pan = rr(-.6, .6), k = 1, lp = Q.gullLp; try { const L = CRITTERS.gulls; if (L && L.length && _gv) { const p = L[R() * L.length | 0], w = where(_gv.set(p.x, p.y, p.z)); pan = w.pan * 1.3; k = .55 + .45 * w.g; lp = Math.min(lp, w.lp); } } catch (e) {}
+    const d = gullCall(ac, o, t, pan, Q.gull * k, lp); N.gull = (N.gull || 0) + 1;
+    if (R() < Q.answer) gullCall(ac, o, t + d + rr(.4, 1.4), -pan * .7, Q.gull * k * rr(.55, .8), lp); /* now and then another answers */
+  }
+
   /* ---------- nature: rare layers under the birds (each a few nodes; the crackle and the taps are drawn on one gain's automation) ---------- */
   function loopNoise(c, t, end) { const s = c.createBufferSource(); s.buffer = noise(c); s.loop = true; s.start(t, R() * 1.5); s.stop(end + .05); return s; }
   function windSoft(c, o, t, pan, p) { /* WIND_SOFT: a gust through the pines: low-passed noise (two in a row, the cutoff opening with the gust), a faint air on top only at the peak, one smooth envelope; level and brightness from the mph */
@@ -2763,6 +2896,7 @@ __SP.SND = () => ((() => {
         const ks = (SND_BIRDS_MORE ? BIRDS : BIRDS.slice(0, 4)).map(k => [k, R()]).sort((a, b) => a[1] - b[1]).map(a => a[0]), n = SND_BIRDS_MORE ? 3 + (R() < .5 ? 1 : 0) : 3;
         flock = ks.slice(0, n).map((k, i) => ({ k, pan: (i / (n - 1) * 2 - 1) * rr(.5, .75) + rr(-.12, .12), v: rr(.03, .055) })); flockT = now; flockL = rr(55000, 95000); }
       let b = flock[R() * flock.length | 0]; if (b === lastB) b = flock[(flock.indexOf(b) + 1 + (R() * (flock.length - 1) | 0)) % flock.length]; lastB = b; /* never the same bird twice running */
+      if (CD_GULLS && CD_GULLS.snd && CD_ON && CID === 'countydown') { seaCall(); birdTO = setTimeout(birdTick, rr(CD_GULLS.snd.gap[0], CD_GULLS.snd.gap[1])); return; } /* CD_GULLS: Clover Links' gulls and curlews, in place of the woodland birds */
       if (SND_SQUIRREL && SQ_CALL(SND_SQUIRREL)) { let hit = false; try { for (const q of CRITTERS.sqs) if (sqTry(q)) { hit = true; break; } } catch (e) {} if (hit) { birdTO = setTimeout(birdTick, rr(3500, 9500)); return; } } /* SND_SQUIRREL: a call instead of this bird */
       const t = ac.currentTime + .05, d = bird(ac, amb || bus, t, b.k, b.pan, b.v); N.bird++;
       if (R() < .3) { const b2 = flock.find(f => f !== b && f.k === b.k) || b; bird(ac, amb || bus, t + d + rr(.6, 1.5), b.k, b2 === b ? -b.pan * .8 : b2.pan, b.v * rr(.6, .9)); } /* now and then another answers from across the way */
@@ -2839,6 +2973,8 @@ __SP.SND = () => ((() => {
       else if (spec.k === 'lip') lip(c, o, t, 1);
       else if (spec.k === 'squirrel') squirrel(c, o, t, spec.kind, spec.pan || 0, spec.g ?? 1);
       else if (spec.k === 'honk') for (const [dt, k] of spec.seq) honkAt(c, o, t + dt, .3 * k, 4200, 0);
+      else if (spec.k === 'gull') gullCall(c, o, t, spec.pan || 0, spec.v ?? .05, spec.lp || 0); /* CD_GULLS (listening) */
+      else if (spec.k === 'curlew') curlewCall(c, o, t, spec.pan || 0, spec.v ?? .035, spec.lp || 0);
       else if (spec.k === 'bird') bird(c, o, t, spec.kind, spec.pan || 0, spec.v || .05);
       else if (spec.k === 'mix') { let fh = null; for (const [dt, sp] of spec.seq) { if (sp.k === 'strike') { strike(c, o, t + dt, sp.s); if (sp.s.fire) { ignite(c, o, t + dt); fh = fire(c, o, t + dt, sp.s.fire); } } else if (sp.k === 'quench') quench(fh, t + dt); else if (sp.k === 'land') land(c, vox(c, o, sp.g ?? 1, sp.lp || 0, sp.pan || 0), t + dt, sp.L, sp.s); else if (sp.k === 'cup') cup(c, o, t + dt, 1); else if (sp.k === 'bird') bird(c, o, t + dt, sp.kind, sp.pan || 0, sp.v || .045); else if (sp.k === 'nature') nature(c, o, t + dt, sp.kind, sp.pan || 0, sp.p || null); else if (sp.k === 'squirrel') squirrel(c, o, t + dt, sp.kind, sp.pan || 0, sp.g ?? 1); } }
       else if (spec.k === 'nature') nature(c, o, t, spec.kind, spec.pan || 0, spec.p || null);
