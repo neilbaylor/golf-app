@@ -718,12 +718,13 @@ def main(out, holes):
 if __name__ == '__main__':
     out = sys.argv[1]; holes = [int(x) for x in (sys.argv[2] if len(sys.argv) > 2 else '1,2,3,4,5,6,7,8,9').split(',')]
     D = main(out, holes)
-    crest = os.popen('python3 ' + os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crest_placeholder.py')).read().strip()
+    _cw = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'clover_links_crest.webp')  # v1.72: Neil's Clover Links crest
+    crest = ('data:image/webp;base64,' + base64.b64encode(open(_cw, 'rb').read()).decode()) if os.path.exists(_cw) else os.popen('python3 ' + os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crest_placeholder.py')).read().strip()
     assert crest.startswith('data:image/png;base64,')
     js_m = "const CD_MTN = " + json.dumps(MDEM, separators=(',', ':')) + "; /* CD_DEM: the Mournes, Copernicus GLO-30 (course-local 10 m units east, north; metres up) */\n"
     js = ("'use strict'; /* Tee Party: course `countydown` (Course 6, its own link only: CD_ON). Ground: 2021 NI 3D Coastal Survey LiDAR DTM, contains public sector information licensed under the Open Government Licence v3.0; "
           "map data (c) OpenStreetMap contributors (ODbL). Built by tools/countydown/build_cd.py */\n"
-          "const CD_LOGO = '" + crest + "'; /* a plain placeholder crest (tools/countydown/crest_placeholder.py) until Neil draws one */\n"
+          "const CD_LOGO = '" + crest + "'; /* Neil's Clover Links crest (v1.72; tools/art/clover_links_crest.webp) */\n"
           "const CD_HOLES = " + json.dumps(D, separators=(',', ':'), ensure_ascii=False) + ";\n" + js_m)
     open(out, 'w', encoding='utf-8').write(js)
     print('wrote', out, os.path.getsize(out))
