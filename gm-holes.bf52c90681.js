@@ -783,6 +783,7 @@ function outlineGap(u, v, e) { if (inPoly(u, v, e.sm)) return 0; let d2 = 1e18; 
    If the Hunt's hole 1 is already on screen (the home screen's), rebuild it: HOLESYS.go('hunt', 1, [], then, { fresh: true }). PINS.seed() reads the seed.
    Every pin carries its third (PIN.third: 'front' | 'middle' | 'back', by depth along the line of play) for the fly-over's label (PIN_LABEL). */
 const PIN_SLOPE_MAX = .065; /* Neil 11-28 12:55 (OslerBrook 3's back pins sat on 9-11% slopes; 'yes' to a slope limit): a rotating pin (Hunt, OslerBrook) never goes on a spot steeper than this (rise per yard; the other pins measured 0.1-5.5%). The same seed still gives every phone in a room the same pins. 0 = as v622 */
+const PIN_NEAR = true; /* v1.83 PIN_NEAR: no legal spot in the pin's third: look on toward the green's middle, a tenth of its depth at a time (was: the flattest of the first 16, over PIN_SLOPE_MAX). false = as v1.82 */
 const AUG_SUNDAY_PINS = true, HUNT_PIN_ROT = true; /* undo switches: false = the old pins (Augusta's data pins, 18's custom -4.0, 364.5; the Hunt's fixed ones) */
 const OSL_PIN_ROT = true; /* hb618 (Neil 11-28): OslerBrook's pins rotate like the Hunt's (HUNT_PIN_ROT: front -> middle -> back through the round, a random flat-ish spot at least 3 yds in), on its own round seed (the Hunt's isn't touched: a rebuild of one course never moves the other's pins); its hole 1 is kept and dealt new pins at Play as the Hunt's (HUNT_PIN_AT_PLAY), and an MP room seeds it too (MP_PIN_SEED). false = OslerBrook's data pins, as v618 */
 const pinRot = cid => (cid === 'hunt' && HUNT_PIN_ROT) || (cid === 'osler' && OSL_PIN_ROT);
@@ -826,6 +827,8 @@ __SP.PINS = () => ((() => {
     try { for (const c of C) c.s = Math.round(slopeAt(c.u, c.v) * 1e4); } catch (e) { late.on = true; for (const c of C) c.s = 0; } /* the page's first hole is built before its ground code exists: picked again just after (PINS.late) */
     if (PIN_SLOPE_MAX && !late.on) { const cap = PIN_SLOPE_MAX * 1e4; let ok = C.filter(c => c.s <= cap); /* PIN_SLOPE_MAX: no pin on a spot steeper than this */
       if (!ok.length) { for (let j = 0; j < 600 && ok.length < 8; j++) { const t = lo + R() * (hi - lo), s = s0 + R() * (s1 - s0), u = f[0] * t + r[0] * s, v = f[1] * t + r[1] * s; if (edgeD(P, u, v) < 2) continue; const q = { u, v, s: Math.round(slopeAt(u, v) * 1e4) }; if (q.s <= cap) ok.push(q); } } /* (none in the first 16: look harder in the same third, at least 2 yds in) */
+      if (PIN_NEAR && !ok.length) { const dir = k === 2 ? -1 : 1, st = (b - a) / 10; let near = dir > 0 ? hi : lo; /* PIN_NEAR */
+        for (let g = 0; g < 7 && !ok.length; g++, near += dir * st) for (let j = 0; j < 160 && ok.length < 8; j++) { const t = near + dir * R() * st, s = s0 + R() * (s1 - s0), u = f[0] * t + r[0] * s, v = f[1] * t + r[1] * s; if (edgeD(P, u, v) < 2) continue; const q = { u, v, s: Math.round(slopeAt(u, v) * 1e4) }; C.push(q); if (q.s <= cap) ok.push(q); } }
       if (ok.length) C = ok; else { C.sort((p, q) => p.s - q.s); C = C.slice(0, 1); } } /* (still none: the flattest spot found) */
     C.sort((p, q) => p.s - q.s); C = C.slice(0, Math.max(1, Math.ceil(C.length / 2))); /* the flatter half */
     const c = C[Math.floor(R() * C.length)]; return { u: c.u, v: c.v, third: THIRDS[k] }; }
