@@ -573,7 +573,8 @@ function frame(now) {
     let onG = G.lie === 'green';
     if (G.view === 'flight') { const S = G.shot; if (!S || S.phase === 'air') G._rdG = false; else if ((G._rdF = ((G._rdF || 0) + 1) % 6) === 1) G._rdG = lieAt(ball.position.x, -ball.position.z) === 'green'; onG = !!S && (S.putt || !!G._rdG || !!(READ_AIR && G._rdK)); } // lie check only every 6th frame (READ_AIR: arrows up at the strike stay up)
     else { G._rdG = false; G._rdK = (GC_SCRATCH && GC_SCRATCH.frame ? GCF_RD : ['putt', 'pitch', 'flop', 'sand']).includes(G.mode); }
-    READ.update(dt, onG || FLY.green || (G.view !== 'flight' && (G.aimT > .4 || (GC_SCRATCH && GC_SCRATCH.frame ? GCF_RD : ['putt', 'pitch', 'flop', 'sand']).includes(G.mode)))); }
+    if (G.view !== 'flight') G._rdP = !!(READ_APP && !G._rdK && G.mode !== 'chip' && !FLY.on && Math.hypot(PIN.u - G.ball.u, PIN.v - G.ball.v) <= READ_APP); /* READ_APP: held through the flight */
+    READ.update(dt, onG || G._rdP || FLY.green || (G.view !== 'flight' && (G.aimT > .4 || (GC_SCRATCH && GC_SCRATCH.frame ? GCF_RD : ['putt', 'pitch', 'flop', 'sand']).includes(G.mode))), G._rdP && !(G.view !== 'flight' && G.aimT > .4)); }
   updateCull();
   { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; if (LOOK_COURSE && TINT.fk !== 1) { scene.fog.near *= TINT.fk; scene.fog.far *= TINT.fk; } } HLOOK.set(false); /* HOME_LOOK: the course's own look in play */ // the higher the camera, the thinner the haze
   if (SHADER_WARM_PLAY && SWP.q) swpFrame(!HOLESYS.busy && G.view !== 'flight' && SW.phase === 'idle' && !FLY.on && !G.camTween && !G.drop); /* SHADER_WARM_PLAY (play: a still moment, before this frame's draw) */

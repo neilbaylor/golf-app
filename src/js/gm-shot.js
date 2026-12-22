@@ -1565,10 +1565,10 @@ __SP.READ = () => ((() => {
   const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), qn = new THREE.Quaternion(), nrm = new THREE.Vector3(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   let on = false;
   const qr = gd => { qt.setFromAxisAngle(up, Math.atan2(gd.u, -gd.v) + Math.PI / 2); qn.setFromUnitVectors(up, nrm.set(-gd.u, 1, gd.v).normalize()); qt.premultiply(qn); }; /* READ_HID: the arrow's turn (as v868's two lines) */
-  function update(dt, show) {
+  function update(dt, show, bare) { /* (bare: READ_APP: the arrows without the grid) */
     if (show !== on) { on = show; mesh.visible = show; }
     if (only !== FLY.on) { only = FLY.on; P.forEach(q => { q.life = q.max + 1; }); } /* switching between the green alone and the full band: re-seed the arrows */
-    grid.visible = show && !only; gridG.visible = show && only;
+    grid.visible = show && !only && !bare; gridG.visible = show && only;
     if (!on) return;
     const ZC = FLY.on ? 12 : 5; /* from the drone, way up the hole, the arrows grow so the green still reads */
     READ_ZS = Math.min(ZC, Math.max(1, camera.position.distanceTo(_gc.set(GREEN.c[0], groundHeight(GREEN.c[0], GREEN.c[1]), -GREEN.c[1])) / 26));
