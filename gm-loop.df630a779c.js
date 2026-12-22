@@ -15,6 +15,9 @@ const TERR_ROW1 = true;
 const SWAP_SETTLE = { ms: 4000 }; 
 const HOME_SPREAD = { free: 400 }; 
 const HOMSP = { free: 0 }; 
+const UP_CAP = { mb: 2 }; 
+const UPC = { b: 0, last: 0 }; 
+const upSent = n => { UPC.b += n; UPC.last = n; }, upFull = () => !!UP_CAP && UPC.b > 0 && UPC.b + UPC.last > UP_CAP.mb * 1048576;
 const BOOT_AHEAD_HOLD = true;
 let BOOT_AHEAD_ON = false; 
 const WAIT_DONE_NEXT = { ms: 2 }; 
@@ -65,7 +68,7 @@ __SP.HOLESYS = () => ((() => {
     const T = new Set(), add = t => { if (t && t.isTexture && (!SHARED.has(t) || (t.__upOnce && renderer.properties.get(t).__version !== t.version) || t.__tw || t.__twUp)) T.add(t); };  
     HS.group.traverse(o => { for (const m of [].concat(o.material || [])) { for (const k in m) add(m[k]); if (m.uniforms) for (const k in m.uniforms) add(m.uniforms[k].value); } });
     if (TUT_PRE && TUT_PRE.flag && FLAG_PRE && !HS.ud.flag && CID === 'tut') HS.ud.flag = flag.pre();  if (FLAG_PRE && HS.ud.flag) { add(HS.ud.flag.ft); add(HS.ud.flag.ftB); } if (TUT_PRE && TUT_PRE.geese && HS.ud.geese) for (const t of GEESE.texs()) { T.add(t); GEESE.sent(t, true); }  
-    for (const t of T) { if (t.__tw) yield* MAPW.twApply(t); t.__twUp = false; if (t.__twBm) { t.__twBm = false; yield* twStripG(t); continue; }  if (MAP_DIRECT && t.image && t.image.__direct) { yield* mapStripsD(t); continue; }  if (MAP_STRIPS && stripsOK(t)) { yield* mapStrips(t); continue; }  if (TEX_STRIP && S4_BG && !BUILD_SYNC && texStripOK(t)) { yield* texStripG(t); continue; }  yield; try { renderer.initTexture(t); } catch (e) {} }
+    for (const t of T) { if (t.__tw) yield* MAPW.twApply(t); t.__twUp = false; if (t.__twBm) { t.__twBm = false; yield* twStripG(t); continue; }  if (MAP_DIRECT && t.image && t.image.__direct) { yield* mapStripsD(t); continue; }  if (MAP_STRIPS && stripsOK(t)) { yield* mapStrips(t); continue; }  if (TEX_STRIP && S4_BG && !BUILD_SYNC && texStripOK(t)) { yield* texStripG(t); continue; }  yield; try { renderer.initTexture(t); const im = t.image; if (im && im.width) upSent(im.width * im.height * 4);  } catch (e) {} }
     let AL = null; if (ASYNC_COMPILE) { yield; AL = acKick(HS.group); yield* acWaitG(AL); } 
     yield; scene.add(HS.group); try { if (ASYNC_COMPILE && ASYNC_COMPILE.only) acCompile(AL ? AL.objs : HS.group); else renderer.compile(scene, camera); } catch (e) {} finally { scene.remove(HS.group); } 
     yield; if (WARM_SPLIT) yield* warmG(HS.group); else warm(HS.group); if (PROG_PIN) pinProgs(); }
@@ -216,7 +219,7 @@ __SP.HOLESYS = () => ((() => {
       if (BUILD_ADAPT && (cm || bz)) budget = adaptB(cm); else if (WAIT_SLICE && W && budget === BUDGET.wait) budget = waitB(); else if (WAIT_SLICE && budget === BUDGET.home) budget = WAIT_HOME_PILL && W && MENU.on && want.pill ? waitB() : Math.min(BUDGET.home, waitB());   if (INTRO_WAIT_ALL && INTRO.hold && !W) budget = Math.max(budget, waitB()); 
       if (BUILD_DEADLINE && !W && (cm || bz) && !MENU.on && G.ball && (G.mode === 'putt' || G.lie === 'green')) budget = Math.max(budget, BUILD_DEADLINE.k * FB.iv - ownMs()); 
       if (budget < .5) return; const one = bz && HD.gpu, t0 = performance.now(); 
-      if (BUILD_FIT && !W) { let ls = 0; do { const s0 = performance.now(); step(HD); ls = performance.now() - s0; } while (!HD.ready && !HD.idle && !one && performance.now() - t0 + ls < budget); } 
+      if (BUILD_FIT && !W) { let ls = 0; UPC.b = 0; do { const s0 = performance.now(); step(HD); ls = performance.now() - s0; } while (!HD.ready && !HD.idle && !one && (hm || !upFull())  && performance.now() - t0 + ls < budget); } 
       else do step(HD); while (!HD.ready && !HD.idle && !one && performance.now() - t0 < budget);
       if (fbOn) { const d = performance.now() - t0, k = W ? 'wait' : bz ? 'busy' : 'calm'; FB.bt += d; FB.st[k]++; FB.st[k + 'Ms'] += d; }
       if (W && want.pill) PILL.set(HD.n / est); }

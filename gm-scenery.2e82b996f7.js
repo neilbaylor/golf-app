@@ -3366,8 +3366,8 @@ function* mapStrips(t) {
   const bind = () => { renderer.state.activeTexture(gl.TEXTURE0); renderer.state.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); };
   try { bind(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     const SR = BUILD_SLICE4 && S4_BG ? Math.max(32, Math.min(MAP_STRIPS, Math.floor(131072 / w))) : MAP_STRIPS; 
-    for (let y = 0; y < h; y += SR) { yield; const n = Math.min(SR, h - y), d = cx.getImageData(0, y, w, n).data; bind(); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, h - y - n, w, n, gl.RGBA, gl.UNSIGNED_BYTE, d); if (MAP_TRANSFER && d.buffer.transfer) try { d.buffer.transfer(0); } catch (e) {} } 
-    yield; bind(); gl.generateMipmap(gl.TEXTURE_2D); P.__maxMipLevel = Math.log2(Math.max(w, h)); if (t.onUpdate) t.onUpdate(t); 
+    for (let y = 0; y < h; y += SR) { yield; const n = Math.min(SR, h - y), d = cx.getImageData(0, y, w, n).data; bind(); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, h - y - n, w, n, gl.RGBA, gl.UNSIGNED_BYTE, d); upSent(w * n * 4); if (MAP_TRANSFER && d.buffer.transfer) try { d.buffer.transfer(0); } catch (e) {} } 
+    yield; bind(); gl.generateMipmap(gl.TEXTURE_2D); upSent(w * h * 4); P.__maxMipLevel = Math.log2(Math.max(w, h)); if (t.onUpdate) t.onUpdate(t); 
   } catch (e) { console.error(e); t.needsUpdate = true; } } 
 const TEX_WORKER2 = { fonts: ['Luckiest Guy'] }; 
 const twCv = (g, w, h) => ({ width: w, height: h, getContext: () => g }); 
@@ -3381,8 +3381,8 @@ function* twStripG(t) {
   const mips = t.generateMipmaps && t.minFilter !== THREE.NearestFilter && t.minFilter !== THREE.LinearFilter;
   const bind = () => { renderer.state.activeTexture(gl.TEXTURE0); renderer.state.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, t.unpackAlignment); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); };
   try { bind(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); const SR = Math.max(8, Math.floor((TEX_STRIP ? TEX_STRIP.px : 1e9) / w));
-    for (let y = 0; y < h; y += SR) { yield; const n = Math.min(SR, h - y); bind(); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); try { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, n, gl.RGBA, gl.UNSIGNED_BYTE, bm); } finally { gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); } } 
-    yield; if (mips) { bind(); gl.generateMipmap(gl.TEXTURE_2D); P.__maxMipLevel = Math.log2(Math.max(w, h)); } else P.__maxMipLevel = 0; twBack(t); if (t.onUpdate) t.onUpdate(t);
+    for (let y = 0; y < h; y += SR) { yield; const n = Math.min(SR, h - y); upSent(w * n * 4); bind(); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); try { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, n, gl.RGBA, gl.UNSIGNED_BYTE, bm); } finally { gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); } } 
+    yield; if (mips) { bind(); gl.generateMipmap(gl.TEXTURE_2D); upSent(w * h * 4); P.__maxMipLevel = Math.log2(Math.max(w, h)); } else P.__maxMipLevel = 0; twBack(t); if (t.onUpdate) t.onUpdate(t);
   } catch (e) { console.error(e); twBack(t, true); t.needsUpdate = true; } } 
 function twProbePaint(g, im) { 
   g.clearRect(0, 0, 256, 256); g.lineJoin = g.lineCap = 'round';
@@ -3418,8 +3418,8 @@ function* texStripG(t) {
   const bind = () => { renderer.state.activeTexture(gl.TEXTURE0); renderer.state.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, t.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, t.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, t.unpackAlignment); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); };
   try { bind(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     const SR = Math.max(8, Math.floor(TEX_STRIP.px / w));
-    for (let y = 0; y < h; y += SR) { yield; if (c.width !== w || c.height !== h) throw new Error('TEX_STRIP: canvas changed'); const n = Math.min(SR, h - y); bind(); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); try { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, n, gl.RGBA, gl.UNSIGNED_BYTE, c); } finally { gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); } } 
-    yield; if (mips) { bind(); gl.generateMipmap(gl.TEXTURE_2D); P.__maxMipLevel = Math.log2(Math.max(w, h)); } else P.__maxMipLevel = 0; if (t.onUpdate) t.onUpdate(t); 
+    for (let y = 0; y < h; y += SR) { yield; if (c.width !== w || c.height !== h) throw new Error('TEX_STRIP: canvas changed'); const n = Math.min(SR, h - y); upSent(w * n * 4); bind(); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); try { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, n, gl.RGBA, gl.UNSIGNED_BYTE, c); } finally { gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); } } 
+    yield; if (mips) { bind(); gl.generateMipmap(gl.TEXTURE_2D); upSent(w * h * 4); P.__maxMipLevel = Math.log2(Math.max(w, h)); } else P.__maxMipLevel = 0; if (t.onUpdate) t.onUpdate(t); 
   } catch (e) { console.error(e); t.needsUpdate = true; } } 
 const mapSrc = () => { const im = courseTex.image, D = im && im.__direct; if (!D) return im; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').putImageData(new ImageData(D.buf, im.width, im.height), 0, 0); return c; }; 
 function* mapStripsD(t) { 
@@ -3430,8 +3430,8 @@ function* mapStripsD(t) {
   const bind = () => { renderer.state.activeTexture(gl.TEXTURE0); renderer.state.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); };
   try { bind(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     const SR = BUILD_SLICE4 && S4_BG ? Math.max(32, Math.min(MAP_STRIPS, Math.floor(131072 / w))) : MAP_STRIPS; 
-    for (let y = 0; y < h; y += SR) { yield; const n = Math.min(SR, h - y), d = D.buf.subarray(y * w * 4, (y + n) * w * 4); bind(); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, h - y - n, w, n, gl.RGBA, gl.UNSIGNED_BYTE, d); } 
-    yield; bind(); gl.generateMipmap(gl.TEXTURE_2D); P.__maxMipLevel = Math.log2(Math.max(w, h)); t.image.__direct = null; 
+    for (let y = 0; y < h; y += SR) { yield; const n = Math.min(SR, h - y), d = D.buf.subarray(y * w * 4, (y + n) * w * 4); bind(); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, h - y - n, w, n, gl.RGBA, gl.UNSIGNED_BYTE, d); upSent(w * n * 4); } 
+    yield; bind(); gl.generateMipmap(gl.TEXTURE_2D); upSent(w * h * 4); P.__maxMipLevel = Math.log2(Math.max(w, h)); t.image.__direct = null; 
   } catch (e) { console.error(e); toCanvas(); } }
 const MAP_ASTC_ALL = false; 
 const MAP_ASTC = MAP_ASTC_ALL || (() => { try { if (/[?&]astc\b/.test(location.search)) sessionStorage.setItem('tp_astc', '1'); return sessionStorage.getItem('tp_astc') === '1'; } catch (e) { return false; } })() ? { thr: 200, rows: 8, lag: 2 } : null; 
