@@ -6,7 +6,7 @@
    scripts are missing), and scripts no kept page names are dropped. Kill switch: SW_ON = false in the page unregisters this and deletes its caches. */
 const SW_FRESH = true; /* SW_FRESH (v1.85, Neil 21 Dec, his tablet stuck on a days-old build): a restored tab or a Back asks for the page 'from cache first', and passing that on never reached the server; the page is now always checked with it (no-cache: a 304 when nothing changed). false = as v1.84 */
 const FAST_OFF = { ms: 2500 }; /* FAST_OFF (Neil 30 Nov 22:21, "offline does work but it takes a long time to realise it's offline"): with no signal the page request waited for the network to give up (iOS can take many seconds in airplane mode) before falling back to the kept copy. Now: known offline (navigator.onLine false) -> the kept page at once; otherwise the network gets 2.5 s, then the kept page is used (and a page that arrives later is still kept for next time). The fonts' stylesheet is served from the kept copy straight away. null = network first with no time limit, as before */
-const CACHE = 'tp-1', HASHED = /^\/(game|crew|hunt|aug|osler|tut|riviera|pinevalley|season|gm-[a-z0-9]+)\.[0-9a-f]{10}\.js$/, NAMES = /\b(?:game|crew|hunt|aug|osler|tut|riviera|pinevalley|countydown|season|gm-[a-z0-9]+)\.[0-9a-f]{10}\.js\b/g; /* (gm-*: the game code's parts, SPLIT_MORE) */ /* osler: OslerBrook (Neil's secret link): kept once fetched, never prefetched */
+const CACHE = 'tp-1', HASHED = /^\/(game|crew|hunt|aug|osler|tut|riviera|pinevalley|countydown|season|gm-[a-z0-9]+)\.[0-9a-f]{10}\.js$/, NAMES = /\b(?:game|crew|hunt|aug|osler|tut|riviera|pinevalley|countydown|season|gm-[a-z0-9]+)\.[0-9a-f]{10}\.js\b/g; /* (gm-*: the game code's parts, SPLIT_MORE) */ /* osler: OslerBrook (Neil's secret link): kept once fetched, never prefetched */
 const MUS = /^\/music\/[a-z0-9-]+\.[0-9a-f]{10}\.m4a$/, MUSN = /music\/[a-z0-9-]+\.[0-9a-f]{10}\.m4a/g; /* v933 MUSIC: kept once played (never fetched ahead) */
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('tp-') && k !== CACHE) await caches.delete(k); await self.clients.claim();
@@ -21,12 +21,12 @@ function keepFirst(url, opts) { /* cache-first, filled from the network */
   inflight.set(url, p); p.then(() => inflight.delete(url), () => inflight.delete(url)); return p.then(r => r.clone());
 }
 async function keepPage(r) { /* after a good page from the network: keep its scripts, then the page, then drop scripts nothing names */
-  const text = await r.clone().text(), want = [...new Set(text.match(NAMES) || [])];
+  const text = await r.clone().text(), cdOpen = /\bvar CD_OPEN\s*=\s*true\b/.test(text), cdHid = n => !cdOpen && n.startsWith('countydown.'), want = [...new Set(text.match(NAMES) || [])].filter(n => !cdHid(n)); /* (Course 6's data while it's hidden, i.e. the page does not say var CD_OPEN = true: not fetched ahead, and old copies go below) */
   for (const n of want) { if (n.startsWith('osler.') || n.startsWith('tut.') || n.startsWith('riviera.') || n.startsWith('season.')) continue; /* (v928 season: only a phone that loads it keeps it) */ /* (only its own boot fetches it) */ const res = await keepFirst(new URL('/' + n, self.location.origin).href); if (!res.ok) return; }
   for (const x of new Set(text.match(/https:\/\/cdnjs\.cloudflare\.com\/[^"'\s]+\.js/g) || [])) { try { await keepFirst(x, { mode: 'no-cors', credentials: 'omit' }); } catch (er) {} } /* three.js too, so the first visit is enough to open offline */
   const c = await caches.open(CACHE), old = await c.match('/', IV), oldNames = old ? (await old.text()).match(NAMES) || [] : [];
   await c.put('/', r);
-  const keep = new Set([...want, ...oldNames]); /* (and the previous page's: a tab opened just before a deploy may still ask for them) */
+  const keep = new Set([...want, ...oldNames.filter(n => !cdHid(n))]); /* (and the previous page's: a tab opened just before a deploy may still ask for them) */
   const mkeep = new Set(text.match(MUSN) || []); for (const q of await c.keys()) { const p = new URL(q.url).pathname; if (HASHED.test(p) && !keep.has(p.slice(1))) await c.delete(q); else if (MUS.test(p) && !mkeep.has(p.slice(1))) await c.delete(q); }
 }
 self.addEventListener('fetch', e => {

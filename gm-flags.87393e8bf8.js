@@ -1,0 +1,268 @@
+'use strict'; 
+const CADDIE_FAST = true; 
+const CADDIE_FAST2 = true; 
+const CADDIE_FREE = { k: .8 }; 
+const CADDIE_BG_SLICE = true; 
+const CADDIE_FAST4 = true; 
+const CADDIE_FAST5 = true; 
+__SP.F4 = () => ({ warm: CADDIE_FAST4, end: CADDIE_FAST4 }); 
+const CADDIE_FAST3 = true; 
+__SP.F3 = () => ({ lazy: CADDIE_FAST3, grid: CADDIE_FAST3, memo: CADDIE_FAST3, table: CADDIE_FAST3, hyp: CADDIE_FAST3, warm: CADDIE_FAST3, slice: CADDIE_FAST3 }); 
+const hyp2 = (a, b) => { a = Math.abs(a); b = Math.abs(b); const m = a > b ? a : b; if (m === 0) return 0; const x = a / m, y = b / m; return Math.sqrt(x * x + y * y) * m; }; 
+const hyp3 = (a, b, c) => { a = Math.abs(a); b = Math.abs(b); c = Math.abs(c); let m = a; if (b > m) m = b; if (c > m) m = c; if (m === 0) return 0; const x = a / m, y = b / m, z = c / m, s = x * x, s2 = y * y, s3 = s + s2; return Math.sqrt(s3 + (z * z - ((s3 - s) - s2))) * m; }; 
+const GC_SCRATCH = { dial: true, frame: true, av: true }; 
+ let PL_LAZY = 0, PT_PL = null;
+ const PL_SN = ['club', 'mode', 'D', 'height', 'Feff', 'lie', 'curve', 'spinX', 'lefty', 'ball', 'treeGrace'];
+ const PL_K1 = ['f', 'track', 'bendRef'], PL_K2 = ['tree', 'pf', 'pfHit', 'ptree'];
+ const PL_PROTO = {};
+__SP.$6c4312ad = () => { for (const k of PL_K1.concat(PL_K2)) { const all = PL_K2.includes(k); Object.defineProperty(PL_PROTO, k, { get() { plForce(this, true, all); return Object.prototype.hasOwnProperty.call(this, k) ? this[k] : undefined; }, configurable: true }); }
+};
+__SP.F2 = () => ({ tab: new Map(), plan: new Map(), n: 0, ctx: null, put(M, k, v, max) { M.delete(k); M.set(k, v); if (M.size > max) M.delete(M.keys().next().value); } }); 
+__SP._pIdx = () => (new WeakMap()); 
+const STRIKE_FAST = true; 
+const restyle = el => { if (STRIKE_FAST) void getComputedStyle(el).animationName; else void el.offsetWidth; }; 
+let DL_LATER = false; 
+__SP.$9c9652a9 = () => { if (STRIKE_FAST) try { (0).toLocaleString(); } catch (e) {}
+}; 
+const HUD_FAST3 = true; 
+let LS_LATER = false, HUD_LATER = false; 
+const CARD_FAST = true; 
+const PRE_WAIT = true; 
+const sayPre = f => { if (PRE_WAIT && CJ.g) { CJ.after = f; return; } f(); }; 
+const HUD_FAST2 = true;
+ let HUDW = null;
+const HUD_FAST = true; 
+const ID_SEL = /^#[A-Za-z_][\w-]*$/;
+__SP.FIT_C = () => (new Map()); 
+const $ = s => HUD_FAST && ID_SEL.test(s) ? document.getElementById(s.slice(1)) : document.querySelector(s);
+const setTx = (el, t) => { if (!HUD_FAST || el.textContent !== String(t)) el.textContent = t; }; 
+const setIH = (el, h) => { if (HUD_FAST && el._ih === h && el._ihN === el.firstChild && el.firstChild) return; el.innerHTML = h; el._ih = h; el._ihN = el.firstChild; }; 
+__SP.app = () => ($('#app'));
+__SP.VIG = () => ($('#vig'));
+const VIG_LAYER = true; 
+__SP.$46a5b260 = () => { if (VIG_LAYER && VIG) VIG.style.willChange = 'opacity';
+}; 
+const HAS_CLASS = true; 
+__SP.$48125821 = () => { if (!HAS_CLASS) try { const N = t => t.replace(/\s+/g, ''), M = new Map([[N('#app#app.chatL.bvOn #mpChatBtn'), '#app.chatL:has(#ballView.on) #mpChatBtn'], [N('#app.hpClear #player.ringOn.ringOn .hp:not(.full)'), '#app.hpClear #player:has(>.mpRing:not([hidden])) .hp:not(.full)']]); const walk = L => { for (const r of L) { if (r.selectorText) { const t = M.get(N(r.selectorText)); if (t) r.selectorText = t; } else if (r.cssRules) walk(r.cssRules); } }; for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch (e) {} } } catch (e) {}
+}; 
+const TEXT_DATA = true; 
+function setTxt(el, v) { const t = String(v), c = el.firstChild; if (TEXT_DATA && t && c && c.nodeType === 3 && !c.nextSibling) { if (c.data !== t) c.data = t; } else el.textContent = t; } 
+const BUBBLE_FIXED = true; 
+const BUB_RENEW = true; 
+const BUB_WK_OLD = true; 
+const BUB_WK = (() => { try { const u = navigator.userAgent || ''; return /AppleWebKit/.test(u) && !/Chrome\/|Chromium\/|Edg\//.test(u); } catch (e) { return false; } })();
+const BUBT = { h: null, 
+  ok() { if (this.h === null) { this.h = false; try { if (BUBBLE_FIXED && !(BUB_WK_OLD && BUB_WK) && typeof Highlight === 'function' && typeof CSS !== 'undefined' && CSS.highlights) { this.h = new Highlight(); CSS.highlights.set('bubT', this.h); } } catch (e) { this.h = false; } } return !!this.h; },
+  set(el, t) { if (!el || !this.ok()) return false; this.off(el); const gone = []; this.h.forEach(r => { if (!r.endContainer.isConnected) gone.push(r); }); gone.forEach(r => this.h.delete(r)); 
+    t = String(t); el.textContent = t; const n = el.firstChild; if (n && t.length) { const r = new Range(); r.setStart(n, 0); r.setEnd(n, t.length); this.h.add(r); el._bt = r; } return true; },
+  show(el, k) { const r = el && el._bt; if (!r) return; const n = r.endContainer; if (n.nodeType !== 3 || k >= r.endOffset) { this.off(el); return; } if (r.startOffset !== k) { if (BUB_RENEW) { const q = new Range(); q.setStart(n, Math.max(0, k)); q.setEnd(n, r.endOffset); this.h.delete(r); this.h.add(q); el._bt = q; } else r.setStart(n, Math.max(0, k)); } },
+  off(el) { const r = el && el._bt; if (r) { this.h.delete(r); el._bt = null; } } };
+__SP.$478f601d = () => { if (typeof THREE === 'undefined') {
+  const d = document.createElement('div'); d.id = 'err'; d.className = 'card';
+  d.textContent = 'The 3D engine could not load. Check your connection and reload.';
+  app.appendChild(d); return;
+}
+};
+const INK = '#1d2a1a', PAPER = '#fffaf0', SUN = '#ffd23f', PINK = '#ff4f9a', MINT = '#5fe0b5';
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+__SP.RM = () => (matchMedia('(prefers-reduced-motion: reduce)').matches);
+__SP.HUNT_IMG = () => (new Image());
+__SP.$a8744d07 = () => { HUNT_IMG.src = HUNT_LOGO;
+};
+__SP.$bdd13cb9 = () => { app.style.setProperty('--logo', `url("${HUNT_LOGO}")`);
+}; 
+__SP.FLAG_ART = () => ({ img: HUNT_IMG, w: 214, oval: true }); 
+const TP_AN = true;
+ const tpa = (n, p) => { if (TP_AN && window.TPA && TPA.on) try { TPA.ev(n, p); } catch (e) {} };
+__SP.$f0aa541b = () => { try { if (window.TPA) TPA.set({ build: BUILD }); } catch (e) {}
+}; 
+__SP.$efad7a9d = () => { document.getElementById('ver').textContent = BUILD;
+};
+const MP_REFRESH_COVER = true; 
+const MP_HOME_KEEP = true; 
+const MP_TURN_SMOOTH = true; 
+const MULTI = true;
+let MPX = null; 
+const HUD_HAND_BADGE = false;
+ __SP.$361cc6a2 = () => { if (!HUD_HAND_BADGE) document.getElementById('app').classList.add('hp-off');
+};
+const DIST_PAD = true;
+ __SP.$c630566c = () => { if (DIST_PAD) document.getElementById('app').classList.add('distPad');
+};
+const LH_BADGE = 'paper';
+__SP.$4f703f38 = () => { if (LH_BADGE !== 'pink') document.getElementById('app').classList.add('hp-' + LH_BADGE);
+}; 
+const HUD_PAR = true; 
+
+
+
+
+const BOOT_ALL = true; 
+const H2_OB = [[59, 136.6], [23.8, 140], [23.8, 144], [23.8, 148], [23.8, 152], [14.5, 156], [-3.9, 160], [2.6, 164], [7.5, 168], [9.4, 172], [9.4, 176], [9.4, 180], [13.0, 184], [16.8, 188], [18.6, 192], [20.5, 196], [27.3, 200], [29.1, 204], [29.1, 208], [33.1, 212], [36.1, 216], [37.0, 220], [37.0, 224], [37.0, 228], [37.0, 232], [50.1, 236], [50.1, 240], [50.1, 244], [50.1, 248], [50.1, 252], [57.5, 256], [59, 260], [59, 264], [59, 268], [59, 272], [59, 276], [59, 280], [59, 284], [59, 288], [59, 292], [59, 296], [59, 300], [59, 304], [59, 308], [60, 311.4], [60, 108.2]]; 
+const OSL_RUNOFF = { ks: .6, flat: 6, out: 16, holes: { 5: { ang: 35, half: 80, ks: .3, out: 24 } } };  
+const PEACH_SLOPES = { bank: { e: .32, fric: .2, bite: .55, decel: 1, grip: .45, putt: .556 }, 9: { col: [292, 352, 10, 1], fk: [292, 352, 10, 1, 1.5, 4.5], bank: [{ own: 0, p: [[4.4, 355.8], [5.2, 355.4], [5.9, 355.1], [6.6, 354.9], [7.5, 354.6], [8.2, 354.5], [9, 354.4], [9.8, 354.4], [10.6, 354.4], [11.4, 354.4], [12.2, 354.6], [13, 354.8], [13.7, 355.1], [14.5, 355.4], [15.2, 355.7], [15.8, 356.2], [16.5, 356.6], [17.1, 357.1], [17.5, 357.7], [18, 358.4], [18.4, 359.1], [18.7, 359.8], [19, 360.5], [19.3, 361.2], [19.5, 362], [19.7, 362.7], [19.7, 363.5], [19.8, 364.3], [19.7, 365.1], [19.6, 365.9], [19.5, 366.6], [19.4, 367.4], [19.1, 368.1], [18.8, 368.9], [18.5, 369.6], [18, 370.2], [36.3, 334.2], [9.9, 320.1]] }] }, 3: { col: [200, 262, 10, 1], fk: [200, 262, 10, 1, 1.5, 4.5] }, 14: { col: [260, 328, 10, 1], fk: [260, 328, 10, 1, 1.5, 4.5] }, 5: { col: [248, 300, 10, 1], fk: [248, 300, 10, 1, 1.5, 4.5] }, 15: { col: [200, 302, 8, 1], bank: [{ own: 1, p: [[-32.1, 465.2], [-29.8, 464.7], [-28, 464.2], [-26.7, 463.6], [-25.5, 463], [-24.2, 462.6], [-23.1, 462.1], [-21.9, 461.8], [-20.6, 461.5], [-19.6, 461.2], [-18.6, 460.9], [-17.6, 460.6], [-16.7, 460.4], [-15.8, 460.2], [-15, 459.9], [-14.2, 459.7], [-13.4, 459.5], [-12.7, 459.3], [-12, 459.1], [-11.3, 458.9], [-10.6, 458.7], [-9.9, 458.6], [-9.3, 458.3], [-8.6, 458.2], [-8, 458], [-7.3, 457.9], [-6.8, 457.7], [-6.1, 457.5], [-5.5, 457.4], [-4.9, 457.2], [-4.3, 457.1], [-3.7, 456.9], [-3.1, 456.7], [-2.5, 456.6], [-1.9, 456.4], [-1.3, 456.3], [-.6, 456.2], [-0, 456], [.6, 456], [1.3, 455.8], [2, 455.7], [2.7, 455.5], [3.4, 455.3], [4.1, 455.3], [4.8, 455.1], [5.6, 455], [6.4, 454.7], [7.3, 454.3], [8.3, 454], [9.3, 453.4], [10.6, 452.7], [11.9, 451.9], [13.6, 450.8], [15.6, 449.4], [17.5, 448.5], [18.5, 448.9], [11, 459.2], [10.3, 459.1], [9.6, 459], [8.9, 459], [8.1, 459.1], [7.4, 459.3], [6.7, 459.5], [5.9, 459.7], [5.3, 460], [4.6, 460.3], [4, 460.6], [3.4, 461], [2.8, 461.3], [2.3, 461.5], [1.8, 461.9], [1.3, 462], [.8, 462.3], [.4, 462.4], [-0, 462.5], [-.4, 462.7], [-.8, 462.8], [-1.2, 462.9], [-1.6, 463.1], [-2, 463.2], [-2.4, 463.3], [-2.7, 463.4], [-3.1, 463.5], [-3.5, 463.6], [-3.9, 463.6], [-4.3, 463.7], [-4.7, 463.8], [-5.2, 463.8], [-5.6, 463.8], [-6, 464], [-6.5, 464], [-7, 464.1], [-7.5, 464.1], [-8, 464.2], [-8.5, 464.2], [-9.1, 464.3], [-9.6, 464.4], [-10.2, 464.6], [-10.8, 464.7], [-11.4, 464.9], [-12, 465], [-12.7, 465.1], [-13.5, 465.3], [-14.2, 465.5], [-14.9, 465.8], [-15.7, 466.1], [-16.4, 466.4], [-17.1, 466.8], [-17.8, 467.2], [-18.4, 467.7], [-19.1, 468.2], [-19.8, 468.7]] }] }, 13: { col: [284, 72, 8, 1], bank: [{ own: 1, k0: -.15, sk: .25, p: [[5.5, 363.8], [6.9, 362.1], [8.2, 361], [9.3, 360.6], [10.5, 360.4], [11.7, 360.2], [12.8, 360.2], [13.8, 360.7], [14.8, 361.1], [15.8, 361.5], [16.8, 362.1], [17.7, 362.7], [18.6, 363.2], [19.5, 363.8], [20.4, 364.5], [21, 365.4], [21.4, 366.6], [21.6, 367.9], [21.1, 369.6], [20.5, 371.5], [20.2, 372.9], [19.8, 374.3], [19.2, 375.6], [18.7, 376.9], [18.4, 378], [18.1, 378.9], [18, 379.8], [17.8, 380.6], [17.8, 381.3], [17.8, 382], [17.8, 382.7], [17.8, 383.4], [17.9, 384], [18, 384.6], [18.1, 385.3], [18.2, 385.9], [18.3, 386.5], [18.3, 387.1], [18.4, 387.8], [18.6, 388.4], [18.7, 389], [19, 389.7], [19.3, 390.4], [19.8, 391.1], [19.9, 391.9], [19.8, 392.5], [19.6, 393.2], [19.5, 393.9], [19.3, 394.6], [19.1, 395.3], [18.8, 395.9], [18.5, 396.5], [18.2, 397.1], [17.9, 397.8], [17.6, 398.4], [17.2, 399], [16.8, 399.5], [16.4, 400.1], [15.9, 400.6], [15.6, 401.2], [15.2, 401.8], [14.8, 402.4], [14.4, 403], [14.1, 403.7], [13.8, 404.4], [13.4, 405.1], [13.1, 406], [12.7, 406.8], [12.4, 407.8], [12.3, 409.1], [12.1, 410.5], [11.7, 411.8], [11.3, 413], [10.7, 414.1], [9.7, 414.3], [8.3, 413.1], [6.8, 410.9], [6.5, 410], [7.1, 409.4], [7.7, 408.7], [8.2, 408], [8.7, 407.3], [9.1, 406.4], [9.4, 405.6], [9.7, 404.7], [10, 404], [10.3, 403.3], [10.6, 402.6], [10.9, 402], [11.2, 401.4], [11.5, 400.8], [11.8, 400.3], [12.1, 399.8], [12.3, 399.2], [12.5, 398.7], [12.8, 398.2], [13, 397.7], [13.4, 397.2], [13.6, 396.7], [13.8, 396.2], [14, 395.7], [14.3, 395.2], [14.5, 394.7], [14.6, 394.2], [14.7, 393.7], [14.9, 393.1], [15, 392.6], [15, 392.1], [14.9, 391.5], [14.9, 391], [14.9, 390.5], [14.8, 389.9], [14.7, 389.4], [14.6, 388.9], [14.6, 388.4], [14.4, 387.9], [14.4, 387.4], [14.5, 386.9], [14.4, 386.4], [14.4, 385.9], [14.4, 385.4], [14.5, 384.9], [14.6, 384.3], [14.6, 383.7], [14.7, 383.1], [14.8, 382.5], [15, 381.9], [15.1, 381.2], [15.4, 380.4], [15.6, 379.6], [15.9, 378.7], [16.1, 377.7], [16.3, 376.8], [16.5, 375.7], [16.5, 374.8], [16.4, 373.9], [16.3, 372.9], [16, 372.1], [15.7, 371.3], [15.2, 370.6], [14.7, 369.9], [14.2, 369.3], [13.5, 368.8], [12.8, 368.3], [12.1, 367.9], [11.4, 367.4], [10.8, 367], [10, 366.5], [9.3, 366.1], [8.6, 365.7], [7.8, 365.4], [7, 365.2], [6.1, 365], [5.3, 364.8]] }], dr: [286, 72, 6, .12] }, 16: { bank: [{ own: 1, p: [[-15.9, 139.5], [-15.3, 139.1], [-14.6, 138.7], [-13.9, 138.4], [-13.5, 138], [-13.1, 137.6], [-12.8, 137.2], [-12.5, 136.8], [-12.1, 136.4], [-11.9, 136], [-11.5, 135.6], [-11.2, 135.2], [-10.9, 134.8], [-10.5, 134.4], [-10.3, 133.9], [-10, 133.5], [-9.8, 133], [-9.5, 132.5], [-9.3, 132], [-9, 131.4], [-8.7, 130.9], [-8.5, 130.1], [-8.3, 129.4], [-8, 128.6], [-7.8, 127.8], [-7.5, 126.9], [-7.2, 125.8], [-6.8, 124.8], [-6.4, 123.7], [-6, 122.4], [-5.5, 121.2], [-5, 119.7], [-4.4, 118.1], [-3.7, 116.3], [-2.9, 114.3], [-2, 112.7], [-1.5, 119.9], [-2.3, 120.6], [-3, 121.5], [-3.6, 122.4], [-4.2, 123.4], [-4.7, 124.5], [-5.1, 125.7], [-5.4, 126.7], [-5.7, 127.8], [-6, 128.8], [-6.2, 129.7], [-6.4, 130.6], [-6.6, 131.3], [-6.8, 132], [-6.9, 132.7], [-7.1, 133.3], [-7.2, 133.9], [-7.3, 134.4], [-7.5, 134.9], [-7.6, 135.4], [-7.8, 135.9], [-7.8, 136.4], [-7.9, 136.8], [-8.1, 137.1], [-8.2, 137.5], [-8.3, 137.9], [-8.4, 138.3], [-8.5, 138.7], [-8.7, 139], [-8.8, 139.3], [-8.8, 139.7], [-9, 140], [-9, 140.4], [-9.1, 140.7], [-9.3, 141], [-9.4, 141.4]] }] }, 12: { bank: [{ own: 1, wf: 1, p: [[-11.5, 123.4], [-10.8, 123], [-10.1, 122.6], [-9.4, 122.1], [-8.6, 121.6], [-7.8, 121.4], [-6.9, 121.5], [-6, 121.7], [-5.1, 122.2], [-4.1, 123.1], [-3.2, 124], [-2.4, 124.8], [-1.7, 125.5], [-1, 126.1], [-.4, 126.6], [.2, 127.2], [.8, 127.7], [1.3, 128.3], [1.8, 128.8], [2.3, 129.3], [2.7, 129.7], [3.2, 130.2], [3.6, 130.6], [4, 131], [4.4, 131.4], [4.8, 131.8], [5.1, 132.1], [5.5, 132.5], [5.8, 132.8], [6.2, 133.2], [6.5, 133.5], [6.8, 133.8], [7.2, 134.2], [7.5, 134.5], [7.8, 134.8], [8.1, 135.1], [8.5, 135.4], [8.7, 135.8], [9.1, 136.1], [9.4, 136.5], [9.6, 136.8], [10, 137.1], [10.2, 137.5], [10.6, 137.8], [10.9, 138.2], [11.2, 138.5], [11.6, 138.9], [11.9, 139.3], [12.2, 139.6], [12.6, 140], [12.9, 140.4], [13.3, 140.9], [13.7, 141.3], [14.1, 141.7], [14.5, 142.2], [14.8, 142.7], [15.3, 143.2], [15.7, 143.7], [16.2, 144.3], [16.8, 144.9], [17.5, 145.6], [18.2, 146.3], [19, 147], [19.8, 147.8], [20.5, 148.7], [21.1, 149.6], [21.9, 150.6], [22.6, 151.7], [23.5, 152.9], [27.8, 155.5], [28.9, 157.2], [17.1, 152.2], [17, 151.4], [16.9, 150.7], [16.8, 149.9], [16.4, 149.2], [16.2, 148.5], [15.8, 147.8], [15.4, 147.2], [15, 146.5], [14.5, 145.9], [14, 145.4], [13.4, 144.8], [12.9, 144.4], [12.4, 143.9], [11.9, 143.5], [11.4, 143.1], [10.9, 142.8], [10.3, 142.5], [9.8, 142.2], [9.3, 141.9], [8.8, 141.7], [8.3, 141.5], [7.8, 141.3], [7.4, 141.2], [7, 141], [6.6, 140.9], [6.3, 140.7], [5.9, 140.7], [5.5, 140.5], [5.2, 140.4], [4.9, 140.4], [4.6, 140.3], [4.3, 140.2], [4, 140.2], [3.8, 140.1], [3.6, 140], [3.3, 140], [3.1, 139.9], [2.9, 139.8], [2.7, 139.7], [2.5, 139.6], [2.4, 139.5], [2.2, 139.4], [2, 139.2], [1.9, 139.1], [1.7, 138.9], [1.5, 138.9], [1.3, 138.7], [1.2, 138.5], [1, 138.4], [.8, 138.2], [.6, 138], [.4, 137.7], [.2, 137.5], [-.1, 137.2], [-.3, 136.9], [-.6, 136.6], [-.8, 136.2], [-1.2, 135.5], [-1.6, 134.8], [-2, 134], [-2.7, 132.2], [-3.3, 131], [-4.1, 130], [-4.8, 129.4], [-5.5, 128.8], [-6.3, 128.4], [-7, 128.1], [-7.8, 127.9], [-8.5, 127.8], [-9.3, 127.7]] }] } }; 
+const AUG16_FEED = { c: [-9.84, 149.36], a: [.7660444431, .6427876097], D: .23, La: 12, Lb: 7, Wb: 13, Wf: 9 }; 
+const SOFT_SLOPES = { pinevalley: { gk: .7, ks: .7, flat: 6, out: 14, hole: { 1: { out: 24 }, 9: { out: 24 }, 13: { out: 32 } } }, riviera: { gk: .75, ks: .7, flat: 6, out: 14, hole: { 2: { out: 24 }, 18: { out: 24 } } }, ...(CD_ON ? { countydown: { gk: .85, ks: .75, flat: 6, out: 14 } } : {}) };  
+const PV_GREEN_K = { 2: .56, 3: .45, 4: .95, 5: .47, 6: .56, 8: .51, 9: .75, 10: .6, 11: .54, 13: .82, 14: .97, 15: .54, 16: .79, 17: .53, 18: .56 };
+ const CD_GREEN_K = { 1: .75, 2: .57, 4: .91, 5: .72, 6: .54, 7: .476, 8: .86, 9: .73, 10: 1, 11: 1, 12: .9, 13: .75, 14: .81, 15: .96, 16: .8, 17: .77, 18: .74 }; 
+const CD_GULLS = { n: 6, sz: 6, speed: 9, side: [18, 60], h: [26, 48], sky: [30, 42], drift: 22, hangMph: 7, rate: 5.2, bank: .1, aimFade: true, oyc: 2, oycSz: .95, oycIn: 3, oycBeach: 120, flush: 22, snd: { gull: .09, curlew: .017, curlewP: .3, gullLp: 6000, curlewLp: 3200, answer: .3, gap: [6000, 14000] } }; 
+const CD_FINE = { on: true, near: 60, band: 15, edge: 2.5, step: .5, drop: .6 }; 
+const CD_FINE_LIGHT = null; 
+const FINE_GREENS = { osler: { on: true, near: 60, band: 15, edge: 2.5, step: .5, drop: .6, k: { 1: .97, 11: .97, 15: .95 }, light: null }, augusta: { on: true, near: 60, band: 15, edge: 2.5, step: .5, drop: .6, k: {}, light: null }, riviera: { on: true, near: 60, band: 15, edge: 2.5, step: .5, drop: .6, k: { 6: .85 }, light: null }, pinevalley: { on: true, near: 60, band: 15, edge: 2.5, step: .5, drop: .6, k: { 1: .95, 16: .97 }, light: null }, hunt: { on: true, near: 60, band: 15, edge: 2.5, step: .5, drop: .6, k: { 1: .51, 2: .78, 4: .67, 6: .79, 7: .87, 8: .63, 9: .67 }, light: null },  }; 
+const RIV_GREEN_K = { 1: .55, 2: .7, 3: .6, 4: .65, 5: .7, 6: .4, 7: .48, 8: .5, 9: .47, 10: .52, 11: .56, 12: .7, 13: .7, 14: .72, 15: .7, 16: .78, 17: .52, 18: .7 };
+ const OSL_GREEN_K = { 1: .85, 2: .75, 3: .72, 4: .72, 5: .45, 6: .72, 7: .75, 8: .85, 9: .55, 10: .5, 13: .45, 15: .75, 16: .45, 18: .55 };    
+const BOOT_REHEARSE = true; 
+const BOOT_FINISH = true;
+ const HOLE_PREWARM = true; 
+const OPEN4 = true;
+ const OPEN3 = true; 
+__SP.OPEN_PICK = () => (location.hash ? null : window.__openPick !== undefined ? window.__openPick : (window.__openPick = (r => PV_PUBLIC && OPEN4 && OPEN3 && OSLER_DEV && OSLER_PUBLIC && RIV_LIVE ? (r < .2 ? 'augusta' : r < .4 ? 'osler' : r < .6 ? 'riviera' : r < .8 ? 'pinevalley' : 'hunt')  : OPEN4 && OPEN3 && OSLER_DEV && OSLER_PUBLIC && RIV_LIVE ? (r < .25 ? 'augusta' : r < .5 ? 'osler' : r < .75 ? 'riviera' : 'hunt') : OPEN3 && OSLER_DEV && OSLER_PUBLIC ? (r < 1 / 3 ? 'augusta' : r < 2 / 3 ? 'osler' : 'hunt') : (r < .5 ? 'augusta' : 'hunt'))(Math.random()))); 
+__SP.OSL_LINK = () => (OSLER_DEV ? OSL_RX.exec(location.hash) : null); 
+const OSL_ROADS = true; 
+const OSL_OB = true; 
+const OSL_ROCK = true; 
+const OSL_MARSH = true; 
+const OSL_BACK = 'live';  
+__SP.OSL_BACK_LINK = () => (OSL_BACK === 'dev' && !!OSL_LINK && +OSL_LINK[1] >= 10); 
+__SP.OSL_M = () => (OSL_LINK || (OSLER_DEV && OPEN_PICK === 'osler' ? ['#osler', undefined] : null));
+__SP.RIV_M = () => (RIV_LIVE ? RIV_RX.exec(location.hash) || (OPEN_PICK === 'riviera' ? ['#riviera', undefined] : null) : null);  
+__SP.PV_M = () => (PV_LIVE ? PV_RX.exec(location.hash) || (PV_PUBLIC && OPEN_PICK === 'pinevalley' ? ['#pinevalley', undefined] : null) : null);  
+const CD_M = CD_ON ? CD_RX.exec(location.hash) : null; 
+const TUT_HOLE = true; 
+const TUT_GATE = true; 
+const DRIVE_TINT = true;
+const PAR3_CARD = true;  
+const TUT_READ = true; 
+const TUT_AIM_KEEP = true; 
+const TUT_PITCH_ONLY = true; 
+const HOME_NO_READ = true; 
+const SREF_FLY = true; 
+const TUT_SKIP_NAME = true; 
+const TUT_SKIP_HOME = true; 
+const TUT_SKIP_B = false; 
+const TUT_END2 = true; 
+const TUT_AIM2_FREE = true; 
+const TUT_PUTT_FT = 30; 
+const TUT_FREE = true; 
+const TUT_NO_FRINGE = true; 
+const TUT_TO_COURSE = true; 
+const TUT_TG_TOP = true; 
+const TUT_ONE_TIP = true; 
+const TUT_DODGE_SETTLED = true;
+const AV_REPAINT = true;
+const AV_PAINT = true; 
+const MOUTH_SWAP = true; 
+const AV_MOUTH_FIXED = true; 
+ const TUT_NOW = true;
+ const TUT_ONE_MOVE = true; 
+const TUT_CAM = true; 
+const TUT_PUTT_VIEW = true; 
+const TUT_SNAPPY = true; 
+const TUT_PITCH_DODGE = true; 
+const TUT_SHEET_FREE = true; 
+const TUT_WELCOME = true; 
+const TUT_HOLD = true; 
+const PAR_AT_CARD = true; 
+const SWAP_PRE = true; 
+const TAG_UIS = true; 
+const TAG_GAP = 7; 
+const STATS_BELT = {}; 
+const PLAY_PILL = true; 
+const TUT_ROUGH_123 = true;
+const TUT_PICK_FIRST = true; 
+const TUT_KNOB_OK = true; 
+const TUT_ALWAYS_DIP = true; 
+const TUT_RING_FLICK = true; 
+const TUT_HOST2 = true;
+__SP.$965827dc = () => { if (TUT_HOST2) document.documentElement.classList.add('tutHost2');
+}; 
+const TUT_HOST_CLEAR = true; 
+const TUT_PULL_SETTLE = 260;
+ const TUT_PULL_RESTART = true; 
+const TUT_LIE_WIDE = 700; 
+const TUT_THUMB = true; 
+const TUT_NO_ROW = true; 
+const TUT_NO_SKIP = true; 
+const TUT_TG_ALIGN = true; 
+const TUT_PIPS2 = true; 
+const TUT_REFRESH = { pips: true, finger: true, short: true, chalk: true, title: true, end: true, lieAuto: null  };  
+const TUT_CAPS = { t: ['From the Rough', 'Chipping', 'Putting'], hold: 180, min: 1700, txt: 220 };  
+const WIND_MIN = 1;
+ const TUT_CALM = true; 
+const PROF_CAMJ3 = true; 
+const PROF_CAMJ2 = true; 
+const CAM_UP = { lo: .015, hi: .06, b0: .2, b1: .45, rate: 360, cut: 4 }; 
+const CAMU = { n: 0, dt: 0, fn: -9, u: null, px: 0, py: 0, pz: 0, lx: 0, ly: 0, lz: 0, steep: false }; 
+const STRIKE_ONCE = true; 
+const PROF_CAMJ4 = { deg: 20 }; 
+const PUTT_CAM_UP = { lo: .015, hi: .06, hold: true };  
+const TITLE_CHIP = true; 
+const LIE_LINE = true; 
+function resFit() { const e = document.getElementById('resSub'); if (!e) return; e.style.fontSize = ''; if (!LIE_LINE || !e.clientWidth) return; let f = parseFloat(getComputedStyle(e).fontSize) || 16; while (e.scrollWidth > e.clientWidth + .5 && f > 13) { f -= .5; e.style.fontSize = f + 'px'; } } 
+const TUT_SHOT_CARD = true; 
+const TUT_DIP_EARLY = true; 
+const TUT_TEE_AIM = true; 
+const TUT_OK_MATCH = true; 
+const TUT_HOST = true; 
+const TUT_CAM_HOLD = true; 
+const TUT_SPOT_EASE = { first: .6, rest: .35 }; 
+const TUT_DIP_HUD = true; 
+const TUT_HOST_LIVE = true; 
+const TUT_AGAIN = true; 
+const TUT_END_CLEAN = true; 
+const TUT_PITCH_CAM = false; 
+const TUT_HOST_CPS = 42; 
+function tutFrameLock() { return !!(TUT_PITCH_CAM && typeof TUT_ON !== 'undefined' && TUT_ON && CID === 'tut' && G.stroke === 3 && G.view === 'aim' && aimFrame); } 
+const TUT_SAY_FIT = true; 
+const TUT_PUTT_PRE = true; 
+const TUT_PITCH_ZOOM = { back: .72, up: .8, fov: 9, aimFov: 13 }; 
+function tutZoomOn() { return !!(TUT_PITCH_ZOOM && typeof TUT_ON !== 'undefined' && TUT_ON && CID === 'tut' && G.stroke === 3 && G.mode !== 'putt' && G.lie !== 'green' && window.__TUTOR && __TUTOR.done && !__TUTOR.done.has('pitch')); } 
+const TUT_DROP_K = .8; 
+const TUT_HOLE_POP = true; 
+const TUT_HOLE_ON = true; 
+const TUT_SCENE = { push: 26, hill: 30, dogleg: 32, geeseAt: 40 , green: .2, cape: { bulge: 40, from: 200, peak: 285, to: 365, pc: [-30, 304], pr: [24, 34], green: .27, path: .6, bunkers: [[-9, 412, 15, 3.6, .1, 1], [-29, 384, 4, 7.5, -.2, 2], [11.5, 392, 3.8, 6.5, .3, 3], [54, 260, 9, 5, .4, 4]] },  mix: { pine: .12, pineFar: .3, slim: .07, green: .1 }, geese2: { d: 20, h: 9 }, pond: true, bridge: true, fountain: true, flowers: true, autumn: true, sky: true, geese: true, balls: true, backFlowers: false }; 
+const TUT_SKIP_ONLY = true; 
+const TUT_TEE_LOADER = true; 
+const TUT_ROUGH_CLOSER = true; 
+const TUT_NO_SLOPE_NOTE = true; 
+const TUT_PUTT_DODGE = true; 
+const TUT_FADE = true; 
+const TUT_PLAY = true; 
+__SP.TUT_M = () => (TUT_HOLE ? /^#tutorial-hole$/.exec(location.hash) : null);
+const LAB_COURSE = true;
+ __SP.LAB_M = () => (LAB_COURSE ? /^#lab-n31l(?:-hole-(\d+))?$/.exec(location.hash) : null);
+const TUT_BOOT = true; 
+const TUT_INPLACE = true;
+ __SP.TUT_ON = () => (!!TUT_M); 
+const MATRIX_SKIP = true; 
+const MSK = { umw: THREE.Object3D.prototype.updateMatrixWorld, rm: THREE.Object3D.prototype.remove, clr: THREE.Object3D.prototype.clear, on: false, own: 0 }; 
+const MSK_UM = THREE.Object3D.prototype.updateMatrix; 
+function mskNe(a, b) { return a !== b || (a === 0 && 1 / a !== 1 / b); } 
+function mskUMW(force) { 
+  let f = force === 2; const au = this.matrixAutoUpdate;
+  if (!f && force !== 1) { if (force || au || this.matrixWorldNeedsUpdate) f = !!force || this.parent !== null; 
+    else { const O = THREE.Object3D.prototype; MSK.own++; O.updateMatrixWorld = MSK.umw; try { MSK.umw.call(this, force); } finally { O.updateMatrixWorld = mskUMW; } return; } } 
+  let c = this.__mc; const me = this.matrix.elements; let d = false;
+  if (c === undefined) { c = this.__mc = new Float64Array(26).fill(NaN); this.__mp = undefined; } 
+  if (au && this.updateMatrix !== MSK_UM) { this.updateMatrix(); c[0] = NaN; d = true; } 
+  else if (au) { const p = this.position, q = this.quaternion, s = this.scale; let k = mskNe(c[0], p.x) || mskNe(c[1], p.y) || mskNe(c[2], p.z) || mskNe(c[3], q._x) || mskNe(c[4], q._y) || mskNe(c[5], q._z) || mskNe(c[6], q._w) || mskNe(c[7], s.x) || mskNe(c[8], s.y) || mskNe(c[9], s.z); 
+    if (!k) for (let i = 0; i < 16; i++) if (c[10 + i] !== me[i]) { k = true; break; } 
+    if (k) { c[0] = p.x; c[1] = p.y; c[2] = p.z; c[3] = q._x; c[4] = q._y; c[5] = q._z; c[6] = q._w; c[7] = s.x; c[8] = s.y; c[9] = s.z; this.matrix.compose(p, q, s); d = true; } }
+  else { c[0] = NaN; for (let i = 0; i < 16; i++) if (c[10 + i] !== me[i]) { d = true; break; } } 
+  if (d) { for (let i = 0; i < 16; i++) c[10 + i] = me[i]; this.matrixWorldNeedsUpdate = true; }
+  const pa = this.parent; if (pa !== this.__mp) { this.__mp = pa; f = true; } 
+  if (this.matrixWorldNeedsUpdate || f) { if (pa === null) this.matrixWorld.copy(this.matrix); else this.matrixWorld.multiplyMatrices(pa.matrixWorld, this.matrix); this.matrixWorldNeedsUpdate = false; f = true; }
+  const ch = this.children, fk = f ? 2 : 1; for (let i = 0, l = ch.length; i < l; i++) ch[i].updateMatrixWorld(fk); }
+function mskRm(o) { if (arguments.length === 1 && o && o.parent === this && o.__mc !== undefined) o.__mp = undefined; return MSK.rm.apply(this, arguments); } 
+function mskClr() { const ch = this.children; for (let i = 0; i < ch.length; i++) if (ch[i].__mc !== undefined) ch[i].__mp = undefined; return MSK.clr.call(this); } 
+function mskIn() { const O = THREE.Object3D.prototype; if (O.updateMatrixWorld !== mskUMW) { O.updateMatrixWorld = mskUMW; O.remove = mskRm; O.clear = mskClr; } MSK.on = true; return true; } 
+const MSK_IN = MATRIX_SKIP && mskIn();
+
+const GREEN_ONE_LINE = true; 
+const LBX_TAP = 400; 
+const LBX_FAST = true; 
+const SIDE_KICK = { k: .5, cap: 2.5, smax: .3, span: 1.5, lie: { tee: 1, fairway: 1, fringe: .9, green: .6, rough: .45, deep: .25, pine: .25 } }; 
+const KICK_LINE = { yd: 5, no: /straight|never left|on line|right at it|where i wanted/i }; 
+const ROLL_CAM = { min: 2.5, near: 13, keep: 14, h: 4, ups: [0, 2, 4, 7, 10], side: 2.5 }; 

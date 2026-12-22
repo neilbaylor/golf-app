@@ -5,19 +5,28 @@
 Writes index.html and <name>.<hash10>.js into the repo root (cache-forever names, served by server.js),
 and deletes hashed files the new page no longer names.  Usage: python3 tools/build.py [--check]
 The old single-file source (sketchy-golf.html + split_build.py) was lost on 11 Dec; src/ was cut from the live v873 build."""
-import hashlib, os, re, sys
+import hashlib, json, os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
 HASHED = re.compile(r'^([a-z0-9-]+)\.[0-9a-f]{10}\.js$')
 MUSIC = re.compile(r'^([a-z0-9-]+)\.[0-9a-f]{10}\.m4a$') # v933: src/music/<n>.m4a -> music/<n>.<hash>.m4a, named in the page as %%music/<n>%%
 
+SRC_SLIM = True # the script files are served without their comments and with characters above U+00FF written as \uXXXX (tools/slim.js: checked to be the same program, line for line); src/js keeps every comment. False = served as they are in src/js
+
+def slim(name, data):
+    wide = any(ord(c) > 255 for c in data.decode('utf-8'))
+    if not SRC_SLIM or (not wide and len(data) > 1200000): return data # (the big course data files: next to no comments)
+    r = subprocess.run(['node', '--stack-size=4000', os.path.join(ROOT, 'tools', 'slim.js')], input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    assert r.returncode == 0 and r.stdout, name + ': ' + r.stderr.decode()[-400:]
+    return r.stdout
+
 def build(check=False):
     page = open(os.path.join(SRC, 'index.html'), encoding='utf-8').read()
-    out = {}
+    out = {}; smap = {}
     for fn in sorted(os.listdir(os.path.join(SRC, 'js'))):
         if not fn.endswith('.js'): continue
-        name = fn[:-3]; data = open(os.path.join(SRC, 'js', fn), 'rb').read()
-        h = hashlib.sha256(data).hexdigest()[:10]; out[f'{name}.{h}.js'] = data
+        name = fn[:-3]; raw = open(os.path.join(SRC, 'js', fn), 'rb').read(); data = slim(fn, raw)
+        h = hashlib.sha256(data).hexdigest()[:10]; out[f'{name}.{h}.js'] = data; smap[f'{name}.{h}.js'] = {'src': f'src/js/{fn}', 'same_lines': True, 'slimmed': data != raw, 'bytes_src': len(raw), 'bytes': len(data)}
         page = page.replace(f'%%{name}%%', f'{name}.{h}.js')
     mus = {}
     mdir = os.path.join(SRC, 'music')
@@ -42,6 +51,7 @@ def build(check=False):
         p = os.path.join(ROOT, k)
         if not os.path.exists(p): open(p, 'wb').write(out[k])
     open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(page)
+    open(os.path.join(ROOT, 'tools', 'build_map.json'), 'w').write(json.dumps({k: smap[k] for k in sorted(used)}, indent=1) + '\n') # (not served: which src file each built file is; the line numbers are the same)
     stale = [f for f in os.listdir(ROOT) if HASHED.match(f) and f not in used]
     for f in stale: os.remove(os.path.join(ROOT, f))
     print('built', len(used), 'files; removed stale:', ' '.join(stale) or 'none')

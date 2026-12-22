@@ -1,0 +1,163 @@
+{
+ "aug.3dc5c484c7.js": {
+  "src": "src/js/aug.js",
+  "same_lines": true,
+  "slimmed": false,
+  "bytes_src": 2205191,
+  "bytes": 2205191
+ },
+ "countydown.458e03b11f.js": {
+  "src": "src/js/countydown.js",
+  "same_lines": true,
+  "slimmed": false,
+  "bytes_src": 2663071,
+  "bytes": 2663071
+ },
+ "crew.2d3e83820b.js": {
+  "src": "src/js/crew.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 769440,
+  "bytes": 768886
+ },
+ "game.bd4a7652b8.js": {
+  "src": "src/js/game.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 12060,
+  "bytes": 11937
+ },
+ "gm-caddie.fd0ffc5d7c.js": {
+  "src": "src/js/gm-caddie.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 246915,
+  "bytes": 171024
+ },
+ "gm-cdat.6a2f884180.js": {
+  "src": "src/js/gm-cdat.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 325816,
+  "bytes": 321771
+ },
+ "gm-course.9227033c8a.js": {
+  "src": "src/js/gm-course.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 455751,
+  "bytes": 318993
+ },
+ "gm-flags.87393e8bf8.js": {
+  "src": "src/js/gm-flags.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 86922,
+  "bytes": 26610
+ },
+ "gm-holes.18cbf372ef.js": {
+  "src": "src/js/gm-holes.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 391781,
+  "bytes": 240339
+ },
+ "gm-home.1d3db9fe74.js": {
+  "src": "src/js/gm-home.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 195967,
+  "bytes": 127826
+ },
+ "gm-loop.96cc5b6138.js": {
+  "src": "src/js/gm-loop.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 177401,
+  "bytes": 105438
+ },
+ "gm-mp.0f8f380848.js": {
+  "src": "src/js/gm-mp.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 182939,
+  "bytes": 121336
+ },
+ "gm-prof.6cdc275a0b.js": {
+  "src": "src/js/gm-prof.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 38246,
+  "bytes": 34543
+ },
+ "gm-scenery.9e62febaf3.js": {
+  "src": "src/js/gm-scenery.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 644143,
+  "bytes": 509778
+ },
+ "gm-shot.f2757c269c.js": {
+  "src": "src/js/gm-shot.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 377368,
+  "bytes": 256550
+ },
+ "gm-swing.3542515ba4.js": {
+  "src": "src/js/gm-swing.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 178685,
+  "bytes": 144745
+ },
+ "hunt.735c0275a1.js": {
+  "src": "src/js/hunt.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 1217813,
+  "bytes": 1215809
+ },
+ "lab.baa5703882.js": {
+  "src": "src/js/lab.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 1194836,
+  "bytes": 1194771
+ },
+ "osler.5e2fb1322c.js": {
+  "src": "src/js/osler.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 2932236,
+  "bytes": 2931240
+ },
+ "pinevalley.492cf6549f.js": {
+  "src": "src/js/pinevalley.js",
+  "same_lines": true,
+  "slimmed": false,
+  "bytes_src": 3319466,
+  "bytes": 3319466
+ },
+ "riviera.a2d1568ea0.js": {
+  "src": "src/js/riviera.js",
+  "same_lines": true,
+  "slimmed": false,
+  "bytes_src": 2272989,
+  "bytes": 2272989
+ },
+ "season.82c7d7691d.js": {
+  "src": "src/js/season.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 311236,
+  "bytes": 271827
+ },
+ "tut.da634766c0.js": {
+  "src": "src/js/tut.js",
+  "same_lines": true,
+  "slimmed": true,
+  "bytes_src": 105340,
+  "bytes": 105109
+ }
+}

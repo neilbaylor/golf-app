@@ -1,4 +1,4 @@
-'use strict'; /* Tee Party: the game's start-up, in source order (SPLIT_MORE; the code it runs is in the module files) */
+'use strict'; 
 const F4 = __SP.F4();
 const F3 = __SP.F3();
 __SP.$6c4312ad();
@@ -175,7 +175,7 @@ const TEE_SIGN = __SP.TEE_SIGN();
 const CRITTERS = __SP.CRITTERS();
 const CONFETTI = __SP.CONFETTI();
 const flag = __SP.flag();
-const ballTex = __SP.ballTex(); memFree(ballTex, () => __SP.ballTex().image); /* (MEM_FREE) */
+const ballTex = __SP.ballTex(); memFree(ballTex, () => __SP.ballTex().image); 
 const ball = __SP.ball();
 __SP.$4a125a95();
 const ballInk = __SP.ballInk();
