@@ -269,3 +269,16 @@ const ROLL_CAM = { min: 2.5, near: 13, keep: 14, h: 4, ups: [0, 2, 4, 7, 10], si
 const CD_POTS = { gather: .3, w: 5, face: 1.3, m: .3, pop: .62, max: 68, gain: 6 }; 
 const CD_FIRM = { k: 1, fairway: { e: .34, fric: .18, bite: .5, decel: 2.35 }, fringe: { e: .3, fric: .175, bite: .55, decel: 1.32 }, green: { e: .29, fric: .145, bite: .69 } }; 
 const CD_BLOW = { mph: r => Math.round(8.5 + 13 * Math.pow(r, 1.6)), walk: { step: 3, lo: 6, hi: 21, pull: .25, mid: 13.5, gust: 5 } }; 
+const HOLE_KEEP = { ms: 6000, gap: 1500 }; 
+const MAPC_QUICK = true; 
+const HK = { s: '', w: new Map(), to: 0, st: { used: 0, made: 0, off: 0 } }; 
+const hkSig = () => HK.s || (HK.s = BUILD + '|' + Object.values(window.__splitN || {}).join()); 
+const hkHash = t => { let a = 0x811c9dc5 | 0, b = 0x9747b28c | 0; for (let i = 0; i < t.length; i++) { a = Math.imul(a ^ t.charCodeAt(i), 16777619); b = Math.imul(b ^ t.charCodeAt(i), 0x5bd1e995); b ^= b >>> 15; } return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36); };
+function hkGet(cid, n, k) { if (!HOLE_KEEP) return null; const r = window.__hk && window.__hk[cid]; return r && r.n === n && r.sig === hkSig() ? r[k] || null : null; }
+function hkPut(cid, n, k, v, made) { 
+  if (!HOLE_KEEP || typeof indexedDB === 'undefined' || cid === 'tut' || cid === 'lab') return; HK.st[made ? 'made' : 'used']++; try { if (cid !== 'bush' && n !== NINE.first(cid)) return; } catch (e) {} 
+  let w = HK.w.get(cid); if (!w || w.n !== n) HK.w.set(cid, w = { n, v: {}, d: false }); w.v[k] = v; if (made) w.d = true; clearTimeout(HK.to); HK.to = setTimeout(hkFlush, HOLE_KEEP.ms); }
+function hkFlush() { const go = () => { const e = HK.w.entries().next(); if (e.done) { window.__hk = null; return; } const [cid, w] = e.value; HK.w.delete(cid); HK.to = setTimeout(hkFlush, w.d ? HOLE_KEEP.gap : 0); if (!w.d) return;
+    try { if (cid === 'bush') { const c = w.v.cv, o = new OffscreenCanvas(c.width, c.height), x = o.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0); w.v = { px: x.getImageData(0, 0, c.width, c.height).data }; } else if (!w.v.ht || !w.v.rw || !w.v.rd || w.n !== NINE.first(cid)) return;
+      const rq = indexedDB.open('tp-hole', 1); rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains('h')) rq.result.createObjectStore('h'); }; rq.onsuccess = () => { const db = rq.result; try { const t = db.transaction(['h'], 'readwrite'); t.objectStore('h').put(Object.assign({ c: cid, n: w.n, sig: hkSig() }, w.v), cid); t.oncomplete = t.onabort = t.onerror = () => db.close(); } catch (x) { db.close(); } }; } catch (x) {} };
+  if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }

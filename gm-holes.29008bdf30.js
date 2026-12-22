@@ -299,7 +299,7 @@ const FLY_HUD1 = true;
 const FLY_HUD = true; 
 const NINES_PICK = true; 
 const NINE = { mp: null, one: null,  
-  list(cid) { const c = COURSE_DEF[cid] || COURSE_DEF.hunt; return c.list || (c.list = c.holes()); },
+  list(cid) { const c = COURSE_DEF[cid] || COURSE_DEF.hunt; return c.list || (c.list = listKept(c)); },
   has(cid) { return NINES_PICK && !!COURSE_DEF[cid] && NINE.list(cid).length === 18; },
   get(cid) { if (!NINE.has(cid)) return '18'; if (NINE.mp) return NINE.mp; let v = null; try { v = JSON.parse(localStorage.getItem('sg_nine_' + cid)); } catch (e) {} return v === 'f9' || v === 'b9' ? v : '18'; },
   set(cid, v) { try { localStorage.setItem('sg_nine_' + cid, JSON.stringify(v)); } catch (e) {} },
@@ -308,7 +308,12 @@ const NINE = { mp: null, one: null,
   next: (cur, k) => cur === '18' ? k : cur === k ? '18' : k, 
   sub(cid, v) { v = v || NINE.get(cid); const [a, b] = NINE.span(cid, v), H = NINE.list(cid).slice(a - 1, b); return `${v === 'f9' ? 'Front 9' : v === 'b9' ? 'Back 9' : H.length + ' holes'} · Par ${H.reduce((t, h) => t + h.par, 0)}`; },
   name: cid => ({ f9: 'Front 9', b9: 'Back 9' })[NINE.get(cid)] || '' };
-function setCourse(cid) { const c = COURSE_DEF[cid] || COURSE_DEF.hunt; CID = c.id; HOLES = c.list || (c.list = c.holes()); COURSE_LOGO = c.logo; COURSE_NAME = c.name; FLAG_ART = c.art || (c.art = c.flag()); }
+const LISTK = { o: null }; 
+function listKept(c) { 
+  if (!HOLE_KEEP || c.id === 'tut' || c.id === 'lab') return c.holes(); const D = { osler: () => OSLER_HOLES, riviera: () => RIV_HOLES, pinevalley: () => PV_HOLES, countydown: () => CD_HOLES }[c.id]; let k = '', full = true; try { if (D) k = Object.keys(D()).join(); } catch (e) { full = false; } if (!full) return c.holes();
+  const sg = hkHash(hkSig() + '|' + k + '|' + location.hash); if (!LISTK.o) { try { LISTK.o = JSON.parse(localStorage.getItem('tp_lists') || 'null'); } catch (e) {} if (!LISTK.o) LISTK.o = {}; }
+  const e = LISTK.o[c.id]; if (e && e.g === sg && Array.isArray(e.l) && e.l.length) return e.l.map(h => ({ ...h })); const L = c.holes(); try { const t = JSON.stringify(L); if (JSON.stringify(JSON.parse(t)) === t) { LISTK.o[c.id] = { g: sg, l: JSON.parse(t) }; localStorage.setItem('tp_lists', JSON.stringify(LISTK.o)); } } catch (x) {} return L; }
+function setCourse(cid) { const c = COURSE_DEF[cid] || COURSE_DEF.hunt; CID = c.id; HOLES = c.list || (c.list = listKept(c)); COURSE_LOGO = c.logo; COURSE_NAME = c.name; FLAG_ART = c.art || (c.art = c.flag()); }
 __SP.$96b5572c = () => { setCourse(CD_M && COURSE_DEF.countydown ? 'countydown' :  PV_M && COURSE_DEF.pinevalley ? 'pinevalley' :  RIV_M && COURSE_DEF.riviera ? 'riviera' :  LAB_M && COURSE_DEF.lab ? 'lab' : AUG_M ? 'augusta' : OSL_M ? 'osler' : TUT_M ? 'tut' : 'hunt');
 };
 const BOOT_NINE = true; 
@@ -530,10 +535,11 @@ function* buildDataHoleG(d) {
   let hs = 0, hn = 0; const rwRow = BDH_HOT ? (j, s) => { const v = RW.v0 + j * RW.s, X = rowX(gs, v), E = rowE(gs, v, RE1); for (let i = 0; i < RW.nu; i++) { const u = RW.u0 + i * RW.s; let g; 
     if (rowIn(X, u)) { g = 0; s += hAt(u, v); hn++; } else { let d2 = 1e9; for (let e = 0; e < E.length; e += 2) { const r = E[e], q = E[e + 1], ax = gs[r][0], ay = gs[r][1], bx = gs[q][0] - ax, by = gs[q][1] - ay; if (Math.abs(u - ax) > RE1 && Math.abs(u - gs[q][0]) > RE1 && (u - ax) * (u - gs[q][0]) > 0) continue; const t = clamp(((u - ax) * bx + (v - ay) * by) / (bx * bx + by * by || 1), 0, 1), dx = u - ax - bx * t, dy = v - ay - by * t; d2 = Math.min(d2, dx * dx + dy * dy); } g = Math.sqrt(d2); }
     const x = clamp((g - RE0) / (RE1 - RE0), 0, 1); RW.a[j * RW.nu + i] = (ORO ? oroF(g, u, v) : (GREEN_K - 1) * (1 - x * x * (3 - 2 * x))) * (RE0 ? clamp((-wAt(u, v) - 1.5) / 1.5, 0, 1) : ORO && !SSL ? clamp(-wAt(u, v) / 3, 0, 1) : 1); } return s; } : null;
-  for (let j = 0; j < RW.nv; j++) { if (j % BDH_ROWS === BDH_ROWS - 1) yield; if (rwRow) { hs = rwRow(j, hs); continue; } const v = RW.v0 + j * RW.s, X = rowX(gs, v), E = rowE(gs, v, RE1);  for (let i = 0; i < RW.nu; i++) { const u = RW.u0 + i * RW.s; let g;
+  const hkW = rwRow && d.HOLE ? hkGet(d.course, d.HOLE.n, 'rw') : null; let hkOk = !!hkW && hkW.a.length === RW.a.length; if (hkOk) { for (const j of [Math.floor(RW.nv * .35), Math.floor(RW.nv * .6)]) { rwRow(j, 0); const k = j * RW.nu; for (let i = 0; i < RW.nu; i++) if (RW.a[k + i] !== hkW.a[k + i]) { hkOk = false; break; } } if (hkOk) { RW.a.set(hkW.a); hs = hkW.hs; hn = hkW.hn; } else { HK.st.off++; hs = hn = 0; } } 
+  if (!hkOk) for (let j = 0; j < RW.nv; j++) { if (j % BDH_ROWS === BDH_ROWS - 1) yield; if (rwRow) { hs = rwRow(j, hs); continue; } const v = RW.v0 + j * RW.s, X = rowX(gs, v), E = rowE(gs, v, RE1);  for (let i = 0; i < RW.nu; i++) { const u = RW.u0 + i * RW.s; let g;
     if (rowIn(X, u)) { g = 0; hs += hAt(u, v); hn++; } else { let d2 = 1e9; for (let e = 0; e < E.length; e += 2) { const r = E[e], q = E[e + 1], ax = gs[r][0], ay = gs[r][1], bx = gs[q][0] - ax, by = gs[q][1] - ay; if (Math.abs(u - ax) > RE1 && Math.abs(u - gs[q][0]) > RE1 && (u - ax) * (u - gs[q][0]) > 0) continue; const t = clamp(((u - ax) * bx + (v - ay) * by) / (bx * bx + by * by || 1), 0, 1), dx = u - ax - bx * t, dy = v - ay - by * t; d2 = Math.min(d2, dx * dx + dy * dy); } g = Math.sqrt(d2); }
     const x = clamp((g - RE0) / (RE1 - RE0), 0, 1); RW.a[j * RW.nu + i] = (ORO ? oroF(g, u, v) : (GREEN_K - 1) * (1 - x * x * (3 - 2 * x))) * (RE0 ? clamp((-wAt(u, v) - 1.5) / 1.5, 0, 1) : ORO && !SSL ? clamp(-wAt(u, v) / 3, 0, 1) : 1); } } 
-  RW.hc = hn ? hs / hn : 0; RW.k = GREEN_K; yield;
+  if (rwRow && d.HOLE) hkPut(d.course, d.HOLE.n, 'rw', hkOk ? hkW : { a: RW.a.slice(), hs, hn }, !hkOk);  RW.hc = hn ? hs / hn : 0; RW.k = GREEN_K; yield;
   const relief0 = (u, v, h) => { if (RW.k === 1 && !ORO) return h;  const fx = (u - RW.u0) / RW.s, fy = (v - RW.v0) / RW.s; if (fx < 0 || fy < 0 || fx > RW.nu - 1.001 || fy > RW.nv - 1.001) return h; const i = fx | 0, j = fy | 0, s = fx - i, t = fy - j, k = j * RW.nu + i, A = RW.a;
     const w = (A[k] * (1 - s) + A[k + 1] * s) * (1 - t) + (A[k + RW.nu] * (1 - s) + A[k + RW.nu + 1] * s) * t; return h + w * (h - RW.hc); }, relief = AN === 16 && AUG16_FEED ? aug16Feed(AUG16_FEED, relief0) : AN && PEACH_SLOPES && PEACH_SLOPES[AN] && PEACH_SLOPES[AN].fk ? psFrontK(PEACH_SLOPES[AN].fk, relief0, RW, d.GREEN.c, gs, hAt) : AN && PEACH_SLOPES && PEACH_SLOPES[AN] && PEACH_SLOPES[AN].dr ? psDrain(PEACH_SLOPES[AN].dr, relief0, d.GREEN.c, hAt, wAt, dig) : relief0;  
   

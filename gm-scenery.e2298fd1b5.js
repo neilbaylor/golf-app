@@ -512,6 +512,7 @@ function treesSetup() {
 
 const BUSH_SLICE = true; 
 const BUSHTEX = {}; 
+function bushKept() {  const px = hkGet('bush', 0, 'px'); if (BUSHTEX.f || !px || px.length !== 524288) return; try { const fc = document.createElement('canvas'); fc.width = 512; fc.height = 256; fc.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px), 512, 256), 0, 0); const ft = new THREE.CanvasTexture(fc); ft.anisotropy = 4; ft.wrapS = ft.wrapT = THREE.RepeatWrapping; SHARED.add(ft); BUSHTEX.f = ft; HK.st.used++; } catch (e) {} }
 function* bushTexG() { 
   if (BUSHTEX.f) return; const made = yield* (function* () { 
   const fc = document.createElement('canvas'); fc.width = 512; fc.height = 256; const x = fc.getContext('2d'), Rf = rng(61);
@@ -524,7 +525,7 @@ function* bushTexG() {
     x.strokeStyle = 'rgba(255,246,190,.95)'; x.lineWidth = .9; for (let k = 0; k < 3; k++) { const a = a0 + Math.PI + (k - 1) * .35; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * r * .55, cy + Math.sin(a) * r * .55); x.stroke(); } }; 
   for (let i = 0; i < 430; i++) { const tx = Rf() * 512, ty = Rf() * 256, n = 5 + Math.floor(Rf() * 5), spread = 9 + Rf() * 5, tone = .86 + Rf() * .14; 
     for (let k = 0; k < n; k++) { const a = Rf() * 6.28, d = Math.sqrt(Rf()) * spread; flower(tx + Math.cos(a) * d, ty + Math.sin(a) * d * .8, 5.6 + Rf() * 2.6, Rf() * 6.28, tone * (.92 + Rf() * .08)); } if (i % 43 === 42) yield; }
-  const ft = new THREE.CanvasTexture(fc); ft.anisotropy = 4; ft.wrapS = ft.wrapT = THREE.RepeatWrapping; SHARED.add(ft); return ft; })(); BUSHTEX.f = made; }
+  const ft = new THREE.CanvasTexture(fc); ft.anisotropy = 4; ft.wrapS = ft.wrapT = THREE.RepeatWrapping; SHARED.add(ft); return ft; })(); BUSHTEX.f = made; hkPut('bush', 0, 'cv', made.image, true);  }
 const BUSH_LOOP = true;
  const BUSH_LOOP_N = 150;
 function buildBushes() { const B = bushSetup(); if (!B) return; for (const b of BUSHES) B.one(b); B.done1(); B.done2(); B.done3(); } 
