@@ -3435,7 +3435,7 @@ function* mapStripsD(t) {
   } catch (e) { console.error(e); toCanvas(); } }
 const MAP_ASTC_ALL = false; 
 const MAP_ASTC = MAP_ASTC_ALL || (() => { try { if (/[?&]astc\b/.test(location.search)) sessionStorage.setItem('tp_astc', '1'); return sessionStorage.getItem('tp_astc') === '1'; } catch (e) { return false; } })() ? { thr: 200, rows: 8, lag: 2 } : null; 
-const ASTCM = { ext: undefined, gl: null, gen: 0, prog: null, chk: null, pat: null, np: 0, kick: 0, it: null, job: null, off: '', done: 0, bad: 0, ms: 0, log: [] };
+const ASTCM = { q: [0, 0, 0] , ext: undefined, gl: null, gen: 0, prog: null, chk: null, pat: null, np: 0, kick: 0, it: null, job: null, off: '', done: 0, bad: 0, ms: 0, log: [] };
 const ASTC_FS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp usampler2D;
 uniform sampler2D src; uniform usampler2D pm; uniform int lod, y0, np; uniform ivec2 dim; uniform float thr; out uvec4 o; vec3 p[16]; uvec2 bw, tw; /* (weights packed, 3 bits each: no array copies, which one driver got wrong) */

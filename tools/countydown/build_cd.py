@@ -801,6 +801,7 @@ def main(out, holes):
         if n >= 10:   # (TEE_CLEAR: no tall bush reaching within 4.2 yd of the line beside the tee in use: on 17 one hid a marker and part of the shot)
             n7 = len(g7) + len(o7); tall = lambda x: x[6] > .8 and x[1] > -20 and x[1] < 14 and abs(x[0]) - x[2] < 4.2; g7 = [x for x in g7 if not tall(x)]; o7 = [x for x in o7 if not tall(x)]
             if n7 > len(g7) + len(o7): print(n, 'TEE_CLEAR dropped', n7 - len(g7) - len(o7))
+        if n == 14: far = lambda x: not (x[6] > .6 and x[0] > 0 and -20 < x[1] < 45 and x[0] - x[2] < 9.5); g7 = [x for x in g7 if far(x)]; o7 = [x for x in o7 if far(x)]   # (CD14_TRIM, Neil 22 Dec 'I prefer trimmed': the gorse just ahead on the right of 14's tee)
         isl = g7 + o7 + hedge_   # (a ceiling on the islands' instances: Coniferous carries 121-213, each a few bushes)
         if hpad < 1: Rk = np.random.default_rng(5000 + n); isl = [x for x in isl if x[5] != 4 or (Rk.random() < hpad and (n not in HEATH_AT or bool(HEATH_AT[n](x[0], x[1]))))]   # (CD_HEATH2: the heather pads thinned per hole, after the ceilings: the gorse and the rest keep their places)
         for f in feats['breakwater']:
