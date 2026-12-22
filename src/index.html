@@ -240,7 +240,7 @@ if (HOME_WIDE) document.documentElement.classList.add('hwide');
   --font-hand:"Patrick Hand","Comic Sans MS","Chalkboard SE","Segoe Print",system-ui,sans-serif;
   --wob:22px 15px 25px 13px / 15px 23px 13px 21px;
   --wob2:14px 22px 12px 25px / 22px 13px 24px 15px;
-  color-scheme:light;
+  color-scheme:only light; /* NO_DARK */
 }
 html,body{height:100%}
 body{margin:0;background:var(--night);background-image:radial-gradient(circle at 20% 20%,rgba(255,255,255,.05) 0 2px,transparent 3px),radial-gradient(circle at 70% 60%,rgba(255,255,255,.04) 0 2px,transparent 3px);background-size:38px 38px,53px 53px;overflow:hidden;font-family:var(--font-hand);color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -1639,7 +1639,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (/^#countydown(?:-hole-\d+)?$/.test(h || at)) { window.__cdBoot = true; document.write('<script src="' + __splitN.countydown + '" onerror="__splitFail()"><\/script>'); } })(); /* CD_ON: Course 6's data, only on its own link */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v1.89';
+const BOOT = { on: true }, BUILD = 'v1.90';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>
