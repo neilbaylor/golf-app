@@ -2038,7 +2038,7 @@ const DRIVER_V = 'c';
 const IRON_V = 'a';  
 const PUTT_V = 'c';  
 const MUSIC = { xfade: { out: 2.2, gap: 1.5, in: 2.4 } , v: .3, fade: 1.4, fadeGolf: 3.5, fadeIn: 3.5,  fadeBack: 1.5, duck: .3, rate: 32000,   
-  T: { home: { k: 'song', gap: 1, v: 1 }, peach: { k: 'song', gap: 1.5, v: 1 }, bed: { k: 'loop', pre: .5, L: 34.180396, v: .6 } }, 
+  T: { home: { k: 'song', gap: 1, v: 1 }, peach: { k: 'song', gap: 1.5, v: 1 }, bed: { k: 'loop', pre: .5, L: 34.180396, v: .6 }, coastal: { k: 'loop', pre: .5, L: 49.606083, v: .6 }  }, 
   S: { payday: 1, board: 1, moneyleader: 1, seasonover: 1 } };
 const MUS_SKIP_OFF = true; 
 const MUS_BED_WARM = true; 

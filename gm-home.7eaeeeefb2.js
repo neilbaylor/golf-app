@@ -29,7 +29,7 @@ const HOLE_MID = true;
 const REC_LATER = true; 
 const REC_ON = true, REC_MID = true, TOSS_ROUND = true, TOSS_QUIT = true, TOSS_SHEETS = true, REC_FLY_TAG = true;  
 __SP.REC = () => ((() => {
-  const C = ['hunt', 'augusta', 'osler', 'riviera', 'pinevalley'], MED = ['1st', '2nd', '3rd'];
+  const C = ['hunt', 'augusta', 'osler', 'riviera', 'pinevalley', ...(CD_PUBLIC ? ['countydown'] : [])] , MED = ['1st', '2nd', '3rd'];
   let B = null, fN = 0, st = null, card = null, mb = null, mc = null, mf = null, hl = null;
   try { B = JSON.parse(localStorage.getItem('tp_rec_b') || 'null'); } catch (e) {}
   try { st = JSON.parse(sessionStorage.getItem('tp_rec') || 'null'); } catch (e) {}
@@ -108,7 +108,7 @@ __SP.REC = () => ((() => {
   function tab(f) { if (f === mf || !mb) return; mf = f; const T = mb.querySelector('.recTabs'), k = TABS.findIndex(t => t[0] === f); if (T) { T.style.setProperty('--k', k); for (const b of T.querySelectorAll('button')) { const o = b.dataset.f === f; b.classList.toggle('on', o); b.setAttribute('aria-selected', o); } }
     mb.querySelector('.recList').innerHTML = rows(board(mc, f), mc, f); } 
   function tee() { 
-    try { $('#result').classList.remove('recOn'); mid(); } catch (e) {} const c = CID; if (!REC_ON || mp() || !on(c) || NINE.one) { if (st) { st = null; save(); } return; } 
+    try { $('#result').classList.remove('recOn'); mid(); } catch (e) {} const c = CID; if (!REC_ON || mp() || !on(c) || NINE.one || (CD_TRYING && c === 'countydown') ) { if (st) { st = null; save(); } return; } 
     const f = fmt(c);
     if (HOLE_N === NINE.first(c) && !(ROUND.holes || []).length) { const s0 = st = { c, f, h: [], id: null };
       if (REC_LATER) { const t = pick(); if (t) { s0.id = t.id; s0.k = t.k; s0.at = t.at; s0.a = Math.max(0, Date.now() - t.at); s0.q = 1; save(); spare(); send(); return; } } save(); 

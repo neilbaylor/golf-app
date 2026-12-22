@@ -56,7 +56,7 @@ const PROF_JSP = true; /* sd626 (Neil 11-28): the game's ?prof can sample its ow
 const REC_ON = true, REC_FAST = !!process.env.REC_FAST;
 const REC_DIR = process.env.RECORDS_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || (fs.existsSync('/data') ? '/data' : __dirname), REC_FILE = path.join(REC_DIR, 'records.json'); /* v879: Railway's own volume path first (it isn't always /data) */
 const REC_VOL = !!(process.env.RECORDS_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || REC_DIR === '/data'); if (!REC_VOL) console.warn('[rec] WARNING: no volume found: records are kept next to server.js and a deploy starts them over');
-const REC_PAR = { hunt: { '9': 35 }, augusta: { f9: 36, b9: 36, '18': 72 }, osler: { f9: 35, b9: 36, '18': 71 }, riviera: { f9: 35, b9: 36, '18': 71 }, pinevalley: { f9: 35, b9: 35, '18': 70 } };
+const REC_PAR = { hunt: { '9': 35 }, augusta: { f9: 36, b9: 36, '18': 72 }, osler: { f9: 35, b9: 36, '18': 71 }, riviera: { f9: 35, b9: 36, '18': 71 }, pinevalley: { f9: 35, b9: 35, '18': 70 }, countydown: { f9: 35, b9: 36, '18': 71 } /* SIX */ };
 const REC_UNDER = { 9: 16, 18: 30 }; /* v0.01 (Neil 13 Dec): the most under par a score may be (9 holes / 18); was 10 / 18, which refused a real -11 on Toronto Hunt */
 const recDay = ms => { try { return new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); } catch (e) { return new Date(ms).toISOString().slice(0, 10); } };
 const recToday = () => { try { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); } catch (e) { return new Date().toISOString().slice(0, 10); } };
@@ -64,10 +64,10 @@ function recSave() { try { fs.mkdirSync(REC_DIR, { recursive: true }); const tmp
 let REC_B = null; try { REC_B = JSON.parse(fs.readFileSync(REC_FILE, 'utf8')).b; } catch (e) {}
 const REC_CREW = [['neil', 'Neil'], ['hunter', 'Hunter'], ['sean', 'Sean'], ['sherbo', 'Sherbo'], ['darren', 'Darren'], ['henry', 'Henry'], ['nyz', 'Nyz'], ['marsh', 'Marsh'], ['piggy', 'Ryan'], ['mae', 'Mae'], ['jt', 'JT'], ['mccarthy', 'McCarthy']]; /* v874 (Neil 11 Dec): the seeded records are random golfers, each playing as themselves */
 const recSeedRow = (s, d) => { const [g, n] = REC_CREW[crypto.randomInt(REC_CREW.length)]; return { n, g, s, d }; };
-let REC_V = 1; try { REC_V = JSON.parse(fs.readFileSync(REC_FILE, 'utf8')).v || 1; } catch (e) {}
-{ const seed = !REC_B, d = recToday(); REC_B = REC_B || {}; for (const c in REC_PAR) { REC_B[c] = REC_B[c] || {}; for (const f in REC_PAR[c]) if (!Array.isArray(REC_B[c][f])) { const p = REC_PAR[c][f]; REC_B[c][f] = seed ? [p - 1, p, p + 1].map(s => recSeedRow(s, d)) : []; } }
+let REC_ADD = false; /* SIX */ let REC_V = 1; try { REC_V = JSON.parse(fs.readFileSync(REC_FILE, 'utf8')).v || 1; } catch (e) {}
+{ const seed = !REC_B, d = recToday(); REC_B = REC_B || {}; for (const c in REC_PAR) { REC_B[c] = REC_B[c] || {}; for (const f in REC_PAR[c]) if (!Array.isArray(REC_B[c][f])) { const p = REC_PAR[c][f]; REC_B[c][f] = seed || (c === 'countydown' && (REC_ADD = true)) /* SIX: a new course starts with the same three random golfers, saved once */ ? [p - 1, p, p + 1].map(s => recSeedRow(s, d)) : []; } }
   if (!seed && REC_V < 2) { let n = 0; for (const c in REC_PAR) for (const f in REC_PAR[c]) { const p = REC_PAR[c][f]; REC_B[c][f] = REC_B[c][f].map(e => e && e.n === 'Neil' && e.g === 'neil' && e.d === '2026-12-08' && Math.abs(e.s - p) <= 1 ? (n++, recSeedRow(e.s, e.d)) : e); } console.log('[rec] v2: seeded lines swapped for random golfers:', n); REC_V = 2; recSave(); }
-  if (seed) recSave(); console.log('[rec] records:', REC_FILE, seed ? '(seeded)' : '(loaded)'); }
+  if (seed || REC_ADD) recSave(); console.log('[rec] records:', REC_FILE, seed ? '(seeded)' : '(loaded)'); }
 const REC_TOK = new Map(), REC_RATE = new Map();
 const REC_TTL = 7 * 864e5, REC_MAXR = 10, REC_TOK_FILE = path.join(REC_DIR, 'rec_tokens.json'), recLife = t => (t.c ? 12 * 3600e3 : REC_TTL); /* REC_LATER (v902) */
 let recTokT = null; const recTokSave = () => { if (recTokT) return; recTokT = setTimeout(() => { recTokT = null; try { fs.mkdirSync(REC_DIR, { recursive: true }); const tmp = REC_TOK_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify([...REC_TOK])); fs.renameSync(tmp, REC_TOK_FILE); } catch (e) { console.error('[rec] token save failed:', e.message); } }, 1000); };
@@ -202,7 +202,7 @@ const MP = (() => {
   const TEE_CHECK = true;   /* mp575: TEE OFF racing a course (or nine) change: the TEE OFF's pars were the old course's, the room the new one (Hunt's 18 pars on 9-hole OslerBrook: hole 10 doesn't exist).
     A new phone's teeoff says which course and nine its pars are for; a mismatch is refused ('stale', its phone shows the message and the lobby has the new course). Pars longer than the course are refused too
     (an older phone's race). ROLLBACK: false -> any pars, as before */
-  const COURSE_N = { hunt: 18, augusta: 18, osler: 9, riviera: 18, pinevalley: 18 }; /* TEE_CHECK: holes per course, checked only for an older phone's TEE OFF (a new one names its course): OslerBrook is 9 today, raise it here when it grows. Unknown: 18 */
+  const COURSE_N = { hunt: 18, augusta: 18, osler: 9, riviera: 18, pinevalley: 18, countydown: 18 }; /* TEE_CHECK: holes per course, checked only for an older phone's TEE OFF (a new one names its course): OslerBrook is 9 today, raise it here when it grows. Unknown: 18 */
   const SHOT_CATCH = true;  /* mp575: a phone back (reconnect) while someone's ball is in the air never saw that shot (it was sent to the dead socket): the ball just jumped at the next turn. A new phone's hello
     says the last shot it has (shotSeen); if the one in the air is newer it is sent again (re:1) after the welcome. Never to the phone that played it. ROLLBACK: false -> not resent. An older phone sends no shotSeen: as before */
   const TAKE_BACK = true;   /* mp575: a golfer who tapped Quit mid-round (their page forgets the room) and comes back with the code or link, same golfer, was told "That golfer is taken" by their own empty seat
@@ -217,7 +217,7 @@ const MP = (() => {
   const MP_AIMCAP = true;   /* ROLLBACK: false -> aim messages of any size up to FRAME_MAX are relayed (before perf2) */
   for (const k in T) if (process.env['MP_' + k]) T[k] = +process.env['MP_' + k]; /* e.g. MP_IDLE=3000 for quick tests */
   const EMO = ['❤️', '😂', '🔥', '👏', '😮', '🙈'];
-  const COURSES = { hunt: 'Toronto Hunt', augusta: 'Augusta National', osler: 'OslerBrook', riviera: 'Palisade Country Club', pinevalley: 'Coniferous Club' }; /* PV_PUBLIC (Neil 7 Dec): Coniferous Club (pinevalley) in rooms */ /* PAL_PUBLIC (Neil 4 Dec): Palisade (riviera) in rooms */ /* OSLER_PUBLIC (Neil 11-22): OslerBrook for everyone */
+  const COURSES = { hunt: 'Toronto Hunt', augusta: 'Augusta National', osler: 'OslerBrook', riviera: 'Palisade Country Club', pinevalley: 'Coniferous Club', countydown: 'Clover Links' /* SIX */ }; /* PV_PUBLIC (Neil 7 Dec): Coniferous Club (pinevalley) in rooms */ /* PAL_PUBLIC (Neil 4 Dec): Palisade (riviera) in rooms */ /* OSLER_PUBLIC (Neil 11-22): OslerBrook for everyone */
   const RATE = { aim: [20, 30], chat: [1.2, 3], react: [5, 8], typing: [2, 4], ff: [6, 10], flyff: [6, 10], act: [2, 4], who: [2, 4], course: [2, 4], hello: [1, 3], '*': [60, 90] }; /* per second, burst */
   const ENDED = new Map(); let endedN = 0; /* MP_EMPTY_END: code -> the ended round's sids and ids (15 min), so its phones are told rather than seated in a ghost room */
   const rooms = new Map(), socks = new Set(); let msgsIn = 0, msgsOut = 0, bytesIn = 0, bytesOut = 0, bpSkip = 0, bpCut = 0, restoredN = 0;

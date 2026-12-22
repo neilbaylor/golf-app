@@ -118,7 +118,7 @@ const BOOT_FINISH = true;
  const HOLE_PREWARM = true; 
 const OPEN4 = true;
  const OPEN3 = true; 
-__SP.OPEN_PICK = () => (location.hash ? null : window.__openPick !== undefined ? window.__openPick : (window.__openPick = (r => PV_PUBLIC && OPEN4 && OPEN3 && OSLER_DEV && OSLER_PUBLIC && RIV_LIVE ? (r < .2 ? 'augusta' : r < .4 ? 'osler' : r < .6 ? 'riviera' : r < .8 ? 'pinevalley' : 'hunt')  : OPEN4 && OPEN3 && OSLER_DEV && OSLER_PUBLIC && RIV_LIVE ? (r < .25 ? 'augusta' : r < .5 ? 'osler' : r < .75 ? 'riviera' : 'hunt') : OPEN3 && OSLER_DEV && OSLER_PUBLIC ? (r < 1 / 3 ? 'augusta' : r < 2 / 3 ? 'osler' : 'hunt') : (r < .5 ? 'augusta' : 'hunt'))(Math.random()))); 
+__SP.OPEN_PICK = () => (location.hash ? null : window.__openPick !== undefined ? window.__openPick : (window.__openPick = (r => CD_PUBLIC && PV_PUBLIC && OPEN4 && OPEN3 && OSLER_DEV && OSLER_PUBLIC && RIV_LIVE ? ['augusta', 'osler', 'riviera', 'pinevalley', 'countydown', 'hunt'][Math.min(5, Math.floor(r * 6))]  : PV_PUBLIC && OPEN4 && OPEN3 && OSLER_DEV && OSLER_PUBLIC && RIV_LIVE ? (r < .2 ? 'augusta' : r < .4 ? 'osler' : r < .6 ? 'riviera' : r < .8 ? 'pinevalley' : 'hunt')  : OPEN4 && OPEN3 && OSLER_DEV && OSLER_PUBLIC && RIV_LIVE ? (r < .25 ? 'augusta' : r < .5 ? 'osler' : r < .75 ? 'riviera' : 'hunt') : OPEN3 && OSLER_DEV && OSLER_PUBLIC ? (r < 1 / 3 ? 'augusta' : r < 2 / 3 ? 'osler' : 'hunt') : (r < .5 ? 'augusta' : 'hunt'))(Math.random()))); 
 __SP.OSL_LINK = () => (OSLER_DEV ? OSL_RX.exec(location.hash) : null); 
 const OSL_ROADS = true; 
 const OSL_OB = true; 
@@ -129,7 +129,7 @@ __SP.OSL_BACK_LINK = () => (OSL_BACK === 'dev' && !!OSL_LINK && +OSL_LINK[1] >= 
 __SP.OSL_M = () => (OSL_LINK || (OSLER_DEV && OPEN_PICK === 'osler' ? ['#osler', undefined] : null));
 __SP.RIV_M = () => (RIV_LIVE ? RIV_RX.exec(location.hash) || (OPEN_PICK === 'riviera' ? ['#riviera', undefined] : null) : null);  
 __SP.PV_M = () => (PV_LIVE ? PV_RX.exec(location.hash) || (PV_PUBLIC && OPEN_PICK === 'pinevalley' ? ['#pinevalley', undefined] : null) : null);  
-const CD_M = CD_ON ? CD_RX.exec(location.hash) : null; 
+const CD_M = CD_ON ? CD_RX.exec(location.hash) || (CD_PUBLIC && !location.hash && __SP.OPEN_PICK() === 'countydown' ? ['#countydown', undefined] : null)  : null; 
 const TUT_HOLE = true; 
 const TUT_GATE = true; 
 const DRIVE_TINT = true;
