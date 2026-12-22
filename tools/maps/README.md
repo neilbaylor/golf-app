@@ -1,0 +1,10 @@
+# Ready-made maps (MAP_READY)
+
+`maps/<course>-<hole>.<hash>.tpm`: a hole's painted map, compressed for the graphics chip (ASTC 6x6, all mip levels), served as brotli and kept by the browser. The game downloads one while it builds the hole and paints it itself, as before, if it isn't in within `MAP_READY.wait` ms, can't be used, or the device has no ASTC.
+
+Make them again after any change to a course's painted map (nothing else notices a stale one):
+
+1. build, copy the app somewhere, `node tools/maps/dump_maps.js <app> <dump folder> countydown 1-18`
+2. `python3 tools/maps/make_maps.py <dump folder> countydown` (writes the files and `MAP_READY_LIST` in `src/js/gm-flags.js`), then build again
+
+`maps/<course>.json` holds each hole's file hash (`h`) and the hash of the picture it was made from (`src`): dump again and compare `src` to see whether a map is out of date. The maps leave out the cup's faint tint, so moving pins don't matter.

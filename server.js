@@ -35,6 +35,10 @@ const SPLIT_FILES = true, HASHED = /^\/(game|crew|hunt|aug|osler|tut|pinevalley|
 if (SPLIT_FILES) for (const n of fs.readdirSync(__dirname)) if (HASHED.test('/' + n)) files['/' + n] = [fs.readFileSync(path.join(__dirname, n)), 'text/javascript; charset=utf-8'];
 const MUSIC_RX = /^\/music\/[a-z0-9-]+\.[0-9a-f]{10}\.m4a$/; /* v933 MUSIC: the menu music (build.py's hashed names): cache forever, sent as is (AAC doesn't compress) */
 if (fs.existsSync(path.join(__dirname, 'music'))) for (const n of fs.readdirSync(path.join(__dirname, 'music'))) if (MUSIC_RX.test('/music/' + n)) files['/music/' + n] = [fs.readFileSync(path.join(__dirname, 'music', n)), 'audio/mp4'];
+const MAPS_RX = /^\/maps\/[a-z]+-\d+\.[0-9a-f]{10}\.tpm$/, MAPS = new Set(); /* MAP_READY: a hole's ready-made map (tools/maps), brotli on disk already: sent from there, cache forever */
+if (fs.existsSync(path.join(__dirname, 'maps'))) for (const n of fs.readdirSync(path.join(__dirname, 'maps'))) if (MAPS_RX.test('/maps/' + n)) MAPS.add('/maps/' + n);
+function sendMap(req, res, url) { const f = path.join(__dirname, url), br = /\bbr\b/.test(req.headers['accept-encoding'] || ''), h = { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000, immutable', Vary: 'Accept-Encoding' };
+  if (br) { h['Content-Encoding'] = 'br'; h['Content-Length'] = fs.statSync(f).size; } res.writeHead(200, h); if (req.method === 'HEAD') return res.end(); const s = fs.createReadStream(f); s.on('error', () => res.destroy()); res.on('close', () => s.destroy()); if (br) s.pipe(res); else s.pipe(zlib.createBrotliDecompress()).on('error', () => res.destroy()).pipe(res); }
 /* BR_ASYNC (Neil 11-16 14:12, "can't load the page" after a deploy): the 4 MB page's brotli (quality 11) ran synchronously before listen(), tens of seconds of CPU on a small box, so a new
    deploy started slowly. Now gzip is made at start (well under a second) and the server listens straight away; brotli is made off the main thread and served once it's ready (gzip until then).
    ROLLBACK: BR_ASYNC = false -> both made synchronously before listening, as before. */
@@ -135,6 +139,7 @@ const server = http.createServer((req, res) => {
   if (PROF_LOG && url.startsWith('/prof/')) { const r = PROFS.get(url.slice(6).toUpperCase()); res.writeHead(r ? 200 : 404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(r ? r.text : 'Not found'); }
   if (REC_ON && url.startsWith('/api/rec')) return recApi(req, res, url); /* COURSE_RECORDS */
   if (url === '/mp/stats') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify(MP.stats())); } /* rooms, sockets, message and byte counts (for profiling) */
+  if (MAPS.has(url)) return sendMap(req, res, url); /* MAP_READY */
   const f = cache[url]; if (!f) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
   const h = { 'Content-Type': f.type, 'Cache-Control': f.type.startsWith('text/html') || url === '/sw.js' ? 'no-cache' : (SPLIT_FILES && HASHED.test(url)) || MUSIC_RX.test(url) ? 'public, max-age=31536000, immutable' : 'public, max-age=86400', ETag: f.etag, Vary: 'Accept-Encoding' };
   if (PROF_JSP && f.type.startsWith('text/html')) { const q = /(?:^|&)prof(?:[=&]|$)/.test(qs), off = /(?:^|&)noprof(?:[=&]|$)/.test(qs), ck = /(?:^|;\s*)tp_prof=1(?:;|$)/.test(req.headers.cookie || '');
