@@ -514,7 +514,8 @@ __SP.FESCUE_FX = () => ((() => { let tex = null, mat = null, stex = null, smat =
     for (let i = 0; i < Math.min(pts.length, K.max); i++) { if (i % 250 === 249) yield; const [u, v, f] = pts[i], w = (.7 + Rf() * .35) * K.w, h = (.6 + Rf() * .5) * K.h * f, p = W(u, v, groundHeight(u, v) - .05), rust = Rf() < .22, k = .9 + Rf() * .2;
       e.set((Rf() - .5) * .12, Rf() * 3.14, (Rf() - .5) * .12); qq.setFromEuler(e); L.push({ p, m: new THREE.Matrix4().compose(p, qq, new THREE.Vector3(w, h, w)), c: rust ? new THREE.Color(k, k * .8, k * .62) : new THREE.Color(k, k * .97, k * .9), r: Math.max(w, h) }); }
     cullInst(g0, m0, L, { ud: { tuft: true, fescue: true }, hideBeyond: 102 }); }
-  return { buildG, atBall, strawG }; })());
+  const warm = () => { const m = new THREE.InstancedMesh(geo(), material(), 1); m.frustumCulled = false; m.setMatrixAt(0, new THREE.Matrix4()); m.setColorAt(0, new THREE.Color(1, 1, 1)); return m; }; 
+  return { buildG, atBall, strawG, warm }; })());
 function fescueAtBall() { FESCUE_FX.atBall(); } 
 __SP.hemiL = () => (new THREE.HemisphereLight(0xfff3dc, 0x4f7d35, 0.55));
 __SP.$9609c1c8 = () => { scene.add(hemiL);

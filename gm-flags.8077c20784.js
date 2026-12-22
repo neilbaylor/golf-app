@@ -285,6 +285,7 @@ function hkFlush() { const go = () => { const e = HK.w.entries().next(); if (e.d
 const MAP_READY_ALL = false; 
 const MAP_READY = (() => { try { if (/[?&]nomaps\b/.test(location.search)) { sessionStorage.removeItem('tp_maps'); return false; } if (/[?&]maps\b/.test(location.search)) sessionStorage.setItem('tp_maps', '1'); return MAP_READY_ALL || sessionStorage.getItem('tp_maps') === '1'; } catch (e) { return MAP_READY_ALL; } })() ? { wait: 20000, boot: 2000, mb: 300 } : null;   
 const MAP_READY_LIST = {"countydown":{"1":"d2b0df3bd6","2":"b64e199519","3":"bd79cd5657","4":"8e2c59f042","5":"7d28cbfa3b","6":"32918bcf5c","7":"1f2274b673","8":"fd39e2303c","9":"a618c0be1b","10":"a16d4aa0b6","11":"6253915fd2","12":"da6e756b25","13":"af7ac57ba2","14":"4070182a05","15":"d70efe5750","16":"528ab56948","17":"5fc8f160d9","18":"f13ee839d4"}}; 
+const FESC_WARM = true; 
 const CD_BACK_SLICE = 300; 
 const READ_APP = 0; 
 const READ_AIR = true; 

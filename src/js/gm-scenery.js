@@ -1047,6 +1047,7 @@ function swpMake() { /* SHADER_WARM_PLAY: the two late programs' warm copies, fr
   const t1 = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat); t1.needsUpdate = true; /* (a 1-px map: the program keys on there being a map, not on its picture) */
   try { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t1, transparent: true, alphaTest: .05 })); sp.frustumCulled = false; out.push(sp); } catch (e) { console.error(e); } /* the geese (GEESE build) */
   try { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2)); const fm = new THREE.Mesh(g, cflagMat({ flag: 'us', w: 1 }, t1)); fm.frustumCulled = false; out.push(fm); } catch (e) { console.error(e); } /* the clubhouse flag (CFLAG) */
+  if (FESC_WARM) try { out.push(FESCUE_FX.warm()); } catch (e) { console.error(e); } /* the blades round a ball in the fescue (placeBall) */
   for (const o of out) SWP.objs.push(o); return out; }
 function swpQueue(own, sc, ms) { /* SHADER_WARM_PLAY: own warm copies (drawn 1-px in the scene) and hidden scene objects whose material has no program yet (compiled in place); from ms from now */
   const q = []; for (const o of own) q.push({ o, own: true }); if (sc) { const P = renderer.properties, seen = new Set(); scene.traverse(o => { const m = o.material; if (!m || Array.isArray(m) || seen.has(m)) return; seen.add(m); if (!P.get(m).program) q.push({ o, own: false }); }); }
