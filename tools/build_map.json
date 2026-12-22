@@ -48,12 +48,12 @@
   "bytes_src": 477340,
   "bytes": 335553
  },
- "gm-flags.901ac26a18.js": {
+ "gm-flags.4ecc713bf3.js": {
   "src": "src/js/gm-flags.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 93646,
-  "bytes": 30351
+  "bytes_src": 93750,
+  "bytes": 30364
  },
  "gm-holes.23e5b2dfd8.js": {
   "src": "src/js/gm-holes.js",
@@ -69,12 +69,12 @@
   "bytes_src": 196218,
   "bytes": 128013
  },
- "gm-loop.ebe0873310.js": {
+ "gm-loop.fdfb9974c5.js": {
   "src": "src/js/gm-loop.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 181872,
-  "bytes": 108201
+  "bytes_src": 181898,
+  "bytes": 108212
  },
  "gm-mp.31874aae40.js": {
   "src": "src/js/gm-mp.js",
@@ -90,12 +90,12 @@
   "bytes_src": 39585,
   "bytes": 35829
  },
- "gm-scenery.239b20a1a4.js": {
+ "gm-scenery.e517c75957.js": {
   "src": "src/js/gm-scenery.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 676313,
-  "bytes": 538945
+  "bytes_src": 677267,
+  "bytes": 539780
  },
  "gm-shot.ef3bd0abad.js": {
   "src": "src/js/gm-shot.js",

@@ -126,7 +126,7 @@ __SP.HOLESYS = () => ((() => {
   function bootQ(id) {  if (!BOOT_ASYNC) return false; if (!BA.p) { BA.cid = CID; BA.p = new Promise(r => { BA.res = r; }); BOOT_HOLD = true; setTimeout(bootPump, 0); }
     if (id !== CID && !(id === 'augusta' && typeof AUG_HOLES === 'undefined') && !(id === 'osler' && typeof OSLER_HOLES === 'undefined') && !(id === 'riviera' && typeof RIV_HOLES === 'undefined') && !(id === 'pinevalley' && typeof PV_HOLES === 'undefined') && !(id === 'countydown' && typeof CD_HOLES === 'undefined') && (BOOT_FINISH || !jobs.has(keyOf(id, NINE.first(id))))) { const J = (BOOT_FINISH && jobs.get(keyOf(id, NINE.first(id)))) || start(id, NINE.first(id)); J.bootA = true; if (!BA.q.includes(J)) BA.q.push(J); } return true; } 
   function bootPump() {  try { bootPump0(); } catch (e) { console.error(e); if (++BA.errs > 20) bootDone(); else setTimeout(bootPump, BOOT_ASYNC.idle); } } 
-  function bootPump0() { const A = BOOT_ASYNC, t0 = performance.now(); if (MAPC_LATE) mapLateIn(false); 
+  function bootPump0() { mrBoot();  const A = BOOT_ASYNC, t0 = performance.now(); if (MAPC_LATE) mapLateIn(false); 
     for (;;) { const L = BA.q.filter(J => !J.ready && !J.err && jobs.get(J.key) === J); if (!L.length) { if (ownWait()) { setTimeout(bootPump, A.idle); return; } return bootDone(); }  let moved = false;
       for (const J of L.slice(0, A.par)) { do step(J); while (!J.ready && !J.idle && performance.now() - t0 < A.ms); if (!J.idle) moved = true; if (performance.now() - t0 >= A.ms) break; }
       if (performance.now() - t0 >= A.ms) { setTimeout(bootPump, 0); return; } if (!moved) { setTimeout(bootPump, A.idle); return; } } }
