@@ -282,3 +282,4 @@ function hkFlush() { const go = () => { const e = HK.w.entries().next(); if (e.d
     try { if (cid === 'bush') { const c = w.v.cv, o = new OffscreenCanvas(c.width, c.height), x = o.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0); w.v = { px: x.getImageData(0, 0, c.width, c.height).data }; } else if (!w.v.ht || !w.v.rw || !w.v.rd || w.n !== NINE.first(cid)) return;
       const rq = indexedDB.open('tp-hole', 1); rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains('h')) rq.result.createObjectStore('h'); }; rq.onsuccess = () => { const db = rq.result; try { const t = db.transaction(['h'], 'readwrite'); t.objectStore('h').put(Object.assign({ c: cid, n: w.n, sig: hkSig() }, w.v), cid); t.oncomplete = t.onabort = t.onerror = () => db.close(); } catch (x) { db.close(); } }; } catch (x) {} };
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }
+const READ_AIR = true; 

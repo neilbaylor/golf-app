@@ -1,6 +1,5 @@
 <script>window.__MUS = { home: '%%music/home%%', bed: '%%music/bed%%', peach: '%%music/peach%%', coastal: '%%music/coastal%%', /* SIX: Coastal Links */ payday: '%%music/payday%%', board: '%%music/board%%', moneyleader: '%%music/moneyleader%%', seasonover: '%%music/seasonover%%' }; /* v933 MUSIC: the hashed track names (gm-scenery's SND plays them) */</script>
-<script>(function () { var CD_OPEN = false; /* SIX (Neil 21 Dec): true = Clover Links public (picker, rooms, records, the six-event tour); sw.js reads this line too */ var t = false; try { if (/[?&]six\b/.test(location.search)) sessionStorage.setItem('tp_six', '1'); t = sessionStorage.getItem('tp_six') === '1'; } catch (e) {} window.__cdOpen = CD_OPEN; window.__cdPub = CD_OPEN || t; /* PICK6 (Neil 22 Dec): ?six=a|b|c|d tries a course picker (?six=0: the row of six) */ var PICK6_ALL = '', k = PICK6_ALL; try { var q = /[?&]six=([a-d0])/i.exec(location.search); if (q) sessionStorage.setItem('tp_pick6', q[1].toLowerCase()); k = sessionStorage.getItem('tp_pick6') || k; } catch (e) {} window.__pk6 = window.__cdPub && /^[a-d]$/.test(k) ? k : ''; if (window.__pk6) document.documentElement.classList.add('pk6', 'pk' + k.toUpperCase());
-  window.__pkRow = function (h) { return window.__pk6 === 'a' ? '<div class="crow">' + h + '</div>' : window.__pk6 === 'c' ? h + '<button type="button" class="pkn" data-step="-1" aria-label="Previous course"><svg viewBox="0 0 14 16"><path d="M10 2 L4 8 L10 14"/></svg></button><button type="button" class="pkn nx" data-step="1" aria-label="Next course"><svg viewBox="0 0 14 16"><path d="M4 2 L10 8 L4 14"/></svg></button><span class="pkd" aria-hidden="true">' + new Array(7).join('<i></i>') + '</span>' : h; }; })();</script>
+<script>(function () { var CD_OPEN = false; /* SIX (Neil 21 Dec): true = Clover Links public (picker, rooms, records, the six-event tour); sw.js reads this line too */ var t = false; try { if (/[?&]six\b/.test(location.search)) sessionStorage.setItem('tp_six', '1'); t = sessionStorage.getItem('tp_six') === '1'; } catch (e) {} window.__cdOpen = CD_OPEN; window.__cdPub = CD_OPEN || t; })();</script>
 <script>/* SPLIT loader: starts every download at once; Augusta's 1.9 MB of data is in the boot only when the page opens on Augusta */
 try { var tdm = /^#tptv-(win|peach|top5|mid|tough)$/.exec(location.hash); if (tdm) { localStorage.setItem('tp_season_on', '1'); sessionStorage.setItem('tp_int_demo', tdm[1]); history.replaceState(null, '', location.pathname + location.search); } } catch (e) {} /* INT_DEMO (v0.49): #tptv-win etc. opens a test interview (season.js) */ try { if (location.hash === '#season-n31l' || location.hash === '#season-off') { if (location.hash === '#season-off') localStorage.setItem('tp_season_on', '0'); else { localStorage.setItem('tp_season_on', '1'); sessionStorage.setItem('tp_season_open', '1'); } history.replaceState(null, '', location.pathname + location.search); } } catch (e) {} /* SEASON: Neil's link (the hash comes off before anything reads it) */ addEventListener('hashchange', function () { var h = location.hash, tdm = /^#tptv-(win|peach|top5|mid|tough)$/.exec(h); if (tdm) { try { localStorage.setItem('tp_season_on', '1'); sessionStorage.setItem('tp_int_demo', tdm[1]); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); location.reload(); return; } if (h !== '#season-n31l' && h !== '#season-off') return; try { if (h === '#season-off') localStorage.setItem('tp_season_on', '0'); else { localStorage.setItem('tp_season_on', '1'); sessionStorage.setItem('tp_season_open', '1'); } } catch (e) {} history.replaceState(null, '', location.pathname + location.search); location.reload(); }); /* (the link typed into a tab that's already open) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (!/^#(augusta|augusta-hole-\d+|hole-\d+|(?:osler|ob-004b22b2)|(?:osler|ob-004b22b2)-hole-\d+|riviera|riviera-hole-\d+|pinevalley|pinevalley-hole-\d+|countydown|countydown-hole-\d+)$/.test(at)) at = '';
@@ -1388,84 +1387,10 @@ html.uiS #app #flyUI .fbug .recPace{transform-origin:0 100%}
 #quitUI.tossQ .qcard{touch-action:none;animation-fill-mode:backwards}
 #result.final:not(.round){touch-action:none}#result.final .sc{touch-action:pan-y}
 </style>
-<style id="pk6css">/* PICK6 (Neil 22 Dec): the four six-course pickers being tried, each only under its own class */
-html.pk6 #boot:not(#_1):not(#_2) .courses.cs2{column-gap:0!important}
-/* a: the row slides */
-html.pkA #boot:not(#_1):not(#_2) .courses.cs2 .crow{flex:1 0 100%;min-width:0;height:98px;box-sizing:border-box;position:relative;z-index:2;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;border-radius:13px 11px 0 0;margin:3px 3px 0;flex-basis:calc(100% - 6px);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 24px,#000 calc(100% - 24px),transparent)}
-html.pkA #boot:not(#_1):not(#_2) .courses.cs2 .crow::-webkit-scrollbar{display:none}
-html.pkA #boot:not(#_1):not(#_2) .courses.cs2 .crow::before,html.pkA #boot:not(#_1):not(#_2) .courses.cs2 .crow::after{content:"";flex:none;width:calc(50% - 38px);height:1px}
-html.pkA #boot:not(#_1):not(#_2) .courses.cs2 .crow .course{width:76px!important;height:76px!important;margin:0!important;scroll-snap-align:center;transform:scale(.8);transition:transform .16s ease-out!important;box-shadow:none}
-html.pkA #boot:not(#_1):not(#_2) .courses.cs2 .crow .course.sel{transform:none;box-shadow:3px 4px 0 var(--ink)}
-html.pkA #boot:not(#_1):not(#_2) .courses.cs2 .crow .course:active{transform:scale(.77)}
-html.pkA #boot:not(#_1):not(#_2) .courses.cs2 .crow .course.sel:active{transform:scale(.97)}
-html.pkA #boot:not(#_1):not(#_2) .courses.cs2 .cinfo.cinfo{margin-top:-101px;padding-top:112px;background-position:14px 102px}
-/* b: two rows of three */
-html.pkB #boot:not(#_1):not(#_2) .courses.cs2{display:grid!important;grid-template-columns:repeat(3,1fr);grid-template-rows:68px 62px auto;justify-items:center;align-items:center}
-html.pkB #boot:not(#_1):not(#_2) .courses.cs2 .course{width:52px!important;height:52px!important;margin:0!important}
-html.pkB #boot:not(#_1):not(#_2) .courses.cs2 .course.sel{width:62px!important;height:62px!important}
-html.pkB #boot:not(#_1):not(#_2) .courses.cs2 .course{grid-row:2}
-html.pkB #boot:not(#_1):not(#_2) .courses.cs2 .course:nth-child(-n+3){grid-row:1;margin-top:6px!important}
-html.pkB #boot:not(#_1):not(#_2) .courses.cs2 .course:nth-child(3n+1){grid-column:1}
-html.pkB #boot:not(#_1):not(#_2) .courses.cs2 .course:nth-child(3n+2){grid-column:2}
-html.pkB #boot:not(#_1):not(#_2) .courses.cs2 .course:nth-child(3n){grid-column:3}
-html.pkB #boot:not(#_1):not(#_2) .courses.cs2 .cinfo.cinfo{grid-area:1/1/4/-1;justify-self:stretch;align-self:stretch;margin:0;padding-top:141px;background-position:14px 134px}
-/* c: one at a time */
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2{display:grid!important;grid-template-columns:100%;touch-action:pan-y}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2>*{grid-area:1/1}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .course{display:none;width:84px!important;height:84px!important;margin:9px 0 0 62px!important;justify-self:start;align-self:start}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .course.sel{display:flex;animation:pk6in .18s ease-out}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .pkn{position:relative;z-index:3;justify-self:start;align-self:start;width:40px;height:40px;margin:31px 0 0 12px;padding:0;box-sizing:border-box;border:3px solid var(--ink);border-radius:50%;background:var(--yellow,#ffd23f);box-shadow:2px 3px 0 var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .pkn::after{content:"";position:absolute;inset:-12px -8px}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .pkn.nx{justify-self:end;margin:31px 12px 0 0}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .pkn:active{transform:translateY(2px);box-shadow:1px 1px 0 var(--ink)}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .pkn svg{width:14px;height:16px;fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .pkd{position:relative;z-index:2;justify-self:center;align-self:start;margin-top:104px;display:flex;gap:7px;pointer-events:none}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .pkd i{width:8px;height:8px;border-radius:5px;background:rgba(29,42,26,.28)}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .pkd i.on{width:18px;background:var(--pink)}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .cinfo.cinfo{margin:0;padding-top:0;background-position:14px 120px;row-gap:0;align-content:flex-start}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .cinfo .txs{flex:1 0 100%;height:122px;box-sizing:border-box;padding:33px 52px 0 144px;align-content:start}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .cinfo .chs{flex:1 0 100%;padding:9px 0 0}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .cinfo .chips{gap:9px}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .cinfo .chips i{flex:1}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .cinfo .recL{margin-top:7px}
-@keyframes pk6in{from{transform:scale(.86)}to{transform:none}}
-/* d: a grid beside the name */
-html.pkD #boot:not(#_1):not(#_2) .courses.cs2{display:grid!important;grid-template-columns:10px repeat(3,clamp(41px,14vw,55px)) 1fr;grid-template-rows:70px 62px auto;justify-items:center;align-items:center;--pkL:calc(3*clamp(41px,14vw,55px) + 12px)}
-html.pkD #boot:not(#_1):not(#_2) .courses.cs2 .course{width:clamp(37px,11.8vw,47px)!important;height:clamp(37px,11.8vw,47px)!important;margin:0!important;grid-row:2}
-html.pkD #boot:not(#_1):not(#_2) .courses.cs2 .course.sel{width:clamp(42px,13.6vw,54px)!important;height:clamp(42px,13.6vw,54px)!important}
-html.pkD #boot:not(#_1):not(#_2) .courses.cs2 .course:nth-child(-n+3){grid-row:1;margin-top:8px!important}
-html.pkD #boot:not(#_1):not(#_2) .courses.cs2 .course:nth-child(3n+1){grid-column:2}
-html.pkD #boot:not(#_1):not(#_2) .courses.cs2 .course:nth-child(3n+2){grid-column:3}
-html.pkD #boot:not(#_1):not(#_2) .courses.cs2 .course:nth-child(3n){grid-column:4}
-html.pkD #boot:not(#_1):not(#_2) .courses.cs2 .cinfo.cinfo{grid-area:1/1/4/-1;justify-self:stretch;align-self:stretch;margin:0;display:grid;grid-template-columns:var(--pkL) 1fr;grid-template-rows:69px 62px auto;column-gap:0;row-gap:0;align-items:start;padding:0 10px 8px 14px;background:#f4e8cc linear-gradient(rgba(29,42,26,.25),rgba(29,42,26,.25)) no-repeat 14px 135px/calc(100% - 28px) 2px}
-html.pkD #mpLobby.mpS .courses.cs2:not(#_1):not(#_2) .cinfo.cinfo{background-image:none;grid-template-rows:69px 58px 0}
-html.pkD #boot:not(#_1):not(#_2) .courses.cs2 .cinfo .txs{grid-area:1/2;align-self:end;padding-bottom:9px}
-html.pkD #boot:not(#_1):not(#_2) .courses.cs2 .cinfo .chs{grid-area:2/2;align-self:start;padding-top:4px}
-html.pkD #boot:not(#_1):not(#_2) .courses.cs2 .cinfo .chips i{flex:1}
-html.pkD #boot:not(#_1):not(#_2) .courses.cs2 .cinfo .recL{grid-area:3/1/4/-1;margin-top:7px}
-/* short phones: a size down, so Play stays where it was */
-@media (max-height:760px){
-html.pkB #boot:not(#_1):not(#_2) .courses.cs2{grid-template-rows:57px 51px auto}
-html.pkB #boot:not(#_1):not(#_2) .courses.cs2 .course{width:43px!important;height:43px!important}
-html.pkB #boot:not(#_1):not(#_2) .courses.cs2 .course.sel{width:51px!important;height:51px!important}
-html.pkB #boot:not(#_1):not(#_2) .courses.cs2 .cinfo.cinfo{padding-top:117px;background-position:14px 111px}
-html.pkB #boot:not(#_1):not(#_2) .courses.cs2 .cinfo .recL{min-height:32px}
-html.pkB #boot:not(#_1):not(#_2) .courses.cs2 .cinfo .recL .mpFace{width:30px;height:30px}
-html.pkB #boot:not(#_1):not(#_2) .courses.cs2 .cinfo .recL .rl em{display:none}
-}
-@media (max-height:700px){
-html.pkA #boot:not(#_1):not(#_2) .courses.cs2 .crow{height:88px}
-html.pkA #boot:not(#_1):not(#_2) .courses.cs2 .crow .course{width:68px!important;height:68px!important}
-html.pkA #boot:not(#_1):not(#_2) .courses.cs2 .crow::before,html.pkA #boot:not(#_1):not(#_2) .courses.cs2 .crow::after{width:calc(50% - 34px)}
-html.pkA #boot:not(#_1):not(#_2) .courses.cs2 .cinfo.cinfo{margin-top:-91px;padding-top:99px;background-position:14px 91px}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .course{width:70px!important;height:70px!important;margin:8px 0 0 64px!important}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .pkn{margin-top:23px}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .pkn.nx{margin-top:23px}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .pkd{margin-top:87px}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .cinfo.cinfo{background-position:14px 101px}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .cinfo .txs{height:102px;padding-top:25px}
-html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .cinfo .recL{margin-top:3px}
-}
+<style id="six6css">/* SIX_ROW (Neil 22 Dec 10:24, "reduce padding top a bit"): --up: how far the card reaches up behind the row: 13 px over the picked crest */
+html.csel6.cselCard #boot .courses.cs2 .cinfo.cinfo{--up:calc(12px + (clamp(37px,11.7vw,47px) + clamp(47px,14.8vw,59px)) / 2);margin-top:calc(-1 * var(--up));padding-top:calc(var(--up) + 28px);background-position:14px calc(var(--up) + 18px)}
+html.csel6.cselCard #boot #mpLobby .courses.cs2 .cinfo.cinfo{--up:calc(22px + (clamp(35px,11vw,45px) + clamp(44px,14vw,57px)) / 2);padding-top:calc(var(--up) + 23px);background-position:12px calc(var(--up) + 12px)}
+@media (max-height:720px){html.csel6.cselCard #boot #mpLobby .courses.cs2 .cinfo.cinfo{--up:calc(19px + (clamp(35px,11vw,45px) + clamp(44px,14vw,57px)) / 2);padding-top:calc(var(--up) + 18px);background-position:12px calc(var(--up) + 10px)}}
 </style>
 
 <div id="rotO" role="status" aria-label="Rotate to portrait"><div class="tt" aria-hidden="true">Tee Party</div><div class="rt"><div class="ph"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g class="pg"><rect x="-19" y="-34" width="38" height="68" rx="8" fill="none" stroke="#1d2a1a" stroke-width="5"/><rect x="-7" y="-28" width="14" height="3.5" rx="1.75" fill="#1d2a1a"/><circle cx="0" cy="24" r="3" fill="#1d2a1a"/></g><g class="ar" fill="none" stroke="#ff5fa2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M 30 -32 A 44 44 0 0 1 40 20"/><path d="M 30 12 L 40 22 L 48 10"/></g></svg></div><b>Rotate to portrait</b></div></div>
@@ -1521,7 +1446,7 @@ html.pkC #boot:not(#_1):not(#_2) .courses.cs2 .cinfo .recL{margin-top:3px}
     if (st && !st.firstChild) { var row = '<span class="k">Power</span><span class="v"><span class="pips l1"><i class="on"></i><i class="on"></i><i></i></span><b>Good</b></span>'; if (H.classList.contains('sBelt')) { var c = '<span class="c"><span class="k">Power</span><span class="pw"><span class="pips l1 cur"><i class="on"></i><i class="on"></i><i></i></span></span></span>'; st.innerHTML = '<span style="display:contents;visibility:hidden">' + c + c + c + c + '</span>'; } else /* (BELT_EARLY: the stand-in has the pill's shape) */ st.innerHTML = '<span style="display:contents;visibility:hidden">' + row + row + row + row + '<span class="shape">Draws it · Righty</span></span>'; }
     try { var pb = document.getElementById('playBtn'); if (pb && TUT_FIRST && !localStorage.getItem('tp_tut_done') && !window.__mpRoom && !sessionStorage.getItem('tp_mp') && !/^#(tutorial-hole|osler|ob-004b22b2)/.test(location.hash) && !TUT_BTN_PLAY) pb.textContent = 'Tutorial'; } catch (e) {} /* TUT_FIRST: the button reads Tutorial from the first paint (it used to switch over once the game had loaded) */
     var cr = document.getElementById('courses'); if (cr && !cr.firstChild && typeof CSEL2 !== 'undefined' && CSEL2) { cr.classList.add('cs2'); var CO_SKEL = true, ids = ['hunt', 'augusta', 'osler', 'riviera', 'pinevalley'].concat(window.__cdPub ? ['countydown'] : []) /* SIX */, cur = 'augusta'; try { var sc = JSON.parse(localStorage.getItem('sg_course') || 'null'); if (ids.indexOf(sc) >= 0) cur = sc; } catch (e) {}
-      if (CO_SKEL && H.classList.contains('cselCard')) { var hv = ' aria-hidden="true" style="visibility:hidden;opacity:0;pointer-events:none"', ch = cur === 'hunt' ? '' : '<span class="chips cur"><i>F9</i><i>B9</i><i class="on">18</i></span>'; cr.innerHTML = ids.map(function (c) { return '<span class="course cbg' + (c === cur ? ' sel' : '') + '"' + hv + '></span>'; }).join('').replace(/^[^]*$/, function (h) { return window.__pkRow(h); }) + '<div class="cinfo recOn"' + hv + '><div class="txs"><div class="tx cur"><b><span class="nm">Palisade CC</span></b><span class="subs"><small class="cur">18 holes · Par 71</small></span></div></div><div class="chs">' + ch + '</div><span class="recL"><span class="mpFace"></span><span class="rl"><em>Course Record</em><span><b>70</b><i>-1</i><span class="who">Name · Dec 1</span><span class="go">View all</span></span></span></span></div>'; } /* CO_SKEL (v878) */
+      if (CO_SKEL && H.classList.contains('cselCard')) { var hv = ' aria-hidden="true" style="visibility:hidden;opacity:0;pointer-events:none"', ch = cur === 'hunt' ? '' : '<span class="chips cur"><i>F9</i><i>B9</i><i class="on">18</i></span>'; cr.innerHTML = ids.map(function (c) { return '<span class="course cbg' + (c === cur ? ' sel' : '') + '"' + hv + '></span>'; }).join('') + '<div class="cinfo recOn"' + hv + '><div class="txs"><div class="tx cur"><b><span class="nm">Palisade CC</span></b><span class="subs"><small class="cur">18 holes · Par 71</small></span></div></div><div class="chs">' + ch + '</div><span class="recL"><span class="mpFace"></span><span class="rl"><em>Course Record</em><span><b>70</b><i>-1</i><span class="who">Name · Dec 1</span><span class="go">View all</span></span></span></span></div>'; } /* CO_SKEL (v878) */
       else cr.innerHTML = '<span aria-hidden="true" style="display:block;visibility:hidden;width:1px;height:' + (document.documentElement.classList.contains('cselCard') ? 161 : 144) + 'px"></span>'; } /* (CSEL_CARD: the card is 161 px tall) */ /* CSEL2: crest row + slim card */ if (cr && !cr.firstChild) { cr.classList.add('two', 'nineOn'); cr.innerHTML = '<span aria-hidden="true" style="display:block;visibility:hidden;width:1px;height:calc(var(--cardH) + 1px)"></span>'; } /* the course cards' row: a card-tall stand-in, with the F9/B9 room under it */
   } catch (e) {} })();</script>
   <script>(function () { var TITLE_PIN = true; if (!TITLE_PIN) return; /* TITLE_PIN (v879) */ var b = document.getElementById('boot'), t = document.getElementById('bootTitle'); if (!b || !t || !window.requestAnimationFrame) return;
@@ -1724,7 +1649,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (window.__cdPub /* SIX: in every boot, like the others */ || /^#countydown(?:-hole-\d+)?$/.test(h || at)) { window.__cdBoot = true; document.write('<script src="' + __splitN.countydown + '" onerror="__splitFail()"><\/script>'); } })(); /* CD_ON: Course 6's data, only on its own link */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v2.05';
+const BOOT = { on: true }, BUILD = 'v2.06';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>

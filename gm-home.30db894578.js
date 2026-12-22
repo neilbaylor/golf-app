@@ -20,7 +20,7 @@ const NINEUI = { pickHome: null, home: null,
     ci.innerHTML = `<div class="tx"><b><span class="nm">${CSEL_NAME[c.id] || c.name}</span></b><small>${has ? NINE.sub(id, v) : c.sub}</small></div>` + (has ? `<span class="chips${pick ? '' : ' off'}">${[['f9', 'F9', 'Front nine'], ['b9', 'B9', 'Back nine'], ['18', '18', 'All 18']].map(([k, t, l]) => `<i role="button" tabindex="0" data-k="${k}" class="${k === v ? 'on' : ''}" aria-pressed="${k === v}" aria-label="${l}">${t}</i>`).join('')}</span>` : '');
     if (!ci._w) { ci._w = true; const tap = e => { const k = e.target.closest('[data-k]'); if (!k) return; e.stopPropagation(); e.preventDefault(); const p = ci._pick, b2 = box.querySelector('.course.sel'); if (p && b2 && k.dataset.k !== NINE.get(b2.dataset.id)) p(b2.dataset.id, k.dataset.k); }; ci.addEventListener('click', tap); ci.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') tap(e); }); }
     for (const n of ci.querySelectorAll('.nm')) { const b = n.parentNode, k = innerWidth + '|' + b.clientWidth + '|' + (document.fonts ? document.fonts.status : ''); const over = () => n.getBoundingClientRect().width > b.getBoundingClientRect().width - .5;  if (n._k === k && !over()) continue;  n._k = k; n.style.fontSize = ''; let f = 1; while (over() && f > .6) { f -= .02; n.style.fontSize = f.toFixed(2) + 'em'; } } 
-    if (PICK6) pick6Sync(box);  ci._pick = pick; if (REC_ON && box.id === 'courses') { let rd = false; try { REC.home(ci, id); rd = true; } catch (e) {} if (!rd && REC_SLOT) recSlot(ci, id); }   },
+    ci._pick = pick; if (REC_ON && box.id === 'courses') { let rd = false; try { REC.home(ci, id); rd = true; } catch (e) {} if (!rd && REC_SLOT) recSlot(ci, id); }   },
   drawHome() { NINEUI.draw($('#courses'), NINEUI.pickHome); } };
 __SP.MENU = () => ({ on: false, t: 1.4, course: CID });
 const REC_SLOT = true; 
@@ -241,25 +241,7 @@ const SNAP_KEEP = true;
 
 
 const COURSE_FLIP = true;
-const PICK6 = window.__pk6 || ''; 
-function pick6Sync(box) { 
-  const cs = [...box.querySelectorAll('.course')], i = cs.findIndex(x => x.classList.contains('sel')); if (i < 0) return;
-  if (PICK6 === 'c') { box.querySelectorAll('.pkd i').forEach((d, k) => d.classList.toggle('on', k === i));
-    if (!box._pk) { box._pk = true; const step = d => { const a = [...box.querySelectorAll('.course')], j = a.findIndex(x => x.classList.contains('sel')); if (a.length) a[(j + d + a.length) % a.length].click(); }; let x0 = 0, y0 = 0, id = null;
-      box.addEventListener('click', e => { const b = e.target.closest('.pkn'); if (b) step(+b.dataset.step); });
-      box.addEventListener('pointerdown', e => { id = e.pointerId; x0 = e.clientX; y0 = e.clientY; }, { passive: true }); box.addEventListener('pointercancel', () => { id = null; });
-      box.addEventListener('pointerup', e => { if (e.pointerId !== id) return; id = null; const dx = e.clientX - x0; if (Math.abs(dx) < 36 || Math.abs(dx) < 1.5 * Math.abs(e.clientY - y0)) return; const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; box.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => box.removeEventListener('click', stop, true), 60); setTimeout(() => step(dx < 0 ? 1 : -1), 0); }); }
-    return; }
-  if (PICK6 !== 'a') return;
-  const row = box.querySelector('.crow'); if (!row) return; const mid = x => x.offsetLeft + x.offsetWidth / 2 - row.clientWidth / 2;
-  const go = smooth => { const s = row.querySelector('.course.sel'); if (!s || !row.clientWidth) return; const to = Math.round(Math.max(0, mid(s))); if (Math.abs(row.scrollLeft - to) < 2) { row._to = null; return; } row._to = to; clearTimeout(row._tt); row._tt = setTimeout(() => { row._to = null; }, 700); row.scrollTo({ left: to, behavior: smooth ? 'smooth' : 'instant' }); };
-  if (!row._w) { row._w = true; let t = 0; const near = () => { const c = row.scrollLeft; let b = null, d = 1e9; for (const x of row.children) { const e = Math.abs(mid(x) - c); if (e < d) { d = e; b = x; } } return b; };
-    const settle = () => { t = 0; if (row._dn) { t = setTimeout(settle, 120); return; } row._usr = false; const b = near(); if (b && row._go) { row._go = false; b.click(); } }; 
-    row.addEventListener('pointerdown', () => { row._to = null; }, { passive: true }); row.addEventListener('touchstart', () => { row._dn = true; row._to = null; }, { passive: true }); for (const k of ['touchend', 'touchcancel']) row.addEventListener(k, () => { row._dn = false; }, { passive: true });
-    row.addEventListener('scroll', () => { if (row._to != null) { if (Math.abs(row.scrollLeft - row._to) < 2) row._to = null; return; } const b = near(), s = row.querySelector('.course.sel'); if (b && b !== s && row.clientWidth) { row._usr = row._go = true; if (box.id === 'courses') { row.querySelectorAll('.course').forEach(x => { x.classList.toggle('sel', x === b); x.setAttribute('aria-checked', x === b); }); NINEUI.drawHome(); } }  if (row._go) { clearTimeout(t); t = setTimeout(settle, 130); } }, { passive: true });
-    if (window.ResizeObserver) new ResizeObserver(() => go(false)).observe(row); go(false); return; }
-  if (!row._usr) go(true); }
-function courseFlip(box, fn) { if (PICK6 && (PICK6 === 'a' || PICK6 === 'c')) return fn();  if (!COURSE_FLIP || CSEL_BOOK || !box || !box.animate) return fn();  const cs = [...box.querySelectorAll('.course')], r0 = cs.map(x => x.getBoundingClientRect());
+function courseFlip(box, fn) { if (!COURSE_FLIP || CSEL_BOOK || !box || !box.animate) return fn();  const cs = [...box.querySelectorAll('.course')], r0 = cs.map(x => x.getBoundingClientRect());
   box.classList.add('flipNow'); fn(); cs.forEach((x, i) => { const a = r0[i], b = x.getBoundingClientRect(); if (!a.width || !b.width) return; const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2), k = a.width / b.width;
     if (Math.abs(dx) < .5 && Math.abs(dy) < .5 && Math.abs(k - 1) < .004) return; try { x.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ')' }, { transform: 'none' }], { duration: 180, easing: 'ease-out' }); } catch (e) {} });
   requestAnimationFrame(() => box.classList.remove('flipNow')); }
