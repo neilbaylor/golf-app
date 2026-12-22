@@ -6,11 +6,12 @@ import os, sys, ssl, urllib.request, numpy as np, lerc
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_cd as B
 URL = 'https://tiles-eu1.arcgis.com/kswen6BYexuc1SUk/arcgis/rest/services/Full_NI_Elevation/ImageServer/tile/{z}/{r}/{c}'
-B.main('/dev/null', list(range(1, 10)))
+B.main('/dev/null', list(range(1, 19)))
 need = sorted(B.GF_NEED); print(len(need), 'tiles to fetch')
 ctx = ssl.create_default_context(cafile=os.environ.get('SSL_CERT_FILE') or '/root/.ccr/ca-bundle.crt')
 for z, r, c in need:
-    b = urllib.request.urlopen(URL.format(z=z, r=r, c=c), context=ctx, timeout=60).read(); res = lerc.decode(b); a = np.array(res[1], np.float32)
+    raw = f'{B.D}e21/z20raw/{r}_{c}.bin'   # (z20_ground.py fetch may already have it)
+    b = open(raw, 'rb').read() if z == 20 and os.path.exists(raw) else urllib.request.urlopen(URL.format(z=z, r=r, c=c), context=ctx, timeout=60).read(); res = lerc.decode(b); a = np.array(res[1], np.float32)
     if len(res) > 2 and res[2] is not None and np.shape(res[2]) == a.shape: a = np.where(np.array(res[2]).astype(bool), a, np.nan)
     assert a.shape == (257, 257), a.shape
     np.save(os.path.join(B.GF_ZDIR % z, f'{r}_{c}.npy'), a[:256, :256]); print(z, r, c, len(b))

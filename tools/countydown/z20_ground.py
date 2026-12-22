@@ -2,7 +2,7 @@
 """CD_Z20GND (v1.69, Neil 21 Dec): Course 6's whole 2-yd ground from the z20 LiDAR tiles (Full_NI_Elevation ImageServer, 2021 NI coastal survey, OGL) instead of the lossy z17 mosaic,
 by the method v1.68 used for the greens (build_cd.gf_src): each z20 LERC block's mean at its middle, joined across tiles by a C1 Clough-Tocher surface, then a GF_SIG (0.25 m) Gaussian.
 
-  python3 tools/countydown/z20_ground.py list     the tiles under holes 1-9's 2-yd grids (+ one tile round them), how many are cached
+  python3 tools/countydown/z20_ground.py list     the tiles under holes 1-18's 2-yd grids (+ one tile round them), how many are cached
   python3 tools/countydown/z20_ground.py fetch    fetch the missing ones (one at a time, resumable: each raw LERC tile saved as GND_RAW/<row>_<col>.bin as it arrives; a 404 noted in GND_RAW/missing.txt)
   python3 tools/countydown/z20_ground.py smooth   build the smoothed surface cache (GND_CACHE/<row>_<col>.npy, float32 128x128: every second pixel of the smoothed z20 grid, NaN where the survey has no data
                                                   within a block (+ the Gaussian's reach) of the spot); resumable by chunk. build_cd.py (GND_ON) samples it bilinearly.
@@ -17,7 +17,7 @@ Z = 20; O = 20037508.342787404; RZ = 2 * O / (256 * 2 ** Z)
 GND_RAW, GND_NPY, GND_CACHE = '/home/claude/rcd/data/e21/z20raw', '/home/claude/rcd/data/e21/z20', '/home/claude/rcd/data/e21/z20g'
 CH = 8   # chunk: CH x CH tiles smoothed together (with a tile of neighbours round them for the Clough-Tocher surface)
 
-def hole_grids(holes=range(1, 10)):
+def hole_grids(holes=range(1, 19)):
     """each hole's 2-yd grid points as local metres (E, N), exactly as build_cd.main lays them out"""
     els = load_osm(); tag = lambda e: e.get('tags', {})
     HW = {tag(e)['ref']: ring_m(e['geometry']) for e in els if tag(e).get('golf') == 'hole' and tag(e).get('golf:course:name') == 'Championship'}
@@ -108,12 +108,13 @@ def smooth():
                 pts += [(y0 + y_, x0 + x_, z_) for y_, x_, z_ in P_]; nanm[y0:y0 + 256, x0:x0 + 256] = np.isnan(a)
         pts = np.array(pts)
         a0, a1 = 256 - M, (CH + 1) * 256 + M; yy, xx = np.mgrid[a0:a1, a0:a1]
-        A = CloughTocher2DInterpolator(pts[:, :2], pts[:, 2])(yy, xx).astype(np.float32)
+        A = CloughTocher2DInterpolator(pts[:, :2], pts[:, 2])(yy, xx).astype(np.float32) if len(pts) > 3 and np.ptp(pts[:, 0]) > 1 and np.ptp(pts[:, 1]) > 1 else np.full(yy.shape, np.nan, np.float32)   # (a chunk the survey has no data in at all)
         bad = nanm[a0:a1, a0:a1] | np.isnan(A); A = np.where(np.isnan(A), np.nanmean(A) if np.isfinite(A).any() else 0, A)
         A = ndimage.gaussian_filter(A, sig, mode='nearest')
         bad = ndimage.binary_dilation(bad, iterations=int(Bmax + math.ceil(3 * sig)))   # (within a block of a no-data pixel, or within the Gaussian's reach of one: not trusted; build_cd uses z17 there)
         A[bad] = np.nan
         for r, c in mine:
+            if os.path.exists(f'{GND_CACHE}/{r}_{c}.npy'): continue   # (v1.78, the back nine: never rewrite a cached tile: holes 1-9's ground stays exactly as shipped, though the chunks' grid has moved)
             y0, x0 = (r - R0 + 1) * 256 - a0, (c - C0 + 1) * 256 - a0
             np.save(f'{GND_CACHE}/{r}_{c}.npy', A[y0:y0 + 256:2, x0:x0 + 256:2].copy())
         print(f'chunk {k + 1}/{len(chunks)} tiles {len(mine)} pts {len(pts)} {time.time() - t0:.0f}s', flush=True)
