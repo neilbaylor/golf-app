@@ -1389,8 +1389,9 @@ html.uiS #app #flyUI .fbug .recPace{transform-origin:0 100%}
 </style>
 <style id="six6css">/* SIX_ROW (Neil 22 Dec 10:24, "reduce padding top a bit"): --up: how far the card reaches up behind the row: 13 px over the picked crest */
 html.csel6.cselCard #boot .courses.cs2 .cinfo.cinfo{--up:calc(12px + (clamp(37px,11.7vw,47px) + clamp(47px,14.8vw,59px)) / 2);margin-top:calc(-1 * var(--up));padding-top:calc(var(--up) + 28px);background-position:14px calc(var(--up) + 18px)}
-html.csel6.cselCard #boot #mpLobby .courses.cs2 .cinfo.cinfo{--up:calc(22px + (clamp(35px,11vw,45px) + clamp(44px,14vw,57px)) / 2);padding-top:calc(var(--up) + 23px);background-position:12px calc(var(--up) + 12px)}
-@media (max-height:720px){html.csel6.cselCard #boot #mpLobby .courses.cs2 .cinfo.cinfo{--up:calc(19px + (clamp(35px,11vw,45px) + clamp(44px,14vw,57px)) / 2);padding-top:calc(var(--up) + 18px);background-position:12px calc(var(--up) + 10px)}}
+html.csel6.cselCard #boot #mpLobby .courses.cs2{margin-top:4px}html.csel6.cselCard #boot #mpLobby .courses.cs2 .course{margin-top:16px}html.csel6.cselCard #boot #mpLobby .courses.cs2 .course.sel{margin-top:7px}
+html.csel6.cselCard #boot #mpLobby .courses.cs2 .cinfo.cinfo{--up:calc(25px + clamp(35px,11vw,45px));margin-top:calc(-1 * var(--up));padding-top:calc(var(--up) + 23px);background-position:12px calc(var(--up) + 12px)}
+@media (max-height:720px){html.csel6.cselCard #boot #mpLobby .courses.cs2 .course.sel{margin-top:9px}html.csel6.cselCard #boot #mpLobby .courses.cs2 .cinfo.cinfo{--up:calc(22px + clamp(35px,11vw,45px));padding-top:calc(var(--up) + 18px);background-position:12px calc(var(--up) + 10px)}} /* (Neil 22 Dec 10:58: clear of the chat box) */
 </style>
 
 <div id="rotO" role="status" aria-label="Rotate to portrait"><div class="tt" aria-hidden="true">Tee Party</div><div class="rt"><div class="ph"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g class="pg"><rect x="-19" y="-34" width="38" height="68" rx="8" fill="none" stroke="#1d2a1a" stroke-width="5"/><rect x="-7" y="-28" width="14" height="3.5" rx="1.75" fill="#1d2a1a"/><circle cx="0" cy="24" r="3" fill="#1d2a1a"/></g><g class="ar" fill="none" stroke="#ff5fa2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M 30 -32 A 44 44 0 0 1 40 20"/><path d="M 30 12 L 40 22 L 48 10"/></g></svg></div><b>Rotate to portrait</b></div></div>
@@ -1649,7 +1650,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (window.__cdPub /* SIX: in every boot, like the others */ || /^#countydown(?:-hole-\d+)?$/.test(h || at)) { window.__cdBoot = true; document.write('<script src="' + __splitN.countydown + '" onerror="__splitFail()"><\/script>'); } })(); /* CD_ON: Course 6's data, only on its own link */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v2.07';
+const BOOT = { on: true }, BUILD = 'v2.08';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>
