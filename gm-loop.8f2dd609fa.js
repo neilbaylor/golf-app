@@ -13,6 +13,8 @@ const AHEAD_ALL = false;
 const AHEAD_GPU = true; 
 const TERR_ROW1 = true; 
 const SWAP_SETTLE = { ms: 4000 }; 
+const HOME_SPREAD = { free: 400 }; 
+const HOMSP = { free: 0 }; 
 const BOOT_AHEAD_HOLD = true;
 let BOOT_AHEAD_ON = false; 
 const WAIT_DONE_NEXT = { ms: 2 }; 
@@ -86,11 +88,11 @@ __SP.HOLESYS = () => ((() => {
     grp.traverse(o => { if (o.geometry && !G0.has(o.geometry)) { G0.add(o.geometry); o.geometry.dispose(); } if (o.isInstancedMesh && o.dispose) o.dispose();
       for (const m of [].concat(o.material || [])) { if (M0.has(m) || SHARED.has(m)) continue; M0.add(m); for (const k in m) tex(m[k]); if (m.uniforms) for (const k in m.uniforms) tex(m.uniforms[k].value); m.dispose(); } }); }
   const DISPOSE_LATER = { ms: 1 }, disQ = []; 
-  function disposeG(grp) { const O = [], G0 = new Set(), M0 = new Set(), T0 = new Set(), tex = t => { if (t && t.isTexture && !SHARED.has(t) && !T0.has(t)) { T0.add(t); t.dispose(); } }; grp.traverse(o => O.push(o)); 
+  function disposeG(grp) { const late = !!HOME_SPREAD && performance.now() < HOMSP.free, O = [], G0 = new Set(), M0 = new Set(), T0 = new Set(), tex = t => { if (t && t.isTexture && !SHARED.has(t) && !T0.has(t)) { T0.add(t); if (!late) t.dispose(); } }; grp.traverse(o => O.push(o)); 
     for (const o of O) for (const m of [].concat(o.material || [])) { if (SHARED.has(m)) continue; for (const kk in m) tex(m[kk]); if (m.uniforms) for (const kk in m.uniforms) tex(m.uniforms[kk].value); }
-    return (function* () { let k = 0; for (const o of O) { if (o.geometry && !G0.has(o.geometry)) { G0.add(o.geometry); o.geometry.dispose(); } if (o.isInstancedMesh && o.dispose) o.dispose();
+    return (function* () { if (late) for (const t of T0) { t.dispose(); yield 1; }  let k = 0; for (const o of O) { if (o.geometry && !G0.has(o.geometry)) { G0.add(o.geometry); o.geometry.dispose(); } if (o.isInstancedMesh && o.dispose) o.dispose();
       for (const m of [].concat(o.material || [])) { if (M0.has(m) || SHARED.has(m)) continue; M0.add(m); m.dispose(); } if (++k % 6 === 0) yield; } })(); }
-  function disposeTick() { const t0 = performance.now(); while (disQ.length && performance.now() - t0 < DISPOSE_LATER.ms) { let r; try { r = disQ[0].next(); } catch (e) { r = { done: true }; } if (r.done) disQ.shift(); } } 
+  function disposeTick() { const t0 = performance.now(); if (HOME_SPREAD && t0 < HOMSP.free) return; while (disQ.length && performance.now() - t0 < DISPOSE_LATER.ms) { let r; try { r = disQ[0].next(); } catch (e) { r = { done: true }; } if (r.done) disQ.shift(); else if (r.value === 1) break;  } } 
   function drop(HD) { if (ROUGH_WORKER && HD.v && HD.v.MAP) ROUGH.free(HD.v.MAP);  if (HD.it && !HD.ready) try { HD.it.return(); } catch (e) {} const hs = HD.v && HD.v.HS; if (hs) { mapAsideDrop(hs.ud);  if (hs.group.parent) hs.group.parent.remove(hs.group); if (DISPOSE_LATER) { while (disQ.length >= 2) { const it = disQ.shift(); try { while (!it.next().done); } catch (e) {} } disQ.push(disposeG(hs.group)); } else dispose(hs.group); if (FLAG_PRE && hs.ud && hs.ud.flag) { try { flag.free(hs.ud.flag); } catch (e) {} hs.ud.flag = null; } }  jobs.delete(HD.key); HD.v = null; HD.dead = true; }
   function start(cid, i) { const HD = { cid, i, key: keyOf(cid, i), v: null, n: 0, ready: false }; HD.it = steps(HD, true); jobs.set(HD.key, HD); return HD; }
   function step(HD) { if (GL_RESTORE && GLR.lost) { HD.idle = true; return; }  const t0 = performance.now(); STEP_T0 = t0;  BOOT_JOB = !!HD.bootA;  S4_BG = WAIT_SLICE || !(want && want.HD === HD);  within(HD, () => { let r; TW_STEP = !!TEX_WORKER2 && S4_BG && !BUILD_SYNC && !(want && want.HD === HD);  try { r = (MAP_ASIDE && mapAsideStep()) || HD.it.next(); } catch (e) { console.error(e); HD.err = e; HD.ready = true; return; } finally { TW_STEP = false; } HD.idle = r.value === HATCH_WAIT; if (!HD.idle) HD.n++; if (r.done) { HD.ready = true; est = Math.max(20, HD.n); } }); 

@@ -399,7 +399,7 @@ __SP.QUIT = () => ((() => {
     if (TUT_INPLACE && TUT_ON && !TUT_M) { 
       try { localStorage.setItem('tp_tut_done', '1'); } catch (e) {} const c = COURSE_DEF[store.get('course', 'hunt')] ? store.get('course', 'hunt') : 'hunt', T = TUTOR; TUT_ON = false; TUTOR = null; window.__TUTOR = null; try { T && T.stop(); } catch (e) { console.error(e); } try { $('#playBtn').textContent = 'Play'; } catch (e) {}
       if (HOME_BG_WARM) try { HOMESNAP.cover(c); } catch (e) {} MENU.hold = true; HOLESYS.go(c, NINE.first(c), [], () => { MENU.hold = false; WIND.hole(HOLE_N); quitSetup(); updateHUD(); MENU.t = 0; }, { pill: false }); }
-    if (HOLE_N !== NINE.first(CID)) { if (HOME_BG_WARM) try { HOMESNAP.cover(CID); } catch (e) { console.error(e); } MENU.hold = true; HOLESYS.go(CID, NINE.first(CID), [], () => { MENU.hold = false; WIND.hole(HOLE_N); quitSetup(); updateHUD(); MENU.t = 0; }, { pill: false }); } 
+    if (HOLE_N !== NINE.first(CID)) { if (HOME_SPREAD && HOLESYS.isReady(CID, NINE.first(CID))) HOMSP.free = performance.now() + HOME_SPREAD.free;  if (HOME_BG_WARM) try { HOMESNAP.cover(CID); } catch (e) { console.error(e); } MENU.hold = true; HOLESYS.go(CID, NINE.first(CID), [], () => { MENU.hold = false; WIND.hole(HOLE_N); quitSetup(); updateHUD(); MENU.t = 0; }, { pill: false }); } 
     const el = $('#boot'); BOOT.on = true; if (!MENU.hold) MENU.t = 1.4; 
     if (el) { el.style.transition = 'none'; el.hidden = false; el.classList.remove('done'); void el.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; })); } 
     try { setHome(true); } catch (e) { console.error(e); } if (QUIT_SETTLE) try { HOLESYS.settle(); } catch (e) {} 
