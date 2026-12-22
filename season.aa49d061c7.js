@@ -20,7 +20,7 @@ const EV5 = [
   { cid: 'pinevalley', name: 'North East Cup', club: 'Coniferous Club', col: '#6a1626', base: -3,  flag: '#8a1c33', pines: true, short: 'North East' },
   { cid: 'riviera', name: 'California Invitational', club: 'Palisade CC', col: '#1b5e3b', base: -5,  flag: '#fffaf0', short: 'California' },
   { cid: 'augusta', name: 'The Peach', club: 'Peach National', col: '#1f6b3a', base: -7,  flag: '#ffd23f', major: true, short: 'The Peach', tro: 'Peach' }];
-const EV_UK = { cid: 'countydown', name: 'UK Championship', club: 'Clover Links', col: '#0e224e', base: -5, flag: '#c62a36', major: true, short: 'UK', tro: 'Euro Jug' }; 
+const EV_UK = { cid: 'countydown', name: 'UK Championship', club: 'Clover Links', col: '#0e224e', base: -4, flag: '#c62a36', major: true, short: 'UK', tro: 'Euro Jug' }; 
 const EV6 = [EV5[0], EV5[1], EV_UK, EV5[2], EV5[3], EV5[4]], EV = [], SIX = typeof CD_PUBLIC !== 'undefined' && CD_PUBLIC; 
 const evSet = () => { const L = (S ? !!S.six : SIX) && COURSE_DEF.countydown ? EV6 : EV5; EV.splice(0, EV.length, ...L); }; 
 const evOf = cid => EV6.find(e => e.cid === cid), lastEv = i => i === EV.length - 1; 
@@ -687,8 +687,9 @@ function scrFinale() {
 function shelf(h, cur) { 
   const items = [], cnt = {}; (h.wins || []).forEach(c => { cnt[c] = (cnt[c] || 0) + 1; });
   const tr = (svg, lbl, won) => `<div class="sea-tr${won ? '' : ' out'}"><div class="sea-trh">${svg}</div><span class="sea-trl">${lbl}</span></div>`;
-  if (cur) { EV.forEach(e => items.push(tr(art(SA[e.cid], 'var(--tw)', 'calc(var(--tw) * 1.24)', e.name + ' trophy' + (cnt[e.cid] ? '' : ', not won yet')), e.tro || e.short, cnt[e.cid]))); items.push(tr(art(SA.undies, 'var(--tw)', 'var(--tw)', 'The Peach Underwear' + (cnt.augusta ? '' : ', not won yet')), 'Undies', cnt.augusta)); }
-  else (h.wins || []).forEach(cid => { const e = evOf(cid); items.push(tr(art(SA[cid], 'var(--tw)', 'calc(var(--tw) * 1.24)', e.name + ' trophy'), e.tro || e.short, 1)); if (cid === 'augusta') items.push(tr(art(SA.undies, 'var(--tw)', 'var(--tw)', 'The Peach Underwear'), 'Undies', 1)); });
+  const UO = c => SIX && c === 'augusta'; 
+  if (cur) { EV.forEach(e => UO(e.cid) || items.push(tr(art(SA[e.cid], 'var(--tw)', 'calc(var(--tw) * 1.24)', e.name + ' trophy' + (cnt[e.cid] ? '' : ', not won yet')), e.tro || e.short, cnt[e.cid]))); items.push(tr(art(SA.undies, 'var(--tw)', 'var(--tw)', 'The Peach Underwear' + (cnt.augusta ? '' : ', not won yet')), 'Undies', cnt.augusta)); }
+  else (h.wins || []).forEach(cid => { const e = evOf(cid); if (!UO(cid)) items.push(tr(art(SA[cid], 'var(--tw)', 'calc(var(--tw) * 1.24)', e.name + ' trophy'), e.tro || e.short, 1)); if (cid === 'augusta') items.push(tr(art(SA.undies, 'var(--tw)', 'var(--tw)', 'The Peach Underwear'), 'Undies', 1)); });
   return `<div class="sea-shelf"><div class="sea-trs">${items.join('') || '<div class="sea-empty">No wins this season</div>'}</div><div class="sea-plank"></div><div class="sea-pl"><span class="sea-plate">Season ${h.season}</span><span style="font-size:13px;opacity:.9">${cur ? 'In Progress · ' : ''}<span class="sea-dsp" style="font-size:13px;color:#7fd05c">${usd(h.money)}</span>${cur ? ' So Far' : ''}</span></div></div>`; }
 function scrTrophies() {
   const titles = S.hist.filter(h => h.title), cur = S.closed === S.season ? null : { season: S.season, money: S.money[S.who] || 0, wins: S.res.map((r, i) => r && r.pos === 1 ? EV[i].cid : null).filter(Boolean) };
@@ -1121,6 +1122,8 @@ const CSS = `
 #season .sea-shelf{display:flex;flex-direction:column;flex:none}
 #season .sea-trs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;align-items:flex-end;padding:0 4px 4px;min-height:40px}
 #season .sea-tr{display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+@media (max-width:399px){#season .sea-shelf .sea-trs{gap:8px 4px;padding:0 0 4px;--tw:38px}#season .sea-shelf .sea-trl{font-size:11.5px;letter-spacing:-.01em}}
+@media (max-width:349px){#season .sea-shelf .sea-trs{gap:8px 2px;--tw:34px}#season .sea-shelf .sea-trl{font-size:10.5px}} /* SHELF_UND: six in one row on narrow phones too */
 #season .sea-trh{height:calc(var(--tw) * 1.24);display:flex;align-items:flex-end}
 #season .sea-trl{font-size:12px;line-height:1.05;text-align:center;white-space:nowrap}
 #season .sea-tr.out svg{filter:grayscale(1) brightness(.35);opacity:.5}

@@ -37,6 +37,7 @@ __SP.PHYS = () => ((() => {
   function sideKick(groundH, X, Z, tx, tz, vn, L, lie) { const S = SIDE_KICK, f = (S.lie[lie] || 0) * (L.sk ?? 1); /* (PEACH_SLOPES: a shaved bank's own share) */ if (!(f > 0) || !(S.k > 0)) return 0; /* v1.86 SIDE_KICK: the sideways speed (m/s, + = to the right of travel (-tz, tx)) a bounce at X, Z (yd) gains from the ground's fall across the line */
     const sp = S.span, c0 = (groundH(X + tz * sp, Z - tx * sp) - groundH(X - tz * sp, Z + tx * sp)) / (2 * sp), c = Math.max(-S.smax, Math.min(S.smax, c0)); /* the left side's height minus the right side's: + = it falls away to the right */
     const dv = Math.max(-S.cap, Math.min(S.cap, S.k * f * (1 + L.e) * vn * c)); return dv === 0 ? 0 : { x: -tz * dv, z: tx * dv }; }
+  const _firm = {}; function cdFirm(lie) { const F = CD_FIRM[lie], B = LIE[lie]; if (!F || !B) return null; const c = _firm[lie]; if (c && c.k === CD_FIRM.k) return c.L; const L = { ...B }; for (const q in F) L[q] = B[q] + (F[q] - B[q]) * CD_FIRM.k; _firm[lie] = { k: CD_FIRM.k, L }; return L; } /* v2.02 CD_FIRM: the lie's numbers on Clover Links */
   // ground: bounces + roll. lieAt(u,v) and grad(u,v) work in yards (u = x, v = -z)
   function ground(...a) { const g = groundG(...a); let r; while (!(r = g.next()).done); return r.value; } /* CADDIE_FAST3: the roll below, run straight through (the caddie's look-aheads run it with pauses) */
   function* groundG(f, lieAt, groundH, grad, dt = 1 / 120, cup = false, lastOnly = false) { /* lastOnly (CADDIE_FAST, the caddie's look-ahead): pts holds just the final point */
@@ -54,7 +55,7 @@ __SP.PHYS = () => ((() => {
       if (F3.slice && (i & (TEE_FINISH ? 31 : 255)) === (TEE_FINISH ? 31 : 255)) yield; /* CADDIE_FAST3: a pause point every 256 steps (the numbers don't change) (TEE_FINISH: every 32: the tee check's roll of a long drive's run-out was one 17-27 ms slice at 4x) */
       lie = lieAt(x / YD, -z / YD);
       if (lie === 'water' && !(WATER_HOP && air)) { events.push({ t, type: 'water' }); break; }
-      const L = (PEACH_SLOPES && lie === 'fairway' && psBankL(x / YD, -z / YD)) || LIE[lie] || LIE.rough, gu0 = x / YD, gv0 = -z / YD; /* (PEACH_SLOPES F3/F4: a shaved bank's roll) */ let g = CADDIE_FAST ? null : grad(gu0, gv0); // dh/du, dh/dv (unitless)
+      const L = (PEACH_SLOPES && lie === 'fairway' && psBankL(x / YD, -z / YD)) || (CD_FIRM && CD_FIRM.k && CID === 'countydown' && cdFirm(lie)) || LIE[lie] || LIE.rough, gu0 = x / YD, gv0 = -z / YD; /* (PEACH_SLOPES F3/F4: a shaved bank's roll) */ let g = CADDIE_FAST ? null : grad(gu0, gv0); // dh/du, dh/dv (unitless)
       const gh = (CADDIE_FAST ? gH(x / YD, z / YD) : groundH(x / YD, z / YD)) * YD;
       if (!rolling) {
         if (air) { vy -= GR * dt; x += vx * dt; y += vy * dt; z += vz * dt; if (cup && hoSw()) { const da = Math.hypot(x / YD - PIN.u, -z / YD - PIN.v); if (da < CUP.R * HOLE_OUT.air && y - gh < HOLE_OUT.airH * YD && Math.hypot(vx, vz) / YD < HOLE_OUT.airV) { holed = true; t += dt; out.push({ t, x: x / YD, y: y / YD, z: z / YD }); events.push({ t, type: 'holed' }); out.push(...cupDrop(t, x / YD, -z / YD, Math.hypot(vx, vz) / YD)); break; } } /* HOLE_OUT: down onto the flagstick */ if (y <= gh && vy < 0) { air = false; if (WATER_HOP && lieAt(x / YD, -z / YD) === 'water') { t += dt; out.push({ t, x: x / YD, y: gh / YD, z: z / YD }); events.push({ t, type: 'water' }); break; } } else { t += dt; out.push({ t, x: x / YD, y: y / YD, z: z / YD }); continue; } } /* WATER_HOP: it comes down in the water */
@@ -78,6 +79,7 @@ __SP.PHYS = () => ((() => {
       if (!g) g = grad(gu0, gv0);
       const sp = (F3.hyp ? hyp2 : Math.hypot)(vx, vz), pull = L.grip * Math.pow(Math.max(0, spin - 4600) / 3500, 1.1) * 6.5;
       let sx = -GR * g.u, sz = GR * g.v;   // downhill acceleration (world z = -v)
+      if (CD_POTS && CD_POTS.gather && CID === 'countydown' && lie !== 'green' && lie !== 'sand') { const q = potPull(gu0, gv0); if (q) { sx += GR * q.x; sz += GR * q.z; } } /* v2.02 CD_POTS: a pot gathers what rolls by */
       if (SS && sx * vx + sz * vz > 0) { sx *= SAND_DOWNHILL; sz *= SAND_DOWNHILL; } /* SAND_SPIN: and it runs out less down a slope */
       const side = tilt > .02 ? L.grip * Math.pow(Math.max(0, spin) / 3500, 1.1) * 6.5 * tilt * .36 : 0; // side spin keeps tugging sideways while it lasts
       let axx = pull * bx + sx + kx * side, azz = pull * bz + sz + kz * side;
@@ -291,6 +293,14 @@ function groundHeight(u, v) {
 const groundHW = (x, z) => groundHeight(x, -z);
 function gradUV(u, v) { const e = .25; return { u: (groundHeight(u + e, v) - groundHeight(u - e, v)) / (2 * e), v: (groundHeight(u, v + e) - groundHeight(u, v - e)) / (2 * e) }; }
 // the lie under the ball, relative to the aim line: + up = uphill, + side = ground rises to the right
+function potPull(u, v) { /* v2.02 CD_POTS: the extra downhill (world x, z; unitless slope) toward the pots within CD_POTS.w yd, or null */
+  const W = CD_POTS.w; let x = 0, z = 0, any = false; for (const b of BUNKERS) { const c = b.c, R = b._pr || (b._pr = b.sm ? Math.max(...b.sm.map(p => Math.hypot(p[0] - c[0], p[1] - c[1]))) : Math.max(b.rx, b.ry) * 1.3), du = c[0] - u, dv = c[1] - v; if (Math.abs(du) > R + W || Math.abs(dv) > R + W) continue;
+    const g = outlineGap(u, v, b); if (!(g > 0) || g >= W) continue; const l = Math.hypot(du, dv) || 1, k = CD_POTS.gather * (1 - g / W); x += du / l * k; z -= dv / l * k; any = true; }
+  return any ? { x, z } : null; }
+function potFace(d, launch) { /* v2.02 CD_POTS: from the sand along d, launched at launch deg: null when it clears the bank in front, else { launch, k }: how it comes out (steep, at k x the speed) */
+  if (!CD_POTS || !CD_POTS.face || CID !== 'countydown' || G.lie !== 'sand' || !G.ball) return null; const b = G.ball, h0 = groundHeight(b.u, b.v); let s = 0, up = 0; for (let t = .25; t <= 6; t += .25) if (lieAt(b.u + d.u * t, b.v + d.v * t) !== 'sand') { s = t; break; } if (!s) return null;
+  for (let t = s; t <= s + .75; t += .25) up = Math.max(up, groundHeight(b.u + d.u * t, b.v + d.v * t) - h0); const need = Math.atan2(up * CD_POTS.face + CD_POTS.m, s) * 57.2958; if (up < .15 || launch >= need) return null;
+  return { launch: Math.max(launch, Math.min(CD_POTS.max, need + 4)), k: CD_POTS.pop, s, up }; }
 function lieSlope(u, v, d) { const g = gradUV(u, v), r = { u: d.v, v: -d.u }; return { up: Math.atan(g.u * d.u + g.v * d.v) * 57.2958, side: Math.atan(g.u * r.u + g.v * r.v) * 57.2958 }; }
 function sampleAt(pts, t) { // pts sorted by t
   if (t <= pts[0].t) return pts[0]; const n = pts.length; if (t >= pts[n - 1].t) return pts[n - 1];

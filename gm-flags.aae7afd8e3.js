@@ -266,3 +266,6 @@ const LBX_FAST = true;
 const SIDE_KICK = { k: .5, cap: 2.5, smax: .3, span: 1.5, lie: { tee: 1, fairway: 1, fringe: .9, green: .6, rough: .45, deep: .25, pine: .25 } }; 
 const KICK_LINE = { yd: 5, no: /straight|never left|on line|right at it|where i wanted/i }; 
 const ROLL_CAM = { min: 2.5, near: 13, keep: 14, h: 4, ups: [0, 2, 4, 7, 10], side: 2.5 }; 
+const CD_POTS = { gather: .3, w: 5, face: 1.3, m: .3, pop: .62, max: 68, gain: 6 }; 
+const CD_FIRM = { k: 1, fairway: { e: .34, fric: .18, bite: .5, decel: 2.35 }, fringe: { e: .3, fric: .175, bite: .55, decel: 1.32 }, green: { e: .29, fric: .145, bite: .69 } }; 
+const CD_BLOW = { mph: r => Math.round(8.5 + 13 * Math.pow(r, 1.6)), walk: { step: 3, lo: 6, hi: 21, pull: .25, mid: 13.5, gust: 5 } }; 

@@ -1344,7 +1344,7 @@ function planShot(warm) { /* warm (CADDIE_SLICE): only make sure this plan's car
   if (Math.abs(lat) > .05) f = PHYS.fly(fo = { p, yaw: yaw + yawc, launch, spin, tilt, speed }, gP, 1 / 120);
   // stance: uphill = higher, spinnier, shorter; downhill = lower, runs; ball above feet = draw, below = fade (both hands)
   const lie = G.lie === 'tee' ? { up: 0, side: 0 } : lieSlope(G.ball.u, G.ball.v, G.dir);
-  const launchL = Math.max(3, launch + lie.up * .85), tiltL = tilt - sideTilt(lie.side), spinMul = 1 + lie.up * .02, speedMul = 1 - lie.up * .006;
+  let launchL = Math.max(3, launch + lie.up * .85); const tiltL = tilt - sideTilt(lie.side), spinMul = 1 + lie.up * .02, speedMul = 1 - lie.up * .006;
   let yawc2 = yawc, sm = speedMul;
   if (Math.abs(lie.up) > .3 || Math.abs(lie.side) > .3) f = PHYS.fly(fo = { p, yaw: yaw + yawc2, launch: launchL, spin: spin * spinMul, tilt: tiltL, speed: speed * sm }, gP, 1 / 120);
   { const tgt = G.D * cf; // up to 3 quick passes: steer the launch so the landing sits on the target (curve, slope, stance)
@@ -1352,8 +1352,9 @@ function planShot(warm) { /* warm (CADDIE_SLICE): only make sure this plan's car
       if (Math.abs(la) < .06 && Math.abs(dd - tgt) < .12) break;
       yawc2 += -Math.atan2(la, fw); if (dd > 1) sm *= clamp(tgt / dd, .9, 1.1); /* (dd: Math.hypot) */
       f = PHYS.fly(fo = { p, yaw: yaw + yawc2, launch: launchL, spin: spin * spinMul, tilt: tiltL, speed: speed * sm }, gP, 1 / 120); } }
+  let faceAt = null; { const pf = CD_POTS && G.lie === 'sand' ? potFace(G.dir, launchL) : null; if (pf) { launchL = pf.launch; sm *= pf.k; f = PHYS.fly(fo = { p, yaw: yaw + yawc2, launch: launchL, spin: spin * spinMul, tilt: tiltL, speed: speed * sm }, gP, 1 / 120); const q = f.pts[f.pts.length - 1]; faceAt = { u: q.x, v: -q.z }; } } /* v2.02 CD_POTS: under the face it only just gets over; faceAt: where it then lands (the line and the bullseye show that) */
   if (F3.lazy) { /* CADDIE_FAST3: the rest (the tracer's lift, the calm perfect strike past its launch-speed fit, the tree test) waits until something reads it: a wind fit's in-between plans never do. The plan keeps what those sums read (the club, shot, power, lie, curve, ball, tree grace, table) and they're done with exactly that */
-    const pc = Object.create(PL_PROTO); Object.assign(pc, { key, skey, speed, yawc: yawc2, cf, spin, launch, tilt, p, yaw, lie, launchL, tiltL, spinMul, speedMul: sm, gP }); pc.lz = { f, fo, flatH, s: PL_SN.map(k => G[k]), tc: tableCache };
+    const pc = Object.create(PL_PROTO); Object.assign(pc, { key, skey, speed, yawc: yawc2, cf, spin, launch, tilt, p, yaw, lie, launchL, tiltL, spinMul, speedMul: sm, gP, face: faceAt }); pc.lz = { f, fo, flatH, s: PL_SN.map(k => G[k]), tc: tableCache };
     if (TRACER_TREE && G.mode !== 'putt') pfSecant(pc); /* (perfectFlight's launch-speed fit, as it would be done now: later calls, wind fits included, start from it) */
     planCache = pc; if (CADDIE_FAST2) { pc.tab = tableCache; F2.put(F2.plan, pk, pc, 48); }
     if (PL_LAZY) PT_PL = pc; else { plForce(pc, false); PT_PL = null; } return pc; }
@@ -1361,7 +1362,7 @@ function planShot(warm) { /* warm (CADDIE_SLICE): only make sure this plan's car
   liftPts(f.pts); let track = f.pts; // the aim tracer shows the same lifted arc the ball will fly
   const bendRef = fR && TRACER_ELEV === 'real' ? { x: f.pts[f.pts.length - 1].x, z: f.pts[f.pts.length - 1].z } : null; if (bendRef) track = fR.pts; /* 'real': draw the real flight, nudged by the level plan's own miss so it isn't pulled onto the bullseye */
   if (G.mode === 'chip') { const gd = PHYS.ground(f, lieAt, groundHW, gradUV), T0 = f.pts[f.pts.length - 1].t; track = f.pts.concat(gd.pts.map(q => ({ t: T0 + q.t, x: q.x, y: q.y, z: q.z }))); }
-  planCache = { key, skey, speed, yawc: yawc2, f, track, cf, spin, launch, tilt, p, yaw, lie, launchL, tiltL, spinMul, speedMul: sm, gP, bendRef, tree: null };
+  planCache = { key, skey, speed, yawc: yawc2, f, track, cf, spin, launch, tilt, p, yaw, lie, launchL, tiltL, spinMul, speedMul: sm, gP, bendRef, tree: null, face: faceAt };
   if (TRACER_TREE && G.mode !== 'putt') planCache.pf = perfectFlight(planCache); /* the calm perfect strike (CADDIE_CARRY reuses it) */
   planCache.tree = planTree(planCache.pf ? planCache.pf.pts : fR ? fR.pts : f.pts);
   if (CADDIE_FAST2) { planCache.ptree = PLAN_TREE; if (planCache.pf) planCache.pfHit = planTree.h; planCache.tab = tableCache; F2.put(F2.plan, pk, planCache, 48); } /* (its tree, its perfect strike's tree hit, its table) */
@@ -1426,7 +1427,7 @@ function* planShotG(warm = true) { /* CADDIE_FAST5: planShot(true) for the slice
   if (Math.abs(lat) > .05) { f = PHYS.fly(fo = { p, yaw: yaw + yawc, launch, spin, tilt, speed }, gP, 1 / 120); if (p5(f.pts.length * 4)) yield; }
   // stance: uphill = higher, spinnier, shorter; downhill = lower, runs; ball above feet = draw, below = fade (both hands)
   const lie = G.lie === 'tee' ? { up: 0, side: 0 } : lieSlope(G.ball.u, G.ball.v, G.dir);
-  const launchL = Math.max(3, launch + lie.up * .85), tiltL = tilt - sideTilt(lie.side), spinMul = 1 + lie.up * .02, speedMul = 1 - lie.up * .006;
+  let launchL = Math.max(3, launch + lie.up * .85); const tiltL = tilt - sideTilt(lie.side), spinMul = 1 + lie.up * .02, speedMul = 1 - lie.up * .006;
   let yawc2 = yawc, sm = speedMul;
   if (Math.abs(lie.up) > .3 || Math.abs(lie.side) > .3) { f = PHYS.fly(fo = { p, yaw: yaw + yawc2, launch: launchL, spin: spin * spinMul, tilt: tiltL, speed: speed * sm }, gP, 1 / 120); if (p5(f.pts.length * 4)) yield; }
   { const tgt = G.D * cf; // up to 3 quick passes: steer the launch so the landing sits on the target (curve, slope, stance)
@@ -1434,8 +1435,9 @@ function* planShotG(warm = true) { /* CADDIE_FAST5: planShot(true) for the slice
       if (Math.abs(la) < .06 && Math.abs(dd - tgt) < .12) break;
       yawc2 += -Math.atan2(la, fw); if (dd > 1) sm *= clamp(tgt / dd, .9, 1.1); /* (dd: Math.hypot) */
       f = PHYS.fly(fo = { p, yaw: yaw + yawc2, launch: launchL, spin: spin * spinMul, tilt: tiltL, speed: speed * sm }, gP, 1 / 120); if (p5(f.pts.length * 4)) yield; } }
+  let faceAt = null; { const pf = CD_POTS && G.lie === 'sand' ? potFace(G.dir, launchL) : null; if (pf) { launchL = pf.launch; sm *= pf.k; f = PHYS.fly(fo = { p, yaw: yaw + yawc2, launch: launchL, spin: spin * spinMul, tilt: tiltL, speed: speed * sm }, gP, 1 / 120); const q = f.pts[f.pts.length - 1]; faceAt = { u: q.x, v: -q.z }; } } /* v2.02 CD_POTS: under the face it only just gets over; faceAt: where it then lands (the line and the bullseye show that) */
   if (F3.lazy) { /* CADDIE_FAST3: the rest (the tracer's lift, the calm perfect strike past its launch-speed fit, the tree test) waits until something reads it: a wind fit's in-between plans never do. The plan keeps what those sums read (the club, shot, power, lie, curve, ball, tree grace, table) and they're done with exactly that */
-    const pc = Object.create(PL_PROTO); Object.assign(pc, { key, skey, speed, yawc: yawc2, cf, spin, launch, tilt, p, yaw, lie, launchL, tiltL, spinMul, speedMul: sm, gP }); pc.lz = { f, fo, flatH, s: PL_SN.map(k => G[k]), tc: tableCache };
+    const pc = Object.create(PL_PROTO); Object.assign(pc, { key, skey, speed, yawc: yawc2, cf, spin, launch, tilt, p, yaw, lie, launchL, tiltL, spinMul, speedMul: sm, gP, face: faceAt }); pc.lz = { f, fo, flatH, s: PL_SN.map(k => G[k]), tc: tableCache };
     if (TRACER_TREE && G.mode !== 'putt') { yield* sftG(tableCache.tbl, pfCarry(pc)); pfSecant(pc); P5W += 600; } /* (perfectFlight's launch-speed fit, as it would be done now: later calls, wind fits included, start from it) */
     planCache = pc; if (CADDIE_FAST2) { pc.tab = tableCache; F2.put(F2.plan, pk, pc, 48); }
     if (PL_LAZY) PT_PL = pc; else { plForce(pc, false); PT_PL = null; } return pc; }
@@ -1443,7 +1445,7 @@ function* planShotG(warm = true) { /* CADDIE_FAST5: planShot(true) for the slice
   liftPts(f.pts); let track = f.pts; // the aim tracer shows the same lifted arc the ball will fly
   const bendRef = fR && TRACER_ELEV === 'real' ? { x: f.pts[f.pts.length - 1].x, z: f.pts[f.pts.length - 1].z } : null; if (bendRef) track = fR.pts; /* 'real': draw the real flight, nudged by the level plan's own miss so it isn't pulled onto the bullseye */
   if (G.mode === 'chip') { const gd = PHYS.ground(f, lieAt, groundHW, gradUV), T0 = f.pts[f.pts.length - 1].t; track = f.pts.concat(gd.pts.map(q => ({ t: T0 + q.t, x: q.x, y: q.y, z: q.z }))); }
-  planCache = { key, skey, speed, yawc: yawc2, f, track, cf, spin, launch, tilt, p, yaw, lie, launchL, tiltL, spinMul, speedMul: sm, gP, bendRef, tree: null };
+  planCache = { key, skey, speed, yawc: yawc2, f, track, cf, spin, launch, tilt, p, yaw, lie, launchL, tiltL, spinMul, speedMul: sm, gP, bendRef, tree: null, face: faceAt };
   if (TRACER_TREE && G.mode !== 'putt') planCache.pf = perfectFlight(planCache); /* the calm perfect strike (CADDIE_CARRY reuses it) */
   planCache.tree = planTree(planCache.pf ? planCache.pf.pts : fR ? fR.pts : f.pts);
   if (CADDIE_FAST2) { planCache.ptree = PLAN_TREE; if (planCache.pf) planCache.pfHit = planTree.h; planCache.tab = tableCache; F2.put(F2.plan, pk, planCache, 48); } /* (its tree, its perfect strike's tree hit, its table) */
@@ -1718,7 +1720,7 @@ function updateTracer() {
     trPts[s].set(q.x, y, q.z); shPts[s].set(q.x, gy + .06, q.z);
   }
   if (G.mode !== 'chip') { // the simulated landing can sit a touch off the aim point (slope, rounding): bend the line so it always lands dead centre in the bullseye
-    const tg0 = targetUV(), E = plan.bendRef || trPts[TR.segs], dx = tg0.u - E.x, dz = -tg0.v - E.z;
+    const tg0 = plan.face || targetUV(), E = plan.bendRef || trPts[TR.segs], dx = tg0.u - E.x, dz = -tg0.v - E.z;
     if (Math.abs(dx) + Math.abs(dz) > 1e-3) for (let s = 1; s <= TR.segs; s++) { const k = trT[s] * trT[s] * (3 - 2 * trT[s]), x = trPts[s].x + dx * k, z = trPts[s].z + dz * k, gy = groundHW(x, z);
       trPts[s].set(x, s === TR.segs ? gy + .15 : Math.max(trPts[s].y, gy + .15), z); shPts[s].set(x, gy + .06, z); } }
   { // trees in the way: the whole line turns red and an inked X marks where it would clip one (the line still runs on to the target)
@@ -1745,7 +1747,7 @@ function updateTracer() {
           const ex = c.x + dx * k - sx, ey = c.y + dy * k - sy, ez = c.z + dz * k - sz; if (ex * ex + ey * ey + ez * ez < r * r) { TT.occ[s] = 1; break; } } } } } /* (TT_FLAT off: as v611) */
   }
   if (!trSkip) { /* (TRACER_CAM) */ // how far the middle of the path sits off the straight line, per unit of curve (keeps the CURVE handle under your finger)
-    const tg = targetUV(), m = trPts[TR.segs >> 1], r = right(G.dir), off = (m.x - (G.ball.u + tg.u) / 2) * r.u + (-m.z - (G.ball.v + tg.v) / 2) * r.v, c = totalCurve();
+    const tg = plan.face || targetUV(), m = trPts[TR.segs >> 1], r = right(G.dir), off = (m.x - (G.ball.u + tg.u) / 2) * r.u + (-m.z - (G.ball.v + tg.v) / 2) * r.v, c = totalCurve();
     if (Math.abs(c) > .12) G.bowPerC = clamp(-off / c, D * .02, D * .3);
   }
   // radius = distance-to-camera × an on-screen width, so the line never pops thin/fat while the camera flies
@@ -1753,7 +1755,7 @@ function updateTracer() {
   buildTube(trPts, (t, i) => camera.position.distanceTo(trPts[i]) * lerp(lerp(.0075, .0012, Math.sqrt(t)), .0046, e) * (TR_ATTACH ? lerp(lerp(TR_ATTACH.ramp, 1, Math.min(1, i / 6)), 1, TR_ATTACH.aim ? 0 : e) : 1), Math.max(4, D / 7)); TT.e = e; TT.dashes = Math.max(4, D / 7);
   buildShadow(s => camera.position.distanceTo(shPts[s]) * lerp(.004, .0042, e)); trShadow.visible = !G.preview && !(DROP_VIEW && G.drop); trShadow.material.opacity = trShadow.userData.op = lerp(.2, .3, e); /* no ground shadow in the post-shot zoom on the green */
   MINI.draw(plan);
-  const tg = targetUV(); rings.position.set(tg.u, groundHeight(tg.u, tg.v), -tg.v);
+  const tg = plan.face || targetUV(); /* v2.02 CD_POTS */ rings.position.set(tg.u, groundHeight(tg.u, tg.v), -tg.v);
   if (treeMk.userData.at) { treeMk.position.copy(treeMk.userData.at); treeMk.scale.setScalar(camera.position.distanceTo(treeMk.userData.at) * lerp(.075, .06, e)); }
   if (!trSkip) { const sp = straightRef.geometry.attributes.position; sp.setXYZ(0, G.ball.u, groundHeight(G.ball.u, G.ball.v) + .2, -G.ball.v); sp.setXYZ(1, tg.u, groundHeight(tg.u, tg.v) + .2, -tg.v); sp.needsUpdate = true; straightRef.computeLineDistances(); straightRef.geometry.computeBoundingSphere(); } /* (TRACER_CAM: the dashed straight line between the same two spots) */
   straightRef.visible = e > .6 && Math.abs(totalCurve()) > .05; straightRef.material.opacity = (e - .6) / .4 * .9;
