@@ -1,0 +1,359 @@
+Tee Party perf · v1.86 · 2026-12-21T23:13 · 256 s logged
+(Linux; Android 10; K) Chrome/[159.0.0.0](http://159.0.0.0/) Safari/537.36
+screen 800x1106 @1.5 · render scale 1.25 · browser · now pinevalley 10 · display ~90 Hz (median frame 11.1 ms) · tree batch on · ground batch on
+render scale changes: 48s 0.75->1 (result) · 53s 1->0.75 (step up failed: next wait 16 s) · 53s 1->0.75 (flight) · 59s 0.75->0.75 (step down helped (late frames 29% -> 1%, swing 29% -> 1%): kept) · 83s 0.75->1 (swing) · 112s 1->1.25 (swing) · 140s 1.25->1 (swing) · 146s 1->0.75 (aim) · 147s 0.75->1.25 (no gain down to the floor (late frames 5% -> 14%): back up, held 5 min) · 147s 0.75->1.25 (flight) · 178s 1.25->1.5 (swing) · 196s 1.5->1.25 (step up failed: next wait 16 s) · 196s 1.5->1.25 (swing) · 197s 1.25->1.25 (step down helped (late frames 37% -> 0%, fly 37% -> 0%): kept) · 231s 1.25->1.5 (aim) · 236s 1.5->1.25 (step up failed: next wait 32 s) · 236s 1.5->1.25 (result) · 237s 1.25->1.25 (step down helped (late frames 37% -> 2%): kept) · held down (a step up had to come back down)
+
+view       frames   fps  p50  p95  max >25ms >50ms | js avg  p95 | render cull caddie | tris  calls
+boot          309    32 11.2 78.0  518    48    26 |    2.0  7.1 |    0.5  0.4    0.0 |   45k     5
+home         1371    63 11.2 33.3  256    73    18 |    2.6  8.2 |    0.8  0.3    0.1 |  119k     7
+flyover      2351    81 11.1 22.3  100    37     7 |    4.8  7.5 |    2.3  1.4    0.1 |  252k    43
+swing        2550    78 11.1 22.3   56    44     1 |    4.8  9.1 |    2.0  0.9    0.2 |  149k    31
+aim           732    76 11.2 22.3   45    15     0 |    5.5 11.5 |    1.9  0.8    0.2 |   81k    28
+flight       9597    86 11.1 11.2   78    39     3 |    3.5  5.6 |    1.7  0.6    0.0 |   97k    25
+putt         3314    81 11.1 22.3   67    40     4 |    4.8 10.2 |    1.7  0.4    0.0 |   62k    20
+
+slowest frames: gap-ms view @s-since-open js-ms-of-the-frame-before-the-gap [what happened the frame before | the next]
+    89 home     @259.4s   4.2  newHole,gl tex 2 0.1KB,gl buf 9 49.4KB | newHole,gl tex 4 0.3KB,gl buf 7 67.7KB
+         js: frame:517 1
+    78 home     @260.6s   0.7  newHole | newHole,browser 11ms,gl tex 2 0.1KB,gl buf 6 62.0KB
+    67 flight   @254.5s  15.4  gl tex 4 0.3KB,gl buf 25 88.0KB | gl tex 13 18.7KB,gl buf 25 0.1MB
+         js: (anon):439 1, (anon):75 1
+    67 putt     @235.8s  53.6  warm,geo+47,building,card 1671ms in,js,gl buf 113 2.1MB | warm,geo+24,building,card 1737ms in,gl buf 101 1.6MB
+         js: applyPendingPR:367 4, set:242 1, (anon):75 1
+    56 home     @259.4s   5.5  newHole,gl tex 12 0.1MB,gl buf 6 68.5KB | newHole,gl tex 2 0.1KB,gl buf 9 49.4KB
+         js: disposeG:89 2, home:397 2, set:229 1
+    56 putt     @235.7s  35.6  building,card 1570ms in,js,gl tex 9 3.5MB,gl buf 4 11.9KB | build:upload small textures,tex+1,building,card 1626ms in,gl tex 20 11.5MB,gl buf 4 11.9KB
+         js: (anon):69 3
+    45 putt     @230.6s  39.0  js,browser 13ms,gl buf 4 11.9KB | gl tex 2 3.4KB,gl buf 8 34.7KB
+         js: applyPendingPR:367 2, measure:258 1
+    45 flyover  @235.8s  24.8  newHole,gl tex 17 0.4MB,gl buf 25 0.2MB | newHole,browser 15ms,gl tex 9 0.2MB,gl buf 25 0.1MB
+         js: (anon):1440 1, hyp3:12 1
+    45 putt     @230.7s  13.3  gl tex 4 0.3KB,gl buf 12 35.5KB | gl tex 8 6.4KB,gl buf 12 35.9KB
+         js: frame:517 1, (anon):75 1
+    45 home     @259.5s  10.2  newHole | geo+1,newHole,gl tex 4 2.4KB,gl buf 7 1.3KB
+         js: fthStep:1452 1
+
+profiler: 25389 samples at 10 ms (9859 in our script); most often on top:
+  (anon):75 1624, camTick:97 918, (anon):13 804, mskUMW:241 371, cullGroup:1948 350, frame:517 297, frame:79 237, updateCull:1897 173, lfPick:1871 160, tick:1465 144
+
+hole-build steps, slowest slice (worst ms / total ms / slices): step
+   301    516   353  buildOuterG
+   272    486    15  upload compile
+    24   2512 16163  courseSteps
+    24   1553  4774  paintCourseSteps
+    19    851 11338  terrainSteps
+    18    473   828  holeAUGDg
+    11   1134   706  buildSceneryG
+    11     22    16  buildSceneryG (1st slice)
+    11     58    16  holeAUGDg (1st slice)
+     9     29    16  courseGeom
+
+boot timeline (ms from page start): game script 2163 · builds 2539 · builds done 6137 · warm-up start 7075 · fonts 7111 · "Warming up" shown 7462 · dials baked 7626 · physics warm 7643 · hunt:1 built 11276 · riviera:1 built 11276 · pinevalley:10 built 11276 · osler:1 built 11276 · all builds done 11276 · practice swing 11717 · settled, cover lifts 12035 · rehearsed 12476 · page 332 · DOM ready 7498
+
+map worker: on · maps painted there 32 (straight to the GPU 32) · fell back 0 · longest job 12.6 s · from the device 8 (2 with the cup painted on) · the boot's own map: painted (not read in time; 443+37 ms to write down + hash, read not done)
+
+work outside the frame over 4 ms (worst ms / total ms / times): what
+   464   3065   13  timeout bootPump
+    75    111    3  idle f
+    37     57    2  timeout () => { swap(el, g); raf2(() => { I.run(c, [{ a: -RIM, tw: 26, o
+    34     61    2  idle d => { if (d.timeRemaining() < 30 && n < 40) twIdle(fn, n + 1); 
+    19     19    1  timeout line
+    12     12    1  timeout function () { navigator.serviceWorker.register('/sw.js').catch(f
+     8     27    5  idle step
+     7      7    1  timeout birdTick
+     7     74   39  frame finishShot (the result card)
+     7     28    5  timeout finishShot
+
+hole swaps: hole / built before asked? / waited ms / swap ms (old hole freed ms) / after-swap ms / next 3 frame gaps ms
+  augusta:10  built      0     2 (0)    37  56 56 56
+  osler:1     built    275     2 (0)     3  11 22 11
+  riviera:1   built    271     1 (0)     3  11 22 11
+  pinevalley:10 built    272     2 (0)     2  22 22 11
+  augusta:10  built    264     1 (0)     2  11 22 11
+  augusta:1   NOT built   2078    11 (9)     2  11 56 11
+  augusta:2   NOT built    621     3 (0)    13  78 67 22
+  augusta:3   built      0     4 (3)     9  11 33 11
+  augusta:4   built      0     5 (2)    11  11 34 33
+  augusta:5   NOT built     66     9 (2)    11  22 45 11
+  augusta:1   built      0     7 (2)     3  11 78 56
+  osler:1     built    277     2 (0)     3  11 45 11
+  riviera:1   built    264     1 (0)     2  11 11 11
+  pinevalley:10 built    264     1 (0)     3  11 11 22
+  pinevalley:11 NOT built    660     1 (0)    10  11 56 33
+  pinevalley:12 NOT built   1454     5 (3)     9  11 78 11
+  pinevalley:13 built      0     5 (4)     9  22 33 33
+  pinevalley:14 built      0     6 (2)     9  11 33 33
+  pinevalley:15 NOT built   1120     3 (2)    10  11 45 11
+  pinevalley:10 built      0     7 (2)     2  11 56 89
+
+caddie set-ups (40): wall ms / cpu ms / slices / mode / hole
+     28     2    3  pitch · pinevalley 11
+    127    27    6  full · pinevalley 12
+     80    23    7  full · pinevalley 12
+     23     2    3  full · pinevalley 12
+     49    15    3  full · pinevalley 13
+     77    25    7  full · pinevalley 13
+     23     1    3  full · pinevalley 13
+     21     1    3  putt · pinevalley 13
+     94    22    6  full · pinevalley 14
+    157    56   11  full · pinevalley 14
+     92    11    4  pitch · pinevalley 14
+     95    22    6  full · pinevalley 15
+     62    21    6  full · pinevalley 15
+     81    28    7  full · pinevalley 15
+    118    27    7  full · pinevalley 15
+    230    18    5  full · pinevalley 10
+  median 81 ms · worst 398 ms
+
+pin cam skipped (shots landing within 30 ft): time / hole / mode / landed ft / why
+  02:09:34  pinevalley 13  full  7 ft  distance: landed 7 ft, finished 18 ft
+  02:10:52  augusta 10  full  3 ft  distance: landed 3 ft, finished 52 ft
+  02:10:57  augusta 10  pitch  7 ft  not a full swing (pitch)
+  02:11:34  augusta 12  sand  16 ft  not a full swing (sand)
+  02:11:54  augusta 13  full  23 ft  distance: landed 23 ft, finished 30 ft
+  02:12:26  augusta 14  full  17 ft  distance: landed 17 ft, finished 18 ft
+  22:02:12  pinevalley 10  sand  11 ft  not a full swing (sand)
+  22:02:31  pinevalley 11  pitch  5 ft  not a full swing (pitch)
+  22:02:46  pinevalley 12  full  14 ft  distance: landed 14 ft, finished 12 ft
+  22:03:08  pinevalley 13  pitch  8 ft  not a full swing (pitch)
+  22:03:20  pinevalley 14  pitch  12 ft  not a full swing (pitch)
+  22:04:13  pinevalley 16  full  13 ft  distance: landed 13 ft, finished 17 ft
+  23:09:38  augusta 1  full  7 ft  distance: landed 7 ft, finished 10 ft
+  23:10:02  augusta 2  pitch  21 ft  not a full swing (pitch)
+  23:10:07  augusta 2  sand  15 ft  not a full swing (sand)
+  23:10:22  augusta 3  full  13 ft  distance: landed 13 ft, finished 10 ft
+  23:11:24  pinevalley 10  pitch  17 ft  not a full swing (pitch)
+  23:11:44  pinevalley 11  pitch  5 ft  not a full swing (pitch)
+  23:12:44  pinevalley 14  pitch  10 ft  not a full swing (pitch)
+  23:13:11  pinevalley 15  pitch  12 ft  not a full swing (pitch)
+
+camera jumps (PROF_CAMJ2: all play frames, flips = the picture turning; dn deg from straight down, rt deg turned since the last frame, fs full-shot flight, <view before, shot = last shot mode, top = struck from the overhead view; * the frame; ms from it): 6 kept (last 6) · 16281 frames watched
+@197.1s rise 23.80 yd · pinevalley 13 stroke 2 · size 800x1106 vv 1106+0 canvas 800x1106 aspect 0.723 · view swing · last shot full · lie fairway
+    -791 y 35.32 x 39.50 z -232.67 p -44.2 w -81.8 f 60.8 | result full fairway aim 0.00/0 glide 0.10/1.26 o af 301.0 pv 0.01 card [card 123ms in,gl tex 4 16.3KB,gl buf 9 23.7KB] dn 45.8 rt 0.2 shot full
+    -735 y 35.54 x 40.67 z -231.40 p -44.5 w -79.8 f 62.1 | result full fairway aim 0.00/0 glide 0.14/1.26 o af 301.0 pv 0.02 card [card 178ms in,gl tex 5 17.8KB,gl buf 17 25.0KB] dn 45.5 rt 0.7 shot full
+    -690 y 35.84 x 42.22 z -229.82 p -44.9 w -77.0 f 62.7 | result full fairway aim 0.00/0 glide 0.18/1.26 o af 301.0 pv 0.03 card [build:courseSteps+paintCourseSteps,card 223ms in,gl tex 4 16.1KB,gl buf 17 26.3K] dn 45.1 rt 0.6 shot full
+    -646 y 36.28 x 44.36 z -227.76 p -45.4 w -73.1 f 63.0 | result full fairway aim 0.00/0 glide 0.21/1.26 o af 301.0 pv 0.05 card [build:courseSteps+paintCourseSteps,card 267ms in,gl tex 6 19.5KB,gl buf 17 25.0K] dn 44.6 rt 0.8 shot full
+    -590 y 37.07 x 47.92 z -224.64 p -46.2 w -66.3 f 63.1 | result full fairway aim 0.00/0 glide 0.26/1.26 o af 301.0 pv 0.08 card [build:courseSteps+paintCourseSteps,card 323ms in,gl tex 9 16.6KB,gl buf 27 36.3K] dn 43.8 rt 1.1 shot full
+    -546 y 37.93 x 51.46 z -221.88 p -46.8 w -59.0 f 63.2 | result full fairway aim 0.00/0 glide 0.29/1.26 o af 301.0 pv 0.12 card [card 368ms in,gl tex 5 32.2KB,gl buf 27 36.4KB] dn 43.2 rt 1.4 shot full
+    -501 y 39.02 x 55.56 z -219.03 p -47.1 w -50.0 f 63.2 | swing full fairway aim 0.00/0 glide 0.33/1.26 o af 301.0 pv 0.16 [gl tex 7 17.6KB,gl buf 27 41.2KB] dn 42.9 rt 1.7 shot full
+    -457 y 40.37 x 60.08 z -216.30 p -46.8 w -39.7 f 63.2 | swing full fairway aim 0.00/0 glide 0.36/1.26 o af 301.0 pv 0.20 [gl tex 7 41.4KB,gl buf 37 41.8KB] dn 43.2 rt 2.0 shot full
+    -412 y 42.00 x 64.90 z -213.82 p -45.9 w -28.5 f 63.1 | swing full fairway aim 0.00/0 glide 0.40/1.26 o af 301.0 pv 0.25 [gl tex 13 36.5KB,gl buf 37 36.3KB] dn 44.1 rt 2.1 shot full
+    -368 y 43.91 x 69.80 z -211.70 p -44.2 w -17.4 f 63.1 | swing full fairway aim 0.00/0 glide 0.43/1.26 o af 301.0 pv 0.30 [gl tex 11 33.4KB,gl buf 43 36.4KB] dn 45.8 rt 1.9 shot full
+    -323 y 46.13 x 74.65 z -210.00 p -41.9 w -7.2 f 63.1 | swing full fairway aim 0.00/0 glide 0.47/1.26 o af 301.0 pv 0.36 [gl tex 15 82.4KB,gl buf 43 31.8KB] dn 48.1 rt 1.6 shot full
+    -278 y 48.62 x 79.23 z -208.73 p -39.3 w 1.6 f 63.0 | swing full fairway aim 0.00/0 glide 0.50/1.26 o af 301.0 pv 0.41 [gl tex 15 0.1MB,gl buf 39 36.0KB] dn 50.7 rt 1.3 shot full
+    -234 y 51.38 x 83.42 z -207.83 p -36.9 w 8.7 f 63.0 | swing full fairway aim 0.00/0 glide 0.54/1.26 o af 301.0 pv 0.47 [gl tex 11 0.1MB,gl buf 39 29.5KB] dn 53.1 rt 1.0 shot full
+    -189 y 54.34 x 87.09 z -207.24 p -34.9 w 14.2 f 63.0 | swing full fairway aim 0.00/0 glide 0.58/1.26 o af 301.0 pv 0.53 [build:courseSteps+paintCourseSteps,gl tex 9 92.5KB,gl buf 39 36.3KB] dn 55.1 rt 0.7 shot full
+    -145 y 57.46 x 90.18 z -206.84 p -33.4 w 18.4 f 62.9 | swing full fairway aim 0.00/0 glide 0.61/1.26 o af 301.0 pv 0.59 [gl tex 5 99.1KB,gl buf 39 36.9KB] dn 56.6 rt 0.5 shot full
+     -89 y 61.49 x 93.23 z -206.49 p -32.1 w 22.0 f 62.9 | swing full fairway aim 0.00/0 glide 0.66/1.26 o af 301.0 pv 0.66 [gl tex 9 81.5KB,gl buf 45 32.3KB] dn 57.9 rt 0.3 shot full
+     -45 y 63.86 x 94.86 z -206.37 p -31.5 w 23.8 f 62.9 | swing full fairway aim 0.00/0 glide 0.69/1.26 o af 301.0 pv 0.70 [gl tex 9 0.1MB,gl buf 47 34.4KB] dn 58.5 rt 0.2 shot full
+     -33 y 64.19 x 95.15 z -206.37 p -31.4 w 24.1 f 62.9 | swing full fairway aim 0.00/0 glide 0.70/1.26 o af 301.0 pv 0.71 [gl tex 9 64.5KB,gl buf 44 34.1KB] dn 58.6 rt 0.2 shot full
+     -22 y 64.41 x 95.39 z -206.40 p -31.3 w 24.4 f 62.9 | swing full fairway aim 0.00/0 glide 0.71/1.26 o af 301.0 pv 0.71 [gl tex 9 0.1MB,gl buf 44 34.5KB] dn 58.7 rt 0.1 shot full
+     -11 y 64.53 x 95.60 z -206.44 p -31.2 w 24.6 f 62.9 | swing full fairway aim 0.00/0 glide 0.72/1.26 o af 301.0 pv 0.72 [gl tex 3 88.0KB,gl buf 47 34.6KB] dn 58.8 rt 0.1 shot full
+  *    0 y 64.55 x 95.78 z -206.50 p -31.1 w 24.8 f 62.9 | swing full fairway aim 0.00/0 glide 0.73/1.26 o af 301.0 pv 0.72 [gl tex 5 88.0KB,gl buf 44 34.5KB] dn 58.9 rt 0.1 shot full
+      11 y 64.48 x 95.92 z -206.57 p -31.0 w 25.0 f 62.9 | swing full fairway aim 0.00/0 glide 0.74/1.26 o af 301.0 pv 0.72 [gl tex 5 0.1MB,gl buf 44 34.5KB] dn 59.0 rt 0.1 shot full
+      22 y 64.31 x 96.04 z -206.66 p -30.9 w 25.1 f 62.9 | swing full fairway aim 0.00/0 glide 0.74/1.26 o af 301.0 pv 0.72 [gl tex 4 72.1KB,gl buf 44 33.9KB] dn 59.1 rt 0.1 shot full
+      33 y 64.05 x 96.14 z -206.77 p -30.8 w 25.3 f 62.9 | swing full fairway aim 0.00/0 glide 0.75/1.26 o af 301.0 pv 0.71 [gl tex 5 84.1KB,gl buf 47 33.9KB] dn 59.2 rt 0.1 shot full
+      45 y 63.71 x 96.22 z -206.89 p -30.7 w 25.4 f 62.9 | swing full fairway aim 0.00/0 glide 0.76/1.26 o af 301.0 pv 0.71 [gl tex 7 52.3KB,gl buf 44 33.6KB] dn 59.3 rt 0.1 shot full
+      89 y 61.50 x 96.35 z -207.55 p -30.3 w 25.8 f 62.9 | swing full fairway aim 0.00/0 glide 0.80/1.26 o af 301.0 pv 0.68 [gl tex 7 76.1KB,gl buf 47 32.1KB] dn 59.7 rt 0.0 shot full
+     134 y 58.14 x 96.28 z -208.44 p -29.8 w 26.2 f 62.9 | swing full fairway aim 0.00/0 glide 0.83/1.26 o af 301.0 pv 0.63 [gl tex 8 76.3KB,gl buf 47 36.3KB] dn 60.2 rt 0.0 shot full
+     178 y 53.86 x 96.06 z -209.52 p -29.2 w 26.5 f 62.9 | swing full fairway aim 0.00/0 glide 0.87/1.26 o af 301.0 pv 0.58 [gl tex 11 55.6KB,gl buf 47 38.0KB] dn 60.8 rt 0.0 shot full
+     223 y 48.92 x 95.70 z -210.72 p -28.5 w 26.7 f 62.9 | swing full fairway aim 0.00/0 glide 0.90/1.26 o af 301.0 pv 0.51 [gl tex 7 25.9KB,gl buf 47 32.6KB] dn 61.5 rt 0.0 shot full
+     267 y 43.56 x 95.23 z -211.97 p -27.5 w 26.9 f 62.9 | swing full fairway aim 0.00/0 glide 0.94/1.26 o af 301.0 pv 0.43 [build:courseSteps+paintCourseSteps,gl tex 8 66.1KB,gl buf 47 40.5KB] dn 62.5 rt 0.0 shot full
+     312 y 38.01 x 94.66 z -213.21 p -26.4 w 27.0 f 62.9 | swing full fairway aim 0.00/0 glide 0.97/1.26 o af 301.0 pv 0.35 [build:courseSteps+paintCourseSteps,gl tex 5 80.0KB,gl buf 47 44.5KB] dn 63.6 rt 0.0 shot full
+     356 y 32.51 x 94.05 z -214.42 p -24.9 w 27.0 f 62.9 | swing full fairway aim 0.00/0 glide - af 301.0 pv 0.27 [build:courseSteps+paintCourseSteps,gl tex 5 40.2KB,gl buf 57 48.6KB] dn 65.1 rt 0.0 shot full
+     412 y 26.02 x 93.33 z -215.83 p -22.5 w 27.0 f 62.9 | swing full fairway aim 0.00/0 glide - af 301.0 pv 0.18 [gl tex 8 39.9KB,gl buf 49 38.7KB] dn 67.5 rt 0.0 shot full
+     468 y 20.43 x 92.71 z -217.05 p -19.5 w 27.0 f 62.9 | swing full fairway aim 0.00/0 glide - af 301.0 pv 0.10 [gl tex 7 18.8KB,gl buf 73 48.9KB] dn 70.5 rt 0.0 shot full
+     524 y 16.16 x 92.24 z -217.98 p -16.2 w 27.0 f 62.9 | swing full fairway aim 0.00/0 glide - af 301.0 pv 0.04 [gl tex 9 32.4KB,gl buf 69 48.2KB] dn 73.8 rt 0.0 shot full
+     568 y 14.04 x 92.00 z -218.44 p -14.0 w 27.0 f 62.9 | swing full fairway aim 0.00/0 glide - af 301.0 pv 0.01 [gl tex 7 34.6KB,gl buf 66 39.9KB] dn 76.0 rt 0.0 shot full
+@202.9s rise 2.17 yd · pinevalley 13 stroke 3 · size 800x1106 vv 1106+0 canvas 800x1106 aspect 0.723 · view aim · last shot full · lie green
+    -791 y 2.64 x 15.70 z -389.50 p -17.5 w 41.6 f 55.6 | result putt green aim 0.00/0 glide 0.06/1.50 af 234.9 pv - card [build:courseSteps+paintCourseSteps,card 89ms in,gl buf 8 34.7KB] dn 72.5 rt -0.0 shot full
+    -746 y 2.66 x 15.68 z -389.53 p -17.6 w 41.6 f 54.7 | result putt green aim 0.00/0 glide 0.09/1.50 af 234.9 pv - card [card 134ms in,gl buf 12 34.8KB] dn 72.4 rt -0.0 shot full
+    -702 y 2.71 x 15.63 z -389.57 p -17.8 w 41.6 f 53.7 | aim putt green aim 0.01/1 glide 0.12/1.50 AF af 8.7 pv - [gl buf 12 34.8KB] dn 72.2 rt -0.0 <result shot full
+    -624 y 2.86 x 15.48 z -389.72 p -18.3 w 41.5 f 52.8 | aim putt green aim 0.08/1 glide 0.17/1.50 af 8.7 pv - [gl buf 12 34.8KB] dn 71.7 rt -0.0 shot full
+    -579 y 3.00 x 15.34 z -389.86 p -18.8 w 41.4 f 52.5 | aim putt green aim 0.13/1 glide 0.20/1.50 af 8.7 pv - [gl buf 12 34.8KB] dn 71.2 rt -0.0 shot full
+    -534 y 3.20 x 15.14 z -390.05 p -19.5 w 41.3 f 52.3 | aim putt green aim 0.17/1 glide 0.23/1.50 af 8.7 pv - [gl tex 2 0.1KB,gl buf 22 40.9KB] dn 70.5 rt -0.0 shot full
+    -468 y 3.64 x 14.74 z -390.44 p -21.0 w 41.0 f 52.2 | aim putt green aim 0.23/1 glide 0.27/1.50 af 8.7 pv - [gl buf 30 35.8KB] dn 69.0 rt -0.0 shot full
+    -423 y 4.06 x 14.39 z -390.79 p -22.5 w 40.8 f 52.1 | aim putt green aim 0.28/1 glide 0.30/1.50 af 8.7 pv - [gl buf 26 35.2KB] dn 67.5 rt -0.0 shot full
+    -356 y 4.95 x 13.71 z -391.48 p -25.7 w 40.4 f 52.1 | aim putt green aim 0.34/1 glide 0.35/1.50 af 8.7 pv - [gl tex 2 5.5KB,gl buf 26 35.2KB] dn 64.3 rt -0.0 shot full
+    -278 y 6.42 x 12.61 z -392.62 p -31.3 w 39.9 f 52.0 | aim putt green aim 0.41/1 glide 0.40/1.50 af 8.7 pv - [gl tex 4 17.4KB,gl buf 16 34.9KB] dn 58.7 rt -0.0 shot full
+    -223 y 7.72 x 11.60 z -393.72 p -36.6 w 39.4 f 52.0 | aim putt green aim 0.47/1 glide 0.44/1.50 af 8.7 pv - [build:courseSteps,gl tex 4 0.9KB,gl buf 20 35.0KB] dn 53.4 rt -0.1 shot full
+    -178 y 8.82 x 10.63 z -394.81 p -41.6 w 39.0 f 52.0 | aim putt green aim 0.51/1 glide 0.47/1.50 af 8.7 pv - [build:courseSteps+terrainSteps,gl buf 12 39.6KB] dn 48.4 rt -0.1 shot full
+    -122 y 10.01 x 9.18 z -396.46 p -48.5 w 38.4 f 52.0 | aim putt green aim 0.56/1 glide 0.50/1.50 af 8.7 pv - [build:courseSteps+terrainSteps,gl tex 2 0.1KB,gl buf 12 37.6KB] dn 41.5 rt -0.1 shot full
+     -78 y 10.61 x 8.00 z -397.86 p -53.9 w 38.0 f 52.0 | aim putt green aim 0.60/1 glide 0.53/1.50 af 8.7 pv - [build:buildOuterG,gl tex 2 0.1KB,gl buf 12 34.9KB] dn 36.1 rt -0.1 shot full
+     -33 y 10.90 x 6.91 z -399.20 p -59.0 w 37.7 f 52.0 | aim putt green aim 0.65/1 glide 0.56/1.50 af 8.7 pv - [gl buf 8 34.7KB] dn 31.0 rt -0.1 shot full
+     -22 y 10.93 x 6.65 z -399.52 p -60.2 w 37.6 f 52.0 | aim putt green aim 0.66/1 glide 0.57/1.50 af 8.7 pv - [build:buildBridgesG+buildLake+buildFountain,gl tex 2 0.1KB,gl buf 8 34.7KB] dn 29.8 rt -0.1 shot full
+     -11 y 10.95 x 6.40 z -399.84 p -61.4 w 37.6 f 52.0 | aim putt green aim 0.67/1 glide 0.58/1.50 af 8.7 pv - [gl buf 8 34.7KB] dn 28.6 rt -0.0 shot full
+  *    0 y 10.96 x 6.15 z -400.15 p -62.6 w 37.5 f 52.0 | aim putt green aim 0.68/1 glide 0.59/1.50 af 8.7 pv - [gl buf 8 34.7KB] dn 27.4 rt -0.0 shot full
+      11 y 10.95 x 5.91 z -400.46 p -63.7 w 37.5 f 52.0 | aim putt green aim 0.69/1 glide 0.59/1.50 af 8.7 pv - [gl buf 8 34.7KB] dn 26.3 rt -0.0 shot full
+      22 y 10.93 x 5.68 z -400.75 p -64.9 w 37.5 f 52.0 | aim putt green aim 0.70/1 glide 0.60/1.50 af 8.7 pv - [gl tex 2 0.5KB,gl buf 8 34.7KB] dn 25.1 rt -0.0 shot full
+      33 y 10.91 x 5.46 z -401.04 p -66.0 w 37.4 f 52.0 | aim putt green aim 0.71/1 glide 0.61/1.50 af 8.7 pv - [build:buildSceneryG,gl tex 2 0.1KB,gl buf 8 34.7KB] dn 24.0 rt -0.0 shot full
+      67 y 10.78 x 4.82 z -401.87 p -69.3 w 37.4 f 52.0 | aim putt green aim 0.74/1 glide 0.63/1.50 af 8.7 pv - [build:buildSceneryG,gl buf 8 34.7KB] dn 20.7 rt -0.0 shot full
+     111 y 10.53 x 4.07 z -402.85 p -73.4 w 37.4 f 52.0 | aim putt green aim 0.78/1 glide 0.66/1.50 af 8.7 pv - [build:buildSceneryG,gl buf 8 34.7KB] dn 16.6 rt 0.0 shot full
+     156 y 10.22 x 3.44 z -403.68 p -77.0 w 37.4 f 52.0 | aim putt green aim 0.83/1 glide 0.69/1.50 af 8.7 pv - [build:buildSceneryG,gl tex 2 0.1KB,gl buf 8 34.7KB] dn 13.0 rt 0.0 shot full
+     201 y 9.91 x 2.93 z -404.34 p -80.0 w 37.3 f 52.0 | aim putt green aim 0.87/1 glide 0.72/1.50 af 8.7 pv - [build:READ.make,gl buf 8 34.7KB] dn 10.0 rt -0.0 shot full
+     256 y 9.54 x 2.45 z -404.95 p -82.9 w 36.7 f 52.0 | aim putt green aim 0.92/1 glide 0.76/1.50 af 8.7 pv - [build:READ.make,gl buf 8 34.7KB] dn 7.1 rt -0.2 shot full
+     312 y 9.23 x 2.12 z -405.36 p -84.8 w 35.2 f 52.0 | aim putt green aim 0.98/1 glide 0.79/1.50 af 8.7 pv - [build:READ.make,gl buf 8 34.7KB] dn 5.2 rt -0.4 shot full
+     356 y 9.04 x 1.93 z -405.57 p -85.9 w 33.3 f 52.0 | aim putt green aim 1.00/1 glide 0.82/1.50 af 8.7 pv - [build:READ.make,gl buf 8 34.7KB] dn 4.1 rt -0.5 shot full
+     401 y 8.90 x 1.80 z -405.72 p -86.7 w 31.1 f 52.0 | aim putt green aim 1.00/1 glide 0.85/1.50 af 8.7 pv - [build:READ.make+MINI.makeG,gl buf 8 34.7KB,getImageData 2] dn 3.3 rt -0.5 shot full
+     446 y 8.80 x 1.71 z -405.82 p -87.2 w 29.0 f 52.0 | aim putt green aim 1.00/1 glide 0.88/1.50 af 8.7 pv - [gl tex 3 0.5MB,gl buf 8 34.7KB] dn 2.8 rt -0.5 shot full
+     512 y 8.73 x 1.65 z -405.90 p -87.6 w 26.6 f 52.0 | aim putt green aim 1.00/1 glide 0.93/1.50 af 8.7 pv - [gl tex 1 0.5MB,gl buf 8 34.7KB] dn 2.4 rt -1.0 shot full
+     557 y 8.71 x 1.63 z -405.92 p -87.7 w 25.9 f 52.0 | aim putt green aim 1.00/1 glide 0.96/1.50 af 8.7 pv - [gl tex 1 0.5MB,gl buf 4 11.9KB] dn 2.3 rt -0.1 shot full
+@223.9s step 0.63 yd · pinevalley 14 stroke 3 · size 800x1106 vv 1106+0 canvas 800x1106 aspect 0.723 · view aim · last shot pitch (from the overhead view) · lie green
+    -791 y -10.60 x -3.87 z -175.73 p -14.7 w -17.6 f 52.0 | flight pitch rough aim 0.00/0 glide - af - pv - done [gl buf 6 13.1KB] dn 75.3 rt -0.0 fs shot pitch top
+    -757 y -10.60 x -3.87 z -175.74 p -14.8 w -17.6 f 52.0 | flight pitch rough aim 0.00/0 glide - af - pv - done [gl buf 6 13.1KB] dn 75.2 rt -0.0 fs shot pitch top
+    -713 y -10.60 x -3.88 z -175.76 p -14.8 w -17.6 f 52.0 | flight pitch rough aim 0.00/0 glide - af - pv - done [gl buf 6 13.1KB] dn 75.2 rt -0.0 fs shot pitch top
+    -679 y -10.60 x -3.88 z -175.76 p -14.8 w -17.7 f 52.0 | flight pitch rough aim 0.00/0 glide - af - pv - done [gl buf 6 13.1KB] dn 75.2 rt -0.0 fs shot pitch top
+    -635 y -10.60 x -3.88 z -175.77 p -14.8 w -17.7 f 52.0 | flight pitch rough aim 0.00/0 glide - af - pv - done [gl buf 6 13.1KB] dn 75.2 rt -0.0 fs shot pitch top
+    -579 y -10.60 x -3.89 z -175.78 p -14.8 w -17.7 f 52.0 | flight pitch rough aim 0.00/0 glide - af - pv - done [gl buf 6 13.1KB] dn 75.2 rt -0.0 fs shot pitch top
+    -535 y -10.60 x -3.89 z -175.78 p -14.8 w -17.7 f 52.0 | flight pitch rough aim 0.00/0 glide - af - pv - done [gl buf 6 13.1KB] dn 75.2 rt -0.0 fs shot pitch top
+    -490 y -10.60 x -3.89 z -175.79 p -14.8 w -17.7 f 52.0 | flight pitch rough aim 0.00/0 glide - af - pv - done [gl buf 6 13.1KB] dn 75.2 rt -0.0 fs shot pitch top
+    -457 y -10.60 x -3.89 z -175.79 p -14.8 w -17.7 f 52.0 | flight pitch rough aim 0.00/0 glide - af - pv - done [gl buf 6 13.1KB] dn 75.2 rt -0.0 fs shot pitch top
+    -423 y -10.60 x -3.89 z -175.79 p -14.8 w -17.7 f 52.0 | flight pitch rough aim 0.00/0 glide - af - pv - done [gl buf 6 13.1KB] dn 75.2 rt -0.0 fs shot pitch top
+    -390 y -10.60 x -3.89 z -175.79 p -14.8 w -17.7 f 52.0 | flight pitch rough aim 0.00/0 glide - af - pv - done [gl buf 6 13.1KB] dn 75.2 rt -0.0 fs shot pitch top
+    -356 y -10.60 x -3.89 z -175.79 p -14.8 w -17.7 f 52.0 | flight pitch rough aim 0.00/0 glide - af - pv - done [gl buf 6 13.1KB] dn 75.2 rt -0.0 fs shot pitch top
+    -323 y -10.60 x -3.89 z -175.79 p -14.8 w -17.7 f 52.0 | flight pitch rough aim 0.00/0 glide - af - pv - done [gl buf 6 13.1KB] dn 75.2 rt -0.0 fs shot pitch top
+    -290 y -10.60 x -3.89 z -175.79 p -14.8 w -17.7 f 52.0 | flight pitch rough aim 0.00/0 glide - af - pv - done [gl buf 6 13.1KB] dn 75.2 rt -0.0 fs shot pitch top
+    -256 y -10.60 x -3.89 z -175.79 p -14.8 w -17.7 f 52.0 | flight pitch rough aim 0.00/0 glide - af - pv - done [gl buf 6 13.1KB] dn 75.2 rt -0.0 fs shot pitch top
+    -223 y -10.60 x -3.89 z -175.79 p -14.8 w -17.7 f 52.0 | flight pitch rough aim 0.00/0 glide - af - pv - done [build:courseSteps+paintCourseSteps,gl buf 6 13.1KB] dn 75.2 rt -0.0 fs shot pitch top
+    -134 y -10.61 x -3.98 z -175.84 p -14.8 w -18.2 f 52.0 | aim putt green aim 0.07/1 glide 0.07/1.35 o af - pv - [gl tex 2 3.4KB,gl buf 8 34.7KB] dn 75.2 rt -0.1 shot pitch top
+     -78 y -10.63 x -4.25 z -176.00 p -14.8 w -19.6 f 52.0 | aim putt green aim 0.13/1 glide 0.11/1.35 o af - pv - [gl tex 2 0.1KB,gl buf 12 34.8KB] dn 75.2 rt -0.1 shot pitch top
+     -56 y -10.64 x -4.43 z -176.10 p -14.8 w -20.5 f 52.0 | aim putt green aim 0.15/1 glide 0.12/1.35 o af - pv - [gl tex 6 3.6KB,gl buf 15 36.0KB] dn 75.2 rt -0.2 shot pitch top
+     -45 y -10.64 x -4.54 z -176.16 p -14.8 w -21.0 f 52.0 | aim putt green aim 0.16/1 glide 0.13/1.35 o af - pv - [gl tex 4 0.3KB,gl buf 12 35.5KB] dn 75.2 rt -0.1 shot pitch top
+  *    0 y -10.66 x -5.07 z -176.51 p -14.8 w -23.8 f 52.0 | aim putt green aim 0.20/1 glide 0.17/1.35 o af - pv - [gl tex 8 6.4KB,gl buf 12 35.9KB] dn 75.2 rt -0.7 shot pitch top
+      11 y -10.67 x -5.23 z -176.62 p -14.9 w -24.7 f 52.0 | aim putt green aim 0.21/1 glide 0.17/1.35 o af - pv - [gl tex 4 4.1KB,gl buf 12 34.8KB] dn 75.1 rt -0.2 shot pitch top
+      22 y -10.68 x -5.40 z -176.74 p -14.9 w -25.6 f 52.0 | aim putt green aim 0.22/1 glide 0.18/1.35 o af - pv - [gl tex 4 0.3KB,gl buf 12 34.8KB] dn 75.1 rt -0.2 shot pitch top
+      33 y -10.68 x -5.57 z -176.88 p -14.9 w -26.6 f 52.0 | aim putt green aim 0.23/1 glide 0.19/1.35 o af - pv - [gl tex 4 4.3KB,gl buf 12 35.5KB] dn 75.1 rt -0.3 shot pitch top
+      78 y -10.69 x -6.36 z -177.54 p -15.1 w -31.3 f 52.0 | aim putt green aim 0.28/1 glide 0.22/1.35 o af - pv - [build:courseSteps+paintCourseSteps,gl tex 4 0.8KB,gl buf 12 34.9KB] dn 74.9 rt -0.6 shot pitch top
+     145 y -10.66 x -7.69 z -179.00 p -15.7 w -40.3 f 52.0 | aim putt green aim 0.34/1 glide 0.27/1.35 o af - pv - [build:courseSteps+paintCourseSteps,gl tex 10 7.3KB,gl buf 15 35.5KB] dn 74.3 rt -0.9 shot pitch top
+     178 y -10.61 x -8.33 z -179.96 p -16.2 w -45.8 f 52.0 | aim putt green aim 0.37/1 glide 0.30/1.35 o af - pv - [build:courseSteps+paintCourseSteps,gl tex 8 22.4KB,gl buf 12 35.5KB] dn 73.8 rt -0.5 shot pitch top
+     212 y -10.54 x -8.90 z -181.06 p -16.9 w -51.7 f 52.0 | aim putt green aim 0.40/1 glide 0.32/1.35 o af - pv - [build:courseSteps+paintCourseSteps,gl tex 6 5.8KB,gl buf 19 36.4KB] dn 73.1 rt -0.6 shot pitch top
+     256 y -10.39 x -9.46 z -182.74 p -18.2 w -60.4 f 52.0 | aim putt green aim 0.45/1 glide 0.36/1.35 o af - pv - [build:courseSteps+paintCourseSteps,gl tex 4 8.6KB,gl buf 15 37.7KB] dn 71.8 rt -1.3 shot pitch top
+     290 y -10.25 x -9.68 z -184.11 p -19.4 w -67.5 f 52.0 | aim putt green aim 0.48/1 glide 0.38/1.35 o af - pv - [build:courseSteps+paintCourseSteps,gl tex 6 21.1KB,gl buf 15 35.5KB] dn 70.6 rt -0.8 shot pitch top
+     334 y -10.02 x -9.63 z -186.00 p -21.6 w -77.4 f 52.0 | aim putt green aim 0.52/1 glide 0.41/1.35 o af - pv - [build:courseSteps+paintCourseSteps,gl tex 6 21.3KB,gl buf 15 35.6KB] dn 68.4 rt -0.9 shot pitch top
+     379 y -9.76 x -9.16 z -187.84 p -24.3 w -87.8 f 52.0 | aim putt green aim 0.56/1 glide 0.45/1.35 o af - pv - [build:courseSteps+paintCourseSteps,gl tex 9 18.9KB,gl buf 19 56.1KB] dn 65.7 rt -2.0 shot pitch top
+     423 y -9.46 x -8.28 z -189.46 p -27.8 w -98.6 f 52.0 | aim putt green aim 0.60/1 glide 0.48/1.35 o af - pv - [gl tex 8 19.3KB,gl buf 19 53.6KB] dn 62.2 rt -1.2 shot pitch top
+     479 y -9.07 x -6.75 z -191.01 p -33.4 w -112.1 f 52.0 | aim putt green aim 0.66/1 glide 0.52/1.35 o af - pv - [build:courseSteps+paintCourseSteps,gl tex 7 16.9KB,gl buf 23 68.3KB] dn 56.6 rt -2.8 shot pitch top
+     512 y -8.83 x -5.70 z -191.62 p -37.4 w -120.2 f 52.0 | aim putt green aim 0.69/1 glide 0.55/1.35 o af - pv - [build:courseSteps+paintCourseSteps,gl tex 9 18.2KB,gl buf 27 55.8KB] dn 52.6 rt -1.6 shot pitch top
+     557 y -8.52 x -4.29 z -192.05 p -43.5 w -130.7 f 52.0 | aim putt green aim 0.73/1 glide 0.58/1.35 o af - pv - [build:courseSteps+paintCourseSteps,gl tex 6 16.3KB,gl buf 23 41.6KB] dn 46.5 rt -1.7 shot pitch top
+@236.0s rise 22.82 yd · pinevalley 15 stroke 2 · size 800x1106 vv 1106+0 canvas 800x1106 aspect 0.723 · view swing · last shot full · lie fairway
+    -791 y 13.63 x -35.17 z -238.02 p -26.1 w -113.1 f 52.0 | flight full tee aim 0.00/0 glide - af - pv - done [gl buf 2 0.7KB] dn 63.9 rt 0.0 fs shot full
+    -746 y 13.63 x -35.17 z -238.02 p -26.1 w -113.1 f 52.0 | flight full tee aim 0.00/0 glide - af - pv - done [gl buf 2 0.7KB] dn 63.9 rt 0.0 fs shot full
+    -702 y 13.63 x -35.17 z -238.02 p -26.1 w -113.1 f 52.0 | flight full tee aim 0.00/0 glide - af - pv - done [gl buf 2 0.7KB] dn 63.9 rt 0.0 fs shot full
+    -657 y 13.63 x -35.17 z -238.02 p -26.1 w -113.1 f 52.0 | result full tee aim 0.00/0 glide - af - pv - card [card 0ms in,gl buf 2 0.7KB] dn 63.9 rt -0.0 <flight shot full
+    -613 y 13.65 x -35.17 z -238.00 p -26.1 w -113.0 f 56.7 | result full fairway aim 0.00/0 glide 0.03/1.30 o af 308.1 pv 0.00 cad card [card 45ms in,gl tex 2 1.9KB,gl buf 6 0.9KB] dn 63.9 rt 0.0 shot full
+    -568 y 13.80 x -35.18 z -237.81 p -26.2 w -112.5 f 59.6 | swing full fairway aim 0.00/0 glide 0.07/1.30 o af 308.1 pv 0.00 [gl buf 13 23.9KB] dn 63.8 rt 0.1 <result shot full
+    -490 y 14.64 x -35.20 z -236.72 p -27.0 w -109.3 f 62.5 | swing full fairway aim 0.00/0 glide 0.13/1.30 o af 308.1 pv 0.01 [gl buf 23 26.6KB] dn 63.0 rt 0.6 shot full
+    -445 y 15.58 x -35.18 z -235.53 p -27.9 w -105.7 f 63.3 | swing full fairway aim 0.00/0 glide 0.16/1.30 o af 308.1 pv 0.03 [gl tex 2 0.1KB,gl buf 23 31.1KB] dn 62.1 rt 0.5 shot full
+    -401 y 16.91 x -35.10 z -233.86 p -29.1 w -100.4 f 63.9 | swing full fairway aim 0.00/0 glide 0.20/1.30 o af 308.1 pv 0.05 [gl tex 4 0.9KB,gl buf 23 41.9KB] dn 60.9 rt 0.7 shot full
+    -356 y 18.65 x -34.89 z -231.70 p -30.6 w -93.2 f 64.2 | swing full fairway aim 0.00/0 glide 0.23/1.30 o af 308.1 pv 0.07 [gl tex 2 0.1KB,gl buf 31 49.6KB] dn 59.4 rt 1.0 shot full
+    -312 y 20.81 x -34.51 z -229.09 p -32.2 w -83.7 f 64.4 | swing full fairway aim 0.00/0 glide 0.27/1.30 o af 308.1 pv 0.10 [gl tex 9 4.1KB,gl buf 31 39.4KB] dn 57.8 rt 1.3 shot full
+    -267 y 23.38 x -33.88 z -226.08 p -33.4 w -72.3 f 64.6 | swing full fairway aim 0.00/0 glide 0.30/1.30 o af 308.1 pv 0.14 [gl tex 9 18.0KB,gl buf 31 41.4KB] dn 56.6 rt 1.6 shot full
+    -223 y 26.34 x -32.96 z -222.77 p -33.9 w -59.5 f 64.7 | swing full fairway aim 0.00/0 glide 0.33/1.30 o af 308.1 pv 0.18 [gl tex 7 33.0KB,gl buf 41 51.2KB] dn 56.1 rt 1.8 shot full
+    -178 y 29.65 x -31.72 z -219.26 p -33.6 w -46.6 f 64.7 | swing full fairway aim 0.00/0 glide 0.37/1.30 o af 308.1 pv 0.22 [build:holeAUGDg,gl tex 17 65.8KB,gl buf 33 51.7KB] dn 56.4 rt 1.8 shot full
+    -122 y 34.16 x -29.73 z -214.86 p -32.4 w -32.2 f 64.7 | swing full fairway aim 0.00/0 glide 0.41/1.30 o af 308.1 pv 0.29 [gl tex 13 57.8KB,gl buf 43 41.8KB] dn 57.6 rt 1.4 shot full
+     -78 y 36.87 x -28.22 z -211.93 p -31.0 w -24.1 f 64.8 | swing full fairway aim 0.00/0 glide 0.45/1.30 o af 308.1 pv 0.32 [gl tex 13 74.3KB,gl buf 45 37.8KB] dn 59.0 rt 0.9 shot full
+     -33 y 38.33 x -26.91 z -209.69 p -29.8 w -18.6 f 64.8 | swing full fairway aim 0.00/0 glide 0.48/1.30 o af 308.1 pv 0.34 [gl tex 10 63.6KB,gl buf 47 38.0KB] dn 60.2 rt 0.6 shot full
+     -22 y 38.53 x -26.60 z -209.21 p -29.5 w -17.5 f 64.8 | swing full fairway aim 0.00/0 glide 0.49/1.30 o af 308.1 pv 0.35 [gl tex 10 81.8KB,gl buf 47 33.0KB] dn 60.5 rt 0.6 shot full
+     -11 y 38.65 x -26.30 z -208.77 p -29.2 w -16.5 f 64.8 | swing full fairway aim 0.00/0 glide 0.50/1.30 o af 308.1 pv 0.35 [gl tex 11 69.3KB,gl buf 47 29.5KB] dn 60.8 rt 0.5 shot full
+  *    0 y 38.71 x -26.01 z -208.36 p -28.9 w -15.6 f 64.8 | swing full fairway aim 0.00/0 glide 0.51/1.30 o af 308.1 pv 0.35 [gl tex 10 86.3KB,gl buf 47 33.7KB] dn 61.1 rt 0.5 shot full
+      11 y 38.71 x -25.73 z -207.99 p -28.6 w -14.7 f 64.8 | swing full fairway aim 0.00/0 glide 0.51/1.30 o af 308.1 pv 0.35 [gl tex 13 0.1MB,gl buf 47 35.8KB] dn 61.4 rt 0.4 shot full
+      22 y 38.65 x -25.45 z -207.64 p -28.3 w -13.9 f 64.8 | swing full fairway aim 0.00/0 glide 0.52/1.30 o af 308.1 pv 0.35 [gl tex 13 52.9KB,gl buf 47 34.1KB] dn 61.7 rt 0.4 shot full
+      33 y 38.53 x -25.17 z -207.32 p -28.1 w -13.1 f 64.8 | swing full fairway aim 0.00/0 glide 0.53/1.30 o af 308.1 pv 0.35 [gl tex 7 32.3KB,gl buf 47 28.8KB] dn 61.9 rt 0.4 shot full
+      56 y 38.15 x -24.62 z -206.76 p -27.6 w -11.8 f 64.8 | swing full fairway aim 0.00/0 glide 0.55/1.30 o af 308.1 pv 0.34 [gl tex 7 61.3KB,gl buf 47 34.0KB] dn 62.4 rt 0.3 shot full
+     100 y 36.79 x -23.53 z -205.91 p -26.5 w -9.4 f 64.8 | swing full fairway aim 0.00/0 glide 0.58/1.30 o af 308.1 pv 0.32 [gl tex 9 0.2MB,gl buf 47 30.2KB] dn 63.5 rt 0.3 shot full
+     145 y 34.80 x -22.40 z -205.39 p -25.5 w -7.3 f 64.8 | swing full fairway aim 0.00/0 glide 0.62/1.30 o af 308.1 pv 0.30 [gl tex 14 0.2MB,gl buf 47 33.1KB] dn 64.5 rt 0.2 shot full
+     189 y 32.33 x -21.22 z -205.17 p -24.4 w -5.4 f 64.8 | swing full fairway aim 0.00/0 glide 0.65/1.30 o af 308.1 pv 0.26 [gl tex 8 99.3KB,gl buf 41 27.0KB] dn 65.6 rt 0.2 shot full
+     234 y 29.53 x -20.00 z -205.20 p -23.2 w -3.7 f 64.8 | swing full fairway aim 0.00/0 glide 0.69/1.30 o af 308.1 pv 0.22 [build:holeAUGDg,gl tex 7 96.5KB,gl buf 41 27.7KB] dn 66.8 rt 0.2 shot full
+     278 y 26.55 x -18.77 z -205.44 p -21.8 w -1.9 f 64.8 | swing full fairway aim 0.00/0 glide 0.72/1.30 o af 308.1 pv 0.18 [gl tex 9 0.2MB,gl buf 33 33.1KB] dn 68.2 rt 0.2 shot full
+     323 y 23.54 x -17.59 z -205.84 p -20.2 w -0.2 f 64.8 | swing full fairway aim 0.00/0 glide 0.75/1.30 o af 308.1 pv 0.14 [gl tex 14 99.1KB,gl buf 33 28.8KB] dn 69.8 rt 0.2 shot full
+     368 y 20.66 x -16.51 z -206.33 p -18.4 w 1.5 f 64.8 | swing full fairway aim 0.00/0 glide 0.79/1.30 o af 308.1 pv 0.10 [gl tex 13 0.1MB,gl buf 29 34.0KB] dn 71.6 rt 0.1 shot full
+     412 y 18.06 x -15.58 z -206.84 p -16.4 w 3.2 f 64.8 | swing full fairway aim 0.00/0 glide 0.82/1.30 o af 308.1 pv 0.06 [gl tex 10 0.2MB,gl buf 21 30.0KB] dn 73.6 rt 0.1 shot full
+     457 y 15.89 x -14.85 z -207.31 p -14.4 w 4.6 f 64.8 | swing full fairway aim 0.00/0 glide 0.86/1.30 o af 308.1 pv 0.03 [gl tex 14 0.2MB,gl buf 29 34.4KB] dn 75.6 rt 0.1 shot full
+     501 y 14.31 x -14.34 z -207.67 p -12.6 w 5.8 f 64.8 | swing full fairway aim 0.00/0 glide 0.89/1.30 o af 308.1 pv 0.01 [gl tex 12 0.1MB,gl buf 29 27.8KB] dn 77.4 rt 0.1 shot full
+     546 y 13.46 x -14.03 z -207.87 p -11.5 w 6.6 f 64.8 | swing full fairway aim 0.00/0 glide 0.92/1.30 o af 308.1 pv - [gl tex 14 0.1MB,gl buf 30 29.0KB] dn 78.5 rt 0.0 shot full
+     590 y 13.36 x -13.88 z -207.90 p -11.3 w 7.0 f 64.8 | swing full fairway aim 0.00/0 glide 0.96/1.30 o af 308.1 pv - [gl tex 6 48.4KB,gl buf 30 29.3KB] dn 78.7 rt 0.0 shot full
+@240.9s rise 19.76 yd · pinevalley 15 stroke 3 · size 800x1106 vv 1106+0 canvas 800x1106 aspect 0.723 · view swing · last shot full · lie fairway
+    -791 y 15.98 x -51.46 z -415.46 p -28.1 w -113.9 f 52.0 | flight full fairway aim 0.00/0 glide - af - pv - done [gl buf 2 0.7KB] dn 61.9 rt 0.0 fs shot full
+    -746 y 15.98 x -51.46 z -415.46 p -28.1 w -113.9 f 52.0 | flight full fairway aim 0.00/0 glide - af - pv - done [gl buf 2 0.7KB] dn 61.9 rt 0.0 fs shot full
+    -702 y 15.98 x -51.46 z -415.46 p -28.1 w -113.9 f 52.0 | flight full fairway aim 0.00/0 glide - af - pv - done [gl buf 2 0.7KB] dn 61.9 rt 0.0 fs shot full
+    -657 y 15.98 x -51.46 z -415.46 p -28.1 w -113.9 f 52.0 | flight full fairway aim 0.00/0 glide - af - pv - done [gl buf 2 0.7KB] dn 61.9 rt 0.0 fs shot full
+    -612 y 15.98 x -51.46 z -415.46 p -28.1 w -113.9 f 54.5 | result full fairway aim 0.00/0 glide 0.02/1.30 o af 296.4 pv 0.00 cad card [card 22ms in,gl tex 11 5.9KB,gl buf 5 0.9KB] dn 61.9 rt 0.0 shot full
+    -557 y 16.09 x -51.48 z -415.34 p -28.2 w -113.5 f 58.8 | swing full fairway aim 0.00/0 glide 0.06/1.30 o af 296.4 pv 0.00 [gl tex 11 6.1KB,gl buf 9 23.7KB] dn 61.8 rt 0.1 shot full
+    -512 y 16.39 x -51.52 z -415.01 p -28.4 w -112.3 f 60.7 | swing full fairway aim 0.00/0 glide 0.09/1.30 o af 296.4 pv 0.01 [gl tex 12 26.1KB,gl buf 9 23.7KB] dn 61.6 rt 0.2 shot full
+    -457 y 17.16 x -51.60 z -414.16 p -29.1 w -109.1 f 62.1 | swing full fairway aim 0.00/0 glide 0.14/1.30 o af 296.4 pv 0.02 [gl tex 14 50.7KB,gl buf 9 46.2KB] dn 60.9 rt 0.4 shot full
+    -390 y 18.80 x -51.72 z -412.36 p -30.5 w -102.1 f 62.9 | swing full fairway aim 0.00/0 glide 0.19/1.30 o af 296.4 pv 0.04 [gl tex 11 25.4KB,gl buf 29 44.0KB] dn 59.5 rt 0.7 shot full
+    -345 y 20.38 x -51.77 z -410.64 p -31.6 w -95.1 f 63.2 | swing full fairway aim 0.00/0 glide 0.22/1.30 o af 296.4 pv 0.06 [gl tex 9 21.4KB,gl buf 19 41.0KB] dn 58.4 rt 1.0 shot full
+    -301 y 22.36 x -51.75 z -408.52 p -32.6 w -86.2 f 63.3 | swing full fairway aim 0.00/0 glide 0.26/1.30 o af 296.4 pv 0.09 [gl tex 15 59.3KB,gl buf 37 37.6KB] dn 57.4 rt 1.3 shot full
+    -256 y 24.74 x -51.62 z -406.03 p -33.3 w -75.7 f 63.4 | swing full fairway aim 0.00/0 glide 0.29/1.30 o af 296.4 pv 0.13 [gl tex 17 77.2KB,gl buf 43 45.3KB] dn 56.7 rt 1.5 shot full
+    -212 y 27.50 x -51.34 z -403.22 p -33.3 w -64.4 f 63.4 | swing full fairway aim 0.00/0 glide 0.33/1.30 o af 296.4 pv 0.17 [build:greenTexG,gl tex 17 75.4KB,gl buf 43 44.5KB] dn 56.7 rt 1.6 shot full
+    -167 y 30.61 x -50.87 z -400.19 p -32.7 w -53.3 f 63.4 | swing full fairway aim 0.00/0 glide 0.36/1.30 o af 296.4 pv 0.21 [gl tex 17 96.8KB,gl buf 33 46.4KB] dn 57.3 rt 1.5 shot full
+    -111 y 34.48 x -50.09 z -396.46 p -31.3 w -41.7 f 63.4 | swing full fairway aim 0.00/0 glide 0.40/1.30 o af 296.4 pv 0.27 [gl tex 17 88.0KB,gl buf 33 46.1KB] dn 58.7 rt 2.2 shot full
+     -67 y 36.39 x -49.50 z -394.10 p -30.0 w -35.6 f 63.4 | swing full fairway aim 0.00/0 glide 0.44/1.30 o af 296.4 pv 0.29 [gl tex 14 92.9KB,gl buf 45 43.5KB] dn 60.0 rt 0.7 shot full
+     -33 y 37.15 x -49.08 z -392.68 p -29.2 w -32.2 f 63.4 | swing full fairway aim 0.00/0 glide 0.46/1.30 o af 296.4 pv 0.31 [gl tex 13 81.9KB,gl buf 45 42.4KB] dn 60.8 rt 0.5 shot full
+     -22 y 37.28 x -48.94 z -392.26 p -28.9 w -31.2 f 63.4 | swing full fairway aim 0.00/0 glide 0.47/1.30 o af 296.4 pv 0.31 [gl tex 15 0.1MB,gl buf 45 38.8KB] dn 61.1 rt 0.5 shot full
+     -11 y 37.36 x -48.80 z -391.86 p -28.6 w -30.4 f 63.3 | swing full fairway aim 0.00/0 glide 0.48/1.30 o af 296.4 pv 0.31 [gl tex 11 96.6KB,gl buf 45 40.8KB] dn 61.4 rt 0.4 shot full
+  *    0 y 37.38 x -48.66 z -391.50 p -28.4 w -29.5 f 63.3 | swing full fairway aim 0.00/0 glide 0.49/1.30 o af 296.4 pv 0.31 [gl tex 15 54.6KB,gl buf 45 40.5KB] dn 61.6 rt 0.4 shot full
+      11 y 37.35 x -48.51 z -391.15 p -28.1 w -28.8 f 63.3 | swing full fairway aim 0.00/0 glide 0.50/1.30 o af 296.4 pv 0.31 [gl tex 12 41.4KB,gl buf 45 40.0KB] dn 61.9 rt 0.4 shot full
+      22 y 37.28 x -48.36 z -390.83 p -27.9 w -28.0 f 63.3 | swing full fairway aim 0.00/0 glide 0.51/1.30 o af 296.4 pv 0.31 [gl tex 11 26.9KB,gl buf 45 36.2KB] dn 62.1 rt 0.3 shot full
+      34 y 37.15 x -48.21 z -390.53 p -27.6 w -27.4 f 63.3 | swing full fairway aim 0.00/0 glide 0.51/1.30 o af 296.4 pv 0.31 [gl tex 13 46.3KB,gl buf 45 38.2KB] dn 62.4 rt 0.3 shot full
+      67 y 36.51 x -47.73 z -389.74 p -26.9 w -25.5 f 63.3 | swing full fairway aim 0.00/0 glide 0.54/1.30 o af 296.4 pv 0.30 [gl tex 13 56.4KB,gl buf 45 36.4KB] dn 63.1 rt 0.3 shot full
+     111 y 35.11 x -47.00 z -388.93 p -26.0 w -23.4 f 63.3 | swing full fairway aim 0.00/0 glide 0.57/1.30 o af 296.4 pv 0.28 [gl tex 9 39.1KB,gl buf 45 33.4KB] dn 64.0 rt 0.2 shot full
+     156 y 33.22 x -46.17 z -388.35 p -25.0 w -21.6 f 63.3 | swing full fairway aim 0.00/0 glide 0.61/1.30 o af 296.4 pv 0.25 [gl tex 15 65.2KB,gl buf 45 32.4KB] dn 65.0 rt 0.2 shot full
+     201 y 30.97 x -45.22 z -387.98 p -23.9 w -19.9 f 63.3 | swing full fairway aim 0.00/0 glide 0.64/1.30 o af 296.4 pv 0.22 [gl tex 11 46.9KB,gl buf 39 27.7KB] dn 66.1 rt 0.2 shot full
+     245 y 28.48 x -44.18 z -387.78 p -22.7 w -18.2 f 63.3 | swing full fairway aim 0.00/0 glide 0.68/1.30 o af 296.4 pv 0.18 [gl tex 13 28.5KB,gl buf 31 27.4KB] dn 67.3 rt 0.2 shot full
+     290 y 25.90 x -43.09 z -387.73 p -21.4 w -16.6 f 63.3 | swing full fairway aim 0.00/0 glide 0.71/1.30 o af 296.4 pv 0.14 [gl tex 9 82.1KB,gl buf 31 31.3KB] dn 68.6 rt 0.2 shot full
+     334 y 23.36 x -42.00 z -387.79 p -19.9 w -14.9 f 63.3 | swing full fairway aim 0.00/0 glide 0.74/1.30 o af 296.4 pv 0.11 [gl tex 9 77.8KB,gl buf 31 32.1KB] dn 70.1 rt 0.1 shot full
+     379 y 20.98 x -40.97 z -387.94 p -18.3 w -13.3 f 63.3 | swing full fairway aim 0.00/0 glide 0.78/1.30 o af 296.4 pv 0.07 [gl tex 11 83.0KB,gl buf 23 30.1KB] dn 71.7 rt 0.1 shot full
+     423 y 18.90 x -40.06 z -388.12 p -16.5 w -11.7 f 63.3 | swing full fairway aim 0.00/0 glide 0.81/1.30 o af 296.4 pv 0.04 [gl tex 11 83.7KB,gl buf 31 30.2KB] dn 73.5 rt 0.1 shot full
+     468 y 17.26 x -39.32 z -388.30 p -14.9 w -10.3 f 63.2 | swing full fairway aim 0.00/0 glide 0.85/1.30 o af 296.4 pv 0.02 [gl tex 13 72.9KB,gl buf 37 30.3KB] dn 75.1 rt 0.1 shot full
+     512 y 16.20 x -38.78 z -388.42 p -13.5 w -9.1 f 63.2 | swing full fairway aim 0.00/0 glide 0.88/1.30 o af 296.4 pv 0.01 [gl tex 13 87.6KB,gl buf 37 26.4KB] dn 76.5 rt 0.1 shot full
+     557 y 15.83 x -38.46 z -388.42 p -12.9 w -8.3 f 63.2 | swing full fairway aim 0.00/0 glide 0.92/1.30 o af 296.4 pv - [gl tex 2 0.1KB,gl buf 40 27.8KB] dn 77.1 rt 0.0 shot full
+@251.0s rise 1.94 yd · pinevalley 15 stroke 5 · size 800x1106 vv 1106+0 canvas 800x1106 aspect 0.723 · view result · last shot pitch (from the overhead view) · lie green
+    -791 y 19.43 x -0.84 z -581.42 p -14.8 w -5.1 f 52.0 | flight pitch fairway aim 0.00/0 glide - af - pv - done [gl buf 6 13.1KB] dn 75.2 rt 0.0 fs shot pitch top
+    -757 y 19.43 x -0.84 z -581.42 p -14.8 w -5.1 f 52.0 | flight pitch fairway aim 0.00/0 glide - af - pv - done [build:courseSteps+paintCourseSteps,gl buf 6 13.1KB] dn 75.2 rt 0.0 fs shot pitch top
+    -713 y 19.43 x -0.84 z -581.42 p -14.8 w -5.1 f 52.0 | flight pitch fairway aim 0.00/0 glide - af - pv - done [build:courseSteps+paintCourseSteps,gl buf 6 13.1KB] dn 75.2 rt 0.0 fs shot pitch top
+    -635 y 19.43 x -0.84 z -581.43 p -14.8 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.05/1.50 af 105.8 pv - card [card 56ms in,gl buf 6 13.1KB] dn 75.2 rt 0.0 shot pitch top
+    -568 y 19.46 x -0.84 z -581.46 p -14.9 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.10/1.50 af 105.8 pv - card [card 123ms in,gl buf 7 14.6KB] dn 75.1 rt 0.0 shot pitch top
+    -512 y 19.50 x -0.83 z -581.52 p -15.1 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.13/1.50 af 105.8 pv - card [card 178ms in,gl buf 7 14.6KB] dn 74.9 rt 0.0 shot pitch top
+    -445 y 19.60 x -0.83 z -581.65 p -15.6 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.18/1.50 af 105.8 pv - card [card 245ms in,gl buf 11 14.7KB] dn 74.4 rt 0.0 shot pitch top
+    -401 y 19.70 x -0.82 z -581.79 p -16.0 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.21/1.50 af 105.8 pv - card [card 290ms in,gl tex 2 3.0KB,gl buf 7 14.6KB] dn 74.0 rt 0.0 shot pitch top
+    -356 y 19.84 x -0.81 z -581.97 p -16.7 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.24/1.50 af 105.8 pv - card [card 334ms in,gl tex 2 0.1KB,gl buf 7 14.6KB] dn 73.3 rt 0.0 shot pitch top
+    -312 y 20.01 x -0.80 z -582.20 p -17.4 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.27/1.50 af 105.8 pv - card [card 379ms in,gl tex 2 0.1KB,gl buf 11 42.7KB] dn 72.6 rt 0.0 shot pitch top
+    -267 y 20.21 x -0.79 z -582.49 p -18.4 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.30/1.50 af 105.8 pv - card [card 423ms in,gl tex 6 3.4KB,gl buf 11 14.9KB] dn 71.6 rt 0.0 shot pitch top
+    -212 y 20.52 x -0.77 z -582.94 p -19.9 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.33/1.50 af 105.8 pv - card [card 479ms in,gl buf 11 36.8KB] dn 70.1 rt 0.0 shot pitch top
+    -156 y 20.86 x -0.74 z -583.51 p -21.6 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.37/1.50 af 105.8 pv - card [build:courseSteps+paintCourseSteps,card 535ms in,gl tex 6 3.0KB,gl buf 15 15.6KB] dn 68.4 rt 0.0 shot pitch top
+    -111 y 21.13 x -0.72 z -584.05 p -23.1 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.40/1.50 af 105.8 pv - card [build:courseSteps+paintCourseSteps,card 579ms in,gl tex 6 2.3KB,gl buf 15 43.4KB] dn 66.9 rt 0.0 shot pitch top
+     -78 y 21.32 x -0.70 z -584.51 p -24.3 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.42/1.50 af 105.8 pv - card [build:courseSteps+paintCourseSteps,card 613ms in,gl tex 6 0.4KB,gl buf 11 48.3KB] dn 65.7 rt 0.0 shot pitch top
+     -33 y 21.49 x -0.66 z -585.21 p -25.6 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.45/1.50 af 105.8 pv - card [card 657ms in,gl tex 4 0.4KB,gl buf 11 41.5KB] dn 64.4 rt 0.0 shot pitch top
+     -22 y 21.52 x -0.65 z -585.40 p -25.9 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.46/1.50 af 105.8 pv - card [card 668ms in,gl buf 15 48.9KB] dn 64.1 rt 0.0 shot pitch top
+     -11 y 21.54 x -0.64 z -585.60 p -26.2 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.47/1.50 af 105.8 pv - card [card 679ms in,gl tex 2 1.6KB,gl buf 11 27.8KB] dn 63.8 rt 0.0 shot pitch top
+  *    0 y 21.54 x -0.64 z -585.80 p -26.5 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.48/1.50 af 105.8 pv - card [card 691ms in,gl tex 2 0.1KB,gl buf 11 46.1KB] dn 63.5 rt 0.0 shot pitch top
+      11 y 21.53 x -0.63 z -586.01 p -26.7 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.48/1.50 af 105.8 pv - card [card 702ms in,gl tex 4 0.3KB,gl buf 11 14.9KB] dn 63.3 rt 0.0 shot pitch top
+      22 y 21.51 x -0.62 z -586.22 p -26.8 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.49/1.50 af 105.8 pv - card [card 713ms in,gl buf 11 46.7KB] dn 63.2 rt 0.0 shot pitch top
+      33 y 21.48 x -0.61 z -586.44 p -27.0 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.50/1.50 af 105.8 pv - card [build:courseSteps+paintCourseSteps,card 724ms in,gl buf 11 48.8KB] dn 63.0 rt 0.0 shot pitch top
+      45 y 21.43 x -0.59 z -586.67 p -27.1 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.50/1.50 af 105.8 pv - card [build:courseSteps+paintCourseSteps,card 735ms in,gl buf 15 15.7KB] dn 62.9 rt 0.0 shot pitch top
+      78 y 21.20 x -0.57 z -587.31 p -27.0 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.53/1.50 af 105.8 pv - card [build:courseSteps+paintCourseSteps,card 769ms in,gl buf 11 35.3KB] dn 63.0 rt 0.0 shot pitch top
+     111 y 20.89 x -0.54 z -587.89 p -26.5 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.55/1.50 af 105.8 pv - card [build:courseSteps+paintCourseSteps,card 802ms in,gl buf 15 46.4KB] dn 63.5 rt 0.0 shot pitch top
+     145 y 20.54 x -0.51 z -588.41 p -25.8 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.57/1.50 af 105.8 pv - card [build:courseSteps+paintCourseSteps,card 835ms in,gl tex 2 1.1KB,gl buf 11 14.7KB] dn 64.2 rt 0.0 shot pitch top
+     178 y 20.15 x -0.49 z -588.89 p -24.8 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.59/1.50 af 105.8 pv - card [build:courseSteps+paintCourseSteps,card 869ms in,gl buf 15 15.0KB] dn 65.2 rt 0.0 shot pitch top
+     212 y 19.77 x -0.47 z -589.31 p -23.7 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.62/1.50 af 105.8 pv - card [build:courseSteps+paintCourseSteps,card 902ms in,gl buf 15 44.0KB] dn 66.3 rt 0.0 shot pitch top
+     245 y 19.40 x -0.45 z -589.69 p -22.6 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.64/1.50 af 105.8 pv - card [build:courseSteps+paintCourseSteps,card 936ms in,gl tex 2 0.3KB,gl buf 7 14.6KB] dn 67.4 rt 0.0 shot pitch top
+     279 y 19.05 x -0.44 z -590.03 p -21.4 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.66/1.50 af 105.8 pv - card [build:courseSteps+paintCourseSteps,card 969ms in,gl tex 4 0.3KB,gl buf 11 14.7KB] dn 68.6 rt 0.0 shot pitch top
+     312 y 18.73 x -0.43 z -590.32 p -20.3 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.68/1.50 af 105.8 pv - card [build:courseSteps+paintCourseSteps,card 1002ms in,gl tex 2 0.1KB,gl buf 11 26.6K] dn 69.7 rt 0.0 shot pitch top
+     345 y 18.45 x -0.41 z -590.57 p -19.2 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.71/1.50 af 105.8 pv - card [build:courseSteps+paintCourseSteps,card 1036ms in,gl tex 2 0.1KB,gl buf 11 14.7K] dn 70.8 rt 0.0 shot pitch top
+     379 y 18.20 x -0.40 z -590.79 p -18.2 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.73/1.50 af 105.8 pv - card [build:courseSteps+paintCourseSteps,card 1069ms in,gl tex 2 0.1KB,gl buf 11 14.9K] dn 71.8 rt 0.0 shot pitch top
+     412 y 17.98 x -0.39 z -590.98 p -17.4 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.75/1.50 af 105.8 pv - card [build:courseSteps+paintCourseSteps,card 1103ms in,gl tex 2 2.5KB,gl buf 7 14.6KB] dn 72.6 rt 0.0 shot pitch top
+     446 y 17.80 x -0.39 z -591.13 p -16.6 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.77/1.50 af 105.8 pv - card [build:courseSteps,card 1136ms in,gl buf 7 14.6KB] dn 73.4 rt 0.0 shot pitch top
+     490 y 17.61 x -0.38 z -591.30 p -15.8 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.80/1.50 af 105.8 pv - card [card 1181ms in,gl tex 4 2.6KB,gl buf 7 14.6KB] dn 74.2 rt 0.0 shot pitch top
+     535 y 17.46 x -0.37 z -591.42 p -15.2 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.83/1.50 af 105.8 pv - card [card 1225ms in,gl tex 2 2.5KB,gl buf 7 14.6KB] dn 74.8 rt 0.0 shot pitch top
+     579 y 17.36 x -0.37 z -591.51 p -14.8 w -5.1 f 52.0 | result pitch green aim 0.00/0 glide 0.86/1.50 af 105.8 pv - card [card 1270ms in,gl tex 2 2.5KB,gl buf 5 13.4KB] dn 75.2 rt 0.0 shot pitch top
+
+putt cameras (PROF_CAMJ3: each putt from the stroke to 2.5 s after the ball stops; rise / drop yd from where the camera started, yaw / pitch / fov the most it turned, biggest one-frame step and turn and when): 8 (last 8)
+  augusta 5 stroke 3 (overhead) · start 2 deg from down · rise 0.00 drop 47.08 · yaw 0.0 pitch 23.2 fov 0.0 · step 0.88 yd @301ms flight · turn 1.5 deg @3442ms aim · flight>aim@3052
+  augusta 5 stroke 4 (overhead) · start 2 deg from down · rise 0.01 drop 6.25 · yaw 0.0 pitch 76.2 fov 0.0 · step 0.16 yd @2584ms result · turn 0.7 deg @991ms flight · flight>result@1771>next hole
+  pinevalley 10 stroke 3 (overhead) · start 2 deg from down · rise 1.39 drop 3.65 · yaw 0.0 pitch 75.3 fov 0.0 · step 0.27 yd @2328ms result · turn 0.1 deg @568ms flight · flight>result@1403>next hole
+  pinevalley 11 stroke 4 (overhead) · start 2 deg from down · rise 0.01 drop 13.46 · yaw 0.0 pitch 72.6 fov 0.0 · step 0.42 yd @2718ms result · turn 0.1 deg @991ms flight · flight>result@1816>next hole
+  pinevalley 12 stroke 3 (overhead) · start 2 deg from down · rise 0.00 drop 19.75 · yaw 0.0 pitch 27.3 fov 0.0 · step 0.72 yd @279ms flight · turn 1.4 deg @434ms flight · flight>result@2740>next hole
+  pinevalley 13 stroke 3 (overhead) · start 2 deg from down · rise 0.01 drop 8.34 · yaw 0.0 pitch 11.8 fov 0.0 · step 0.17 yd @212ms flight · turn 3.6 deg @2183ms aim · flight>aim@1782>flight@3152
+  pinevalley 13 stroke 4 (overhead) · start 8 deg from down · rise 0.27 drop 4.63 · yaw 0.0 pitch 68.7 fov 0.0 · step 0.15 yd @1170ms result · turn 0.0 deg @67ms flight · flight>result@356>next hole
+  pinevalley 14 stroke 3 (overhead) · start 2 deg from down · rise 0.00 drop 5.86 · yaw 0.0 pitch 75.5 fov 0.0 · step 0.48 yd @2662ms result · turn 0.3 deg @234ms flight · flight>result@1827>next hole

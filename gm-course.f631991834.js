@@ -34,7 +34,7 @@ __SP.PHYS = () => ((() => {
     }
     return { pts: out, t, v: { x: vx, y: vy, z: vz }, spin: w / RPM, apex: apex / YD, axis: { x: ax, y: ay, z: az } };
   }
-  function sideKick(groundH, X, Z, tx, tz, vn, L, lie) { const S = SIDE_KICK, f = S.lie[lie] || 0; if (!(f > 0) || !(S.k > 0)) return 0; /* v1.86 SIDE_KICK: the sideways speed (m/s, + = to the right of travel (-tz, tx)) a bounce at X, Z (yd) gains from the ground's fall across the line */
+  function sideKick(groundH, X, Z, tx, tz, vn, L, lie) { const S = SIDE_KICK, f = (S.lie[lie] || 0) * (L.sk ?? 1); /* (PEACH_SLOPES: a shaved bank's own share) */ if (!(f > 0) || !(S.k > 0)) return 0; /* v1.86 SIDE_KICK: the sideways speed (m/s, + = to the right of travel (-tz, tx)) a bounce at X, Z (yd) gains from the ground's fall across the line */
     const sp = S.span, c0 = (groundH(X + tz * sp, Z - tx * sp) - groundH(X - tz * sp, Z + tx * sp)) / (2 * sp), c = Math.max(-S.smax, Math.min(S.smax, c0)); /* the left side's height minus the right side's: + = it falls away to the right */
     const dv = Math.max(-S.cap, Math.min(S.cap, S.k * f * (1 + L.e) * vn * c)); return dv === 0 ? 0 : { x: -tz * dv, z: tx * dv }; }
   // ground: bounces + roll. lieAt(u,v) and grad(u,v) work in yards (u = x, v = -z)
@@ -54,7 +54,7 @@ __SP.PHYS = () => ((() => {
       if (F3.slice && (i & (TEE_FINISH ? 31 : 255)) === (TEE_FINISH ? 31 : 255)) yield; /* CADDIE_FAST3: a pause point every 256 steps (the numbers don't change) (TEE_FINISH: every 32: the tee check's roll of a long drive's run-out was one 17-27 ms slice at 4x) */
       lie = lieAt(x / YD, -z / YD);
       if (lie === 'water' && !(WATER_HOP && air)) { events.push({ t, type: 'water' }); break; }
-      const L = LIE[lie] || LIE.rough, gu0 = x / YD, gv0 = -z / YD; let g = CADDIE_FAST ? null : grad(gu0, gv0); // dh/du, dh/dv (unitless)
+      const L = (PEACH_SLOPES && lie === 'fairway' && psBankL(x / YD, -z / YD)) || LIE[lie] || LIE.rough, gu0 = x / YD, gv0 = -z / YD; /* (PEACH_SLOPES F3/F4: a shaved bank's roll) */ let g = CADDIE_FAST ? null : grad(gu0, gv0); // dh/du, dh/dv (unitless)
       const gh = (CADDIE_FAST ? gH(x / YD, z / YD) : groundH(x / YD, z / YD)) * YD;
       if (!rolling) {
         if (air) { vy -= GR * dt; x += vx * dt; y += vy * dt; z += vz * dt; if (cup && hoSw()) { const da = Math.hypot(x / YD - PIN.u, -z / YD - PIN.v); if (da < CUP.R * HOLE_OUT.air && y - gh < HOLE_OUT.airH * YD && Math.hypot(vx, vz) / YD < HOLE_OUT.airV) { holed = true; t += dt; out.push({ t, x: x / YD, y: y / YD, z: z / YD }); events.push({ t, type: 'holed' }); out.push(...cupDrop(t, x / YD, -z / YD, Math.hypot(vx, vz) / YD)); break; } } /* HOLE_OUT: down onto the flagstick */ if (y <= gh && vy < 0) { air = false; if (WATER_HOP && lieAt(x / YD, -z / YD) === 'water') { t += dt; out.push({ t, x: x / YD, y: gh / YD, z: z / YD }); events.push({ t, type: 'water' }); break; } } else { t += dt; out.push({ t, x: x / YD, y: y / YD, z: z / YD }); continue; } } /* WATER_HOP: it comes down in the water */
@@ -204,6 +204,7 @@ function terrainH(u, v) {
    ROLLBACK: set COLLAR.on = false -> the ground is exactly terrainH + greenH again, as before. */
 __SP.COLLAR = () => ({ on: true, band: 4, tabs: new Map() });
 const groundRaw = (u, v) => terrainH(u, v) + greenH(u, v);
+function psBankL(u, v) { const q = psBankAt(u, v); return q ? q.L : null; } /* PEACH_SLOPES F3/F4: the roll's numbers on a shaved bank */
 __SP.$5891704a = () => { if (PINS.late.on) { PINS.late.on = false; PIN = PINS.pick(); holeUI(); }
 }; /* the page's first hole (Hunt 1): its pin picked again now its ground exists (nothing has used PIN yet) */
 const CADDIE_GROUND_FAST = true; /* ROLLBACK: false -> as v850. caddie_perf: groundHeight (every roll step's slope looks, the flights' landing checks, the tracer lift) looked up the green's collar table in a Map and took a hypot on every call, its busiest line. Now the last green's table is kept (a table, once made, is never replaced), and a point more than the collar's reach away along u or v goes straight to the plain ground (its hypot would be at least that: the same branch). The same heights, bit for bit. */
@@ -220,7 +221,9 @@ function* collarTabG() { /* per green: along 72 rays from its middle, where the 
       if (hz(L)) { h = s; break; } if (s > f + COLLAR.band + 1) break; }
     if (g < 0) g = 90; if (f < 0) f = g;
     sg[k] = g; sf[k] = f; lb[k] = clamp(h - f - .3, 0, COLLAR.band); rmax = Math.max(rmax, f + lb[k] + .5); if (k % 9 === 8 || (BUILD_TSLICE && bsDue())) yield; }
-  T = { N, cu, cv, sg, sf, lb, rmax }; COLLAR.tabs.set(key, T); return T; }
+  T = { N, cu, cv, sg, sf, lb, rmax, sk: psColSk(N) }; COLLAR.tabs.set(key, T); return T; }
+function psColSk(N) { const H = psHole(); if (!H || !H.col) return null; const sk = new Float32Array(N); for (let k = 0; k < N; k++) sk[k] = H.col[3] * psArcW(H.col, k / N * 360); return sk; } /* PEACH_SLOPES F1: per collar ray, how much of the real bank is left (0 = COLLAR as before) */
+const psMix = (h, z, u, v) => h + (groundRaw(u, v) - h) * z; /* PEACH_SLOPES F1 */
 function* caddieWarmG() { /* CADDIE_FAST3: the lookups the caddie's first setup on a hole used to build (the green collar's table, the big outlines' row index, the tree grid, each tree's ground height and reach, the hole's top height), built with the hole by the background builder, a little at a time: the same tables, made earlier */
   if (GREEN) { try { yield* collarTabG(); } catch (e) {} } yield;
   try { PHYS.groundTop(); } catch (e) {}
@@ -229,16 +232,28 @@ function* caddieWarmG() { /* CADDIE_FAST3: the lookups the caddie's first setup 
   for (let i = 0; i < P.length; i++) { for (let n = 0; n < 8 && !polyIdx(P[i]); n++); if (i % 6 === 5) yield; } yield;
   try { treeGrid(); treesNearWet(); } catch (e) {} yield;
   for (let i = 0; i < TREES.length; i++) { const t = TREES[i]; if (t.gy == null) t.gy = groundHeight(t.u, t.v); treeExt(t); if (i % 40 === 39) yield; } }
+function psPaint(g, X, Y, ppy) { const B = AUGD && psBanks(AUGD); if (!B) return; const R = rng(4273), path = P => { g.beginPath(); P.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.closePath(); }; /* PEACH_SLOPES F3: each mown bank painted as the fairways are (their 7-yd stripes, so they run on from a neighbouring fairway's, and the cut marks), clear down to the water's edge, inked where it meets rough; in the map: no draw calls. Its own random stream: the rest of the map paints as before */
+  const W = AUGD.water, dry = () => { for (const w of W) { path(w.P); g.rect(-50, -50, MAP.W + 100, MAP.H + 100); g.clip('evenodd'); } }, ink = (S, lw, al) => { for (let pass = 0; pass < 2; pass++) { const j = pass ? 1.6 : .5; g.beginPath(); for (const L of S) L.forEach((p, i) => { const x = X(p[0]) + (R() - .5) * j, y = Y(p[1]) + (R() - .5) * j; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.lineWidth = pass ? lw * .55 : lw; g.strokeStyle = `rgba(29,42,26,${pass ? al * .45 : al})`; g.lineJoin = 'round'; g.stroke(); } };
+  for (const q of B) { if (!q.own) continue; const P = q.P, [u0, u1, v0, v1] = q.b, x0 = X(u0) - 4, w = (u1 - u0) * ppy + 8;
+    g.save(); path(P); g.clip(); g.save(); dry(); for (let v = Math.floor(v0 / 7) * 7, k = Math.floor(v0 / 7); v < v1; v += 7, k++) { g.fillStyle = k % 2 ? '#a4d75a' : '#95cb4f'; g.fillRect(x0, Y(v + 7), w, 7 * ppy + 1); }
+    g.beginPath(); for (let i = 0, n = Math.ceil(2600 * (u1 - u0) * (v1 - v0) / (240 * 195)); i < n; i++) { const x = x0 + R() * w, y = Y(v0 + R() * (v1 - v0)), l = 3 + R() * 4; g.moveTo(x, y); g.lineTo(x + Math.cos(-1.05) * l, y + Math.sin(-1.05) * l); } g.strokeStyle = 'rgba(40,110,40,.18)'; g.lineWidth = 1; g.stroke(); g.restore();
+    if (q.wf) { g.restore(); const N = []; for (const w of W) { let run = null; const Z = w.P, near = (u, v) => inPoly(u, v, P) || P.some(p => Math.hypot(p[0] - u, p[1] - v) < 1.6); for (let i = 0; i < Z.length; i++) { const a = Z[i], b = Z[(i + 1) % Z.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]))); for (let k = 0; k < n; k++) { const u = a[0] + (b[0] - a[0]) * k / n, v = a[1] + (b[1] - a[1]) * k / n; if (near(u, v)) { if (run) run.push([u, v]); else N.push(run = [[u, v]]); } else run = null; } } } /* wf (12): the fairway's first cut was laid 1.7 yd out over the water there (grass to look at, water to play): the water's own edge again */
+      for (const w of W) { g.save(); path(w.P); g.clip(); g.lineJoin = 'round'; for (const [lw, c] of [[3.9, '#3fb2e0'], [3.6, 'rgba(115,211,242,.8)'], [1.6, '#73d3f2']]) { g.beginPath(); for (const L of N) L.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.lineWidth = lw * ppy; g.strokeStyle = c; g.stroke(); } g.restore(); }
+      g.save(); path(P); g.clip(); }
+    ink(W.filter(w => w.b[0] < u1 && w.b[1] > u0 && w.b[2] < v1 && w.b[3] > v0).map(w => w.P.concat([w.P[0]])), 3, .9); g.restore(); /* the water's inked edge again, where the bank was laid up to it */
+    let ar = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) ar += (P[j][0] + P[i][0]) * (P[i][1] - P[j][1]); const sg = ar > 0 ? 1 : -1, S = []; let run = null;
+    for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .01) continue; const l = lieAug((a[0] + b[0]) / 2 + sg * (b[1] - a[1]) / L * .7, (a[1] + b[1]) / 2 - sg * (b[0] - a[0]) / L * .7); if (l === 'rough' || l === 'deep') { if (run) run.push(b); else S.push(run = [a, b]); } else run = null; }
+    if (S.length) { g.save(); dry(); ink(S, 2.6, .8); g.restore(); } } }
 function groundHeight(u, v) {
   if (!COLLAR.on) return groundRaw(u, v);
   const T = collarTab(), du = u - T.cu, dv = v - T.cv; if (CADDIE_GROUND_FAST && (du > T.rmax || du < -T.rmax || dv > T.rmax || dv < -T.rmax)) return groundRaw(u, v); /* CADDIE_GROUND_FAST: past the collar's reach along u or v */ const r = Math.hypot(du, dv); if (r > T.rmax || r < 1) return groundRaw(u, v);
-  let x = Math.atan2(dv, du) / 6.283185 * T.N; if (x < 0) x += T.N; const i = Math.floor(x) % T.N, j = (i + 1) % T.N, f = x - Math.floor(x);
+  let x = Math.atan2(dv, du) / 6.283185 * T.N; if (x < 0) x += T.N; const i = Math.floor(x) % T.N, j = (i + 1) % T.N, f = x - Math.floor(x), z = T.sk ? T.sk[i] + (T.sk[j] - T.sk[i]) * f : 0; if (z >= .999) return groundRaw(u, v); /* PEACH_SLOPES F1: the real bank on this arc */
   const sg = T.sg[i] + (T.sg[j] - T.sg[i]) * f, g = r - sg; if (g <= 0) return groundRaw(u, v);
   const fw = T.sf[i] + (T.sf[j] - T.sf[i]) * f - sg, lb = T.lb[i] + (T.lb[j] - T.lb[i]) * f, B = fw + lb; if (fw <= 0 || g >= B) return groundRaw(u, v);
   const w = fw * smooth(.8, 2, lb); if (w <= .01) return groundRaw(u, v); /* no room before a hazard: leave it as it is */
   const nu = du / r, nv = dv / r, qu = T.cu + nu * sg, qv = T.cv + nv * sg, hq = groundRaw(qu, qv), s = clamp((hq - groundRaw(qu - nu * 1.5, qv - nv * 1.5)) / 1.5, -.05, .05);
-  if (g <= w) return hq + s * g; /* the fringe: the green's edge height, carried on at the green's own slope */
-  const t = (g - w) / (B - w), gs = t * B; return groundRaw(T.cu + nu * (sg + gs), T.cv + nv * (sg + gs)) + s * w * (1 - t); /* the bank: the real one, squeezed in just past the fringe */
+  if (g <= w) return z ? psMix(hq + s * g, z, u, v) : hq + s * g; /* the fringe: the green's edge height, carried on at the green's own slope */
+  const t = (g - w) / (B - w), gs = t * B, hb = groundRaw(T.cu + nu * (sg + gs), T.cv + nv * (sg + gs)) + s * w * (1 - t); return z ? psMix(hb, z, u, v) : hb; /* the bank: the real one, squeezed in just past the fringe */
 }
 const groundHW = (x, z) => groundHeight(x, -z);
 function gradUV(u, v) { const e = .25; return { u: (groundHeight(u + e, v) - groundHeight(u - e, v)) / (2 * e), v: (groundHeight(u, v + e) - groundHeight(u, v - e)) / (2 * e) }; }
@@ -1215,6 +1230,7 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) { /* (MAP_WORK
       else { g.beginPath(); for (let i = 0; i < 2600 * n; i++) { const x = x0 + R() * w, y = Y(v0 + R() * (v1 - v0)), a = -1.05, l = 3 + R() * 4; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } g.strokeStyle = 'rgba(40,110,40,.18)'; g.lineWidth = 1; g.stroke();
       g.restore(); } sketch(q.P, 2.6, .8); yield (chunk && flushCv(cv)); } }
   yield (chunk && flushCv(cv));
+  if (PEACH_SLOPES && AUGD && psBanks(AUGD)) { psPaint(g, X, Y, ppy); yield (chunk && flushCv(cv)); } /* PEACH_SLOPES F3: the mown banks, over the fairways' edge, down to the waterline */
   if (AUGD && COURSE_DEF[CID].obGrey && !(LAB_SA_OBPLAIN && AUGD.LAB && AUGD.LAB.noObGrey) && !(LAB_OB && AUGD.LAB && AUGD.LAB.ob && AUGD.LAB.ob.stakes)) for (const q of AUGD.ob) { /* LAB_OB: a staked lab hole's OB is parkland: no grey */ /* out of bounds (houses, roads): a plain grey area, faintly hatched, inked round */
     path(q.P); g.fillStyle = '#bdbab3'; g.fill(); const [u0, u1, v0, v1] = q.b;
     if (hb()) { const s = []; for (let x = X(u0) - (v1 - v0) * ppy; x < X(u1); x += 7) s.push(x, Y(v1), x + (v1 - v0) * ppy, Y(v0)); yield* clipJob([[pxs(q.P)]], [{ s: Float64Array.from(s), col: 'rgba(29,42,26,.07)', lw: 2 }], lineSt()); } /* HATCH_BG: the same lines through the worker */

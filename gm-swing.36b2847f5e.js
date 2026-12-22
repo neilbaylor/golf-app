@@ -928,11 +928,12 @@ function renderDial(dt, t) {
 /* ================= PUTTING ================= */
 // rolling ball on the green: friction (stimp ~10) + gravity along the slope (5/7 g for a rolling sphere) + the cup
 const PUTT = { decel: { green: .5, fringe: .5 / .9, fairway: .5 / .7, tee: .5 / .7, rough: .5 / .25, deep: .5 / .05, fescue: .5 / .03, pine: .5 / .07, sand: 30 }, g: 10.73, cupR: .059, capture: 1.65, updown: .75, down: .86 }; /* down: how much of the slope a downhill putt feels along its line (uphill keeps .75): a touch quicker downhill (Neil, putts only) */
+function psBankPd(u, v) { const q = psBankAt(u, v); return q ? q.pd : 0; } /* PEACH_SLOPES F3/F4: a putt's decel on a shaved bank (0: none here) */
 function rollPutt(u0, v0, vu, vv) {
   const out = [{ t: 0, x: u0, y: groundHeight(u0, v0), z: -v0 }], ev = []; let u = u0, v = v0, t = 0, holed = false; const dt = 1 / 120, cst = { inCup: false, kind: 'putt', lf: puttLenF(Math.hypot(u0 - PIN.u, v0 - PIN.v)) };
   for (let i = 0; i < 120 * 14; i++) {
     const lie = lieAt(u, v); if (lie === 'water') { ev.push({ t, type: 'water' }); break; }
-    const a = PUTT.decel[lie] || 2.8, g = gradUV(u, v), su = -PUTT.g * (5 / 7) * g.u, sv = -PUTT.g * (5 / 7) * g.v, sp = Math.hypot(vu, vv);
+    const a = (PEACH_SLOPES && lie === 'fairway' && psBankPd(u, v)) || PUTT.decel[lie] || 2.8, g = gradUV(u, v), su = -PUTT.g * (5 / 7) * g.u, sv = -PUTT.g * (5 / 7) * g.v, sp = Math.hypot(vu, vv);
     if (sp < .02 && Math.hypot(su, sv) < a * 1.1) break; // static friction holds it
     let au = su, av = sv; if (sp > 1e-4) { const along = su * vu + sv * vv, k = (1 - (along > 0 ? PUTT.down : PUTT.updown)) * along / (sp * sp); au -= k * vu; av -= k * vv; } /* softer uphill / downhill pull along the line; the sideways break stays full */
     if (sp > 1e-4) { au -= a * vu / sp; av -= a * vv / sp; }
@@ -954,7 +955,7 @@ const puttSpeed = d => Math.sqrt(2 * PUTT.decel.green * Math.max(.05, d));
    ROLLBACK: set PACE.on = false -> the old flat-green pace. */
 const PACE = { on: true };
 function puttPace(u0, v0, a, d) { d = Math.max(.05, d); if (!PACE.on) return puttSpeed(d); const su = Math.sin(a), sv = Math.cos(a), n = Math.max(1, Math.ceil(d / .25)), ds = d / n; let e = 0;
-  for (let i = 0; i < n; i++) { const t = (i + .5) * ds, L = lieAt(u0 + su * t, v0 + sv * t); e += (L === 'sand' || L === 'water' ? PUTT.decel.green : Math.min(PUTT.decel.rough, PUTT.decel[L] || PUTT.decel.rough)) * ds; }
+  for (let i = 0; i < n; i++) { const t = (i + .5) * ds, L = lieAt(u0 + su * t, v0 + sv * t); e += (L === 'sand' || L === 'water' ? PUTT.decel.green : Math.min(PUTT.decel.rough, (PEACH_SLOPES && L === 'fairway' && psBankPd(u0 + su * t, v0 + sv * t)) || PUTT.decel[L] || PUTT.decel.rough)) * ds; /* (PEACH_SLOPES: a shaved bank) */ }
   return Math.sqrt(2 * e); }
 function launchPutt(sw) {
   const F = G.Feff, D = G.D, ps = D / F, tight = MODES.putt.tight;
