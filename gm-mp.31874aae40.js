@@ -247,7 +247,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
     if (!MENU.on) { try { QUIT.home(); } catch (e) { console.error(e); } } }
   function loadHole(n, course) { 
     S.loaded = false; const seedH = (S.room.seed ^ Math.imul(n, 0x9E3779B1)) >>> 0, cid = course || S.room.course;
-    let fresh = false; if (MP_PIN_SEED && (cid === 'hunt' || (cid === 'osler' && OSL_PIN_ROT)) && typeof PINS === 'object') { const ps = pinSeed(); S.pinSeeded = true; if (PINS.seed(undefined, cid) !== ps) { PINS.seed(ps); fresh = true; log('pins seed', ps); } }  
+    let fresh = false; if (MP_PIN_SEED && (cid === 'hunt' || pinRot(cid)) && typeof PINS === 'object') { const ps = pinSeed(); S.pinSeeded = true; if (PINS.seed(undefined, cid) !== ps) { PINS.seed(ps); fresh = true; log('pins seed', ps); } }  
     const go = () => { setTimeout(mpHoldDone, 0); if (MP_TURN_SMOOTH) { clearTimeout(S.holdTO); G.camHold = false; S.keepPred = null; } WIND.rng(rng(seedH), S.room.seed); if (n === 1) FLY.reset(); BOOT.on = false; if (MENU.on) setHome(false); playHole(); const bt = $('#boot'); if (bt && !bt.hidden) { bt.classList.add('done'); setTimeout(() => { if (!BOOT.on) bt.hidden = true; }, 600); } S.loaded = true; log('hole', n, 'ready'); pump(); };
     const card = !!(MP_LOAD_CARD && MENU.on); 
     const goC = () => { if (S.lobHold) { S.lobHold = false; LOBBY.hide(); el('mpLobby').classList.remove('ld'); } go(); };

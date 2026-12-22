@@ -819,8 +819,9 @@ const PIN_SLOPE_MAX = .065;
 const PIN_NEAR = true; 
 const AUG_SUNDAY_PINS = true, HUNT_PIN_ROT = true; 
 const OSL_PIN_ROT = true; 
-const pinRot = cid => (cid === 'hunt' && HUNT_PIN_ROT) || (cid === 'osler' && OSL_PIN_ROT);
- const pinRoll = cid => cid === 'hunt' || (cid === 'osler' && OSL_PIN_ROT); 
+const PIN_ROT_MORE = ['riviera', 'pinevalley', 'countydown']; 
+const pinRot = cid => (cid === 'hunt' && HUNT_PIN_ROT) || (cid === 'osler' && OSL_PIN_ROT) || PIN_ROT_MORE.includes(cid);
+ const pinRoll = cid => cid === 'hunt' || (cid === 'osler' && OSL_PIN_ROT) || PIN_ROT_MORE.includes(cid); 
 __SP.SUNDAY_PINS = () => ({ 1: [18, 1, 5, 9.8], 2: [28, 1, 4, -31.5], 3: [11, -1, 6, 16], 4: [18, 1, 14, -3.7], 5: [28, 1, 8, -28.5], 6: [19, 1, 5, .5], 7: [5, 1, 6, AUG7_LONG ? 2.17 : 1], 8: [10, 1, 5, -22.5], 9: [12, -1, 6, -23], 10: [26, -1, 6, -10.5], 11: [36, -1, 8, 8.5], 12: [22, 1, 5, -4.2], 13: [18, 1, 6, -33.3], 14: [30, 1, 6, -10], 15: [17, 1, 8, .2], 16: [30, -1, 5, 1.2], 17: [19, -1, 15, -2.5], 18: [9, -1, 5, 20.2] });
 const HOME_FLY_A = { from: .45 }; 
 function homeE(k) { const e = k * k * (3 - 2 * k) * .25 + k * .75; return HOME_FLY_A ? HOME_FLY_A.from + (1 - HOME_FLY_A.from) * e : e; } 
@@ -828,14 +829,15 @@ const BOOT_ALL_MID = true;
 const KEEP_HOME1 = true; 
 __SP.PINS = () => ((() => {
   const THIRDS = ['front', 'middle', 'back'], M = 3; 
-  let seed = null, locked = false, fresh = true; const late = { on: false }; let oseed = null, ofresh = true; 
+  let seed = null, locked = false, fresh = true; const late = { on: false }; let oseed = null, ofresh = true;  const xs = {}, xfresh = {}; 
   const nav = (() => { try { return performance.getEntriesByType('navigation')[0].type; } catch (e) { return ''; } })();
-  try { const t = JSON.parse(sessionStorage.getItem('tp_pins') || 'null'); if (nav === 'reload' && t && Number.isFinite(t.seed)) { seed = t.seed | 0; locked = !!t.locked; if (OSL_PIN_ROT && Number.isFinite(t.os)) oseed = t.os | 0; } } catch (e) {} 
-  const save = () => { try { sessionStorage.setItem('tp_pins', JSON.stringify(OSL_PIN_ROT && oseed != null ? { seed, locked, os: oseed } : { seed, locked })); } catch (e) {} };
+  try { const t = JSON.parse(sessionStorage.getItem('tp_pins') || 'null'); if (nav === 'reload' && t && Number.isFinite(t.seed)) { seed = t.seed | 0; locked = !!t.locked; if (OSL_PIN_ROT && Number.isFinite(t.os)) oseed = t.os | 0; for (const c of PIN_ROT_MORE) if (t.xs && Number.isFinite(t.xs[c])) xs[c] = t.xs[c] | 0; } } catch (e) {} 
+  const save = () => { try { sessionStorage.setItem('tp_pins', JSON.stringify(Object.assign(OSL_PIN_ROT && oseed != null ? { seed, locked, os: oseed } : { seed, locked }, { xs }))); } catch (e) {} };
   const roll = () => { seed = (Math.random() * 2147483647) | 0; save(); };
   if (seed == null) roll();
   const oroll = () => { oseed = (Math.random() * 2147483647) | 0; save(); }; 
-  const sd = () => { if (OSL_PIN_ROT && CID === 'osler') { if (oseed == null) oroll(); return oseed; } return seed; }; 
+  const xroll = c => { xs[c] = (Math.random() * 2147483647) | 0; save(); return xs[c]; }, xsd = c => xs[c] == null ? xroll(c) : xs[c]; 
+  const sd = () => { if (PIN_ROT_MORE.includes(CID)) return xsd(CID); if (OSL_PIN_ROT && CID === 'osler') { if (oseed == null) oroll(); return oseed; } return seed; }; 
   const dot = (p, f) => p[0] * f[0] + p[1] * f[1];
   const span = (P, f) => { let a = 1e9, b = -1e9; for (const p of P) { const t = dot(p, f); a = Math.min(a, t); b = Math.max(b, t); } return [a, b]; }; 
   const edgeD = (P, u, v) => { let d2 = 1e18; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ax = P[j][0], ay = P[j][1], bx = P[i][0] - ax, by = P[i][1] - ay, t = clamp(((u - ax) * bx + (v - ay) * by) / (bx * bx + by * by || 1), 0, 1), dx = u - ax - bx * t, dy = v - ay - by * t; d2 = Math.min(d2, dx * dx + dy * dy); } return inPoly(u, v, P) ? Math.sqrt(d2) : -Math.sqrt(d2); }; 
@@ -850,18 +852,21 @@ __SP.PINS = () => ((() => {
     let lo = 1e9, hi = -1e9; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ta = dot(P[j], f), tb = dot(P[i], f); if ((ta - d) * (tb - d) <= 0 && ta !== tb) { const x = dot(P[j], r) + (dot(P[i], r) - dot(P[j], r)) * (d - ta) / (tb - ta); lo = Math.min(lo, x); hi = Math.max(hi, x); } } 
     const x = sd < 0 ? lo + S : hi - S, q = inset(E, f[0] * d + r[0] * x, f[1] * d + r[1] * x); return { u: q.u, v: q.v, third: third(P, f, q.u, q.v) }; }
   function slopeAt(u, v) { const e = .3, h = (a, b) => terrainH(a, b) + greenH(a, b); return Math.hypot(h(u + e, v) - h(u - e, v), h(u, v + e) - h(u, v - e)) / (2 * e); } 
+  function sandNear(E) { 
+    if (!PIN_ROT_MORE.includes(CID) || typeof BUNKERS === 'undefined') return null; const L = []; for (const b of BUNKERS) { const P = b.sm || b.poly || elPts(b, 32); if (P && P.length > 2 && P.some(p => edgeD(E.sm, p[0], p[1]) > .5)) L.push(P); } return L.length ? L : null; }
   function rot(i, E, f) { 
     const seed = sd(), R0 = rng(seed ^ 0x5f3759df), k = (Math.floor(R0() * 3) + i - 1) % 3, R = rng((seed * 31 + i * 977) | 0), P = E.sm, [a, b] = span(P, f), lo = a + k * (b - a) / 3, hi = lo + (b - a) / 3;
     const r = [f[1], -f[0]], [s0, s1] = span(P, r); 
+    const SN = sandNear(E), clear = (u, v) => !SN || SN.every(Q => edgeD(Q, u, v) <= -M); 
     let C = []; for (const m of [M, 2.5, 2, 1, .3]) { 
-      for (let k = 0; k < 240 && C.length < 16; k++) { const t = lo + R() * (hi - lo), s = s0 + R() * (s1 - s0), u = f[0] * t + r[0] * s, v = f[1] * t + r[1] * s; if (edgeD(P, u, v) >= m) C.push({ u, v }); } 
+      for (let k = 0; k < 240 && C.length < 16; k++) { const t = lo + R() * (hi - lo), s = s0 + R() * (s1 - s0), u = f[0] * t + r[0] * s, v = f[1] * t + r[1] * s; if (edgeD(P, u, v) >= m && clear(u, v)) C.push({ u, v }); } 
       if (C.length) break; }
     if (!C.length) return null;
     try { for (const c of C) c.s = Math.round(slopeAt(c.u, c.v) * 1e4); } catch (e) { late.on = true; for (const c of C) c.s = 0; } 
     if (PIN_SLOPE_MAX && !late.on) { const cap = PIN_SLOPE_MAX * 1e4; let ok = C.filter(c => c.s <= cap); 
-      if (!ok.length) { for (let j = 0; j < 600 && ok.length < 8; j++) { const t = lo + R() * (hi - lo), s = s0 + R() * (s1 - s0), u = f[0] * t + r[0] * s, v = f[1] * t + r[1] * s; if (edgeD(P, u, v) < 2) continue; const q = { u, v, s: Math.round(slopeAt(u, v) * 1e4) }; if (q.s <= cap) ok.push(q); } } 
+      if (!ok.length) { for (let j = 0; j < 600 && ok.length < 8; j++) { const t = lo + R() * (hi - lo), s = s0 + R() * (s1 - s0), u = f[0] * t + r[0] * s, v = f[1] * t + r[1] * s; if (edgeD(P, u, v) < 2 || !clear(u, v)) continue; const q = { u, v, s: Math.round(slopeAt(u, v) * 1e4) }; if (q.s <= cap) ok.push(q); } } 
       if (PIN_NEAR && !ok.length) { const dir = k === 2 ? -1 : 1, st = (b - a) / 10; let near = dir > 0 ? hi : lo; 
-        for (let g = 0; g < 7 && !ok.length; g++, near += dir * st) for (let j = 0; j < 160 && ok.length < 8; j++) { const t = near + dir * R() * st, s = s0 + R() * (s1 - s0), u = f[0] * t + r[0] * s, v = f[1] * t + r[1] * s; if (edgeD(P, u, v) < 2) continue; const q = { u, v, s: Math.round(slopeAt(u, v) * 1e4) }; C.push(q); if (q.s <= cap) ok.push(q); } }
+        for (let g = 0; g < 7 && !ok.length; g++, near += dir * st) for (let j = 0; j < 160 && ok.length < 8; j++) { const t = near + dir * R() * st, s = s0 + R() * (s1 - s0), u = f[0] * t + r[0] * s, v = f[1] * t + r[1] * s; if (edgeD(P, u, v) < 2 || !clear(u, v)) continue; const q = { u, v, s: Math.round(slopeAt(u, v) * 1e4) }; C.push(q); if (q.s <= cap) ok.push(q); } }
       if (ok.length) C = ok; else { C.sort((p, q) => p.s - q.s); C = C.slice(0, 1); } } 
     C.sort((p, q) => p.s - q.s); C = C.slice(0, Math.max(1, Math.ceil(C.length / 2))); 
     const c = C[Math.floor(R() * C.length)]; return { u: c.u, v: c.v, third: THIRDS[k] }; }
@@ -876,8 +881,8 @@ __SP.PINS = () => ((() => {
     if (pinRot(CID)) { const p = rot(HOLE.n, E, f); if (p) return Object.assign(p, { seed: sd() }); } 
     return Object.assign(old, { third: third(E.sm, f, old.u, old.v) }); }
   const keep = { on: false }; 
-  function newHole() { if (keep.on) return; if (OSL_PIN_ROT && CID === 'osler') { if (ofresh) { ofresh = false; return; } if (HOLE_N === NINE.first('osler') && !locked) oroll(); return; }  if (CID !== 'hunt') return; if (fresh) { fresh = false; return; } if (HOLE_N === 1 && !locked) roll(); } 
-  return { pick, newHole, late, keep, seed(n, cid) { if (n === undefined) return OSL_PIN_ROT && cid === 'osler' ? (oseed == null ? (oroll(), oseed) : oseed) : seed; if (n === null) { locked = false; roll(); if (OSL_PIN_ROT) oroll(); } else { seed = n | 0; if (OSL_PIN_ROT) oseed = n | 0; locked = true; save(); } try { if (n === null && MP_HOME_KEEP) { HOLESYS.replay('hunt'); if (OSL_PIN_ROT) HOLESYS.replay('osler'); } else { HOLESYS.forget('hunt'); if (OSL_PIN_ROT) HOLESYS.forget('osler'); } } catch (e) {} return seed; } }; })()); 
+  function newHole() { if (keep.on) return; if (PIN_ROT_MORE.includes(CID)) { if (!xfresh[CID]) { xfresh[CID] = 1; return; } if (HOLE_N === NINE.first(CID) && !locked) xroll(CID); return; }  if (OSL_PIN_ROT && CID === 'osler') { if (ofresh) { ofresh = false; return; } if (HOLE_N === NINE.first('osler') && !locked) oroll(); return; }  if (CID !== 'hunt') return; if (fresh) { fresh = false; return; } if (HOLE_N === 1 && !locked) roll(); } 
+  return { pick, newHole, late, keep, seed(n, cid) { if (n === undefined && PIN_ROT_MORE.includes(cid)) return xsd(cid); if (n !== undefined) for (const c of PIN_ROT_MORE) xs[c] = n === null ? (Math.random() * 2147483647) | 0 : n | 0;  if (n === undefined) return OSL_PIN_ROT && cid === 'osler' ? (oseed == null ? (oroll(), oseed) : oseed) : seed; if (n === null) { locked = false; roll(); if (OSL_PIN_ROT) oroll(); } else { seed = n | 0; if (OSL_PIN_ROT) oseed = n | 0; locked = true; save(); } try { if (n === null && MP_HOME_KEEP) { HOLESYS.replay('hunt'); if (OSL_PIN_ROT) HOLESYS.replay('osler'); for (const c of PIN_ROT_MORE) HOLESYS.replay(c); } else { HOLESYS.forget('hunt'); if (OSL_PIN_ROT) HOLESYS.forget('osler'); for (const c of PIN_ROT_MORE) HOLESYS.forget(c); } } catch (e) {} return seed; } }; })()); 
 __SP.$fe26d00e = () => { window.PINS = PINS;
 };
 const H1_TRUE = true; 
