@@ -468,6 +468,9 @@ function animPark() {
   if (!PARK.hud) { let ok = true; document.querySelectorAll('#pinMk .ring').forEach(e => { if (!PARK.park(e)) ok = false; }); PARK.hud = ok; } 
   if (!INTRO.on && !B.classList.contains('calm')) BOARD.park(); } 
 function animWakeHud() { if (!ANIM_PARK || !PARK.hud) return; document.querySelectorAll('#pinMk .ring').forEach(e => PARK.wake(e)); PARK.hud = false; } 
+const SEA_REST = true; 
+const SRT = { n: 0, on: false }; 
+function seaRest() { if (!SEA_REST || !MENU.on || INTRO.on || BOOT_HOLD || MENU.hold || (PLAY_TX && PTX.busy) || !document.documentElement.classList.contains('seaOpen')) { SRT.n = 0; return SRT.on = false; } return SRT.on = ++SRT.n > 12; } 
 const COVER_SKIP = true;
 const _cov = {};
 const COVER_PARK = true; 
@@ -537,7 +540,7 @@ function frame(now) {
   if (INK_MIN) { INKU.uInkMin.value = MENU.on ? INK_MIN.px : PLAY_TX ? INK_MIN.px * PTX.hcl() : 0; INKU.uPxView.value = RECT.canvas ? 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, RECT.canvas.height * glPR) : 0; } 
   if (MPX && MP_BUBBLE_RECT) MPX.pre(); 
   if (_parFitQ) { _parFitQ = false; try { hudPar(); } catch (e) {} } 
-  if (ANIM_PARK) try { animPark(); } catch (e) {}  if (INTRO_TITLE_PARK) try { titlePark(); } catch (e) {}  if (HOP_GATE) try { hopGate(); } catch (e) {}  if (DIAL_PARK) try { dialPark(); } catch (e) {} 
+  const _rest = seaRest();  if (ANIM_PARK && !_rest) try { animPark(); } catch (e) {}  if (INTRO_TITLE_PARK) try { titlePark(); } catch (e) {}  if (HOP_GATE) try { hopGate(); } catch (e) {}  if (DIAL_PARK) try { dialPark(); } catch (e) {} 
   if (DROP_DRAG && G.drop) try { DROP.flush(); } catch (e) { console.error(e); } 
   const rawDt = Math.max(0, (now - last) / 1000), dt = clamp(rawDt, 0, .05) || 0; last = now; if (CAM_UP) { CAMU.n++; CAMU.dt = dt; }  HOLESYS.tick(now); if (TUT_ON && window.__TUTOR) __TUTOR.tick(now);  if (CJ.g && !(HOME_CAD_GAP && hcgHome())) {  if (CADDIE_FREE) { const t = performance.now(); caddieStep(CADDIE_BG_SLICE && FLY.on ? 2.5 : 6, cadFree()); HOLESYS.cadMs(performance.now() - t); } else caddieStep(CADDIE_BG_SLICE && FLY.on ? 2.5 : 6); }  renderer.info.reset(); applyPendingPR(); 
   if (INTRO.on || BOOT_HOLD) { HOLESYS.fend(); if (HOME_RATE) hrRaf(); else requestAnimationFrame(frame); return; }  
@@ -545,10 +548,10 @@ function frame(now) {
   if (BALL_SKIN === 'triple' && !MENU.on && (G.dir.u !== _bAim.u || G.dir.v !== _bAim.v) && G.view !== 'flight' && SW.phase === 'idle' && !/\b(flying|settling|resulting|droning)\b/.test(app.className)) ballAim(); 
   if (!MENU.on) { const _ph = PLAY_TX ? PTX.hcl() : 0; if (_ph > 0) HCL.update(true, t, _ph); else HCL.update(false); } 
   if (MENU.on) { 
-    const _cvr = COVER_SKIP && glCovered(); if (COVER_PARK) { _cov.on = _cvr; if (_cvr) cpPark(); else cpWake(); } 
-    homeCam(dt); HCL.update(true, t); CRITTERS.update(dt, t); if (!(COVER_AV && _cvr)) HOMEAV.update(dt);  if (HOME_NO_READ) READ.update(dt, false); 
-    flag.wave(t); if (HOME_BG_WARM) try { HOMESNAP.frame(now); } catch (e) {} 
-    if (!HOME_CULL_DRAWN) updateCull(); { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; if (LOOK_COURSE && TINT.fk !== 1) { scene.fog.near *= TINT.fk; scene.fog.far *= TINT.fk; } } HLOOK.set(true); 
+    const _cvr = COVER_SKIP && glCovered(); if (COVER_PARK) { _cov.on = _cvr; if (_cvr) { if (!_rest || SRT.n % 60 === 0) { if (_rest) CPK.n = 0; cpPark(); } }  else cpWake(); } 
+    if (!_rest) {  homeCam(dt); HCL.update(true, t); CRITTERS.update(dt, t); } if (!(COVER_AV && _cvr)) HOMEAV.update(dt);  if (HOME_NO_READ && !_rest) READ.update(dt, false); 
+    if (!_rest) flag.wave(t); if (HOME_BG_WARM) try { HOMESNAP.frame(now); } catch (e) {} 
+    if (!HOME_CULL_DRAWN) updateCull(); if (!_rest) { const ch = Math.max(0, camera.position.y - (AUGD ? groundHeight(camera.position.x, -camera.position.z) : TERRAIN_BASE)); scene.fog.near = 240 + ch * 2.4; scene.fog.far = 1050 + ch * 3.2; if (LOOK_COURSE && TINT.fk !== 1) { scene.fog.near *= TINT.fk; scene.fog.far *= TINT.fk; } } if (!_rest) HLOOK.set(true); 
     const _hd = !_cvr && hfpsOK(now); if (HOME_CAD_GAP) { if (CJ.g && (!_hd || !HCG.k)) cadSlice(); HCG.k = _hd ? Math.max(0, HCG.k - 1) : 4; }  if (HOME_BAND_CULL && _hd) hbcFrame();  if (HOME_CULL_DRAWN && _hd) updateCull();  if (_hd && FULL_WARM_BG && !FULL_WARM_BG.done && HOLESYS.homeReady()) { try { if (HOLESYS.warmAll()) FULL_WARM_BG.done = true; } catch (e) { FULL_WARM_BG.done = true; } } 
     if (_hd) {  
     if (SHADER_WARM_PLAY && SWP.q) swpFrame(!HOLESYS.busy); 
