@@ -8,6 +8,7 @@ const SW_FRESH = true; /* SW_FRESH (v1.85, Neil 21 Dec, his tablet stuck on a da
 const FAST_OFF = { ms: 2500 }; /* FAST_OFF (Neil 30 Nov 22:21, "offline does work but it takes a long time to realise it's offline"): with no signal the page request waited for the network to give up (iOS can take many seconds in airplane mode) before falling back to the kept copy. Now: known offline (navigator.onLine false) -> the kept page at once; otherwise the network gets 2.5 s, then the kept page is used (and a page that arrives later is still kept for next time). The fonts' stylesheet is served from the kept copy straight away. null = network first with no time limit, as before */
 const CACHE = 'tp-1', HASHED = /^\/(game|crew|hunt|aug|osler|tut|riviera|pinevalley|countydown|season|gm-[a-z0-9]+)\.[0-9a-f]{10}\.js$/, NAMES = /\b(?:game|crew|hunt|aug|osler|tut|riviera|pinevalley|countydown|season|gm-[a-z0-9]+)\.[0-9a-f]{10}\.js\b/g; /* (gm-*: the game code's parts, SPLIT_MORE) */ /* osler: OslerBrook (Neil's secret link): kept once fetched, never prefetched */
 const MUS = /^\/music\/[a-z0-9-]+\.[0-9a-f]{10}\.m4a$/, MUSN = /music\/[a-z0-9-]+\.[0-9a-f]{10}\.m4a/g; /* v933 MUSIC: kept once played (never fetched ahead) */
+const LAT = /^\/[a-z]+-later\.[0-9a-f]{10}\.dat$/, LATN = /\b[a-z]+-later\.[0-9a-f]{10}\.dat\b/g, LATC = 'later-1'; /* OFFLINE_WHOLE: the later holes' data (LATER_DATA), in the page's own cache */
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('tp-') && k !== CACHE) await caches.delete(k); await self.clients.claim();
   try { const r = await fetch('/', { cache: 'no-cache' }); if (r.ok) await keepPage(r); } catch (er) {} })())); /* the first visit loaded before this existed: keep the page now (its scripts come from the browser's HTTP cache, no download) */
@@ -20,14 +21,21 @@ function keepFirst(url, opts) { /* cache-first, filled from the network */
     const r = await fetch(url, opts); if (r.ok || r.type === 'opaque') await c.put(url, r.clone()); return r; })();
   inflight.set(url, p); p.then(() => inflight.delete(url), () => inflight.delete(url)); return p.then(r => r.clone());
 }
+function keepLater(url) { /* OFFLINE_WHOLE: kept copy first, else the network, kept; one download for the page's request and keepPage's */
+  if (inflight.has(url)) return inflight.get(url).then(r => r.clone());
+  const p = (async () => { const c = await caches.open(LATC), hit = await c.match(url, IV); if (hit) return hit; const A = new AbortController(), to = setTimeout(() => A.abort(), 180000); /* (a stuck download never blocks the next try) */ const r = await fetch(url, { signal: A.signal }); if (r.ok) await c.put(url, r.clone()); clearTimeout(to); return r; })();
+  inflight.set(url, p); p.then(() => inflight.delete(url), () => inflight.delete(url)); return p.then(r => r.clone());
+}
 async function keepPage(r) { /* after a good page from the network: keep its scripts, then the page, then drop scripts nothing names */
   const text = await r.clone().text(), cdOpen = /\bvar CD_OPEN\s*=\s*true\b/.test(text), cdHid = n => !cdOpen && n.startsWith('countydown.'), want = [...new Set(text.match(NAMES) || [])].filter(n => !cdHid(n)); /* (Course 6's data while it's hidden, i.e. the page does not say var CD_OPEN = true: not fetched ahead, and old copies go below) */
   for (const n of want) { if (n.startsWith('osler.') || n.startsWith('tut.') || n.startsWith('riviera.') || n.startsWith('season.')) continue; /* (v928 season: only a phone that loads it keeps it) */ /* (only its own boot fetches it) */ const res = await keepFirst(new URL('/' + n, self.location.origin).href); if (!res.ok) return; }
   for (const x of new Set(text.match(/https:\/\/cdnjs\.cloudflare\.com\/[^"'\s]+\.js/g) || [])) { try { await keepFirst(x, { mode: 'no-cors', credentials: 'omit' }); } catch (er) {} } /* three.js too, so the first visit is enough to open offline */
-  const c = await caches.open(CACHE), old = await c.match('/', IV), oldNames = old ? (await old.text()).match(NAMES) || [] : [];
+  for (const n of new Set(text.match(LATN) || [])) { if (cdHid(n.replace('-later', ''))) continue; const res = await keepLater(new URL('/' + n, self.location.origin).href); if (!res.ok) return; } /* OFFLINE_WHOLE: never a page whose holes aren't all here */
+  const c = await caches.open(CACHE), old = await c.match('/', IV), oldText = old ? await old.text() : '', oldNames = oldText.match(NAMES) || [];
   await c.put('/', r);
   const keep = new Set([...want, ...oldNames.filter(n => !cdHid(n))]); /* (and the previous page's: a tab opened just before a deploy may still ask for them) */
   const mkeep = new Set(text.match(MUSN) || []); for (const q of await c.keys()) { const p = new URL(q.url).pathname; if (HASHED.test(p) && !keep.has(p.slice(1))) await c.delete(q); else if (MUS.test(p) && !mkeep.has(p.slice(1))) await c.delete(q); }
+  const lk = new Set([...(text.match(LATN) || []), ...(oldText.match(LATN) || [])]), lc = await caches.open(LATC); for (const q of await lc.keys()) if (!lk.has(new URL(q.url).pathname.slice(1))) await lc.delete(q); /* OFFLINE_WHOLE */
 }
 self.addEventListener('fetch', e => {
   const q = e.request; if (q.method !== 'GET') return; const u = new URL(q.url);
@@ -43,7 +51,7 @@ self.addEventListener('fetch', e => {
       e.respondWith((async () => { const hit = await (await caches.open(CACHE)).match(full, IV); if (!hit) { e.waitUntil(keepFirst(full).catch(() => {})); return fetch(q); }
         const buf = await hit.arrayBuffer(), len = buf.byteLength, m = /bytes=(\d*)-(\d*)/.exec(rg) || ['', '0', '']; const a = m[1] === '' ? Math.max(0, len - +m[2]) : +m[1], b = m[1] === '' || m[2] === '' ? len - 1 : Math.min(+m[2], len - 1);
         return new Response(buf.slice(a, b + 1), { status: 206, headers: { 'Content-Type': 'audio/mp4', 'Content-Range': `bytes ${a}-${b}/${len}`, 'Content-Length': String(b - a + 1), 'Accept-Ranges': 'bytes' } }); })()); return; }
-    if (/^\/[a-z]+-later\.[0-9a-f]{10}\.dat$/.test(u.pathname)) { e.respondWith(caches.match(u.origin + u.pathname, IV).then(h => h || fetch(q))); return; } /* LATER_DATA: the holes' later data: kept by the page itself (Cache Storage later-1) */
+    if (LAT.test(u.pathname)) { e.respondWith(keepLater(u.origin + u.pathname)); return; } /* LATER_DATA */
     if (HASHED.test(u.pathname)) { e.respondWith(keepFirst(u.origin + u.pathname)); return; }
     if (u.pathname === '/manifest.webmanifest' || u.pathname.startsWith('/icons/')) { e.respondWith(fetch(q).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(k => k.put(q, c)); } return r; }).catch(() => caches.match(q, IV).then(h => h || Response.error()))); return; }
     return; /* anything else (healthz, /mp/stats, sw.js): straight to the network */

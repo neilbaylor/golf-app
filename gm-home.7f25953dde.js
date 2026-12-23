@@ -433,7 +433,7 @@ __SP.$a87c2b0e = () => { window.__TUTOR = TUTOR;
 function setHome(on) {
   if (!on && TUT_PRE && TPS.css && !TUT_ON) tutCssDrop(); 
   if (!on && BOARD_LAZYPICK) PICKQ.flush(); 
-  ltrAhead();  BOOT_AHEAD_ON = false;  MENU.on = on; app.classList.toggle('atHome', on); if (!on) animWakeHud();  try { HOLESYS.ahead(); } catch (e) {} 
+  if (!LTR.net) { LTR.net = true; __SP.$ltrNet(); } ltrAhead();  BOOT_AHEAD_ON = false;  MENU.on = on; app.classList.toggle('atHome', on); if (!on) animWakeHud();  try { HOLESYS.ahead(); } catch (e) {} 
   tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = !on; if (on) { straightRef.visible = false; if (TRAIL_LAZY) trailFree();  treeMk.visible = false; try { ttx.setTransform(1, 0, 0, 1, 0, 0); ttx.clearRect(0, 0, trTop.width, trTop.height); TT.drawn = false; trTop.style.visibility = 'hidden'; } catch (e) {} } 
   if (PR_FORCE) {} else if (on) { MENU.pr = glPR; SC.pending = Math.min(GLMAX, HOME_PR, HOME_PR_PLAY ? glPR : 1e9); }   else { SC.pending = MENU.pr || GLMAX; SC.hist.length = 0; tracerDirty = true; } 
   if (DESK_FULL && DESK_FULL.play !== !on) { DESK_FULL.play = !on; try { dispatchEvent(new Event('resize')); } catch (e) {} } 

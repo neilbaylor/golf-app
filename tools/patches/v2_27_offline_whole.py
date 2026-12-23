@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""OFFLINE_WHOLE (Neil 22 Dec 23:14: offline, hole 2 of Peach National stuck on its pill): since LATER_DATA (v2.26) the service worker kept a new page once its scripts were in, without the later holes' data. Now a page is kept
+for offline only with all its data (else the last whole version stays, as it always was with scripts), and the data an older kept page needs isn't dropped before then. The page's own fetch and the worker's share one
+download. A fetch cut off by losing the signal is let go at once and tried again when it's back. The home screen fetches the courses one right after the other. Idempotent."""
+import os, re
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+def edit(f, a, b):
+    p = os.path.join(R, f); s = open(p, encoding='utf-8').read()
+    if b in s: return
+    assert s.count(a) == 1, (f, s.count(a), a[:90]); open(p, 'w', encoding='utf-8').write(s.replace(a, b))
+S, H = 'sw.js', 'src/js/gm-holes.js'
+edit(S, "self.addEventListener('install', () => self.skipWaiting());", "const LAT = /^\\/[a-z]+-later\\.[0-9a-f]{10}\\.dat$/, LATN = /\\b[a-z]+-later\\.[0-9a-f]{10}\\.dat\\b/g, LATC = 'later-1'; /* OFFLINE_WHOLE: the later holes' data (LATER_DATA), in the page's own cache */\nself.addEventListener('install', () => self.skipWaiting());")
+edit(S, "async function keepPage(r) {", "function keepLater(url) { /* OFFLINE_WHOLE: kept copy first, else the network, kept; one download for the page's request and keepPage's */\n  if (inflight.has(url)) return inflight.get(url).then(r => r.clone());\n  const p = (async () => { const c = await caches.open(LATC), hit = await c.match(url, IV); if (hit) return hit; const A = new AbortController(), to = setTimeout(() => A.abort(), 180000); /* (a stuck download never blocks the next try) */ const r = await fetch(url, { signal: A.signal }); if (r.ok) await c.put(url, r.clone()); clearTimeout(to); return r; })();\n  inflight.set(url, p); p.then(() => inflight.delete(url), () => inflight.delete(url)); return p.then(r => r.clone());\n}\nasync function keepPage(r) {")
+edit(S, "  const c = await caches.open(CACHE), old = await c.match('/', IV), oldNames = old ? (await old.text()).match(NAMES) || [] : [];\n", "  for (const n of new Set(text.match(LATN) || [])) { if (cdHid(n.replace('-later', ''))) continue; const res = await keepLater(new URL('/' + n, self.location.origin).href); if (!res.ok) return; } /* OFFLINE_WHOLE: never a page whose holes aren't all here */\n  const c = await caches.open(CACHE), old = await c.match('/', IV), oldText = old ? await old.text() : '', oldNames = oldText.match(NAMES) || [];\n")
+edit(S, "else if (MUS.test(p) && !mkeep.has(p.slice(1))) await c.delete(q); }\n", "else if (MUS.test(p) && !mkeep.has(p.slice(1))) await c.delete(q); }\n  const lk = new Set([...(text.match(LATN) || []), ...(oldText.match(LATN) || [])]), lc = await caches.open(LATC); for (const q of await lc.keys()) if (!lk.has(new URL(q.url).pathname.slice(1))) await lc.delete(q); /* OFFLINE_WHOLE */\n")
+edit(S, "    if (/^\\/[a-z]+-later\\.[0-9a-f]{10}\\.dat$/.test(u.pathname)) { e.respondWith(caches.match(u.origin + u.pathname, IV).then(h => h || fetch(q))); return; } /* LATER_DATA: the holes' later data: kept by the page itself (Cache Storage later-1) */", "    if (LAT.test(u.pathname)) { e.respondWith(keepLater(u.origin + u.pathname)); return; } /* LATER_DATA */")
+edit(H, "const hit = c && await c.match(u).catch(() => null); if (hit) t = await hit.text();\n    if (!t) { own = false; const r = await fetch(u);", "const hit = c && await c.match(u).catch(() => null); if (hit) t = await hit.text();\n    if (!t) { own = false; const A = S.ab = typeof AbortController === 'function' ? new AbortController() : null, to = setTimeout(() => { if (A) A.abort(); }, 180000); const r = await fetch(u, A ? { signal: A.signal } : {}).finally(() => clearTimeout(to));")
+edit(H, "t = await r.text(); if (c) try {", "t = await r.text(); if (c && !(navigator.serviceWorker && navigator.serviceWorker.controller)) /* (else the service worker keeps it, and the files an older kept page needs) */ try {")
+edit(H, ".finally(() => { S.on = false; }); }", ".finally(() => { S.on = false; S.ab = null; }); }")
+edit(H, "const HCARD = (j, course)", "__SP.$ltrNet = () => { addEventListener('offline', () => { for (const k in LTR.st) if (LTR.st[k].ab) LTR.st[k].ab.abort(); }); addEventListener('online', () => { for (const k in LTR.st) LTR.st[k].next = 0; if (LTR.need) ltrLoad(LTR.need); }); }; /* OFFLINE_WHOLE: a fetch cut off is let go; back online: again at once */\nconst HCARD = (j, course)")
+edit('src/js/gm-home.js', "  ltrAhead(); /* LATER_DATA */", "  if (!LTR.net) { LTR.net = true; __SP.$ltrNet(); } ltrAhead(); /* LATER_DATA */")
+edit(H, "LTR.t = setTimeout(go, L[0] === c && !busy ? 1500 : 4000); };", "LTR.t = setTimeout(go, 400); };")
+p = os.path.join(R, 'src/index.html'); t = open(p, encoding='utf-8').read(); u = re.sub(r"BUILD = 'v[0-9.]+'", "BUILD = 'v2.27'", t, count=1)
+if u != t: open(p, 'w', encoding='utf-8').write(u)
+print('OFFLINE_WHOLE applied')
