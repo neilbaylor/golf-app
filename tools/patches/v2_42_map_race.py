@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""MR_RACE (Neil 23 Dec: 'We only do maps to make it faster obviously'; his tablet's first load 30 s, most of it painting the six opening maps one after another): with ready-made maps on (?maps), a first visit still painted every opening
+map under the loading screen. Now the six files are downloaded from the front of the line (the opening hole first, two at a time) while the painters paint from the back of it, and each hole takes whichever is there: a slow connection paints them as before, a quick one hardly paints at all. No effect without ?maps. false = as v2.40. Idempotent."""
+import os, re
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+def edit(f, a, b, n=1):
+    p = os.path.join(R, f); s = open(p, encoding='utf-8').read()
+    if b in s: return
+    assert s.count(a) == n, (f, s.count(a), a[:100]); open(p, 'w', encoding='utf-8').write(s.replace(a, b))
+S = 'src/js/gm-scenery.js'
+edit(S, "function* mrMap() { /* this hole's ready-made map as the texture's picture (akPic); null: paint it */\n", """const MR_RACE = { par: 2, look: 300, paint: 2500, stall: 4000, max: 15000 }; /* MR_RACE (Neil 23 Dec): on a first visit the opening holes' files are downloaded under the loading screen from the front of the line, and painted from the back of it. par: files at once; look: ms before the first painting is begun; paint: a painting's ms till this device's own is known; stall: ms after which a file on its way is painted instead; max: ms after which anything still missing is. null = as v2.40 */
+const MRR = { L: [], q: [], P: new Map(), t0: 0, out: 0, done: 0, ask: new Set(), tk: new Set(), gone: new Set(), dl: 0, pt: 0, pm: 0, ds: 0, dn: 0, tkT: new Map() }; /* (pm: a painting's ms in this loading; ds / dn: the files' ms; tkT: when each painting began) */ /* MR_RACE: the line (all / not asked for yet), what was asked for, files on their way / in, holes waiting, being painted, settled, and the counts (?prof) */
+function mrRaceGo() { while (MR_RACE && MRR.out < MR_RACE.par && MRR.q.length) { const k = MRR.q.shift(), i = k.lastIndexOf('-'); MRR.out++; const P = mrGet(k.slice(0, i), +k.slice(i + 1), true); MRR.P.set(k, P); P.pr.then(() => { MRR.out--; MRR.done++; if (P.v) { MRR.ds += P.t1 - P.t0; MRR.dn++; } mrRaceGo(); }); } }
+function* mrRace(cid, n) { /* the file's map, or null: this hole is painted */
+  const k = cid + '-' + n, now = () => performance.now(), out = v => { MRR.ask.delete(k); const j = MRR.q.indexOf(k); if (j >= 0) MRR.q.splice(j, 1); MRR.gone.add(k); /* (asked again, its file having come out wrong: painted) */ const P = MRR.P.get(k); MRR.P.delete(k); if (!v) { MRR.pt++; MRR.tk.add(k); MRR.tkT.set(k, now()); if (P && !P.t1) P.gone = true; MRD.log.push(k + ' painted first'); } else MRR.dl++; return v; };
+  MRR.ask.add(k); for (;;) { const P = MRR.P.get(k); if (P && P.t1) return out(P.v); const el = now() - MRR.t0; if (el > MR_RACE.max) return out(null);
+    const left = MRR.L.filter(x => !MRR.gone.has(x) && !(MRR.P.get(x) && MRR.P.get(x).t1)), pm = MAPC_PM0 || MRR.pm || MR_RACE.paint, D = MRR.dn ? MRR.ds / MRR.dn : 0, avg = el / Math.max(1, MRR.done), back = [...MRR.ask].filter(x => left.includes(x)).sort((a, b) => MRR.L.indexOf(b) - MRR.L.indexOf(a))[0] === k; /* back: the last in line of those waiting */
+    if (el > MR_RACE.look && back && MRR.tk.size < (mapwOn() ? MAP_LANES : 1) && (P ? now() - P.t0 > Math.min(MR_RACE.stall, pm) || (D > 0 && D - (now() - P.t0) > pm) /* (on its way: painted once it has taken a painting's time, or will) */ : avg * (left.indexOf(k) + 1) > pm)) return out(null);
+    MAPW.st.out = true; let on = false; try { yield HATCH_WAIT; on = true; } finally { if (!on) { MRR.ask.delete(k); if (P) P.gone = true; } } } }
+const mrPainted = (cid, n) => { const k = cid + '-' + n, t = MRR.tkT.get(k); if (t && MRR.tk.has(k)) { const d = performance.now() - t; MRR.pm = MRR.pm ? (MRR.pm + d) / 2 : d; } MRR.tkT.delete(k); MRR.tk.delete(k); }; /* (a painter free again) */
+function* mrMap() { /* this hole's ready-made map as the texture's picture (akPic); null: paint it */
+  if (MR_RACE && BOOT_HOLD) { mrBoot(); const k = CID + '-' + HOLE.n; if (MRR.L.includes(k) && !MRR.gone.has(k) && mrHas(CID, HOLE.n)) { const r = yield* mrRace(CID, HOLE.n); if (!r || r.w !== Math.floor(MAP.W) || r.h !== Math.floor(MAP.H)) { MRD.P.delete(k); return null; } MRD.P.delete(k); return akPic(r); } } /* MR_RACE */
+""")
+edit(S, "function mrGet(cid, n) { /*", "function mrGet(cid, n, net) { /* (net, MR_RACE: an opening hole's file from the network too) */ /*")
+edit(S, "MRD.P.set(k, P);\n  (async () => { const b = await mrFile(k, MAP_READY_LIST[cid][n], P.first);", "MRD.P.set(k, P);\n  P.pr = (async () => { const b = await mrFile(k, MAP_READY_LIST[cid][n], P.first && !net);")
+edit(S, "E.push('maps/' + id + '-' + n + '.' + MAP_READY_LIST[id][n] + '.tpm'); } }", "E.push('maps/' + id + '-' + n + '.' + MAP_READY_LIST[id][n] + '.tpm'); } else if (MR_RACE && BOOT_HOLD && n && mrHas(id, n) && navigator.onLine !== false) MRR.L[id === CID ? 'unshift' : 'push'](id + '-' + n); } if (MRR.L.length) { MRR.q = MRR.L.slice(); MRR.t0 = performance.now(); mrRaceGo(); } /* MR_RACE */")
+edit('src/js/gm-course.js', "const cv = yield* it; if (cv) return cv; if (!(MAPW_LIVE", "const cv = yield* it; if (cv) { mrPainted(CID, HOLE.n); /* MR_RACE */ return cv; } if (!(MAPW_LIVE")
+# (the opening hole's own map: its upload is stepped, never driven straight through: a file that came out wrong is painted by the worker, whose answer can't arrive inside a loop)
+edit('src/js/gm-course.js', "function ownMapStep(A) {", """function ownUp(A, t0) { /* MR_RACE: the opening hole's map onto the GPU in steps (a ready-made one that comes out wrong is painted by the worker here, and that has to be waited for) */
+  let q; do { STEP_T0 = performance.now(); q = A.up.next(); if (!q.done && q.value === HATCH_WAIT) return false; } while (!q.done && performance.now() - t0 < BOOT_ASYNC.ms); if (!q.done) return false;
+  A.up = null; HS.ud.mapLate = null; MINI.use(HS.mini); ownKeep(A); MAPW.st.sync = 'painted by the worker (' + Math.round(performance.now() - A.t0) + ' ms)'; BMARK('map: from the worker'); return true; }
+function ownMapStep(A) {""")
+edit('src/js/gm-course.js', "try { if (!A.it) A.it = mapPostG(BUILD_CHUNK2); let r; do {", "try { if (MR_RACE && A.up) return ownUp(A, t0); if (!A.it) A.it = mapPostG(BUILD_CHUNK2); let r; do {")
+edit('src/js/gm-course.js', "HS.mini = BUILD_CHUNK3 ? run(MINI.makeG(4)) : MINI.make(); if (courseTex.image.__direct) run(mapStripsD(courseTex)); MINI.use(HS.mini); ownKeep(A);", "HS.mini = BUILD_CHUNK3 ? run(MINI.makeG(4)) : MINI.make(); if (MR_RACE && BOOT_HOLD && courseTex.image.__direct) { A.up = mapStripsD(courseTex); HS.ud.mapLate = A; return ownUp(A, t0); } /* MR_RACE */ if (courseTex.image.__direct) run(mapStripsD(courseTex)); MINI.use(HS.mini); ownKeep(A);")
+edit('src/js/gm-course.js', "break; MAPW.st.retried++; } /* (MAPW_LIVE: a job dropped by a worker restart is recorded again for the new worker) */", "break; MAPW.st.retried++; } mrPainted(CID, HOLE.n); /* (MR_RACE: not painted by the worker after all: its painter is free) */ /* (MAPW_LIVE: a job dropped by a worker restart is recorded again for the new worker) */")
+edit('src/js/gm-prof.js', "`  read from the page's start: ${", "`  first visit's race (MR_RACE): ${typeof MRR === 'object' && MRR.L.length ? MRR.dl + ' downloaded, ' + MRR.pt + ' painted, of ' + MRR.L.length + ', from ' + Math.round(MRR.t0) + ' ms' : 'none'}`, `  read from the page's start: ${")
+p = os.path.join(R, 'src/index.html'); s = open(p, encoding='utf-8').read(); s2 = re.sub(r"BUILD = 'v[0-9.]+'", "BUILD = 'v2.42'", s, count=1)
+if s2 != s: open(p, 'w', encoding='utf-8').write(s2)
+print('MR_RACE applied')

@@ -943,11 +943,16 @@ class TexRec extends RecCtx {
   txt(op, t, x, y, mw) { if (mw !== undefined) { this.fail('maxWidth'); return; } if (this.tx < 0) this.tx = this.n.length; this.fonts.add(this.st.font); this.n.push(op, this.s(t), x, y); }
   fillText(t, x, y, mw) { this.txt(75, t, x, y, mw); } strokeText(t, x, y, mw) { this.txt(76, t, x, y, mw); }
   drawImage(im, a, b, c, d) { const L = arguments.length; if (L !== 3 && L !== 5) { this.fail('drawImage ' + L); return; } const k = this.job.img(im); if (k == null) { this.fail('picture'); return; } if (this.im < 0) this.im = this.n.length; if (L === 3) this.n.push(78, k, a, b); else this.n.push(77, k, a, b, c, d); } }
-__SP.MAPW = () => ((() => { 
+const MAP_LANES = (() => { try { const n = navigator.hardwareConcurrency || 2; return n >= 8 ? 3 : n >= 4 ? 2 : 1; } catch (e) { return 1; } })(); 
+const MWL = { L: [], tm: 0, n: 0 }; 
+function mapwLane() { 
+  if (MAP_LANES < 2 || !BOOT_HOLD || !MAPW.ok()) return MAPW; while (MWL.L.length < MAP_LANES - 1) MWL.L.push(__SP.MAPW(MAPW.st)); let b = MAPW, bn = MAPW.busy; if (BOOT_WIDE) try { for (const S of [NEEDLES, FESCUE_TILE]) if (S && S.st === 0) bn++; } catch (e) {}  for (const l of MWL.L) if (l.busy < bn && !l.bad && l.ok()) { b = l; bn = l.busy; } if (b !== MAPW) MWL.n++;
+  if (!MWL.tm) { const go = () => { if (BOOT_HOLD || MWL.L.some(l => l.busy)) { MWL.tm = setTimeout(go, 3000); return; } MWL.tm = 0; for (const l of MWL.L) l.end(); MWL.L = []; }; MWL.tm = setTimeout(go, 3000); } return b; }
+__SP.MAPW = S0 => ((() => {  
   let w = null, bad = !MAP_WORKER, seq = 0, gen = 0, IMK = new WeakMap(); const jobs = new Map(), IMW = new Map(); let imk = 0; 
   let fgT = 0, fgL = 0, seen = 0; const fgNow = () => { const t = performance.now(); if (fgL) { const d = t - fgL; if (d > 0 && d < 1000 && !document.hidden) fgT += d; } fgL = t; return fgT; }; 
   function restart(why) { if (bad) return; ST.fails++; ST.restarts++; ST.rs = String(why).slice(0, 60); if (ST.fails >= MAPW_LIVE.fails) { fail(why + ' (' + ST.fails + ' in a row)'); return; } console.warn('MAP_WORKER restarted:', why); 
-    for (const j of jobs.values()) { j.state = 2; j.again = true; } jobs.clear(); try { if (w) w.terminate(); } catch (e) {} w = null; gen++; IMK = new WeakMap(); try { for (const S of [NEEDLES, FESCUE_TILE]) if (S.st === 0) S.st = null; } catch (e) {} } 
+    for (const j of jobs.values()) { j.state = 2; j.again = true; } jobs.clear(); try { if (w) w.terminate(); } catch (e) {} w = null; gen++; IMK = new WeakMap(); if (!S0) try { for (const S of [NEEDLES, FESCUE_TILE]) if (S.st === 0) S.st = null; } catch (e) {} } 
   function fail(why) { if (!bad) { console.warn('MAP_WORKER off:', why); ST.off = String(why).slice(0, 60); } bad = true;  for (const j of jobs.values()) { j.state = 2; } jobs.clear(); try { if (w) w.terminate(); } catch (e) {} w = null; }
   function get() { if (bad) return null; if (w) return w;
     try { if (typeof OffscreenCanvas === 'undefined' || typeof Worker === 'undefined' || typeof createImageBitmap !== 'function' || typeof OffscreenCanvas.prototype.getContext !== 'function') throw 0;
@@ -964,7 +969,7 @@ __SP.MAPW = () => ((() => {
     j.drop = () => { if (j.state === 0) { j.state = 2; jobs.delete(id); try { if (w && j.wk === w) w.postMessage({ t: 'drop', id }); } catch (e) {} } j.buf = null; };
     let ck = false; if (MAP_CACHE) try { ck = CID === 'tut' || HOLE_N === NINE.first(CID); } catch (e) {} 
     jobs.set(id, j); try { wk.postMessage({ t: 'open', id, w: W, h: H, ck }); } catch (e) { fail('open'); return null; } return j; }
-  const ST = { done: 0, fell: 0, why: '', restarts: 0, fails: 0, again: false, retried: 0 }; 
+  const ST = S0 || { done: 0, fell: 0, why: '', restarts: 0, fails: 0, again: false, retried: 0 }; 
   function* paint(make, W, H, chunk, po) { ST.again = false; if (po && po.direct && !(MAP_DIRECT && renderer.capabilities.isWebGL2 && MAP_STRIPS)) return null;   W = Math.floor(W); H = Math.floor(H); 
     const j = open(W, H); if (!j) return null; let done = false;
     try { const it = make(chunk, j.cv, j.rc);
@@ -1036,7 +1041,7 @@ __SP.MAPW = () => ((() => {
     j.bm = null; t.version++; }
   const twOn = (t, j) => { if (j) { t.__tw = j; t.version = 0; } return t; }; 
   const twDrop = t => { if (t && t.__tw) t.__tw = null; }; 
-  return { paint, pv, tex, texOpen, texEnd, twApply, twOn, twDrop, get tw() { return TW; }, ok: () => !!get(), get bad() { return bad; }, st: ST, post(m, tr) { const wk = get(); if (!wk) throw new Error('no worker'); wk.postMessage(m, tr || []); } }; })()); 
+  return { paint, pv, tex, texOpen, texEnd, twApply, twOn, twDrop, get tw() { return TW; }, ok: () => !!get(), get bad() { return bad; }, get busy() { return jobs.size; }, end() { if (jobs.size) return; try { if (w) w.terminate(); } catch (e) {} w = null; bad = true; } , st: ST, post(m, tr) { const wk = get(); if (!wk) throw new Error('no worker'); wk.postMessage(m, tr || []); } }; })()); 
 __SP.$5c356d13 = () => { try { window.__MAPW = MAPW; } catch (e) {}
 };  
 const MAP_DIRECT = true; 
@@ -1057,7 +1062,7 @@ function cdMowPaint(g, q, X, Y, ppy) {  const [u0, u1, v0, v1] = q.b, x0 = X(u0)
   g.beginPath(); o.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); for (const p of O) g.lineTo(X(p[0]), Y(p[1])); const e = O[O.length - 1]; g.lineTo(X(e[0] + dv * E), Y(e[1] - du * E)); g.lineTo(X(a[0] + dv * E), Y(a[1] - du * E)); g.closePath(); g.fillStyle = CD_MOWC.pale; g.fill();
   g.beginPath(); o.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.lineWidth = Math.max(1, .45 * ppy); g.lineJoin = 'round'; g.strokeStyle = CD_MOWC.mid; g.stroke(); }
 const mapwOn = () => MAP_WORKER && S4_BG && !BUILD_SYNC && MAPW.ok(); 
-function* paintCourseSteps(chunk = false) { if (MAP_READY && chunk && S4_BG && !BUILD_SYNC) { const r = yield* mrMap(); if (r) return r; }  if (chunk && mapwOn()) for (let k = 0; ; k++) { const it = MAPW.paint(paintCourseSteps0, MAP.W, MAP.H, chunk); const cv = yield* it; if (cv) return cv; if (!(MAPW_LIVE && MAPW.st.again && k < MAPW_LIVE.retry && mapwOn())) break; MAPW.st.retried++; }   let pc = null; if (mapcSyncOn(chunk)) { try { pc = MAPC_PC !== undefined ? MAPC_PC : mapcSync(chunk); } catch (e) { pc = null; } MAPC_PC = undefined;  if (pc && pc.cv) return pc.cv; if (pc && pc.st) { if (pc.st.pre) MAPC_SNAP = c => mapcKeep(pc.st, c); try { const cv = yield* paintCourseSteps1(chunk); if (!pc.st.pre) mapcKeep(pc.st, cv); return cv; } finally { MAPC_SNAP = null; } } }  return yield* paintCourseSteps1(chunk); }
+function* paintCourseSteps(chunk = false) { if (MAP_READY && chunk && S4_BG && !BUILD_SYNC) { const r = yield* mrMap(); if (r) return r; }  if (chunk && mapwOn()) for (let k = 0; ; k++) { const it = mapwLane().paint(paintCourseSteps0, MAP.W, MAP.H, chunk);  const cv = yield* it; if (cv) { mrPainted(CID, HOLE.n);  return cv; } if (!(MAPW_LIVE && MAPW.st.again && k < MAPW_LIVE.retry && mapwOn())) break; MAPW.st.retried++; } mrPainted(CID, HOLE.n);    let pc = null; if (mapcSyncOn(chunk)) { try { pc = MAPC_PC !== undefined ? MAPC_PC : mapcSync(chunk); } catch (e) { pc = null; } MAPC_PC = undefined;  if (pc && pc.cv) return pc.cv; if (pc && pc.st) { if (pc.st.pre) MAPC_SNAP = c => mapcKeep(pc.st, c); try { const cv = yield* paintCourseSteps1(chunk); if (!pc.st.pre) mapcKeep(pc.st, cv); return cv; } finally { MAPC_SNAP = null; } } }  return yield* paintCourseSteps1(chunk); }
 function* paintCourseSteps1(chunk) { const it0 = paintCourseSteps0(chunk); if (MAPFB) return yield* mapFbTag(it0, !chunk ? 'unsliced' : !MAP_WORKER ? 'off' : !S4_BG ? 'waited' : BUILD_SYNC ? 'boot' : MAPW.bad ? 'worker off: ' + (MAPW.st.off || '?') : (MAPW.st.why || 'here')); return yield* it0; }  
 function* mapFbTag(it, why) { let v; try { for (;;) { try { MAPFB(why); } catch (e) {} const r = it.next(v); if (r.done) return r.value; v = yield r.value; } } finally { try { it.return(); } catch (e) {} } } 
 function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D = wg ? wg.Path : Path2D; let brkN = 0; const brk = n => chunk && ++brkN % n === 0, S4 = BUILD_SLICE4 && chunk && S4_BG;  const fbOn = !!(MAP_FB_SLICE && S4 && !wg), fbT = () => fbOn && performance.now() - STEP_T0 > MAP_FB_SLICE.ms, slT = () => !!(MAP_FB_SLICE && S4) && performance.now() - STEP_T0 > MAP_FB_SLICE.ms, fbA = a => fbOn && (++a.c >= a.n || fbT()), fbE = a => { flushCv(cv); const dt = performance.now() - STEP_T0; a.n = Math.max(1, Math.min(a.max, Math.round(a.c * MAP_FB_SLICE.ms / Math.max(.25, dt)) || 1)); a.c = 0; };   
@@ -1424,10 +1429,13 @@ function mapcKept(v, r, W, H) {
 const OWN_WORKER = true; 
 const ownWait = () => { const A = HS && HS.ud && HS.ud.mapLate; return !!(A && !A.ak && (A.own ? !A.bad && performance.now() - A.t0 < 25000 : !A.P.t1 && OWN_WORKER && MAPW.ok())); };  
 function ownKeep(A) { const r = A.kept; if (!r) return; try { const o = JSON.parse(localStorage.getItem('tp_mapc_s') || 'null') || {}; o[CID] = { h: HOLE_N, k: r.key }; localStorage.setItem('tp_mapc_s', JSON.stringify(o)); } catch (e) {} mapcQSet(r, A.W, A.H); } 
+function ownUp(A, t0) { 
+  let q; do { STEP_T0 = performance.now(); q = A.up.next(); if (!q.done && q.value === HATCH_WAIT) return false; } while (!q.done && performance.now() - t0 < BOOT_ASYNC.ms); if (!q.done) return false;
+  A.up = null; HS.ud.mapLate = null; MINI.use(HS.mini); ownKeep(A); MAPW.st.sync = 'painted by the worker (' + Math.round(performance.now() - A.t0) + ' ms)'; BMARK('map: from the worker'); return true; }
 function ownMapStep(A) { 
   const bs = BUILD_SYNC, s4 = S4_BG, t0 = performance.now(), run = it => { let q; do q = it.next(); while (!q.done); return q.value; }; BUILD_SYNC = false; S4_BG = true;
-  try { if (!A.it) A.it = mapPostG(BUILD_CHUNK2); let r; do { STEP_T0 = performance.now(); r = A.it.next(); if (!r.done && r.value === HATCH_WAIT) return false; } while (!r.done && performance.now() - t0 < 60); if (!r.done) return false;
-    HS.ud.mapLate = null; courseTex.image = r.value; courseTex.needsUpdate = true; HS.mini = BUILD_CHUNK3 ? run(MINI.makeG(4)) : MINI.make(); if (courseTex.image.__direct) run(mapStripsD(courseTex)); MINI.use(HS.mini); ownKeep(A); MAPW.st.sync = 'painted by the worker (' + Math.round(performance.now() - A.t0) + ' ms)'; BMARK('map: from the worker'); return true; }
+  try { if (MR_RACE && A.up) return ownUp(A, t0); if (!A.it) A.it = mapPostG(BUILD_CHUNK2); let r; do { STEP_T0 = performance.now(); r = A.it.next(); if (!r.done && r.value === HATCH_WAIT) return false; } while (!r.done && performance.now() - t0 < (BOOT_WIDE && BOOT_HOLD ? BOOT_ASYNC.ms : 60));  if (!r.done) return false;
+    HS.ud.mapLate = null; courseTex.image = r.value; courseTex.needsUpdate = true; HS.mini = BUILD_CHUNK3 ? run(MINI.makeG(4)) : MINI.make(); if (MR_RACE && BOOT_HOLD && courseTex.image.__direct) { A.up = mapStripsD(courseTex); HS.ud.mapLate = A; return ownUp(A, t0); }  if (courseTex.image.__direct) run(mapStripsD(courseTex)); MINI.use(HS.mini); ownKeep(A); MAPW.st.sync = 'painted by the worker (' + Math.round(performance.now() - A.t0) + ' ms)'; BMARK('map: from the worker'); return true; }
   catch (e) { console.error(e); A.bad = true; HS.ud.mapLate = A; return false; } finally { BUILD_SYNC = bs; S4_BG = s4; } }
 const OWN_READ = 1200; 
 function ownInstead(A, why) { if (!OWN_WORKER || !BOOT_HOLD || A.ak || !MAPW.ok()) return false; const W = A.W, H = A.H; if (window.__mapcPF === A.P) window.__mapcPF = null; HS.ud.mapLate = { own: true, it: null, t0: performance.now(), W, H }; BMARK('map: ' + why + ', to the worker'); return true; }
@@ -1592,7 +1600,7 @@ function* greenTexG(ck) { if (GREEN_WORKER && ck && GREEN_STYLE && mapwOn() && !
 function* greenTexW() { 
   if (!(MAP_DIRECT && MAP_STRIPS && renderer.capabilities.isWebGL2)) return null; const fp = elPts(FRINGE, 128, 1.04); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [u, v] of fp) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
   const S = 1024, ppy = S / Math.max(u1 - u0, v1 - v0), W = Math.ceil((u1 - u0) * ppy), H = Math.ceil((v1 - v0) * ppy), mx = renderer.capabilities.maxTextureSize; if (!(W > 0 && H > 0 && W <= mx && H <= mx)) return null;
-  let ph = null; for (let k = 0; ; k++) { ph = yield* MAPW.paint((chunk, wcv, wg) => greenTexG0(chunk, wcv, wg), W, H, true, { direct: true, noMini: true }); if (ph || !(MAPW_LIVE && MAPW.st.again && k < MAPW_LIVE.retry && mapwOn())) break; MAPW.st.retried++; }  if (!ph || !ph.__direct || ph.width !== W || ph.height !== H) return null;
+  let ph = null; for (let k = 0; ; k++) { ph = yield* (BOOT_WIDE ? mapwLane() : MAPW).paint((chunk, wcv, wg) => greenTexG0(chunk, wcv, wg), W, H, true, { direct: true, noMini: true });  if (ph || !(MAPW_LIVE && MAPW.st.again && k < MAPW_LIVE.retry && mapwOn())) break; MAPW.st.retried++; }  if (!ph || !ph.__direct || ph.width !== W || ph.height !== H) return null;
   const tex = new THREE.CanvasTexture(ph); tex.anisotropy = Math.min(4, maxAniso); return { tex, box: new THREE.Vector4(u0, -v1, u1 - u0, v1 - v0) }; } 
 function* greenTexG0(ck, wcv = null, wg = null) { if (!GREEN_STYLE) return null;  const S4 = BUILD_SLICE4 && ck && S4_BG;  
   const fp = elPts(FRINGE, 128, 1.04); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [u, v] of fp) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
