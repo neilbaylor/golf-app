@@ -224,6 +224,7 @@ __SP.HOLESYS = () => ((() => {
       else do step(HD); while (!HD.ready && !HD.idle && !one && performance.now() - t0 < budget);
       if (fbOn) { const d = performance.now() - t0, k = W ? 'wait' : bz ? 'busy' : 'calm'; FB.bt += d; FB.st[k]++; FB.st[k + 'Ms'] += d; }
       if (W && want.pill) PILL.set(HD.n / est); }
+    if (want && want.pill) PILL.net(!want.HD.ready && ltrOut(want.HD.cid, want.HD.i)); 
     if (want && want.HD.ready && now >= (want.at || 0) && !(WAIT_DONE_NEXT && fbOn && !wr0 && FB.bt > WAIT_DONE_NEXT.ms)) { const w = want;  want = null; PILL.hide(); if (w.HD.err) { console.error('hole build failed', w.HD.key); drop(w.HD); return; } w.done(); } }
   function homeReady() {  for (const id in COURSE_DEF) { const c = COURSE_DEF[id]; if (c.dev || c.noWait || (c.lazy && !OSL_HOME_PRE)) continue;  if (!isReady(id, NINE.first(id))) return false; } return true; }
   function isReady(cid, i) { const k = keyOf(cid, i), j = jobs.get(k); return !!(cur && cur.key === k) || !!(j && j.ready && !j.err); } 
@@ -247,9 +248,9 @@ function tutExit() {
   G.stroke = 1; G.log = []; G.gimmeAdd = 0; HOLESYS.go(c, f, [], () => { FLY.reset(); playHole(); }, { pill: true }); }
 __SP.$007f4ee3 = () => { if (TUT_INPLACE) addEventListener('load', () => (window.requestIdleCallback || setTimeout)(() => { if (!tutWanted()) return; const go = () => { if (tutDefine()) try { HOLESYS.ahead(); } catch (e) {} }; if (tutDefine()) go(); else if (window.__tutLoad) window.__tutLoad(go); }, { timeout: 2500 }));
 }; 
-__SP.PILL = () => ((() => { const el = $('#holePill'), bar = el.querySelector('s'), hp = el.querySelector('.hpl'); let to = 0;
+__SP.PILL = () => ((() => { const el = $('#holePill'), bar = el.querySelector('s'), hp = el.querySelector('.hpl'), sub = el.querySelector('.hr span'); let to = 0, was = null; 
   const place = () => { const r = $('#result'), b = $('#resBtns'); hp.style.top = ''; if (r.hidden || !b.offsetHeight) return; const a = el.getBoundingClientRect(), y = b.getBoundingClientRect().top - a.top - 16 - hp.offsetHeight; if (y > 0) hp.style.top = y + 'px'; }; 
-  return { show(home, h) { el.classList.toggle('home', !!home); if (h) { el.querySelector('b').textContent = `Hole ${h.n}`; el.querySelector('.hr span').textContent = `Par ${h.par} · ${h.yds} yds`; } clearTimeout(to); to = setTimeout(() => { el.hidden = false; place(); }, 120); }, 
+  return { net(out) { if (out === (was !== null)) return; if (out) { was = sub.textContent; sub.textContent = 'No signal'; } else { sub.textContent = was; was = null; } },  show(home, h) { was = null; el.classList.toggle('home', !!home); if (h) { el.querySelector('b').textContent = `Hole ${h.n}`; el.querySelector('.hr span').textContent = `Par ${h.par} · ${h.yds} yds`; } clearTimeout(to); to = setTimeout(() => { el.hidden = false; place(); }, 120); }, 
     set(k) { bar.style.transform = `scaleX(${clamp(k, .04, 1).toFixed(3)})`; },
     hide() { clearTimeout(to); el.hidden = true; } }; })());
 

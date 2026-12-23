@@ -224,6 +224,7 @@ __SP.HOLESYS = () => ((() => {
       else do step(HD); while (!HD.ready && !HD.idle && !one && performance.now() - t0 < budget);
       if (fbOn) { const d = performance.now() - t0, k = W ? 'wait' : bz ? 'busy' : 'calm'; FB.bt += d; FB.st[k]++; FB.st[k + 'Ms'] += d; }
       if (W && want.pill) PILL.set(HD.n / est); }
+    if (want && want.pill) PILL.net(!want.HD.ready && ltrOut(want.HD.cid, want.HD.i)); /* NO_SIGNAL */
     if (want && want.HD.ready && now >= (want.at || 0) && !(WAIT_DONE_NEXT && fbOn && !wr0 && FB.bt > WAIT_DONE_NEXT.ms)) { const w = want; /* WAIT_DONE_NEXT: finished in this frame's slice: swapped in on the next */ want = null; PILL.hide(); if (w.HD.err) { console.error('hole build failed', w.HD.key); drop(w.HD); return; } w.done(); } }
   function homeReady() { /* INTRO_WAIT_ALL: every course's first hole the home screen holds built (as ahead()'s home set: not dev courses, not a lazy one) */ for (const id in COURSE_DEF) { const c = COURSE_DEF[id]; if (c.dev || c.noWait || (c.lazy && !OSL_HOME_PRE)) continue; /* (PAL_PUBLIC: Palisade's hole is built when its data arrives, without holding the home screen) */ if (!isReady(id, NINE.first(id))) return false; } return true; }
   function isReady(cid, i) { const k = keyOf(cid, i), j = jobs.get(k); return !!(cur && cur.key === k) || !!(j && j.ready && !j.err); } /* (HOMESNAP: is that hole up or prebuilt) */
@@ -247,9 +248,9 @@ function tutExit() { /* TUT_INPLACE: Tee off / Skip: the tutorial's layer goes, 
   G.stroke = 1; G.log = []; G.gimmeAdd = 0; HOLESYS.go(c, f, [], () => { FLY.reset(); playHole(); }, { pill: true }); }
 __SP.$007f4ee3 = () => { if (TUT_INPLACE) addEventListener('load', () => (window.requestIdleCallback || setTimeout)(() => { if (!tutWanted()) return; const go = () => { if (tutDefine()) try { HOLESYS.ahead(); } catch (e) {} }; if (tutDefine()) go(); else if (window.__tutLoad) window.__tutLoad(go); }, { timeout: 2500 }));
 }; /* TUT_INPLACE: once the page is up, a first-time player's tutorial (its file in the split build) and its hole, behind the home screen */
-__SP.PILL = () => ((() => { const el = $('#holePill'), bar = el.querySelector('s'), hp = el.querySelector('.hpl'); let to = 0;
+__SP.PILL = () => ((() => { const el = $('#holePill'), bar = el.querySelector('s'), hp = el.querySelector('.hpl'), sub = el.querySelector('.hr span'); let to = 0, was = null; /* was: the line 'No signal' stands in for */
   const place = () => { const r = $('#result'), b = $('#resBtns'); hp.style.top = ''; if (r.hidden || !b.offsetHeight) return; const a = el.getBoundingClientRect(), y = b.getBoundingClientRect().top - a.top - 16 - hp.offsetHeight; if (y > 0) hp.style.top = y + 'px'; }; /* its bottom 16 px above the card's buttons (else 48% down) */
-  return { show(home, h) { el.classList.toggle('home', !!home); if (h) { el.querySelector('b').textContent = `Hole ${h.n}`; el.querySelector('.hr span').textContent = `Par ${h.par} · ${h.yds} yds`; } clearTimeout(to); to = setTimeout(() => { el.hidden = false; place(); }, 120); }, /* a hole that's nearly there never flashes it */
+  return { net(out) { if (out === (was !== null)) return; if (out) { was = sub.textContent; sub.textContent = 'No signal'; } else { sub.textContent = was; was = null; } }, /* NO_SIGNAL */ show(home, h) { was = null; el.classList.toggle('home', !!home); if (h) { el.querySelector('b').textContent = `Hole ${h.n}`; el.querySelector('.hr span').textContent = `Par ${h.par} · ${h.yds} yds`; } clearTimeout(to); to = setTimeout(() => { el.hidden = false; place(); }, 120); }, /* a hole that's nearly there never flashes it */
     set(k) { bar.style.transform = `scaleX(${clamp(k, .04, 1).toFixed(3)})`; },
     hide() { clearTimeout(to); el.hidden = true; } }; })());
 /* on the tee of a hole just swapped in: as a fresh page arriving from "Next hole" used to be */
