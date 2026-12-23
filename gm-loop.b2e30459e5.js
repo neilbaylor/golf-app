@@ -542,7 +542,7 @@ function frame(now) {
   if (_parFitQ) { _parFitQ = false; try { hudPar(); } catch (e) {} } 
   const _rest = seaRest();  if (ANIM_PARK && !_rest) try { animPark(); } catch (e) {}  if (INTRO_TITLE_PARK) try { titlePark(); } catch (e) {}  if (HOP_GATE) try { hopGate(); } catch (e) {}  if (DIAL_PARK) try { dialPark(); } catch (e) {} 
   if (DROP_DRAG && G.drop) try { DROP.flush(); } catch (e) { console.error(e); } 
-  const rawDt = Math.max(0, (now - last) / 1000), dt = clamp(rawDt, 0, .05) || 0; last = now; if (CAM_UP) { CAMU.n++; CAMU.dt = dt; }  HOLESYS.tick(now); if (TUT_ON && window.__TUTOR) __TUTOR.tick(now);  if (CJ.g && !(HOME_CAD_GAP && hcgHome())) {  if (CADDIE_FREE) { const t = performance.now(); caddieStep(CADDIE_BG_SLICE && FLY.on ? 2.5 : 6, cadFree()); HOLESYS.cadMs(performance.now() - t); } else caddieStep(CADDIE_BG_SLICE && FLY.on ? 2.5 : 6); }  renderer.info.reset(); applyPendingPR(); 
+  const rawDt = Math.max(0, (now - last) / 1000), dt = clamp(rawDt, 0, .05) || 0; last = now; if (CAM_UP) { CAMU.n++; CAMU.dt = dt; }  HOLESYS.tick(now); if (TUT_ON && window.__TUTOR) __TUTOR.tick(now);  if (CJ.g && !(HOME_CAD_GAP && hcgHome())) {  if (CADDIE_FREE) { const t = performance.now(); caddieStep(CADDIE_BG_SLICE && FLY.on ? 2.5 : 6, cadFree()); HOLESYS.cadMs(performance.now() - t); } else caddieStep(CADDIE_BG_SLICE && FLY.on ? 2.5 : 6); }  renderer.info.reset(); GBQ.sk = 0;  applyPendingPR(); 
   if (INTRO.on || BOOT_HOLD) { HOLESYS.fend(); if (HOME_RATE) hrRaf(); else requestAnimationFrame(frame); return; }  
   if (!isFinite(SW.vis) || !isFinite(SW.visV)) { SW.vis = 0; SW.visV = 0; } if (!isFinite(camera.fov)) camera.fov = 52; if (!isFinite(G.aimT)) G.aimT = G.aimGoal; const t = now / 1000; FOUNT_T.value = t;  if (FESCUE && G.wind) { if (FESCUE_THICK && G.ball) FESCUE_U.b.value.set(G.ball.u, -G.ball.v, camera.position.x, camera.position.z); FESCUE_U.t.value = RM ? 0 : t; const fk = .06 + .012 * Math.min(25, G.wind.mph || 0); FESCUE_U.w.value.set(Math.cos(G.wind.ang || 0) * fk, -Math.sin(G.wind.ang || 0) * fk); } 
   if (BALL_SKIN === 'triple' && !MENU.on && (G.dir.u !== _bAim.u || G.dir.v !== _bAim.v) && G.view !== 'flight' && SW.phase === 'idle' && !/\b(flying|settling|resulting|droning)\b/.test(app.className)) ballAim(); 
@@ -587,7 +587,7 @@ function frame(now) {
   if (SHADER_WARM_PLAY && SWP.q) swpFrame(!HOLESYS.busy && G.view !== 'flight' && SW.phase === 'idle' && !FLY.on && !G.camTween && !G.drop); 
   const _bg = scene.background; if (_bg && _bg.isTexture && skyHidden()) scene.background = null; 
   if (SWING_DRAWS && SWING_DRAWS.sky && scene.background) skyLast(); 
-  try { renderer.clear(); renderer.render(scene, camera); SKYL.on = false; renderer.render(grain.sc, grain.cam); } finally { scene.background = _bg; SKYL.on = false; } if (LOD_FADE || FLY_LOD) lodTick(renderer.info.render.triangles); 
+  try { renderer.clear(); renderer.render(scene, camera); SKYL.on = false; renderer.render(grain.sc, grain.cam); } finally { scene.background = _bg; SKYL.on = false; } if (LOD_FADE || FLY_LOD) lodTick(renderer.info.render.triangles + GBQ.sk);  
   edgePanStep(dt); if (DL_LATER) setDistLbl(null); if (LS_LATER) fitLieSlope();  updateOverlays(); drawTrTop(); if (G.drop) DROP.update();
   fpsAcc += Math.min(rawDt, 1); fpsN++; perfT += Math.min(rawDt, 1); 
   scaler(now); HOLESYS.fend(); 

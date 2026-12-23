@@ -1485,7 +1485,21 @@ const HLOOK = { on: null, set(on) { if (!HOME_LOOK) return; if (on) { scene.fog.
 const GB_DEFAULT = true; 
 const GROUND_BATCH = /[?&]gb=0\b/.test(location.search) ? false : (GB_DEFAULT || /[?&]gb\b/.test(location.search)) ? { multi: !/[?&]gb=loop\b/.test(location.search), slots: 32, maxV: 65535 } : false; 
 const GB_VS = ['uniform vec3 gbT[32]; attribute float gbI; ', 'float mo=morph; if(mo<0.0){ vec3 gq=gbT[int(gbI)]; p0.xy+=gq.xy; mo=gq.z; } if(mo<0.9999) p0.z=mix(hc,position.z,mo);']; 
-const GBQ = { cur: null, gl: null, md: null, o: null, fr: null, ps: null, v: null, live: new Set(), pass: 0 }; 
+const GBQ = { cur: null, gl: null, md: null, o: null, fr: null, ps: null, v: null, live: new Set(), pass: 0, sk: 0  }; 
+const GROUND_CULL = true; 
+function gbBlocks(u, X) { 
+  const g = u.m.geometry, A = g.attributes, P0 = g.parameters, nx = P0 && P0.widthSegments, ny = P0 && P0.heightSegments, Q = 8; if (!nx || !ny || u.ic !== nx * ny * 6) return; const n1 = nx + 1, P = A.position.array, H = A.hc ? A.hc.array : null, bx = Math.ceil(nx / Q), by = Math.ceil(ny / Q), B = new Float32Array(bx * by * 2), at = new Int32Array(bx), I = X.slice(u.i0, u.i0 + u.ic); let w = u.i0;
+  for (let i = 0; i < bx; i++) { at[i] = w; const a = i * Q, b = Math.min(nx, a + Q); for (let t = 0; t < ny; t++) { const r = (t * nx + a) * 6, e = (t * nx + b) * 6; for (let q = r; q < e; q++) X[w++] = I[q]; } }
+  for (let j = 0; j < by; j++) for (let i = 0; i < bx; i++) { let lo = Infinity, hi = -Infinity; for (let t = j * Q, te = Math.min(ny, t + Q); t <= te; t++) for (let c = i * Q, ce = Math.min(nx, c + Q); c <= ce; c++) { const k = t * n1 + c, h = P[k * 3 + 2]; if (h < lo) lo = h; if (h > hi) hi = h; if (H) { const y = H[k]; if (y < lo) lo = y; if (y > hi) hi = y; } } B[(j * bx + i) * 2] = lo - .1; B[(j * bx + i) * 2 + 1] = hi + .1; }
+  u.bl = { Q, nx, ny, bx, by, B, at, sx: P0.width / nx, sy: P0.height / ny, x0: u.m.position.x - P0.width / 2, z0: u.m.position.z - P0.height / 2 }; }
+function gbStrips(u, F, L, k) { 
+  const b = u.bl, Q = b.Q, PL = F.planes, B = b.B; let sum = 0;
+  for (let i = 0; i < b.bx; i++) { const xa = b.x0 + i * Q * b.sx, wd = Math.min(Q, b.nx - i * Q), xb = xa + wd * b.sx; let a = -1, z = -1;
+    for (let j = 0; j < b.by; j++) { const za = b.z0 + j * Q * b.sy, zb = b.z0 + Math.min(b.ny, j * Q + Q) * b.sy, q = (j * b.bx + i) * 2, lo = B[q], hi = B[q + 1]; let inn = true;
+      for (let p = 0; p < 6; p++) { const n = PL[p].normal; if (n.x * (n.x > 0 ? xb : xa) + n.y * (n.y > 0 ? hi : lo) + n.z * (n.z > 0 ? zb : za) + PL[p].constant < 0) { inn = false; break; } }
+      if (inn) { if (a < 0) a = j; z = j; } }
+    if (a >= 0) { const f = a * Q, n = (Math.min(b.ny, z * Q + Q) - f) * wd * 6; L.c[k] = n; L.o[k++] = (b.at[i] + f * wd * 6) * 2; sum += n; } }
+  L.idx += sum; L.sk += u.ic - sum; return k; }
 function gbMat(src) { 
   const U = Object.assign({}, src.uniforms, { morph: { value: -1 }, gbT: { value: new Float32Array(GROUND_BATCH.slots * 3) } }), m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: src.vertexShader, fragmentShader: src.fragmentShader });
   THREE.Material.prototype.copy.call(m, src); m.defines = Object.assign({}, src.defines); m.extensions = Object.assign({}, src.extensions); return m; } 
@@ -1496,10 +1510,10 @@ function* gbBuildG(mat) {
   const B = []; let b = null; for (const u of U) { const g = u.m.geometry, n = g.attributes.position.count; if (!b || b.nv + n > GROUND_BATCH.maxV) B.push(b = { U: [], nv: 0, ni: 0 }); u.v0 = b.nv; u.i0 = b.ni; u.ic = g.index.count; u.ob = u.i0 * 2; b.nv += n; b.ni += u.ic; b.U.push(u); }
   gbHook(); const IX = new Map();
   for (const b of B) { const P = new Float32Array(b.nv * 3), V = new Float32Array(b.nv * 2), Hc = new Float32Array(b.nv), I = new Float32Array(b.nv), X = new Uint16Array(b.ni); yield;
-    for (const u of b.U) { gbCopy(u, P, V, Hc, I, X); yield; gbIdx(u, X, IX); u.m.layers.mask = 0; u.m.userData.gbHide = true; yield; } 
+    for (const u of b.U) { gbCopy(u, P, V, Hc, I, X); yield; gbIdx(u, X, IX); if (GROUND_CULL && GBQ.md && GROUND_BATCH.multi) { gbBlocks(u, X); yield; }  u.m.layers.mask = 0; u.m.userData.gbHide = true; yield; } 
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(V, 2)); geo.setAttribute('hc', new THREE.BufferAttribute(Hc, 1)); geo.setAttribute('gbI', new THREE.BufferAttribute(I, 1)); geo.setIndex(new THREE.BufferAttribute(X, 1)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
     const bm = new THREE.Mesh(geo, mat), n = b.U.length; bm.rotation.x = -Math.PI / 2; bm.renderOrder = b.U[0].m.renderOrder; bm.userData.groundBatch = true; 
-    bm.gbL = { U: b.U, n, c: new Int32Array(n), o: new Int32Array(n), z: new Float64Array(n), k: 0, idx: 0, all: b.ni, drawn: false, GT, S, pass: -1, cam: null }; bm.onBeforeRender = gbBefore; bm.onAfterRender = gbAfter; HS.add(bm); GBQ.live.add(bm); geo.addEventListener('dispose', () => GBQ.live.delete(bm)); } }
+    let nR = 0; for (const u of b.U) nR += u.bl ? u.bl.bx : 1;  bm.gbL = { U: b.U, n, ui: new Int32Array(n), cut: b.U.every(u => u.bl), sk: 0, c: new Int32Array(nR), o: new Int32Array(nR), z: new Float64Array(n), k: 0, idx: 0, all: b.ni, drawn: false, GT, S, pass: -1, cam: null }; bm.onBeforeRender = gbBefore; bm.onAfterRender = gbAfter; HS.add(bm); GBQ.live.add(bm); geo.addEventListener('dispose', () => GBQ.live.delete(bm)); } }
 function gbCopy(u, P, V, Hc, I, X) { 
   const g = u.m.geometry, A = g.attributes, n = A.position.count, v0 = u.v0, ix = g.index.array, i0 = u.i0, ic = u.ic;
   P.set(A.position.array, v0 * 3); A.position.array = P.subarray(v0 * 3, (v0 + n) * 3); V.set(A.uv.array, v0 * 2); A.uv.array = V.subarray(v0 * 2, (v0 + n) * 2);
@@ -1510,6 +1524,8 @@ function gbIdx(u, X, IX) {
 function gbList(bm, cam, setF) { 
   const L = bm.gbL, S = L.S, GT = L.GT, warm = !bm.frustumCulled, F = GBQ.fr, PS = GBQ.ps, V = GBQ.v; for (let k = 0; k < GT.length; k++) { const m = GT[k].m; S[k * 3 + 2] = m < 1 ? m : 1; }
   if (setF && !warm) { PS.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); F.setFromProjectionMatrix(PS); } let k = 0, idx = 0; const nU = warm && GBQ.w1 ? Math.min(1, L.n) : L.n; 
+  L.sk = 0; if (L.cut && !warm) {  let t = 0; const UI = L.ui; for (let i = 0; i < L.n; i++) { const m = L.U[i].m; if (!m.visible || !F.intersectsObject(m)) continue; const z = V.setFromMatrixPosition(m.matrixWorld).applyMatrix4(PS).z; let j = t++; while (j > 0 && L.z[j - 1] > z) { L.z[j] = L.z[j - 1]; UI[j] = UI[j - 1]; j--; } L.z[j] = z; UI[j] = i; }
+    L.idx = 0; for (let i = 0; i < t; i++) k = gbStrips(L.U[UI[i]], F, L, k); L.k = k; L.pass = GBQ.pass; L.cam = cam; return warm; }
   for (let i = 0; i < nU; i++) { const u = L.U[i], m = u.m; let z = 0; if (!warm) { if (!m.visible || !F.intersectsObject(m)) continue; z = V.setFromMatrixPosition(m.matrixWorld).applyMatrix4(PS).z; }
     let j = k++; while (j > 0 && L.z[j - 1] > z) { L.z[j] = L.z[j - 1]; L.c[j] = L.c[j - 1]; L.o[j] = L.o[j - 1]; j--; } L.z[j] = z; L.c[j] = u.ic; L.o[j] = u.ob; idx += u.ic; }
   L.k = k; L.idx = idx; L.pass = GBQ.pass; L.cam = cam; return warm; }
@@ -1518,7 +1534,7 @@ function cdWarmBig(o, WB) {
 function gbPre(sc, cam) { 
   GBQ.pass++; if (!GBQ.live.size) return; let f = true; for (const bm of GBQ.live) { let p = bm.parent; while (p && p !== sc) p = p.parent; if (!p) continue; if (!gbList(bm, cam, f)) { bm.visible = bm.gbL.k > 0; f = false; } } } 
 function gbBefore(r, sc, cam) { const L = this.gbL; if (L.pass !== GBQ.pass || L.cam !== cam) gbList(this, cam, true); L.drawn = false; GBQ.cur = L; } 
-function gbAfter() { const L = this.gbL; GBQ.cur = null; if (L.drawn) renderer.info.render.triangles += (L.idx - L.all) / 3; } 
+function gbAfter() { const L = this.gbL; GBQ.cur = null; if (L.drawn) { renderer.info.render.triangles += (L.idx - L.all) / 3; GBQ.sk += L.sk / 3; } } 
 function gbHook() { 
   if (GBQ.gl) return; GBQ.fr = new THREE.Frustum(); GBQ.ps = new THREE.Matrix4(); GBQ.v = new THREE.Vector3(); const gl = GBQ.gl = renderer.getContext(), o = GBQ.o = gl.drawElements; GBQ.md = gl.getExtension('WEBGL_multi_draw');
   const sb = scene.onBeforeRender; scene.onBeforeRender = function (r, sc, cam, rt) { gbPre(sc, cam); return sb.call(this, r, sc, cam, rt); };
