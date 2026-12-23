@@ -1523,22 +1523,43 @@ function gbHook() {
   if (GBQ.gl) return; GBQ.fr = new THREE.Frustum(); GBQ.ps = new THREE.Matrix4(); GBQ.v = new THREE.Vector3(); const gl = GBQ.gl = renderer.getContext(), o = GBQ.o = gl.drawElements; GBQ.md = gl.getExtension('WEBGL_multi_draw');
   const sb = scene.onBeforeRender; scene.onBeforeRender = function (r, sc, cam, rt) { gbPre(sc, cam); return sb.call(this, r, sc, cam, rt); };
   gl.drawElements = function (m, c, t, off) { const L = GBQ.cur; if (L === null) return o.call(this, m, c, t, off); GBQ.cur = null; L.drawn = true; if (!L.k) return; if (L.k === 1) return o.call(this, m, L.c[0], t, L.o[0]); if (GBQ.md && GROUND_BATCH.multi) GBQ.md.multiDrawElementsWEBGL(m, L.c, 0, t, L.o, 0, L.k); else for (let i = 0; i < L.k; i++) o.call(this, m, L.c[i], t, L.o[i]); }; }
+
+const ART = { 
+  hunt: { sky: { e: .46, at: [0, .5, .82, 1] } },
+  augusta: { sky: { e: .46, at: [0, .55, .85, 1] }, water: [.34, 1] },
+  riviera: { sky: { e: .46, at: [0, .52, .84, 1] } },
+  osler: { sky: { e: .46, at: [0, .5, .82, 1] }, water: [.1, 1] },
+  pinevalley: { sky: { e: .46, at: [0, .4, .68, .88, 1] }, water: [.4, .7] },
+  countydown: { sky: { e: .46, at: [0, .36, .64, .82, .94, 1] } } };
+const ARTU = { w: { x: 0, y: 0, z: 0, w: 0 }, s: { x: 1, y: 1, z: 1 }, a: null, hook: false }; 
+const ART_FS0 = 'float aw=0.0; if(artW.x>0.0){ aw=smoothstep(0.015,0.07,c.b-c.g)*step(c.r,c.g+0.02); k*=1.0-aw; } '; 
+const ART_FS1 = 'if(aw>0.0){ float far=smoothstep(12.0,240.0,vD); vec3 wc=mix(c,artS,artW.x*far); vec2 q=vec2(vW.x*0.055+artW.z,vW.y*0.16+artW.z*0.35); float g1=sin(q.x*6.283+1.7*sin(q.y*3.1))*sin(q.y*6.283+1.3*sin(q.x*2.3)+artW.z*2.0); float g2=sin(q.x*17.0-artW.z*3.0+2.0*sin(q.y*5.0))*sin(q.y*15.0+1.1*sin(q.x*7.0)); wc*=1.0+0.07*step(0.25,g1)-0.05*step(0.35,-g1); wc=mix(wc,mix(artS,vec3(1.0),0.5),artW.y*0.55*smoothstep(0.80,0.88,g2)*smoothstep(0.0,0.5,g1+0.35)*smoothstep(260.0,60.0,vD)); c=mix(c,wc,aw); } '; 
+function artSky(cid, st) { const A = ART && ART[cid] && ART[cid].sky; if (!A) return st; const at = A.at; if (!at) return st; return Array.isArray(st[0]) ? st.map((q, i) => [at[i] != null ? at[i] : q[0], q[1]]) : st.map((c, i) => [at[i], c]); }
+function artApply(cid) { 
+  if (!ART) return; const A = ART[cid] || {}; ARTU.a = A; const W = A.water, sk = (COURSE_TINT && COURSE_TINT[cid] || {}).sky; ARTU.w.x = W ? W[0] : 0; ARTU.w.y = W ? W[1] : 0;
+  if (W && sk) { const c = new THREE.Color(Array.isArray(sk[0]) ? sk[Math.min(2, sk.length - 1)][1] : sk[2]); ARTU.s.x = c.r; ARTU.s.y = c.g; ARTU.s.z = c.b; }
+  if (!ARTU.hook) { ARTU.hook = true; const p = scene.onBeforeRender; scene.onBeforeRender = function (r, sc, cam, rt) { artFrame(cam); return p.call(this, r, sc, cam, rt); }; } }
+const _artV = new THREE.Vector3();
+function artFrame(cam) { 
+  const b = scene.background, A = ARTU.a, S = A && A.sky, t = RM ? 0 : (performance.now() / 1000) % 3600; ARTU.w.z = t * .05; if (!b || !b.isTexture) return;
+  if (!S) { if (b.repeat.y !== 1) { b.repeat.y = 1; b.offset.y = 0; } return; } cam.getWorldDirection(_artV); const tf = Math.tan(cam.fov * Math.PI / 360), h = Math.sqrt(Math.max(1e-6, 1 - _artV.y * _artV.y)), vh = .5 - .5 * _artV.y / h / tf, sp = S.e / (2 * tf); b.repeat.y = 1 / sp; b.offset.y = -vh / sp; }
+
 const GMATS = [];
-const TINT = { cid: null, cur: null, fk: 1, lk: null, apply(cid) { this.cid = cid; const t = COURSE_TINT && COURSE_TINT[cid]; SKY.draw(t ? t.sky : ['#8fc6ec', '#c9e2ef', '#ece9dc', '#f7eedb']); if (scene.fog) scene.fog.color.set(HOME_LOOK && HLOOK.on ? HOME_LOOK.fog : t ? t.fog : 0xece9dc); 
-  this.cur = new THREE.Vector3(...(t ? t.g : [1, 1, 1])); { const Lt = t && t.light; hemiL.color.set(Lt ? Lt.hemi : 0xfff3dc); hemiL.groundColor.set(Lt ? Lt.ground : 0x4f7d35); hemiL.intensity = Lt ? Lt.hi : .55; sun.color.set(Lt ? Lt.sun : 0xffe4b8); sun.intensity = Lt ? Lt.si : 1; if (LOOK_COURSE) { const P = Lt && Lt.pos || [-55, 110, -60]; sun.position.set(P[0], P[1], P[2]); this.fk = t && t.fk || 1; this.lk = [t && t.gx || [1, 1, 0], t && t.grm || [1, 1, 1], t && t.smul || [1, 1, 1], t && t.gall || [1, 1, 1]]; } }   for (const m of GMATS) { m.uniforms.gmul.value.copy(m.userData.gmulOwn || this.cur); if (LOOK_COURSE) lookU(m); } } }; 
+const TINT = { cid: null, cur: null, fk: 1, lk: null, apply(cid) { this.cid = cid; const t = COURSE_TINT && COURSE_TINT[cid]; SKY.draw(artSky(cid, t ? t.sky : ['#8fc6ec', '#c9e2ef', '#ece9dc', '#f7eedb'])); artApply(cid);  if (scene.fog) scene.fog.color.set(HOME_LOOK && HLOOK.on ? HOME_LOOK.fog : t ? t.fog : 0xece9dc); 
+  this.cur = new THREE.Vector3(...(t ? t.g : [1, 1, 1])); { const Lt = t && t.light; hemiL.color.set(Lt ? Lt.hemi : 0xfff3dc); hemiL.groundColor.set(Lt ? Lt.ground : 0x4f7d35); hemiL.intensity = Lt ? Lt.hi : .55; sun.color.set(Lt ? Lt.sun : 0xffe4b8); sun.intensity = Lt ? Lt.si : 1; if (LOOK_COURSE) { const P = Lt && Lt.pos || [-55, 110, -60]; sun.position.set(P[0], P[1], P[2]); this.fk = t && t.fk || 1; this.lk = [t && t.gx || [1, 1, 0], t && t.grm || [1, 1, 1], t && t.smul || [1, 1, 1], t && t.gall || [1, 1, 1]]; } }   for (const m of GMATS) { m.uniforms.gmul.value.copy(m.userData.gmulOwn || this.cur); if (LOOK_COURSE) lookU(m); if (m.uniforms.artW) { m.uniforms.artW.value = ARTU.w; m.uniforms.artS.value = ARTU.s; } } } }; 
 function lookU(m) { const L = TINT.lk; if (!L || !m.uniforms.gx) return; m.uniforms.gx.value.set(...L[0]); m.uniforms.grm.value.set(...L[1]); m.uniforms.smul.value.set(...L[2]); m.uniforms.gall.value.set(...L[3]); }  
 const LOOK_FS = 'if(gx!=vec3(1.0,1.0,0.0)||smul!=vec3(1.0)||gall!=vec3(1.0)){ float gw=smoothstep(0.02,0.12,c.g-max(c.r,c.b)); float sl=dot(c,vec3(0.299,0.587,0.114)); float sw=(1.0-gw)*smoothstep(0.6,0.74,sl)*smoothstep(0.04,0.1,c.r-c.b); vec3 a=c*gmul; float l=dot(a,vec3(0.299,0.587,0.114)); a=mix(vec3(l),a,gx.x)*gx.y; a=mix(a,a*grm,gx.z*smoothstep(0.56,0.4,l)); c=mix(c,a,gw); c=mix(c,c*smul,sw); c*=gall; } else '; 
 function groundMat(map, scale, cut) { 
   const m = new THREE.ShaderMaterial({
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { gmul: { value: new THREE.Vector3(1, 1, 1) }, morph: { value: 1 }, map: { value: null }, detail: { value: null }, uvScale: { value: new THREE.Vector2(1, 1) }, gmap: { value: null }, gbox: { value: new THREE.Vector4(0, 0, 0, 0) } }, LOOK_COURSE ? { gx: { value: new THREE.Vector3(1, 1, 0) }, grm: { value: new THREE.Vector3(1, 1, 1) }, smul: { value: new THREE.Vector3(1, 1, 1) }, gall: { value: new THREE.Vector3(1, 1, 1) } } : {}, cut ? { gcut: { value: new THREE.Vector4(0, 0, 0, 0) } } : {}]),
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { gmul: { value: new THREE.Vector3(1, 1, 1) }, morph: { value: 1 }, map: { value: null }, detail: { value: null }, uvScale: { value: new THREE.Vector2(1, 1) }, gmap: { value: null }, gbox: { value: new THREE.Vector4(0, 0, 0, 0) } }, LOOK_COURSE ? { gx: { value: new THREE.Vector3(1, 1, 0) }, grm: { value: new THREE.Vector3(1, 1, 1) }, smul: { value: new THREE.Vector3(1, 1, 1) }, gall: { value: new THREE.Vector3(1, 1, 1) } } : {}, ART ? { artW: { value: ARTU.w }, artS: { value: ARTU.s } } : {}, cut ? { gcut: { value: new THREE.Vector4(0, 0, 0, 0) } } : {}]),
     vertexShader: `uniform vec2 uvScale; uniform float morph; attribute float hc; ${cut ? 'uniform vec4 gcut; ' : ''}${GROUND_BATCH ? GB_VS[0] : ''}varying vec2 vUv; varying vec2 vW; varying float vD;
       #include <fog_pars_vertex>
       void main(){ vUv=uv*uvScale; vec3 p0=position; ${GROUND_BATCH ? GB_VS[1] : 'if(morph<0.9999) p0.z=mix(hc,position.z,morph);'} vec4 wp=modelMatrix*vec4(p0,1.0);${cut ? ' if(gcut.z>0.0&&abs(wp.x-gcut.x)<gcut.z&&abs(wp.z-gcut.y)<gcut.w) wp.y-=' + (AUGD && AUGD.GFC ? AUGD.GFC.drop : CD_FINE.drop).toFixed(2) + ';' : ''} vW=wp.xz; vec4 mvPosition=viewMatrix*wp; vD=-mvPosition.z; gl_Position=projectionMatrix*mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D map; uniform sampler2D detail; uniform sampler2D gmap; uniform vec4 gbox; uniform vec3 gmul; ${LOOK_COURSE ? 'uniform vec3 gx; uniform vec3 grm; uniform vec3 smul; uniform vec3 gall; ' : ''}varying vec2 vUv; varying vec2 vW; varying float vD;
+    fragmentShader: `uniform sampler2D map; uniform sampler2D detail; uniform sampler2D gmap; uniform vec4 gbox; uniform vec3 gmul; ${LOOK_COURSE ? 'uniform vec3 gx; uniform vec3 grm; uniform vec3 smul; uniform vec3 gall; ' : ''}${ART ? 'uniform vec4 artW; uniform vec3 artS; ' : ''}varying vec2 vUv; varying vec2 vW; varying float vD;
       #include <fog_pars_fragment>
-      void main(){ vec3 c; float ga=0.0; if(gbox.z>0.0){ vec2 gq=(vW-gbox.xy)/gbox.zw; if(gq.x>0.0&&gq.x<1.0&&gq.y>0.0&&gq.y<1.0){ vec4 gt=texture2D(gmap,vec2(gq.x,1.0-gq.y)); c=gt.rgb; ga=gt.a; } } if(ga<0.995){ vec3 m0=texture2D(map,vUv).rgb; c=ga>0.0?mix(m0,c,ga):m0; } float k=smoothstep(70.0,4.0,vD); if(k>0.002){ float d=texture2D(detail,vW*0.42).r; c*=mix(1.0,0.66+0.38*d,k); } ${LOOK_COURSE ? LOOK_FS : ''}if(gmul!=vec3(1.0)){ float gw=smoothstep(0.02,0.12,c.g-max(c.r,c.b)); c=mix(c,c*gmul,gw); } gl_FragColor=vec4(c,1.0);
+      void main(){ vec3 c; float ga=0.0; if(gbox.z>0.0){ vec2 gq=(vW-gbox.xy)/gbox.zw; if(gq.x>0.0&&gq.x<1.0&&gq.y>0.0&&gq.y<1.0){ vec4 gt=texture2D(gmap,vec2(gq.x,1.0-gq.y)); c=gt.rgb; ga=gt.a; } } if(ga<0.995){ vec3 m0=texture2D(map,vUv).rgb; c=ga>0.0?mix(m0,c,ga):m0; } float k=smoothstep(70.0,4.0,vD); ${ART ? ART_FS0 : ''}if(k>0.002){ float d=texture2D(detail,vW*0.42).r; c*=mix(1.0,0.66+0.38*d,k); } ${LOOK_COURSE ? LOOK_FS : ''}if(gmul!=vec3(1.0)){ float gw=smoothstep(0.02,0.12,c.g-max(c.r,c.b)); c=mix(c,c*gmul,gw); } ${ART ? ART_FS1 : ''}gl_FragColor=vec4(c,1.0);
       #include <fog_fragment>
       }`, fog: true
   });
