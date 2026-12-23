@@ -1,17 +1,17 @@
 {
- "aug.3dc5c484c7.js": {
+ "aug.3195008ae0.js": {
   "src": "src/js/aug.js",
   "same_lines": true,
-  "slimmed": false,
+  "slimmed": true,
   "bytes_src": 2205191,
-  "bytes": 2205191
+  "bytes": 501229
  },
- "countydown.e7a746776e.js": {
+ "countydown.6b10727eba.js": {
   "src": "src/js/countydown.js",
   "same_lines": true,
-  "slimmed": false,
-  "bytes_src": 2662780,
-  "bytes": 2662780
+  "slimmed": true,
+  "bytes_src": 2662865,
+  "bytes": 918844
  },
  "crew.2d3e83820b.js": {
   "src": "src/js/crew.js",
@@ -55,19 +55,19 @@
   "bytes_src": 96355,
   "bytes": 32092
  },
- "gm-holes.23e5b2dfd8.js": {
+ "gm-holes.8ce93d42f3.js": {
   "src": "src/js/gm-holes.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 395370,
-  "bytes": 243163
+  "bytes_src": 400961,
+  "bytes": 247618
  },
- "gm-home.30db894578.js": {
+ "gm-home.6773984a30.js": {
   "src": "src/js/gm-home.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 196218,
-  "bytes": 128013
+  "bytes_src": 196247,
+  "bytes": 128026
  },
  "gm-loop.ba29a69bab.js": {
   "src": "src/js/gm-loop.js",
@@ -83,12 +83,12 @@
   "bytes_src": 183003,
   "bytes": 121349
  },
- "gm-prof.d01f81c315.js": {
+ "gm-prof.c77f93f1eb.js": {
   "src": "src/js/gm-prof.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 41206,
-  "bytes": 37436
+  "bytes_src": 41367,
+  "bytes": 37581
  },
  "gm-scenery.c0b526311d.js": {
   "src": "src/js/gm-scenery.js",
@@ -111,12 +111,12 @@
   "bytes_src": 179751,
   "bytes": 145614
  },
- "hunt.735c0275a1.js": {
+ "hunt.ea5b281788.js": {
   "src": "src/js/hunt.js",
   "same_lines": true,
   "slimmed": true,
   "bytes_src": 1217813,
-  "bytes": 1215809
+  "bytes": 518883
  },
  "lab.baa5703882.js": {
   "src": "src/js/lab.js",
@@ -125,26 +125,26 @@
   "bytes_src": 1194836,
   "bytes": 1194771
  },
- "osler.5e2fb1322c.js": {
+ "osler.1fb5710e39.js": {
   "src": "src/js/osler.js",
   "same_lines": true,
   "slimmed": true,
   "bytes_src": 2932236,
-  "bytes": 2931240
+  "bytes": 694226
  },
- "pinevalley.492cf6549f.js": {
+ "pinevalley.f4eff9bb82.js": {
   "src": "src/js/pinevalley.js",
   "same_lines": true,
-  "slimmed": false,
+  "slimmed": true,
   "bytes_src": 3319466,
-  "bytes": 3319466
+  "bytes": 2434660
  },
- "riviera.a2d1568ea0.js": {
+ "riviera.50c671c410.js": {
   "src": "src/js/riviera.js",
   "same_lines": true,
-  "slimmed": false,
+  "slimmed": true,
   "bytes_src": 2272989,
-  "bytes": 2272989
+  "bytes": 719335
  },
  "season.aa49d061c7.js": {
   "src": "src/js/season.js",

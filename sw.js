@@ -43,6 +43,7 @@ self.addEventListener('fetch', e => {
       e.respondWith((async () => { const hit = await (await caches.open(CACHE)).match(full, IV); if (!hit) { e.waitUntil(keepFirst(full).catch(() => {})); return fetch(q); }
         const buf = await hit.arrayBuffer(), len = buf.byteLength, m = /bytes=(\d*)-(\d*)/.exec(rg) || ['', '0', '']; const a = m[1] === '' ? Math.max(0, len - +m[2]) : +m[1], b = m[1] === '' || m[2] === '' ? len - 1 : Math.min(+m[2], len - 1);
         return new Response(buf.slice(a, b + 1), { status: 206, headers: { 'Content-Type': 'audio/mp4', 'Content-Range': `bytes ${a}-${b}/${len}`, 'Content-Length': String(b - a + 1), 'Accept-Ranges': 'bytes' } }); })()); return; }
+    if (/^\/[a-z]+-later\.[0-9a-f]{10}\.dat$/.test(u.pathname)) { e.respondWith(caches.match(u.origin + u.pathname, IV).then(h => h || fetch(q))); return; } /* LATER_DATA: the holes' later data: kept by the page itself (Cache Storage later-1) */
     if (HASHED.test(u.pathname)) { e.respondWith(keepFirst(u.origin + u.pathname)); return; }
     if (u.pathname === '/manifest.webmanifest' || u.pathname.startsWith('/icons/')) { e.respondWith(fetch(q).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(k => k.put(q, c)); } return r; }).catch(() => caches.match(q, IV).then(h => h || Response.error()))); return; }
     return; /* anything else (healthz, /mp/stats, sw.js): straight to the network */

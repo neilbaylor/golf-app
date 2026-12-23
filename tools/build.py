@@ -20,14 +20,34 @@ def slim(name, data):
     assert r.returncode == 0 and r.stdout, name + ': ' + r.stderr.decode()[-400:]
     return r.stdout
 
+LATER_DATA = True # (Neil 22 Dec) the long strings of every hole but a course's first leave its script for <course>-later.<hash>.dat, fetched after the page is up (gm-holes LTR). False = whole scripts
+LATER = {'countydown': 'countydown', 'osler': 'osler', 'pinevalley': 'pinevalley', 'riviera': 'riviera', 'aug': 'augusta', 'hunt': 'hunt'} # script name: course id
+LATER_MIN = 3000
+DAT = re.compile(r'^([a-z]+-later)\.([0-9a-f]{10})\.dat$')
+def later(name, data):
+    """(the script with marks, the strings one a line): hole n's strings are the marks in its own part of the data"""
+    s = data.decode('utf-8'); out = []; at = 0; L = []; tok = re.compile(r'"((?:[^"\\]|\\.)*)"(:?)')
+    regs = [(m.end() - 1, json.JSONDecoder().raw_decode(s, m.end() - 1)[1]) for m in re.finditer(r'(?:const P = |const [A-Z]+_HOLES = |\}\)\(|\["[a-z]+"\] = )\{(?="\d+L?":\{)', s)]
+    assert len(regs) == (1 if name == 'countydown' else 2), (name, len(regs))
+    for a, z in regs:
+        hole = None
+        for m in tok.finditer(s, a, z):
+            if m[2] and re.fullmatch(r'\d+L?', m[1]) and re.match(r'\{"(?:HOLE|u0)"', s[m.end():m.end() + 8]): hole = m[1]
+            elif not m[2] and len(m[1]) >= LATER_MIN and hole != '1':
+                assert hole and '@@' not in m[1][:2]; v = json.loads('"' + m[1] + '"'); assert '\n' not in v; out.append(s[at:m.start()]); out.append(f'"@@{len(L)}@@"'); at = m.end(); L.append((m[0], v))
+    out.append(s[at:]); r = ''.join(out); back = re.sub(r'"@@(\d+)@@"', lambda m: L[int(m[1])][0], r); assert back == s, name + ': later() is not reversible'
+    return r.encode('utf-8'), '\n'.join(v for _, v in L).encode('utf-8')
+
 def build(check=False):
     page = open(os.path.join(SRC, 'index.html'), encoding='utf-8').read()
-    out = {}; smap = {}
+    out = {}; smap = {}; dats = {}; lj = os.path.join(ROOT, 'tools', 'later.json')
     for fn in sorted(os.listdir(os.path.join(SRC, 'js'))):
         if not fn.endswith('.js'): continue
         name = fn[:-3]; raw = open(os.path.join(SRC, 'js', fn), 'rb').read(); data = slim(fn, raw)
+        if LATER_DATA and name in LATER: data, dat = later(name, data); lk = f'{name}-later'; dats[lk] = (hashlib.sha256(dat).hexdigest()[:10], dat); page = page.replace(f'%%{lk}%%', f'{lk}.{dats[lk][0]}.dat')
         h = hashlib.sha256(data).hexdigest()[:10]; out[f'{name}.{h}.js'] = data; smap[f'{name}.{h}.js'] = {'src': f'src/js/{fn}', 'same_lines': True, 'slimmed': data != raw, 'bytes_src': len(raw), 'bytes': len(data)}
         page = page.replace(f'%%{name}%%', f'{name}.{h}.js')
+    if not LATER_DATA: page = re.sub(r'%%[a-z]+-later%%', '', page)
     mus = {}
     mdir = os.path.join(SRC, 'music')
     for fn in sorted(os.listdir(mdir)) if os.path.isdir(mdir) else []:
@@ -41,6 +61,12 @@ def build(check=False):
     missing = used - set(out); assert not missing, missing
     mused = set(re.findall(r'music/([a-z0-9-]+\.[0-9a-f]{10}\.m4a)', page)); assert not (mused - set(mus)), mused - set(mus)
     if check: print('build check ok:', len(used), 'files,', len(mused), 'music'); return
+    was = json.load(open(lj)) if os.path.exists(lj) else {}; now = {k: [h] + [x for x in was.get(k, []) if x != h][:1] for k, (h, _) in dats.items()} # (the version before stays: a tab opened before a deploy may still ask for it)
+    for k, (h, dat) in dats.items(): open(os.path.join(ROOT, f'{k}.{h}.dat'), 'wb').write(dat)
+    for f in os.listdir(ROOT):
+        m = DAT.match(f)
+        if m and m[2] not in now.get(m[1], []): os.remove(os.path.join(ROOT, f))
+    open(lj, 'w').write(json.dumps(now, indent=1) + '\n')
     md = os.path.join(ROOT, 'music'); os.makedirs(md, exist_ok=True)
     for k in mused:
         p = os.path.join(md, k)

@@ -688,7 +688,27 @@ function* labSawSceneryG() {
     for (let i = 0; i < 8 * (I.n || 1500) && items.length < (I.n || 1500); i++) { const a = Rf() * 6.2832, rr = I.r * (.5 + Math.sqrt(Rf()) * .4), u = I.c[0] + Math.cos(a) * rr, v = I.c[1] + Math.sin(a) * rr; if (!inPoly(u, v, I.poly)) continue;
       const sz = .34 + Rf() * .16, p = W(u, v, groundHeight(u, v) + .05 + Rf() * .25); ef.set(0, Rf() * 3, 0); qf.setFromEuler(ef); items.push({ p, m: new THREE.Matrix4().compose(p, qf, new THREE.Vector3(sz, sz, sz)), c: new THREE.Color(pal[(Rf() * pal.length) | 0]), r: .5 }); }
     if (items.length) cullInst(fg, new THREE.MeshBasicMaterial({ map: tex, alphaTest: .5, side: THREE.DoubleSide }), items, { ud: { tuft: true }, hideBeyond: 260 }); } }
-function normHole(j, course) { if (j._norm) return j._norm; if (OSL_AER_FIX && course === 'osler' && !j._afx) oslAfx(j);  if (OSL_PC_PINES && course === 'osler' && !j._pcp) oslPcPines(j); 
+const LTR = { d: {}, st: {}, done: new Set(), on: null, t: 0, log: [], need: '' }; 
+const ltrOf = cid => (window.__later && window.__later[cid]) || ''; 
+function ltrLoad(cid) { 
+  const u = ltrOf(cid); let S = LTR.st[cid]; if (!u || LTR.d[cid] || (S && (S.on || performance.now() < S.next))) return; if (!S) S = LTR.st[cid] = { n: 0, next: 0, on: false }; S.on = true; const t0 = performance.now();
+  (async () => { let c = null, own = true, t = null; try { c = await caches.open('later-1'); } catch (e) {} const hit = c && await c.match(u).catch(() => null); if (hit) t = await hit.text();
+    if (!t) { own = false; const r = await fetch(u); if (r.status === 404) S.gone = true; if (!r.ok) throw new Error('HTTP ' + r.status); t = await r.text(); if (c) try { await c.put(u, new Response(t, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } })); const k = u.split('.')[0]; for (const q of await c.keys()) { const p = new URL(q.url).pathname.slice(1); if (p !== u && p.split('.')[0] === k) await c.delete(q); } } catch (e) {} }
+    LTR.d[cid] = t.split('\n'); LTR.log.push(cid + (own ? ' from this device ' : ' ' + (t.length / 1e6).toFixed(1) + ' MB ') + Math.round(performance.now() - t0) + ' ms'); })()
+    .catch(e => { S.n++; S.next = performance.now() + Math.min(30000, 750 * Math.pow(2, S.n)); LTR.log.push(cid + ' ' + (e && e.message)); if (S.gone && S.n > 1 && LTR.need === cid) try { if (!sessionStorage.getItem('tp_ltr')) { sessionStorage.setItem('tp_ltr', '1'); location.reload(); } } catch (x) {} }).finally(() => { S.on = false; }); } 
+const ltrHas = (cid, n) => n === 1 || !ltrOf(cid) || !!LTR.d[cid]; 
+function ltrWait(cid, n) { if (ltrHas(cid, n)) return false; LTR.need = cid; ltrLoad(cid); return true; } 
+function ltrLight(cid, n, j) { 
+  const k = cid + ':' + n; if (n === 1 || !ltrOf(cid) || LTR.done.has(k)) return false; const D = LTR.d[cid]; if (!D) return true; const rx = cid === 'countydown' ? /^@@(\d+)@@$/ : /@@(\d+)@@/, seen = new Set();
+  const w = o => { if (!o || typeof o !== 'object' || seen.has(o)) return; seen.add(o); if (Array.isArray(o) && typeof o[0] === 'number') return; for (const p of Object.keys(o)) { const v = o[p]; if (typeof v === 'string') { const m = rx.exec(v); if (m) { if (D[+m[1]] === undefined) throw new Error('LATER_DATA ' + k + ' ' + m[1]); o[p] = v.replace(m[0], () => D[+m[1]]); } } else w(v); } };
+  w(j); const F = window.FG_DATA && window.FG_DATA[cid]; if (F) { w(F[n]); w(F[n + 'L']); } LTR.done.add(k); return false; }
+function ltrSync(cid, n) { 
+  if (ltrHas(cid, n)) return; const u = ltrOf(cid); for (let i = 0; i < 3 && !LTR.d[cid]; i++) try { const x = new XMLHttpRequest(); x.open('GET', u, false); x.send(); if (x.status === 200) { LTR.d[cid] = x.responseText.split('\n'); LTR.log.push(cid + ' with the page'); const t = x.responseText; caches.open('later-1').then(c => c.match(u).then(h => h || c.put(u, new Response(t)))).catch(() => {}); } } catch (e) {} if (!LTR.d[cid]) { try { window.__splitFail(); } catch (e) {} throw new Error('LATER_DATA: no data for ' + cid); } }
+function ltrAhead() { 
+  if (LTR.t || !window.__later) return; const go = () => { LTR.t = 0; if (INTRO.on || BOOT_HOLD || (BOOT_REHEARSE && !ROUND.auto && window.__rehMs === undefined)) { LTR.t = setTimeout(go, 400); return; }  let c = CID, calm = false; try { if (MENU.on) c = MENU.course || CID; calm = !BOOT_HOLD && !INTRO.on && SW.phase === 'idle' && G.view !== 'flight' && !document.hidden; } catch (e) {} const L = [c, ...Object.keys(window.__later)].filter(k => COURSE_DEF[k] && !COURSE_DEF[k].dev && ltrOf(k) && !LTR.d[k]); if (!L.length) return; const busy = Object.keys(LTR.st).some(k => LTR.st[k].on);
+    if (!busy && (L[0] === c || calm)) ltrLoad(L[0]); LTR.t = setTimeout(go, L[0] === c && !busy ? 1500 : 4000); }; LTR.t = setTimeout(go, 1200); }
+const HCARD = (j, course) => { const n = j.HOLE.n, card = (course === 'hunt' && HUNT_CARD[n]) || {}; return Object.assign({ n, par: card.par ?? j.HOLE.par, yds: j.HOLE.yds || Math.floor(j.lenYds), hcp: card.hcp ?? j.HOLE.hcp }, j.HOLE.name ? { name: j.HOLE.name } : {}, course === 'hunt' && H4_TIPS && HUNT_TIPS[n] ? { yds: HUNT_TIPS[n].yds } : {}); }; 
+function normHole(j, course) { if (j._norm) return j._norm; if (ltrLight(course, j.HOLE.n, j)) return { HOLE: HCARD(j, course) };  if (OSL_AER_FIX && course === 'osler' && !j._afx) oslAfx(j);  if (OSL_PC_PINES && course === 'osler' && !j._pcp) oslPcPines(j); 
   const n = j.HOLE.n, card = (course === 'hunt' && HUNT_CARD[n]) || {}, m = j.meta || {}, B = m.bluff && m.bluff.lip ? m.bluff : null, TB = { white: 1, fir: 2, yellow: 3, ...(TUT_SCENE ? { pink: 5, plum: 6, orange: 11, gold: 12 } : {}) } , BC = ['pink', 'magenta', 'white', 'coral', 'blush', 'crimson']; if (LAB_AUTUMN && j.LAB && j.LAB.autumn && j.LAB.autumn.pal) Object.keys(j.LAB.autumn.pal).forEach((k, i) => { if (!(k in TB)) TB[k] = 60 + i; }); 
   const d = { course, osm: true,
     HOLE: Object.assign({ n, par: card.par ?? j.HOLE.par, yds: j.HOLE.yds || Math.floor(j.lenYds), hcp: card.hcp ?? j.HOLE.hcp }, j.HOLE.name ? { name: j.HOLE.name } : {}), 
@@ -760,6 +780,7 @@ function mkBluff(B, hAt, H) {
   return { P, L, past, at, band, lakeY: B.lakeY != null ? B.lakeY : lo - .45, mid: at(L / 2), n: N[m], tw: B.tw || null, sw: B.sw || null }; } 
 function holeMeta(d) { return d.HOLE; } 
 function* holeAUGDg(cid, n) { 
+  while (ltrWait(cid, n)) yield HATCH_WAIT; 
   if (CD_ON && cid === 'countydown') return typeof CD_HOLES !== 'undefined' && CD_HOLES[n] ? yield* buildDataHoleG(normHole(CD_HOLES[n], 'countydown')) : null; 
   if (PV_LIVE && cid === 'pinevalley') while (typeof PV_HOLES === 'undefined') { if (window.__pvLoad) window.__pvLoad(); yield HATCH_WAIT; } 
   if (PV_LIVE && cid === 'pinevalley') return PV_HOLES[n] ? yield* buildDataHoleG(normHole(PV_HOLES[n], 'pinevalley')) : null; 
@@ -770,10 +791,12 @@ function* holeAUGDg(cid, n) {
   if (cid === 'tut') return TUT_HOLES && TUT_HOLES[n] ? yield* buildDataHoleG(normHole(TUT_HOLES[n], 'tut')) : null;
   if (cid === 'lab') return LAB_HOLES && LAB_HOLES[n] ? yield* buildDataHoleG(normHole(LAB_HOLES[n], 'lab')) : null; 
   if (cid === 'augusta') while (typeof AUG_HOLES === 'undefined') { window.__augLoad(); yield HATCH_WAIT; } 
+  if (cid === 'augusta' && AUG_HOLES[n]) ltrLight(cid, n, AUG_HOLES[n]); 
   if (cid === 'augusta') return AUG_HOLES[n] ? yield* buildDataHoleG(Object.assign({ course: 'augusta', osm: true }, AUG_HOLES[n])) : null;
   if (H1_DATA && n === 1 && cid === 'hunt') return yield* buildDataHoleG(normHole(HUNT_H1D, 'hunt')); 
   return HUNT_HOLES[n] ? yield* buildDataHoleG(normHole(HUNT_HOLES[n], cid)) : null; }
 function holeAUGD(cid, n) { 
+  ltrSync(cid, n); if (cid === 'augusta' && AUG_HOLES[n]) ltrLight(cid, n, AUG_HOLES[n]); 
   if (CD_ON && cid === 'countydown') return typeof CD_HOLES !== 'undefined' && CD_HOLES[n] ? buildDataHole(normHole(CD_HOLES[n], 'countydown')) : null; 
   if (PV_LIVE && cid === 'pinevalley') return typeof PV_HOLES !== 'undefined' && PV_HOLES[n] ? buildDataHole(normHole(PV_HOLES[n], 'pinevalley')) : null; 
   if (RIV_LIVE && cid === 'riviera') return RIV_HOLES[n] ? buildDataHole(normHole(RIV_HOLES[n], 'riviera')) : null; 
