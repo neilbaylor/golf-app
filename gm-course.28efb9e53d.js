@@ -423,7 +423,9 @@ const inkFor = (mat, inst) => inst && mat === inkMat ? inkMatI : mat;
 
 
 const HOME_FPS = 30;
-const hfpsOK = now => { if (!HOME_FPS) return true; if (now - hfpsOK.t < 1000 / HOME_FPS - 2) return false; hfpsOK.t = now; return true; };
+const HOME_NO_BLANK = { on: true, d: false, n: 0 }; 
+const cvTouched = () => { HOME_NO_BLANK.d = true; };
+const hfpsOK = now => { if (!HOME_FPS) return true; const B = HOME_NO_BLANK, due = now - hfpsOK.t >= 1000 / HOME_FPS - 2; if (!due && !(B.on && B.d)) return false; if (!due) B.n++; B.d = false; hfpsOK.t = now; return true; };
 __SP.$a72d3ddb = () => { hfpsOK.t = -1e9;
 }; 
 const INK_MIN = { px: 1 };  

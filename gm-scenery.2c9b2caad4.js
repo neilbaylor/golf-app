@@ -1069,13 +1069,13 @@ function shaderWarm() { if (!SHADER_WARM || shaderWarm.done) return; shaderWarm.
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2));
     const o = new THREE.Mesh(g, m), sc = new THREE.Scene(); o.frustumCulled = false; sc.fog = scene.fog; sc.add(o); const t0 = performance.now();
     if (SHADER_WARM_LIT) { const W = [o]; if (SHADER_WARM_HUNT) { const gc = g.clone(); gc.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3)); const lk = new THREE.Mesh(gc, lakeMat()),  fo = new THREE.Mesh(g, fountainMat(t1)); lk.frustumCulled = fo.frustumCulled = false; W.push(lk, fo); } if (SHADER_WARM_PLAY) for (const w of W) SWP.objs.push(w);  const AL = ASYNC_COMPILE ? acKick(W) : null; if (AL && AL.length) return acWait(AL).then(() => { const t2 = performance.now(); try { warmLit(W); for (const w of W) SHADER_KEEP.push(w.material); } catch (e) { console.error(e); } shaderWarm.ms = performance.now() - t2; swpFirst(); });   warmLit(W); for (const w of W) SHADER_KEEP.push(w.material); swpFirst(); }  
-    else { renderer.compile(sc, camera); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(sc, camera); renderer.setScissorTest(false); SHADER_KEEP.push(m); } shaderWarm.ms = performance.now() - t0; 
+    else { renderer.compile(sc, camera); cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(sc, camera); renderer.setScissorTest(false); SHADER_KEEP.push(m); } shaderWarm.ms = performance.now() - t0; 
   } catch (e) { console.error(e); } }
 const SHADER_WARM_LIT = true; 
 const SHADER_WARM_HUNT = true;  
 function warmLit(objs) { 
   const top = scene.children.map(c => [c, c.visible]); for (const c of scene.children) if (!c.isLight) c.visible = false; for (const o of objs) scene.add(o);
-  try { renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); } finally { for (const o of objs) scene.remove(o); for (const [c, v] of top) c.visible = v; renderer.setScissorTest(false); } }
+  try { cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); } finally { for (const o of objs) scene.remove(o); for (const [c, v] of top) c.visible = v; renderer.setScissorTest(false); } }
 const lakeMat = () => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }); 
 
 const FOUNT_T = { value: 0 }; 

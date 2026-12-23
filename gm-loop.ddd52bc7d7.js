@@ -78,13 +78,13 @@ __SP.HOLESYS = () => ((() => {
     const fitB = function* () { let k = 0; while (k < R.length) { const cap = WARM_FIT.rate > 0 ? Math.max(1.5e5, Math.min(WARM_SPLIT, WARM_FIT.ms / WARM_FIT.rate)) : Math.min(WARM_SPLIT, WARM_KEEP && WARM_KEEP.first ? WARM_KEEP.first : 5e5);  const b = []; let n = 0; while (k < R.length && (!b.length || n + R[k][1] <= cap)) { b.push(R[k][0]); n += R[k][1]; k++; } yield [b, n]; } }; 
     for (const it of (WARM_FIT.on ? fitB() : B.map(b => [b, 0]))) { const batch = it[0]; yield; WARM_N++; const tW = performance.now(); const on = new Set(batch), top = scene.children.map(o => [o, o.visible]), saved = []; for (const o of scene.children) if (!o.isLight) o.visible = false; scene.add(grp);
       const W1 = WARM1_ALL || (CD_WARM1 && grp.userData.cdW1) ? [] : null, WB = CD_WARM_BIG && W1 && grp.userData.cdW1 ? [] : null;  grp.traverse(o => { saved.push([o, o.visible, o.frustumCulled]); const r = o.isMesh || o.isLine || o.isPoints || o.isSprite; o.visible = !r || on.has(o); o.frustumCulled = false; if (W1 && o.isInstancedMesh && o.count > 1) { W1.push([o, o.count]); o.count = 1; } if (WB) cdWarmBig(o, WB); });  
-      try { if (WB) GBQ.w1 = true; renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); } catch (e) {}
+      try { if (WB) GBQ.w1 = true; cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); } catch (e) {}
       finally { GBQ.w1 = false; if (WB) for (const [g, s0, c0] of WB) g.setDrawRange(s0, c0); if (W1) for (const [o, c] of W1) o.count = c; for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; } scene.remove(grp); for (const [o, v] of top) o.visible = v; renderer.setScissorTest(false); }
       if (WARM_FIT.on && it[1] > 2e5) { const r = (performance.now() - tW) / it[1]; WARM_FIT.rate = WARM_FIT.rate ? Math.max(r, WARM_FIT.rate * .7 + r * .3) : r; if (WARM_KEEP && performance.now() - WARM_KEEP.at > 2000) { WARM_KEEP.at = performance.now(); try { localStorage.setItem(WARM_KEEP.key, String(WARM_FIT.rate)); } catch (e) {} }  } } } 
   function warm(grp) { WARM_N += 100; 
     const top = scene.children.map(o => [o, o.visible]), saved = []; for (const o of scene.children) if (!o.isLight) o.visible = false; scene.add(grp);
     const W1 = WARM1_ALL || (CD_WARM1 && grp.userData.cdW1) ? [] : null, WB = CD_WARM_BIG && W1 && grp.userData.cdW1 ? [] : null;  grp.traverse(o => { saved.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; if (W1 && o.isInstancedMesh && o.count > 1) { W1.push([o, o.count]); o.count = 1; } if (WB) cdWarmBig(o, WB); });  
-    try { if (WB) GBQ.w1 = true; renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); } catch (e) {}
+    try { if (WB) GBQ.w1 = true; cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); } catch (e) {}
     finally { GBQ.w1 = false; if (WB) for (const [g, s0, c0] of WB) g.setDrawRange(s0, c0); if (W1) for (const [o, c] of W1) o.count = c; for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; } scene.remove(grp); for (const [o, v] of top) o.visible = v; renderer.setScissorTest(false); } }
   function dispose(grp) { 
     const G0 = new Set(), M0 = new Set(), T0 = new Set(), tex = t => { if (t && t.isTexture && !SHARED.has(t) && !T0.has(t)) { T0.add(t); t.dispose(); } };
@@ -177,7 +177,7 @@ __SP.HOLESYS = () => ((() => {
     const J = ASTCM.job; if (J.dead || J === cur) { try { ASTCM.it.return(); } catch (e) {} ASTCM.it = null; return false; }  let r; try { r = ASTCM.it.next(); ASTCM.warm = true; } catch (e) { console.error(e); ASTCM.off = 'error'; r = { done: true }; } if (r.done) ASTCM.it = ASTCM.job = null; return true; }
   function warmOne(HD) { if (!HD.v || !HD.v.HS || !HD.v.HS.group || HD === cur) return; HD.warmed = true; const cg = HS.group, cv = cg.visible, off = [];
     try { within(HD, () => { const g = HS.group, W1 = CD_WARM1 && g.userData.cdW1 ? [] : null; g.traverse(o => { if (o.frustumCulled && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) { o.frustumCulled = false; off.push(o); } if (W1 && o.isInstancedMesh && o.count > 1) { W1.push([o, o.count]); o.count = 1; } }); cg.visible = false; scene.add(g); 
-        try { renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); } finally { renderer.setScissorTest(false); scene.remove(g); cg.visible = cv; for (const o of off) o.frustumCulled = true; if (W1) for (const [o, c] of W1) o.count = c; } }); } catch (e) { console.error(e); } }
+        try { cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); } finally { renderer.setScissorTest(false); scene.remove(g); cg.visible = cv; for (const o of off) o.frustumCulled = true; if (W1) for (const [o, c] of W1) o.count = c; } }); } catch (e) { console.error(e); } }
   
   const GLD = { it: null, HD: null, to: 0, ms: 50, bg: 5 }; 
   const glGone = t => { const im = t && t.image; return !!im && (im.__direct === null || (!im.data && (im.width === 0 || im.height === 0))); }; 
@@ -276,7 +276,7 @@ function measure() {
   RECT.ctrls = ['#dialWrap', '#strike', '#strikeCap', '#clubBtn', '#mini', '#knobPick'].map(q => { const r = $(q).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top - ty, bottom: r.bottom - ty, width: r.width, height: r.height }; });
   RECT.ctrlT = Math.min(...RECT.ctrls.slice(0, 5).filter(r => r.height > 0).map(r => r.top));
   RECT.distB = $('#dist').getBoundingClientRect().bottom; RECT.hudB = Math.max($('#tr').getBoundingClientRect().bottom, $('#dist').getBoundingClientRect().bottom, $('#player').getBoundingClientRect().top + 138 * UIS.s); if (TUT_CAM && TUT_ON && window.__TUTOR && __TUTOR.topB) { RECT.hudB = Math.max(RECT.hudB, __TUTOR.topB); RECT.distB = Math.max(RECT.distB, __TUTOR.topB); }  RECT.app = app.getBoundingClientRect(); RECT.canvas = canvas.getBoundingClientRect(); const s = app.classList.contains('swinging') ? 1.06 : 1, d = dial.getBoundingClientRect(); RECT.dialTop = d.top - ty + d.height * (1 - 1 / s) / 2; }
-function resize() { measure(); sizeTrTop(); const r = RECT.app; renderer.setSize(r.width, r.height, false); grain.size(r.width, r.height); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); if (DESK_FULL) { if (DESK_FULL.on && DESK_FULL.lift) camera.setViewOffset(r.width, r.height, 0, r.height * DESK_FULL.lift, r.width, r.height); else if (camera.view && camera.view.enabled) camera.clearViewOffset(); }  sizeTrail(); }
+function resize() { measure(); sizeTrTop(); const r = RECT.app; renderer.setSize(r.width, r.height, false); cvTouched();  grain.size(r.width, r.height); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); if (DESK_FULL) { if (DESK_FULL.on && DESK_FULL.lift) camera.setViewOffset(r.width, r.height, 0, r.height * DESK_FULL.lift, r.width, r.height); else if (camera.view && camera.view.enabled) camera.clearViewOffset(); }  sizeTrail(); }
 const deskLift = () => DESK_FULL && DESK_FULL.on && DESK_FULL.lift ? 2 * DESK_FULL.lift : 0; 
 __SP.$88aa3fc8 = () => { window.addEventListener('resize', resize);
 };
@@ -379,7 +379,7 @@ function fpsCap(now) {
 function scCeil(now) { const F = SC.ceil; if (!F) return false; let k = ''; try { k = CID + ':' + (glPR + .25); } catch (e) { return false; } const f = F[k]; return !!f && f.n >= SCALE_CEIL.tries && now - f.t < SCALE_CEIL.retry; } 
 function scCalm() { try { if (MENU.on || FLY.on || SW.phase !== 'idle') return false; if (G.view !== 'flight') return true; if (SCALE_UP_NOCARD) return false; const r = SC.resEl || (SC.resEl = $('#result')); return !!r && !r.hidden; } catch (e) { return false; } } const SCALE_UP_NOCARD = true;  
 
-function applyPendingPR() { if (PR_FORCE) { SC.pending = 0; return; } if (SC.pending && SC.pending !== glPR) { try { (SC.log || (SC.log = [])).push([Math.round(performance.now() / 1000), glPR, SC.pending, MENU.on ? 'home' : G.view]); if (SC.log.length > 30) SC.log.shift(); } catch (e) {}  glPR = SC.pending; if (FPS_CAP) SC.since = 0;  if (SCALE_STEADY) SC.chN = 0;  renderer.setPixelRatio(glPR); if (PR_REMEMBER && !MENU.on && !(FPS_CAP && SC.cap && SC.cap.probe)) try { localStorage.setItem('tp_pr', String(glPR)); } catch (e) {}  if (grain.size && RECT.app) grain.size(RECT.app.width, RECT.app.height); } SC.pending = 0; }
+function applyPendingPR() { if (PR_FORCE) { SC.pending = 0; return; } if (SC.pending && SC.pending !== glPR) { try { (SC.log || (SC.log = [])).push([Math.round(performance.now() / 1000), glPR, SC.pending, MENU.on ? 'home' : G.view]); if (SC.log.length > 30) SC.log.shift(); } catch (e) {}  glPR = SC.pending; if (FPS_CAP) SC.since = 0;  if (SCALE_STEADY) SC.chN = 0;  renderer.setPixelRatio(glPR); cvTouched();  if (PR_REMEMBER && !MENU.on && !(FPS_CAP && SC.cap && SC.cap.probe)) try { localStorage.setItem('tp_pr', String(glPR)); } catch (e) {}  if (grain.size && RECT.app) grain.size(RECT.app.width, RECT.app.height); } SC.pending = 0; }
 __SP._sk = () => (new THREE.Vector3());
 __SP._skO = () => (new THREE.Vector3());
 function skyHidden() { 
@@ -599,7 +599,7 @@ __SP.$0129ef4f = () => { for (const a of [tracer.geometry.attributes.position, t
 }; 
 __SP.$24b8b0ba = () => { (function warmUp() { 
   const saved = []; scene.traverse(o => { saved.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
-  try { renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); renderer.render(grain.sc, grain.cam); } catch (e) {}
+  try { cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); renderer.render(grain.sc, grain.cam); } catch (e) {}
   finally { for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; } renderer.setScissorTest(false); renderer.clear(); } })();
 };
 __SP.$df48ef19 = () => { requestAnimationFrame(frame);
