@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""MR_LOOK (Neil 23 Dec 15:23, his Android tablet: the ground up close black with ?maps, far ground right; no GL error): the ready-made map's sharpest level goes up in several pieces, the smaller ones in one, and only the sharpest was black.
+After a map is sent, a 32 x 32 grid of it is drawn off screen from each of its three sharpest levels and compared, band by band, with the map's own small picture. If it's wrong the map is sent another way: (0) texStorage2D and pieces, as
+before; (1) texStorage2D, each level whole; (2) compressedTexImage2D, each level whole. If none works, maps are off on this device and the game paints them, as without ?maps. The way that works is kept (localStorage tp_maps_how, with the
+browser's version) and checked on the first three maps of it, then trusted. ?prof says which, and names the graphics chip. false = as v2.37. Idempotent."""
+import os, re
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+def edit(f, a, b):
+    p = os.path.join(R, f); s = open(p, encoding='utf-8').read()
+    if b in s: return
+    assert s.count(a) == 1, (f, s.count(a), a[:100]); open(p, 'w', encoding='utf-8').write(s.replace(a, b))
+C = 'src/js/gm-scenery.js'
+edit(C, "function* akUp(t) { /* the kept blocks into texture t; true: done */", r"""const MR_LOOK = true; /* MR_LOOK (Neil 23 Dec): a map sent to the GPU is looked at, and sent another way if it came out wrong. false = as v2.37 */
+const MRH = { how: null, n: 0, log: [], prog: null, gl: null, gpu: '' }; /* MR_LOOK: the way maps are sent here (0-2, 3: none works), maps checked with it, for ?prof */
+const mrUA = () => { const m = /(Chrome|Version|Firefox)\/(\d+)/.exec(navigator.userAgent); return m ? m[1] + m[2] : navigator.userAgent.slice(-40); };
+function mrHow() { if (MRH.how === null) { MRH.how = 0; try { const o = JSON.parse(localStorage.getItem('tp_maps_how') || 'null'); if (o && o.ua === mrUA() && o.how >= 0 && o.how <= 3) { MRH.how = o.how; MRH.n = o.n | 0; } } catch (e) {} } return MRH.how; }
+function mrHowKeep() { try { localStorage.setItem('tp_maps_how', JSON.stringify({ ua: mrUA(), how: MRH.how, n: MRH.n })); } catch (e) {} }
+const MR_LVS = '#version 300 es\nout vec2 v; void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); v = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }', MR_LFS = '#version 300 es\nprecision highp float; uniform sampler2D t; uniform float l; in vec2 v; out vec4 o; void main() { o = vec4(textureLod(t, v, l).rgb, 1.); }';
+function mrLook(gl, ct, r) { /* the largest difference of any band of any of the three sharpest levels from the small picture (0-255), the worst of the three colours' averages */
+  if (MRH.gl !== gl) { MRH.gl = gl; const sh = (k, s) => { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); return x; }, p = MRH.prog = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, MR_LVS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, MR_LFS)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { MRH.prog = null; throw new Error('look: ' + gl.getProgramInfoLog(p)); } MRH.ut = gl.getUniformLocation(p, 't'); MRH.ul = gl.getUniformLocation(p, 'l'); MRH.vao = gl.createVertexArray(); }
+  if (!MRH.prog) return 0; const N = 32, S = astcSave(gl), px = new Uint8Array(N * N * 4); let rt = null, fb = null, worst = 0;
+  try { for (const k of [gl.BLEND, gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.SAMPLE_ALPHA_TO_COVERAGE]) gl.disable(k); gl.colorMask(true, true, true, true); gl.activeTexture(gl.TEXTURE0); rt = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, rt); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, N, N); fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt, 0); gl.viewport(0, 0, N, N); gl.useProgram(MRH.prog); gl.bindVertexArray(MRH.vao); gl.uniform1i(MRH.ut, 0); gl.bindTexture(gl.TEXTURE_2D, ct); const sm = gl.getParameter(gl.SAMPLER_BINDING); if (sm) gl.bindSampler(0, null);
+    for (let l = 0; l < Math.min(3, r.lv); l++) { gl.uniform1f(MRH.ul, l); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      for (let b = 0; b < 8; b++) { const d = [0, 0, 0]; for (let j = b * 4; j < b * 4 + 4; j++) for (let i = 0; i < N; i++) { const q = (j * N + i) * 4, mx = Math.min(r.mw - 1, Math.floor((i + .5) / N * r.mw)), my = Math.min(r.mh - 1, Math.floor((1 - (j + .5) / N) * r.mh)), m = (my * r.mw + mx) * 4; for (let c = 0; c < 3; c++) d[c] += px[q + c] - r.mini[m + c]; } for (let c = 0; c < 3; c++) worst = Math.max(worst, Math.abs(d[c]) / (4 * N)); } } /* (GL's row 0 is the picture's bottom) */
+    if (sm) gl.bindSampler(0, sm); } finally { astcBack(gl, S); if (fb) gl.deleteFramebuffer(fb); if (rt) gl.deleteTexture(rt); } return worst; }
+function* mrSend(gl, r, F, w, h, Bk, how) { /* MR_LOOK: the map's levels into a new texture, one of three ways */
+  const whole = how > 0, ct = gl.createTexture(); let o = 0, S0; const at = f => { S0 = astcSave(gl); try { gl.activeTexture(gl.TEXTURE0); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.bindTexture(gl.TEXTURE_2D, ct); f(); } finally { astcBack(gl, S0); } };
+  if (how < 2) at(() => gl.texStorage2D(gl.TEXTURE_2D, r.lv, F, w, h)); else at(() => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_BASE_LEVEL, 0); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, r.lv - 1); });
+  for (let l = 0; l < r.lv; l++) { const lw = Math.max(1, w >> l), lh = Math.max(1, h >> l), bw = Math.ceil(lw / Bk), bh = Math.ceil(lh / Bk), SR = whole ? bh : Math.max(4, Math.floor(524288 / (bw * 16))); for (let y = 0; y < bh; y += SR) { if (l < 4 || y) yield; if (gl.isContextLost()) throw new Error('lost'); const n = Math.min(SR, bh - y), b = bw * n * 16, px = r.px.subarray(o, o + b); at(() => how === 2 ? gl.compressedTexImage2D(gl.TEXTURE_2D, l, F, lw, lh, 0, px) : gl.compressedTexSubImage2D(gl.TEXTURE_2D, l, 0, y * Bk, lw, Math.min(n * Bk, lh - y * Bk), F, px)); o += b; upSent(b); } }
+  if (o !== r.px.length) throw new Error('size'); return ct; }
+function* mrPut(gl, r, F, w, h, Bk) { /* MR_LOOK: sent the way that works here, looked at while that's new */
+  for (let how = mrHow(); how < 3; how++) { let ct = null, bad = ''; try { ct = yield* mrSend(gl, r, F, w, h, Bk, how); const er = gl.getError(); if (er) bad = 'GL ' + er; else if (MRH.how !== how || MRH.n < 3) { yield; const t0 = performance.now(), d = mrLook(gl, ct, r); if (d > 40) bad = 'off by ' + Math.round(d); MRH.log.push(r.c + '-' + r.n + ' way ' + how + (bad ? ' came out wrong (' + bad + ')' : ' looks right (' + Math.round(d) + ')') + ', ' + Math.round(performance.now() - t0) + ' ms'); if (!bad) { if (MRH.how !== how) { MRH.how = how; MRH.n = 0; } MRH.n++; mrHowKeep(); } } } catch (e) { if (gl.isContextLost()) throw e; bad = String(e && e.message); MRH.log.push(r.c + '-' + r.n + ' way ' + how + ': ' + bad); }
+    if (!bad) return ct; try { if (ct) gl.deleteTexture(ct); } catch (e) {} while (gl.getError()); if (MRH.how === how) MRH.n = 0; }
+  MRH.how = 3; MRH.n = 0; mrHowKeep(); throw new Error('comes out wrong on this device'); }
+function* akUp(t) { /* the kept blocks into texture t; true: done */""")
+edit(C, "try { if (!old) throw new Error('no texture'); while (gl.getError()); ct = gl.createTexture(); let S0 = astcSave(gl); try {", "try { if (!old) throw new Error('no texture'); while (gl.getError()); let S0; const LK = MR_LOOK && r.ready; if (LK) ct = yield* mrPut(gl, r, F, w, h, Bk); /* MR_LOOK */ else { ct = gl.createTexture(); S0 = astcSave(gl); try {")
+edit(C, "gl.texStorage2D(gl.TEXTURE_2D, r.lv, F, w, h); } finally { astcBack(gl, S0); } let o = 0;\n    for (let l = 0; l < r.lv; l++) { const lw", "gl.texStorage2D(gl.TEXTURE_2D, r.lv, F, w, h); } finally { astcBack(gl, S0); } } let o = LK ? r.px.length : 0;\n    if (!LK) for (let l = 0; l < r.lv; l++) { const lw")
+edit(C, "const mrHas = (cid, n) => !!(MAP_READY && !MRD.off && MAP_READY_LIST[cid]", "const mrHas = (cid, n) => !!(MAP_READY && !MRD.off && !(MR_LOOK && mrHow() === 3) && MAP_READY_LIST[cid]")
+P = 'src/js/gm-prof.js'; s = open(os.path.join(R, P), encoding='utf-8').read()
+if 'MR_LOOK' not in s:
+    a = "    try { if (window.__later) L.push('',"; assert s.count(a) == 1
+    s = s.replace(a, """    try { let g = ''; try { const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); g = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) {} L.push('', 'graphics chip: ' + g); if (MAP_READY) L.push('  maps sent: ' + (mrHow() === 3 ? 'none of the ways works here (painted)' : 'way ' + mrHow()) + (MRH.log.length ? ': ' + MRH.log.join('; ') : ', trusted from before')); } catch (e) {} /* MR_LOOK */\n""" + a); open(os.path.join(R, P), 'w', encoding='utf-8').write(s)
+p = os.path.join(R, 'src/index.html'); t = open(p, encoding='utf-8').read(); u = re.sub(r"BUILD = 'v[0-9.]+'", "BUILD = 'v2.38'", t, count=1)
+if u != t: open(p, 'w', encoding='utf-8').write(u)
+print('MR_LOOK applied')
