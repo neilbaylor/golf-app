@@ -510,7 +510,7 @@ function treesSetup() {
   yield* IG(trunkGeo, inkMat, trunks, (o, s) => s.set(o.s[0] * 1.45, o.s[1], o.s[2] * 1.45), null, null, inkNone); } };
   return { one, fin }; }
 
-const AZ_TRIM = { holes: { augusta: [12, 13] }, near: 45, mound: 100 }; 
+const AZ_TRIM = { holes: null , near: 45, mound: 100 }; 
 const BUSH_SLICE = true; 
 const BUSHTEX = {}; 
 function bushKept() {  const px = hkGet('bush', 0, 'px'); if (BUSHTEX.f || !px || px.length !== 524288) return; try { const fc = document.createElement('canvas'); fc.width = 512; fc.height = 256; fc.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px), 512, 256), 0, 0); const ft = new THREE.CanvasTexture(fc); ft.anisotropy = 4; ft.wrapS = ft.wrapT = THREE.RepeatWrapping; SHARED.add(ft); BUSHTEX.f = ft; HK.st.used++; } catch (e) {} }
@@ -581,7 +581,7 @@ function* bushSetupG() { if (!BUSHES.length) return null;
       mound.push({ p, m: new THREE.Matrix4().compose(p, q, new THREE.Vector3(r, r * h, r)), c: lf, r: rr });
       cap.push({ p, m: new THREE.Matrix4().compose(p, q, new THREE.Vector3(r * 1.035, r * h * 1.04, r * 1.035)), c: fl, r: rr });
       ink.push({ p, m: new THREE.Matrix4().compose(p, q, new THREE.Vector3(r + .14, r * h + .12, r + .14)), r: rr }); }); };
-  const azT = AZ_TRIM && (AZ_TRIM.holes[CID] || []).includes(HOLE.n) ? AZ_TRIM : null, lodD = azT ? azT.near : 0; 
+  const azT = AZ_TRIM && (!AZ_TRIM.holes || (AZ_TRIM.holes[CID] || []).includes(HOLE.n)) ? AZ_TRIM : null, lodD = azT ? azT.near : 0; 
   const done1G = function* () { if (mound.length) { yield* cullInstG(domeI, toon(0xffffff, { map: lt }), mound, { lod: far && far.domeI, lodD, farCut: azT ? azT.mound : 0 }); yield* cullInstG(domeI, toon(0xffffff, { map: ft, alphaTest: .5 }), cap, { lod: far && far.domeI, lodD }); yield* cullInstG(dome, inkMat, ink, { lod: far && far.dome, lodD, farCut: AZ_INK_CUT }); }
     if (azM.length) { const G = far ? far.domeI : domeI, GD = far ? far.dome : dome; yield* cullInstG(G, toon(0xffffff, { map: lt }), azM); yield* cullInstG(G, toon(0xffffff, { map: ft, alphaTest: .5 }), azC); yield* cullInstG(GD, inkMat, azI, { farCut: AZ_INK_CUT }); } }; 
   const done2G = function* () {

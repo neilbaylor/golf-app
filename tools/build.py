@@ -48,6 +48,8 @@ def build(check=False):
         h = hashlib.sha256(data).hexdigest()[:10]; out[f'{name}.{h}.js'] = data; smap[f'{name}.{h}.js'] = {'src': f'src/js/{fn}', 'same_lines': True, 'slimmed': data != raw, 'bytes_src': len(raw), 'bytes': len(data)}
         page = page.replace(f'%%{name}%%', f'{name}.{h}.js')
     if not LATER_DATA: page = re.sub(r'%%[a-z]+-later%%', '', page)
+    for k, (h, dat) in dats.items(): assert dat.isascii(), k # (a character a byte: the page checks the text's length)
+    page = page.replace('%%later-len%%', json.dumps({f'{k}.{h}.dat': len(dat) for k, (h, dat) in dats.items()}))
     mus = {}
     mdir = os.path.join(SRC, 'music')
     for fn in sorted(os.listdir(mdir)) if os.path.isdir(mdir) else []:
