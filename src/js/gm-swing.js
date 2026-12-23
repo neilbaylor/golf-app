@@ -243,6 +243,10 @@ __SP.DIAL_ART = () => ((() => {
   if (AUG_SAND_BRIGHT) make.sandW = R => { const a = make.sand(R), W = t => t.replace(/#f0d48c/g, '#f6f5ef').replace(/#c99d4e/g, '#a7afbb').replace(/#e8c97c/g, '#e3e4e2').replace(/#d9b464/g, '#d2d6dd').replace(/#fff3cf/g, '#ffffff').replace(/#b7a58a/g, '#b3aea4'); return { base: W(a.base), trk: W(a.trk), over: a.over, lip: W(a.lip), tex: W(a.tex) }; }; /* AUG_SAND_BRIGHT: the same art in white sand */
   const cache = {}; return lie => { if (lie === 'sand' && WSAND()) lie = 'sandW'; return make[lie] ? (cache[lie] = cache[lie] || make[lie](rng((lie === 'sandW' ? 4 : lie.length) * 97 + 3))) : null; }; /* (sandW: the sand's own seed) */
 })());
+const ZN = { lo: -1, hi: -1, p: null, t: null }; /* DIAL_ZONE: the zone as drawn */
+function zoneDraw() { /* DIAL_ZONE: the green zone and its two ticks as the swing is judged now (renderDial, when they've changed and the dial can be seen) */
+  if (!ZN.p) { ZN.p = $('#perfZone'); ZN.t = $('#perfTicks'); if (!ZN.p || !ZN.t) return; } ZN.lo = Q_LO; ZN.hi = Q_HI; const a = clamp(Q_LO, 0, Q_MAX), b = clamp(Q_HI, 0, Q_MAX);
+  ZN.p.setAttribute('d', arc(qAng(a), qAng(b), RA)); ZN.t.setAttribute('d', [a, b].map(q => { const m = pt(qAng(q), RA - 8.6), n = pt(qAng(q), RA + 8.6); return `M${m.x.toFixed(1)} ${m.y.toFixed(1)}L${n.x.toFixed(1)} ${n.y.toFixed(1)}`; }).join('')); }
 function boilGroup(sd, lie) { const art = DIAL_ART(lie); return `<g class="boil" filter="url(#wob${sd})" ${sd > 1 ? 'visibility="hidden"' : ''}>
   <circle cx="110" cy="110" r="106" fill="${PAPER}" stroke="${INK}" stroke-width="3.5"/>
   ${art ? `<g clip-path="url(#disc)"><rect width="220" height="220" fill="${art.base}"/>${art.tex}</g><circle cx="110" cy="110" r="88" fill="none" stroke="${INK}" stroke-width="3"/>` : `<circle cx="110" cy="110" r="88" fill="url(#mow)" stroke="${INK}" stroke-width="3"/>
@@ -252,8 +256,8 @@ function boilGroup(sd, lie) { const art = DIAL_ART(lie); return `<g class="boil"
   <path d="${arc(pAng(1), A1, RA)}" stroke="#ff7a3d" stroke-width="10" fill="none" opacity=".55" stroke-linecap="round"/>
   <path d="${arc(T0, T1, RA)}" stroke="${INK}" stroke-width="17" fill="none" stroke-linecap="round" opacity=".9"/>
   <path d="${arc(T0, T1, RA)}" stroke="#d6f5e6" stroke-width="13" fill="none" stroke-linecap="round"/>
-  <path id="perfZone" d="${arc(qAng(Q_LO), qAng(Q_HI), RA)}" stroke="#22d39a" stroke-width="13" fill="none" stroke-linecap="butt"/>
-  <g id="perfTicks">${[Q_LO, Q_HI].map(q => { const a = pt(qAng(q), RA - 9.5), b = pt(qAng(q), RA + 9.5); return `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>`; }).join('')}</g>
+${DIAL_ZONE ? '' : `<path id="perfZone" d="${arc(qAng(Q_LO), qAng(Q_HI), RA)}" stroke="#22d39a" stroke-width="13" fill="none" stroke-linecap="butt"/>
+  <g id="perfTicks">${[Q_LO, Q_HI].map(q => { const a = pt(qAng(q), RA - 9.5), b = pt(qAng(q), RA + 9.5); return `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>`; }).join('')}</g>`}
   <rect x="84" y="34" width="52" height="166" rx="26" fill="${art ? art.trk : '#2c5e27'}" ${art ? 'fill-opacity=".72"' : ''} stroke="${INK}" stroke-width="3"/>
   <rect x="90" y="40" width="40" height="154" rx="20" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2"/>${art ? art.lip + `<g clip-path="url(#disc)">${art.over}</g>` : ''}
 </g>`; }
@@ -273,6 +277,7 @@ __SP.$1dbf3766 = () => { dial.innerHTML = `
 </defs>
 <circle cx="114" cy="116" r="107.75" fill="${INK}"/>
 ${[1, 2, 3].map(sd => boilGroup(sd, null)).join('')}
+${DIAL_ZONE ? `<path id="perfZone" d="" stroke="#22d39a" stroke-width="12.6" fill="none" stroke-linecap="butt"/><path id="perfTicks" d="" stroke="${INK}" stroke-width="3.2" fill="none" stroke-linecap="round"/>` : ''}
 <path id="pwrFill" d="${arc(A0, A1, RA)}" pathLength="1" stroke="#f2b705" stroke-width="10" fill="none" stroke-linecap="${TGT_TIP ? 'butt' : 'round'}" stroke-dasharray="0 2"/>
 <path id="tmpFill" d="${arc(T0, T1, RA)}" pathLength="1" stroke="#0f9c72" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="0 2"/>
 <path id="lblP" d="${arc(150, 112, RA + 3.4)}" fill="none"/><path id="lblT" d="${arc(68, 30, RA + 3.4)}" fill="none"/><g font-family="Patrick Hand, sans-serif" font-size="12.5" font-weight="700" fill="${INK}" text-anchor="middle" letter-spacing=".4" pointer-events="none"><text><textPath href="#lblP" startOffset="50%">power</textPath></text><text><textPath href="#lblT" startOffset="50%">tempo</textPath></text></g>
@@ -299,7 +304,7 @@ __SP.elAimOv = () => ($('#aimOv'));
 __SP.boils = () => ([...dial.querySelectorAll('.boil')]);
 function applyModeTempo() {
   const M = MODES[G.mode] || MODES.full; TEMPO = M.tempo; PERFECT = M.perf * (G.mode === 'putt' ? 1 : .95) * (G.mode === 'putt' ? att('putt') : ['pitch', 'flop', 'sand', 'chip'].includes(G.mode) ? att('sg') : att('acc')) * (G.mode === 'putt' ? 1 : 1 - (1 - (LIES[G.lie] ? LIES[G.lie].f || 1 : 1)) * (G.mode === 'sand' ? .43 : G.lie === 'sand' ? .667 : .8)) * clubK() * swingEase() * (HARDER && ['full', 'power', 'punch'].includes(G.mode) ? HARDER.tempo : 1); /* HARDER */ /* CLUB_DIFF: the club's own window */ /* SWING_EASE */ /* from sand: the explosion shot 13% tighter, any other swing 20% (Neil's numbers); other lies as before */ /* a worse lie (lower percent) leaves less margin: sand 76%, deep rough 79%, rough 89% of the window */ METER_RATE = M.rate; Q_LO = Math.exp(-PERFECT); Q_HI = Math.exp(PERFECT);
-  const z = $('#perfZone'), tk = $('#perfTicks'); if (!z || !tk) return;
+  if (DIAL_ZONE) return; /* (renderDial draws it) */ const z = $('#perfZone'), tk = $('#perfTicks'); if (!z || !tk) return;
   z.setAttribute('d', arc(qAng(clamp(Q_LO, 0, Q_MAX)), qAng(clamp(Q_HI, 0, Q_MAX)), RA));
   tk.innerHTML = [Q_LO, Q_HI].map(q => { q = clamp(q, 0, Q_MAX); const a = pt(qAng(q), RA - 9.5), b = pt(qAng(q), RA + 9.5); return `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>`; }).join('');
 }
@@ -309,7 +314,7 @@ __SP.$625b3fca = () => { if (!RM) { let sd = 0; boilTimer = setInterval(() => { 
 const DIALBAKE = { sets: {}, img: null, want: 'base', k: 0 };
 const DIAL_KEEP = true; /* ROLLBACK: false -> the dial frames are baked again on every visit */
 let _dialC = null;
-const dialCache = () => _dialC || (_dialC = (async () => { try { if (!window.caches) return null; const name = DIAL_KEEP_X ? 'teeparty-dial-k1' : 'teeparty-dial-' + BUILD; /* DIAL_KEEP_X (PR #23): one cache for every build (each frame's key is a hash of its own art, so changed art still bakes afresh); the old per-build caches are dropped below */ for (const k of await caches.keys()) if (k.startsWith('teeparty-dial-') && k !== name) caches.delete(k); return await caches.open(name); } catch (e) { return null; } })());
+const dialCache = () => _dialC || (_dialC = (async () => { try { if (!window.caches) return null; const name = DIAL_KEEP_X ? (DIAL_ZONE ? 'teeparty-dial-k2' : 'teeparty-dial-k1') : 'teeparty-dial-' + BUILD; /* DIAL_KEEP_X (PR #23): one cache for every build (each frame's key is a hash of its own art, so changed art still bakes afresh); the old per-build caches are dropped below */ for (const k of await caches.keys()) if (k.startsWith('teeparty-dial-') && k !== name) caches.delete(k); return await caches.open(name); } catch (e) { return null; } })());
 const dialKind = lie => { if (lie === 'sand' && WSAND()) lie = 'sandW'; return DIAL_ART(lie) ? lie : 'base'; }; /* (AUG_SAND_BRIGHT: its own baked dial set) */
 function bakeDialSet(kind) {
   if (DIALBAKE.sets[kind]) return DIALBAKE.sets[kind];
@@ -890,6 +895,7 @@ function renderDial(dt, t) {
     SW.pShow = Math.max(0, SW.pShow - dt * 1.5); SW.qShow = Math.max(0, SW.qShow - dt * 1.5);
     if (G.moodT > 0) { G.moodT -= dt; if (G.moodT <= 0) G.mood = null; }
     SW.head *= Math.pow(.02, dt); return; }
+  if (DIAL_ZONE && (ZN.lo !== Q_LO || ZN.hi !== Q_HI)) zoneDraw();
   // power fill
   if (SW.phase === 'back') { advanceMeter(performance.now()); SW.pShow = clamp(SW.vis, 0, P_MAX); }
   else if (SW.phase === 'down' || (SW.phase === 'release' && SW.rel < 1.2)) SW.pShow = SW.max;
