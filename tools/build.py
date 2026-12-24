@@ -38,8 +38,23 @@ def later(name, data):
     out.append(s[at:]); r = ''.join(out); back = re.sub(r'"@@(\d+)@@"', lambda m: L[int(m[1])][0], r); assert back == s, name + ': later() is not reversible'
     return r.encode('utf-8'), '\n'.join(v for _, v in L).encode('utf-8')
 
+def hk_src():
+    """HOLE_SIG: the hash of every source the game is made of (the BUILD label aside)"""
+    h = hashlib.sha256(re.sub(r"BUILD = 'v[0-9.]+'", '', open(os.path.join(SRC, 'index.html'), encoding='utf-8').read()).encode('utf-8'))
+    for fn in sorted(os.listdir(os.path.join(SRC, 'js'))):
+        if fn.endswith('.js'): h.update(fn.encode()); h.update(hashlib.sha256(open(os.path.join(SRC, 'js', fn), 'rb').read()).digest())
+    return h.hexdigest()[:20]
+
+def hk_sig():
+    """HOLE_SIG: tools/hk_sig.json's fingerprints, if they were made from these very sources; else null (the game signs by the build)"""
+    p = os.path.join(ROOT, 'tools', 'hk_sig.json')
+    if os.path.exists(p):
+        j = json.load(open(p))
+        if j.get('src') == hk_src(): return json.dumps(j['sig'], separators=(',', ':'), sort_keys=True)
+    print('HOLE_SIG: the sources changed since tools/hk_sig.json: node tools/hk_sig.js, then build again (without it devices work the opening holes out again after this release)'); return 'null'
+
 def build(check=False):
-    page = open(os.path.join(SRC, 'index.html'), encoding='utf-8').read()
+    page = open(os.path.join(SRC, 'index.html'), encoding='utf-8').read(); page = page.replace('%%hk-sig%%', hk_sig())
     out = {}; smap = {}; dats = {}; lj = os.path.join(ROOT, 'tools', 'later.json')
     for fn in sorted(os.listdir(os.path.join(SRC, 'js'))):
         if not fn.endswith('.js'): continue
@@ -85,4 +100,5 @@ def build(check=False):
     print('built', len(used), 'files; removed stale:', ' '.join(stale) or 'none')
 
 if __name__ == '__main__':
+    if '--hk-src' in sys.argv: print(hk_src()); sys.exit()
     build('--check' in sys.argv)

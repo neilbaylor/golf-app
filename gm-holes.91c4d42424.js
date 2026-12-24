@@ -311,8 +311,8 @@ const NINE = { mp: null, one: null,
 const LISTK = { o: null }; 
 function listKept(c) { 
   if (!HOLE_KEEP || c.id === 'tut' || c.id === 'lab') return c.holes(); const D = { osler: () => OSLER_HOLES, riviera: () => RIV_HOLES, pinevalley: () => PV_HOLES, countydown: () => CD_HOLES }[c.id]; let k = '', full = true; try { if (D) k = Object.keys(D()).join(); } catch (e) { full = false; } if (!full) return c.holes();
-  const sg = hkHash(hkSig() + '|' + k + '|' + location.hash); if (!LISTK.o) { try { LISTK.o = JSON.parse(localStorage.getItem('tp_lists') || 'null'); } catch (e) {} if (!LISTK.o) LISTK.o = {}; }
-  const e = LISTK.o[c.id]; if (e && e.g === sg && Array.isArray(e.l) && e.l.length) return e.l.map(h => ({ ...h })); const L = c.holes(); try { const t = JSON.stringify(L); if (JSON.stringify(JSON.parse(t)) === t) { LISTK.o[c.id] = { g: sg, l: JSON.parse(t) }; localStorage.setItem('tp_lists', JSON.stringify(LISTK.o)); } } catch (x) {} return L; }
+  const sg = hkHash(hkSigOf(c.id, 0, 'l') + '|' + k + '|' + location.hash);  if (!LISTK.o) { try { LISTK.o = JSON.parse(localStorage.getItem('tp_lists') || 'null'); } catch (e) {} if (!LISTK.o) LISTK.o = {}; }
+  const e = LISTK.o[c.id]; if (e && e.g === sg && Array.isArray(e.l) && e.l.length) return e.l.map(h => ({ ...h })); const L = c.holes(); try { const t = JSON.stringify(L); if (window.__hkP) window.__hkP(c.id, 0, 'list', t);  if (JSON.stringify(JSON.parse(t)) === t) { LISTK.o[c.id] = { g: sg, l: JSON.parse(t) }; localStorage.setItem('tp_lists', JSON.stringify(LISTK.o)); } } catch (x) {} return L; }
 function setCourse(cid) { const c = COURSE_DEF[cid] || COURSE_DEF.hunt; CID = c.id; HOLES = c.list || (c.list = listKept(c)); COURSE_LOGO = c.logo; COURSE_NAME = c.name; FLAG_ART = c.art || (c.art = c.flag()); }
 __SP.$96b5572c = () => { setCourse(CD_M && COURSE_DEF.countydown ? 'countydown' :  PV_M && COURSE_DEF.pinevalley ? 'pinevalley' :  RIV_M && COURSE_DEF.riviera ? 'riviera' :  LAB_M && COURSE_DEF.lab ? 'lab' : AUG_M ? 'augusta' : OSL_M ? 'osler' : TUT_M ? 'tut' : 'hunt');
 };

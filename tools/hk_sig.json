@@ -1,0 +1,70 @@
+{
+ "src": "ba56bd4f6ccff5814747",
+ "sig": {
+  "augusta-1": {
+   "h": "a6b3b6bcddfb",
+   "m": "1f4995472d58"
+  },
+  "augusta-10": {
+   "h": "154763fab981",
+   "m": "daa33f6fdc36"
+  },
+  "hunt-1": {
+   "h": "b487eb42ddb4",
+   "m": "476c469655bd"
+  },
+  "osler-1": {
+   "h": "6abc8d73d491",
+   "m": "f627db0e2b01"
+  },
+  "osler-10": {
+   "h": "914ad92f0d15",
+   "m": "05067b594364"
+  },
+  "riviera-1": {
+   "h": "6e084fa06178",
+   "m": "f25684fb5bf9"
+  },
+  "riviera-10": {
+   "h": "5f57a1411468",
+   "m": "a28745e6e399"
+  },
+  "pinevalley-1": {
+   "h": "d6391b901ecb",
+   "m": "93223691c3d2"
+  },
+  "pinevalley-10": {
+   "h": "bedd52946e94",
+   "m": "718cd166c4fc"
+  },
+  "countydown-1": {
+   "h": "6e0478e003ff",
+   "m": "6f5f3ea6ddb8"
+  },
+  "countydown-10": {
+   "h": "29f591be9df6",
+   "m": "83031b4b6ae6"
+  },
+  "augusta-0": {
+   "l": "e1f6b297bcc8"
+  },
+  "hunt-0": {
+   "l": "481884f43a60"
+  },
+  "osler-0": {
+   "l": "a90e0ac9d1fa"
+  },
+  "riviera-0": {
+   "l": "0b7b6d2305bf"
+  },
+  "pinevalley-0": {
+   "l": "76018d6cfab9"
+  },
+  "countydown-0": {
+   "l": "235cad3b3cde"
+  },
+  "bush-0": {
+   "h": "bf4a5068e332"
+  }
+ }
+}
