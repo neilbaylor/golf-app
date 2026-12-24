@@ -2066,7 +2066,8 @@ function lfFlush() {
     for (let k = 0; k < n; k++) { const C = CULL_GC ? p.qc[k] : q[k * 3], i = CULL_GC ? p.qi[k] : q[k * 3 + 1], A = C.all, s0 = i * 16, d0 = k * 16; for (let e = 0; e < 16; e++) im[d0 + e] = A[s0 + e]; if (ic && C.cols) { ic[k * 3] = C.cols[i * 3]; ic[k * 3 + 1] = C.cols[i * 3 + 1]; ic[k * 3 + 2] = C.cols[i * 3 + 2]; } af.array[k] = CULL_GC ? p.qf[k] : q[k * 3 + 2]; }
     m.count = n; m.visible = n > 0; if (n) { const u = m.instanceMatrix.updateRange; u.offset = 0; u.count = n * 16; m.instanceMatrix.needsUpdate = true; af.updateRange.offset = 0; af.updateRange.count = n; af.needsUpdate = true; if (ic) { m.instanceColor.updateRange.offset = 0; m.instanceColor.updateRange.count = n * 3; m.instanceColor.needsUpdate = true; } }
     q.length = 0; p.qn = 0; } }
-function flyFarK() { return FLY_FAR > 1 && FLY.on ? (FLY_FAR_EASE ? 1 + (FLY_FAR - 1) * (1 - FLY.homeK) : FLY_FAR) : 1; } 
+const PLAY_FAR = 2.2; 
+function flyFarK() { const P = MENU.on ? 1 : PLAY_FAR; return FLY_FAR > 1 && FLY.on ? (FLY_FAR_EASE ? P + (FLY_FAR - P) * (1 - FLY.homeK) : FLY_FAR) : P; } 
 const TRI_MERGE = { crowns: false, trunks: true, mounds: false }; 
 const FLY_CROWN_PX = 24; 
 const FCQ = { on: false, kk: 0 }; 
