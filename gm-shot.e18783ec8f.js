@@ -1801,7 +1801,7 @@ function updateOverlays() {
   const mp = project(G.mode === 'putt' ? trPts[TR.segs >> 1] : shPts[TR.segs >> 1]); const mt = `translate(${mp.x.toFixed(1)}px,${mp.y.toFixed(1)}px)`; if (mt !== OV.mt) { OV.mid.style.transform = mt; OV.mt = mt; }
   OV.mid.classList.toggle('on', on && mp.z < 1);
   if (ELEV_HUD.includes('b')) placeElevChip(lp, mp);
-  OV.tip.classList.toggle('on', on && !G.aimUsed && !TIPS_OFF);  OV.bv.classList.toggle('on', on); if (on && BV_ALIGN) bvAlign(OV.bv); if (HAS_CLASS) app.classList.toggle('bvOn', on);  app.classList.toggle('aiming', on);
+  OV.tip.classList.toggle('on', on && !G.aimUsed && !TIPS_OFF);  OV.bv.classList.toggle('on', on); if (!on) BVL.n = 0; if (on && BV_ALIGN && (!BV_LAZY || bvDue())) bvAlign(OV.bv);  if (HAS_CLASS) app.classList.toggle('bvOn', on);  app.classList.toggle('aiming', on);
 }
 function placeElevChip(lp, mp) { 
   const ch = OV.elev; let c = '';
@@ -1989,6 +1989,8 @@ function fwyMiss(at) {
   const P = G.prev; if (!P || !P.dir || G.stroke < HOLE.par - 2) return null;
   const tu = P.u + P.dir.u * P.D, tv = P.v + P.dir.v * P.D; if (Math.hypot(tu - PIN.u, tv - PIN.v) > 12 && lieAt(tu, tv) !== 'green') return null; 
   const along = (at.u - PIN.u) * P.dir.u + (at.v - PIN.v) * P.dir.v; return along < -6 ? 'fwyShort' : along > 6 ? 'fwyLong' : 'fwyMissed'; }
+const BV_LAZY = { first: 30, every: 30 }, BVL = { k: '', n: 0 }; 
+function bvDue() { const a = RECT.app, k = (a ? a.width + 'x' + a.height : '') + (G.lefty ? 'L' : 'R') + G.mode; if (k !== BVL.k) { BVL.k = k; BVL.n = 0; } return BVL.n++ < BV_LAZY.first || BVL.n % BV_LAZY.every === 0; }
 const BV_ALIGN = true; 
 function bvAlign(b) { const s = document.getElementById('strike'); if (!s || !b) return; const sr = s.getBoundingClientRect(); if (!sr.width) return; const br = b.getBoundingClientRect(); if (!br.width) return;
   const dx = Math.round((sr.left + sr.width / 2) - (br.left + br.width / 2) + (b._bvdx || 0)); if (dx !== (b._bvdx || 0)) { b._bvdx = dx; b.style.translate = dx ? dx + 'px 0' : ''; } } 

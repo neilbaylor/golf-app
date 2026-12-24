@@ -277,7 +277,17 @@ function measure() {
   RECT.ctrls = ['#dialWrap', '#strike', '#strikeCap', '#clubBtn', '#mini', '#knobPick'].map(q => { const r = $(q).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top - ty, bottom: r.bottom - ty, width: r.width, height: r.height }; });
   RECT.ctrlT = Math.min(...RECT.ctrls.slice(0, 5).filter(r => r.height > 0).map(r => r.top));
   RECT.distB = $('#dist').getBoundingClientRect().bottom; RECT.hudB = Math.max($('#tr').getBoundingClientRect().bottom, $('#dist').getBoundingClientRect().bottom, $('#player').getBoundingClientRect().top + 138 * UIS.s); if (TUT_CAM && TUT_ON && window.__TUTOR && __TUTOR.topB) { RECT.hudB = Math.max(RECT.hudB, __TUTOR.topB); RECT.distB = Math.max(RECT.distB, __TUTOR.topB); }  RECT.app = app.getBoundingClientRect(); RECT.canvas = canvas.getBoundingClientRect(); const s = app.classList.contains('swinging') ? 1.06 : 1, d = dial.getBoundingClientRect(); RECT.dialTop = d.top - ty + d.height * (1 - 1 / s) / 2; }
-function resize() { measure(); sizeTrTop(); const r = RECT.app; renderer.setSize(r.width, r.height, false); cvTouched();  grain.size(r.width, r.height); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); if (DESK_FULL) { if (DESK_FULL.on && DESK_FULL.lift) camera.setViewOffset(r.width, r.height, 0, r.height * DESK_FULL.lift, r.width, r.height); else if (camera.view && camera.view.enabled) camera.clearViewOffset(); }  sizeTrail(); }
+const ROT_CHEAP = { wait: 3000, pr: 400 }; 
+const RZ = { q: false, w: 0, h: 0, s: null, t: 0, t0: 0, live: false, ok: false, n: 0, skip: 0, late: 0, ms: 0, wt: 0, v: null };
+function rzGpu(now, max) { 
+  let gl; try { gl = renderer.getContext(); if (!gl.fenceSync || gl.isContextLost()) { RZ.s = null; return true; } } catch (e) { RZ.s = null; return true; }
+  if (!RZ.s) { try { RZ.s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); } catch (e) { RZ.s = null; return true; } RZ.t = now; return false; }
+  let ok = false; try { ok = gl.getSyncParameter(RZ.s, gl.SYNC_STATUS) === gl.SIGNALED; } catch (e) { ok = true; }
+  if (!ok && now - RZ.t < max) return false; if (!ok) RZ.late++; try { gl.deleteSync(RZ.s); } catch (e) {} RZ.s = null; return true; }
+function rzAsk(w, h) {  const v = renderer.getSize(RZ.v || (RZ.v = new THREE.Vector2())); if (v.x === w && v.y === h) { if (RZ.q) RZ.q = false; RZ.skip++; return; } if (!RZ.live) { renderer.setSize(w, h, false); cvTouched(); return; } RZ.q = true; RZ.w = w; RZ.h = h; }
+function rzTick(now) {  RZ.live = true; RZ.ok = false; if (!RZ.q && !(!PR_FORCE && SC.pending && SC.pending !== glPR)) { RZ.t0 = 0; return; } if (!RZ.t0) RZ.t0 = now; if (!rzGpu(now, RZ.q ? ROT_CHEAP.wait : ROT_CHEAP.pr)) return; RZ.wt = Math.max(RZ.wt, now - RZ.t0); RZ.t0 = 0; RZ.ok = true;
+  if (RZ.q) { RZ.q = false; const t = performance.now(); renderer.setSize(RZ.w, RZ.h, false); cvTouched();  RZ.n++; RZ.ms = Math.max(RZ.ms, performance.now() - t); } }
+function resize() { measure(); sizeTrTop(); const r = RECT.app; if (ROT_CHEAP) rzAsk(r.width, r.height); else { renderer.setSize(r.width, r.height, false); cvTouched(); }  grain.size(r.width, r.height); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); if (DESK_FULL) { if (DESK_FULL.on && DESK_FULL.lift) camera.setViewOffset(r.width, r.height, 0, r.height * DESK_FULL.lift, r.width, r.height); else if (camera.view && camera.view.enabled) camera.clearViewOffset(); }  sizeTrail(); }
 const deskLift = () => DESK_FULL && DESK_FULL.on && DESK_FULL.lift ? 2 * DESK_FULL.lift : 0; 
 __SP.$88aa3fc8 = () => { window.addEventListener('resize', resize);
 };
@@ -320,6 +330,7 @@ const FPS_CAP = null;
 const SCALE_BACKOFF = { w0: 8000, max: 60000, fail: 20000, stable: 60000, after: 30000, heavy: true, hole: false }; 
 const SCALE_CEIL = { tries: 2, retry: 600000 }; 
 const SC = { prev: 0, slow: 0, fast: 0, cool: 0, hist: [], budget: 16.7 };
+const SCALE_KEPT = { lf: .2, ms: 600000 }; 
 const SCALE_GAIN = { n: 60, k: .9, worse: 1.2 }; 
 const medOf = (H, n) => { const a = H.slice(-n).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : 0; }; 
 const PR_UP_EASE = true; 
@@ -356,7 +367,7 @@ function scaler(now) {
       const tf = T.tv && T.v[T.tv], tg = T.tv && F[T.tv], tvOk = !T.tv || !tg || tg[1] < K.min || (tf && tf[1] >= K.min); 
       if ((c >= K.n && tvOk) || now - T.at > K.max) { SC.st = null; const lfA = a / Math.max(1, c), lfB = b / Math.max(1, c), pc = x => Math.round(x * 100) + '%', note = t => { try { (SC.log || (SC.log = [])).push([Math.round(performance.now() / 1000), glPR, SC.pending || glPR, t]); } catch (e) {} }, gv = tf && tg && tf[1] >= K.min && tg[1] >= K.min ? [tg[0] / tg[1], tf[0] / tf[1]] : null, ok = (x, y) => y <= x * K.k && x - y >= K.d;
         if (c < K.min || !D) SC.ser = null; 
-        else if (ok(lfB, lfA) || (gv && ok(gv[0], gv[1]))) { SC.ser = null; note('step down helped (late frames ' + pc(lfB) + ' -> ' + pc(lfA) + (gv ? ', ' + T.tv + ' ' + pc(gv[0]) + ' -> ' + pc(gv[1]) : '') + '): kept'); }
+        else if (ok(lfB, lfA) || (gv && ok(gv[0], gv[1]))) { SC.ser = null; if (SCALE_KEPT && SCALE_CEIL && (lfB >= SCALE_KEPT.lf || (gv && gv[0] >= SCALE_KEPT.lf))) try { const F = SC.ceil || (SC.ceil = {}); for (let p = T.to + .25; p <= D.from + 1e-6; p += .25) F[CID + ':' + p] = { n: SCALE_CEIL.tries, t: now - SCALE_CEIL.retry + SCALE_KEPT.ms }; } catch (e) {}  note('step down helped (late frames ' + pc(lfB) + ' -> ' + pc(lfA) + (gv ? ', ' + T.tv + ' ' + pc(gv[0]) + ' -> ' + pc(gv[1]) : '') + '): kept'); }
         else if (T.to <= PR_FLOOR) { SC.pending = D.from; SC.cool = 4000; SC.smooth = 0; SC.hold = { pr: D.from, lf: lfB, until: now + K.hold }; SC.ser = null; note('no gain down to the floor (late frames ' + pc(lfB) + ' -> ' + pc(lfA) + (gv ? ', ' + T.tv + ' ' + pc(gv[0]) + ' -> ' + pc(gv[1]) : '') + '): back up, held ' + Math.round(K.hold / 60000) + ' min'); return; }
         else D.at = now; } } } } 
   if (SC.cool > 0 || nL < 60) return;
@@ -380,7 +391,7 @@ function fpsCap(now) {
 function scCeil(now) { const F = SC.ceil; if (!F) return false; let k = ''; try { k = CID + ':' + (glPR + .25); } catch (e) { return false; } const f = F[k]; return !!f && f.n >= SCALE_CEIL.tries && now - f.t < SCALE_CEIL.retry; } 
 function scCalm() { try { if (MENU.on || FLY.on || SW.phase !== 'idle') return false; if (G.view !== 'flight') return true; if (SCALE_UP_NOCARD) return false; const r = SC.resEl || (SC.resEl = $('#result')); return !!r && !r.hidden; } catch (e) { return false; } } const SCALE_UP_NOCARD = true;  
 
-function applyPendingPR() { if (PR_FORCE) { SC.pending = 0; return; } if (SC.pending && SC.pending !== glPR) { try { (SC.log || (SC.log = [])).push([Math.round(performance.now() / 1000), glPR, SC.pending, MENU.on ? 'home' : G.view]); if (SC.log.length > 30) SC.log.shift(); } catch (e) {}  glPR = SC.pending; if (FPS_CAP) SC.since = 0;  if (SCALE_STEADY) SC.chN = 0;  renderer.setPixelRatio(glPR); cvTouched();  if (PR_REMEMBER && !MENU.on && !(FPS_CAP && SC.cap && SC.cap.probe)) try { localStorage.setItem('tp_pr', String(glPR)); } catch (e) {}  if (grain.size && RECT.app) grain.size(RECT.app.width, RECT.app.height); } SC.pending = 0; }
+function applyPendingPR(late) { if (PR_FORCE) { SC.pending = 0; return; } if (ROT_CHEAP && late && SC.pending && SC.pending !== glPR && !RZ.ok) return;  if (SC.pending && SC.pending !== glPR) { try { (SC.log || (SC.log = [])).push([Math.round(performance.now() / 1000), glPR, SC.pending, MENU.on ? 'home' : G.view]); if (SC.log.length > 30) SC.log.shift(); } catch (e) {}  glPR = SC.pending; if (FPS_CAP) SC.since = 0;  if (SCALE_STEADY) SC.chN = 0;  renderer.setPixelRatio(glPR); cvTouched();  if (PR_REMEMBER && !MENU.on && !(FPS_CAP && SC.cap && SC.cap.probe)) try { localStorage.setItem('tp_pr', String(glPR)); } catch (e) {}  if (grain.size && RECT.app) grain.size(RECT.app.width, RECT.app.height); } SC.pending = 0; }
 __SP._sk = () => (new THREE.Vector3());
 __SP._skO = () => (new THREE.Vector3());
 function skyHidden() { 
@@ -543,7 +554,7 @@ function frame(now) {
   if (_parFitQ) { _parFitQ = false; try { hudPar(); } catch (e) {} } 
   const _rest = seaRest();  if (ANIM_PARK && !_rest) try { animPark(); } catch (e) {}  if (INTRO_TITLE_PARK) try { titlePark(); } catch (e) {}  if (HOP_GATE) try { hopGate(); } catch (e) {}  if (DIAL_PARK) try { dialPark(); } catch (e) {} 
   if (DROP_DRAG && G.drop) try { DROP.flush(); } catch (e) { console.error(e); } 
-  const rawDt = Math.max(0, (now - last) / 1000), dt = clamp(rawDt, 0, .05) || 0; last = now; if (CAM_UP) { CAMU.n++; CAMU.dt = dt; }  HOLESYS.tick(now); if (TUT_ON && window.__TUTOR) __TUTOR.tick(now);  if (CJ.g && !(HOME_CAD_GAP && hcgHome())) {  if (CADDIE_FREE) { const t = performance.now(); caddieStep(CADDIE_BG_SLICE && FLY.on ? 2.5 : 6, cadFree()); HOLESYS.cadMs(performance.now() - t); } else caddieStep(CADDIE_BG_SLICE && FLY.on ? 2.5 : 6); }  renderer.info.reset(); GBQ.sk = 0;  applyPendingPR(); 
+  const rawDt = Math.max(0, (now - last) / 1000), dt = clamp(rawDt, 0, .05) || 0; last = now; if (CAM_UP) { CAMU.n++; CAMU.dt = dt; }  HOLESYS.tick(now); if (TUT_ON && window.__TUTOR) __TUTOR.tick(now);  if (CJ.g && !(HOME_CAD_GAP && hcgHome())) {  if (CADDIE_FREE) { const t = performance.now(); caddieStep(CADDIE_BG_SLICE && FLY.on ? 2.5 : 6, cadFree()); HOLESYS.cadMs(performance.now() - t); } else caddieStep(CADDIE_BG_SLICE && FLY.on ? 2.5 : 6); }  renderer.info.reset(); GBQ.sk = 0;  if (ROT_CHEAP) rzTick(now); applyPendingPR(true); 
   if (INTRO.on || BOOT_HOLD) { HOLESYS.fend(); if (HOME_RATE) hrRaf(); else requestAnimationFrame(frame); return; }  
   if (!isFinite(SW.vis) || !isFinite(SW.visV)) { SW.vis = 0; SW.visV = 0; } if (!isFinite(camera.fov)) camera.fov = 52; if (!isFinite(G.aimT)) G.aimT = G.aimGoal; const t = now / 1000; FOUNT_T.value = t;  if (FESCUE && G.wind) { if (FESCUE_THICK && G.ball) FESCUE_U.b.value.set(G.ball.u, -G.ball.v, camera.position.x, camera.position.z); FESCUE_U.t.value = RM ? 0 : t; const fk = .06 + .012 * Math.min(25, G.wind.mph || 0); FESCUE_U.w.value.set(Math.cos(G.wind.ang || 0) * fk, -Math.sin(G.wind.ang || 0) * fk); } 
   if (BALL_SKIN === 'triple' && !MENU.on && (G.dir.u !== _bAim.u || G.dir.v !== _bAim.v) && G.view !== 'flight' && SW.phase === 'idle' && !/\b(flying|settling|resulting|droning)\b/.test(app.className)) ballAim(); 

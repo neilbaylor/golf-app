@@ -298,6 +298,7 @@ const DIAL_ZONE = true;
 const FESC_WARM = true; 
 const CARD_CPU = true; 
 const CARD_WORKER = true; 
+const SLICE_FINE = { ms: 3 }; 
 const CD_BACK_SLICE = 200; 
 const READ_APP = 0; 
 const READ_AIR = true; 
