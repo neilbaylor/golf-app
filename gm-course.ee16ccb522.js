@@ -767,6 +767,29 @@ function mapcKeyOf(ns, W, H, M, Q, S, imgH) {
   const ns2 = pre ? nS : S.length, T = [String(tot), String(ns2)]; for (let t = 0; t < ns2; t++) T.push(String(S[t])); for (const k of IL) { const v = imgH(k); if (v == null) return null; T.push(v); }
   for (const t of T) { let v = t.length; a = Math.imul(a ^ v, 16777619); b = Math.imul(b ^ v, 0x5bd1e995); b ^= b >>> 15; for (let i = 0; i < t.length; i++) { v = t.charCodeAt(i); a = Math.imul(a ^ v, 16777619); b = Math.imul(b ^ v, 0x5bd1e995); b ^= b >>> 15; } }
   return { key: ns + (pre ? 'p.' : 'f.') + (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36), pre, mq, mi }; }
+const CLIP_FREE = { rows: 5000, min: 1500, mp: 2.5 }; 
+function clipPlan(n, W, H, S, CF, C) { 
+  const OL = new Int8Array(64), OPL = { 4: 2, 5: 2, 6: 4, 7: 6, 8: 8, 9: 4, 11: 1, 13: 1, 15: 1, 16: 4, 17: 2, 18: 1, 19: 6, 21: 6, 30: 1, 31: 1, 32: 1, 33: 1, 34: 1, 35: 1, 36: 1, 37: 1, 38: 1, 39: 1, 40: 1, 41: 1, 50: 7, 51: 5, 52: 3, 53: 3, 54: 1, 55: 3, 56: 3, 57: 1, 58: 8, 60: 1 }; for (const k in OPL) OL[k] = OPL[k];
+  const G = [], st = [], N = n.length; let i = 0, tr = C ? C.tr : 0, p = -1, y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9, lw = 1, act = null, solid = false, base = !C, by0 = 0, opq = C ? C.opq : true;
+  const add = (x, y, r) => { if (x - r < x0) x0 = x - r; if (x + r > x1) x1 = x + r; if (y - r < y0) y0 = y - r; if (y + r > y1) y1 = y + r; };
+  while (i < N) { const o = n[i], l = 1 + (o === 20 ? 1 + n[i + 1] : OL[o]);
+    if (base && ((o >= 10 && o <= 15) || (o >= 17 && o <= 19) || o === 38 || o === 39)) base = false; 
+    switch (o) {
+      case 0: st.push([tr, lw, null]); break;
+      case 1: { const s = st.pop(); if (s) { tr = s[0]; lw = s[1]; if (s[2]) { act = null; if (s[2].ok) { s[2].e = i; G.push(s[2]); } } } break; }
+      case 2: p = i; y0 = x0 = 1e9; y1 = x1 = -1e9; break;
+      case 4: case 5: add(n[i + 1], n[i + 2], 0); break; case 6: add(n[i + 1], n[i + 2], 0); add(n[i + 3], n[i + 4], 0); break; case 21: add(n[i + 1], n[i + 2], 0); add(n[i + 3], n[i + 4], 0); add(n[i + 5], n[i + 6], 0); break;
+      case 7: add(n[i + 1], n[i + 2], n[i + 3]); break; case 8: add(n[i + 1], n[i + 2], Math.max(n[i + 3], n[i + 4])); break; case 9: add(n[i + 1], n[i + 2], 0); add(n[i + 1] + n[i + 3], n[i + 2] + n[i + 4], 0); break;
+      case 17: case 18: case 19: tr = 1; break; case 30: solid = /^#[0-9a-f]{6}$/i.test(S[n[i + 1]]); break; case 31: solid = false; break; case 34: lw = n[i + 1]; break;
+      case 39: if (/^(copy|xor|destination|source-(in|out))/.test(S[n[i + 1]])) opq = false; break;
+      case 14: case 15: { if (act) { act.ok = 0; break; } const s = st[st.length - 1]; if (!s) break; if (o === 15 || tr || p < 0 || x1 < x0) { s[2] = act = { ok: 0 }; break; } 
+        const bx = Math.max(0, Math.floor(x0) - 2), by = Math.max(0, Math.floor(y0) - 2), bw = Math.min(W, Math.ceil(x1) + 2) - bx, bh = Math.min(H, Math.ceil(y1) + 2) - by; s[2] = act = { ok: bw > 0 && bh > 0 ? 1 : 0, p, c: i, e: 0, bx, by, bw, bh, r: 0 }; break; }
+      case 16: if (base) { if (solid && n[i + 1] <= 0 && n[i + 1] + n[i + 3] >= W && n[i + 2] <= by0) by0 = Math.max(by0, n[i + 2] + n[i + 4]); else base = false; } 
+      case 10: case 12: if (act && act.ok) { let a = y0, b = y1, u = x0, v = x1; if (o === 16) { a = n[i + 2]; b = a + n[i + 4]; u = n[i + 1]; v = u + n[i + 3]; } else if (o === 12) { a -= lw / 2; b += lw / 2; u -= lw / 2; v += lw / 2; }
+          if (v > act.bx && u < act.bx + act.bw) { const h = Math.min(b, act.by + act.bh) - Math.max(a, act.by); if (h > 0) act.r += h; } } break;
+      case 11: case 13: if (act && act.ok) act.r += act.bh; break; }
+    i += l; }
+  const P = G.filter(s => { const mp = s.bw * s.bh / 1e6; return s.r > CF.min && s.r > CF.rows * (mp + .02) && mp <= CF.mp; }).sort((a, b) => a.c - b.c); P.opq = opq && (!!C || by0 >= H); P.tr = tr; return P; }
 function mapwWorker() { 
   const J = new Map(), IMG = new Map();
   const PG = { t: 0, k: 0, ms: typeof MAPW_PROG !== 'undefined' ? MAPW_PROG : 0 }, mwProg = (j, now) => { if (!PG.ms || !j) return; const t = performance.now(); if (now || t - PG.t >= PG.ms) { PG.t = t; postMessage({ t: 'prog', id: j.id }); } }, mwFlush = j => { if (!PG.ms) return; j.g.getImageData(0, 0, 1, 1); mwProg(j, true); }, runF = (j, n) => { run(j, n); mwFlush(j); }; 
@@ -775,7 +798,7 @@ function mapwWorker() {
   const mcRace = fn => { const C = MAPC_CFG, dl = Math.max(C.race, C.pm0 * 1.2); if (MC.db || MC.bad || !C.race || !C.pm0 || dl >= C.ms) { mcWhen(fn); return; } MC.rq.push(fn); if (!MC.rt) MC.rt = setTimeout(mcRun, Math.max(0, dl - (performance.now() - MC.t0))); };
   const mcFlush = () => { if (MC.rq.length) { clearTimeout(MC.rt); mcRun(); } const L = MC.w; MC.w = []; for (const f of L) f(); }, mcWhen = fn => { if (MC.db || MC.bad) { fn(); return; } let done = false; const go = () => { if (!done) { done = true; fn(); } }; MC.w.push(go); setTimeout(go, Math.max(0, MAPC_CFG.ms - (performance.now() - MC.t0))); };  
   const mcH = () => { let a = 0x811c9dc5 | 0, b = 0x9747b28c | 0; return { m(x) { a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 15; }, s(t) { this.m(t.length); for (let i = 0; i < t.length; i++) this.m(t.charCodeAt(i)); }, k() { return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36); } }; };
-  if (!MC.bad) try { const h = mcH(); h.s(String(run)); h.s(String(mapcKeyOf)); h.s(String(navigator.userAgent || '')); MC.ver = h.k();
+  if (!MC.bad) try { const h = mcH(); h.s(String(run)); if (typeof CLIP_FREE !== 'undefined' && CLIP_FREE) { h.s(String(runG)); h.s(String(clipPlan)); h.s(JSON.stringify(CLIP_FREE)); } h.s(String(mapcKeyOf)); h.s(String(navigator.userAgent || '')); MC.ver = h.k();
     const rq = indexedDB.open('tp-mapc', 1); rq.onupgradeneeded = () => { const db = rq.result; if (!db.objectStoreNames.contains('m')) db.createObjectStore('m'); if (!db.objectStoreNames.contains('i')) db.createObjectStore('i'); };
     rq.onsuccess = () => { const db = rq.result, go = () => { if (MC.db) return; MC.db = db; MC.S.open = Math.round(performance.now() - MC.t0); mcFlush(); }; 
       try { const I = db.transaction(['i'], 'readonly').objectStore('i'), a = I.get('#pm'), b = I.getAllKeys(); a.onsuccess = () => { MC.pm = a.result && a.result.pm || 0; MC.S.pm = Math.round(MC.pm); }; b.onsuccess = () => { MC.keys = new Set(b.result); MC.S.had = b.result.filter(k => k !== '#pm').length; go(); }; b.onerror = go; } catch (err) { go(); } }; rq.onerror = rq.onblocked = () => { MC.bad = true; mcFlush(); }; } catch (err) { MC.bad = true; }
@@ -787,14 +810,35 @@ function mapwWorker() {
   function mcTrim() { const db = MC.db; if (!db) return; try { const t = db.transaction(['i', 'm'], 'readwrite'), I = t.objectStore('i'), L = [], c = I.openCursor(); c.onsuccess = () => { const q = c.result; if (q) { L.push([q.key, q.value.t || 0, q.value.size || 0]); q.continue(); return; } let tot = 0; for (const x of L) { if (x[0] === '#pm') { x[2] = -1; continue; }  if (/^v1\./.test(x[0]) || (MC.ver && /^v2\./.test(x[0]) && !x[0].startsWith('v2.' + MC.ver + '.'))) {  I.delete(x[0]); t.objectStore('m').delete(x[0]); x[2] = -1; } else tot += x[2]; } L.sort((p, r) => p[1] - r[1]); for (const [k, , sz] of L) { if (tot <= MAPC_CFG.mb * 1e6) break; if (sz < 0) continue; I.delete(k); t.objectStore('m').delete(k); if (MC.keys) MC.keys.delete(k); tot -= sz; } }; } catch (err) {} } 
   function mcGet(key, cb) { const db = MC.db; if (!db) { cb(null); return; } if ((MC.keys && !MC.keys.has(key)) || (MC.late && MC.pm && MC.pm < 1500)) { MC.S.skip++; cb(null); return; }  let done = false; const g0 = performance.now(), to = setTimeout(() => { if (!done) { done = true; MC.late++; MC.S.late++; cb(null); } }, MC.pm ? Math.max(500, Math.min(MAPC_CFG.ms, MC.pm * 1.2)) : MAPC_CFG.ms);
     try { const r = db.transaction(['m'], 'readonly').objectStore('m').get(key); r.onsuccess = () => { MC.S.read.push(Math.round(performance.now() - g0)); if (!done) { done = true; clearTimeout(to); cb(r.result || null); } }; r.onerror = () => { if (!done) { done = true; clearTimeout(to); cb(null); } }; } catch (err) { if (!done) { done = true; clearTimeout(to); cb(null); } } }
+  const CFS = []; 
+  function runG(j, Q, C) { 
+    const P = typeof CLIP_FREE !== 'undefined' && CLIP_FREE && Q.length ? (() => { let T = 0; for (const q of Q) T += q.length; const n = new Float64Array(T); let k = 0; for (const q of Q) { n.set(q, k); k += q.length; } const G = clipPlan(n, j.cv.width, j.cv.height, j.S, CLIP_FREE, C); G.n = n; j.CF = { opq: G.opq, tr: G.tr }; return G; })() : null;
+    if (!P || !P.length) { for (const q of Q) runF(j, q); return; }
+    const n = P.n, g = j.g, cv = j.cv, B = []; { let k = 0; for (const q of Q) B.push(k += q.length); } let at = 0, b = 0; const go = to => { while (at < to) { while (B[b] <= at) b++; const e = Math.min(to, B[b]); runF(j, n.subarray(at, e)); at = e; } }; 
+    const box = (k, s, f) => { let x = CFS[k]; if (!x) x = CFS[k] = new OffscreenCanvas(s.bw, s.bh).getContext('2d', { willReadFrequently: true }); else if (x.canvas.width < s.bw || x.canvas.height < s.bh) { const w = Math.max(x.canvas.width, s.bw), h = Math.max(x.canvas.height, s.bh); x.canvas.width = w; x.canvas.height = h; }
+      x.save(); x.beginPath(); x.rect(0, 0, s.bw, s.bh); x.clip(); x.globalCompositeOperation = 'copy'; x.drawImage(cv, s.bx, s.by, s.bw, s.bh, 0, 0, s.bw, s.bh); if (f) { x.translate(-s.bx, -s.by); x.fillStyle = '#000'; x.globalCompositeOperation = f; x.fill(s.P); } x.restore(); return x.canvas; };
+    for (const s of P) { go(s.c); const { bx, by, bw, bh } = s, O = new Path2D(), Rc = new Path2D(); s.P = O; Rc.rect(bx, by, bw, bh); cfAdd(O, n, s.p, s.c); 
+      const S = box(0, s, P.opq ? 'destination-out' : ''); g.clip(Rc); at = s.c + 1; go(s.e); g.restore(); at = s.e + 1;
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; if (P.opq) g.drawImage(S, 0, 0, bw, bh, bx, by, bw, bh); 
+      else { const D = box(1, s, 'destination-in'); g.clip(Rc); g.globalCompositeOperation = 'copy'; g.drawImage(S, 0, 0, bw, bh, bx, by, bw, bh); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(O); g.globalCompositeOperation = 'lighter'; g.drawImage(D, 0, 0, bw, bh, bx, by, bw, bh); } 
+      g.restore(); mwProg(j, false); }
+    go(n.length); mwFlush(j); }
+  function cfOps(j, n, last) { 
+    if (j.T) { const m = new Float64Array(j.T.length + n.length); m.set(j.T, 0); m.set(n, j.T.length); n = m; j.T = null; } let cut = n.length;
+    if (!last) { let d = 0, a = 0, p = -1; for (let i = 0; i < n.length;) { const k = n[i]; if (k === 0) { if (!d++) a = p >= 0 ? p : i; } else if (k === 1) { if (d) d--; p = -1; } else if (!d) { if (k === 2) p = i; else if ((k >= 10 && k <= 13) || k === 16) p = -1; } i += 1 + cfLen(n, i); } if (d) cut = a; if (n.length - cut > 1.5e6) cut = n.length; }
+    if (cut < n.length) j.T = n.slice(cut); if (cut) runG(j, [n.subarray(0, cut)], j.CF); else mwProg(j, true); }
+  const CFL = { 4: 2, 5: 2, 6: 4, 7: 6, 8: 8, 9: 4, 11: 1, 13: 1, 15: 1, 16: 4, 17: 2, 18: 1, 19: 6, 21: 6, 50: 7, 51: 5, 52: 3, 53: 3, 54: 1, 55: 3, 56: 3, 57: 1, 58: 8, 60: 1 }, cfLen = (n, i) => { const k = n[i]; return k === 20 ? 1 + n[i + 1] : k >= 30 && k <= 41 ? 1 : CFL[k] || 0; }; 
+  function cfAdd(O, n, a, b) { 
+    for (let i = a; i < b;) { const k = n[i], q = i + 1; if (k === 3) O.closePath(); else if (k === 4) O.moveTo(n[q], n[q + 1]); else if (k === 5) O.lineTo(n[q], n[q + 1]); else if (k === 6) O.quadraticCurveTo(n[q], n[q + 1], n[q + 2], n[q + 3]); else if (k === 7) O.arc(n[q], n[q + 1], n[q + 2], n[q + 3], n[q + 4], !!n[q + 5]);
+      else if (k === 8) O.ellipse(n[q], n[q + 1], n[q + 2], n[q + 3], n[q + 4], n[q + 5], n[q + 6], !!n[q + 7]); else if (k === 9) O.rect(n[q], n[q + 1], n[q + 2], n[q + 3]); else if (k === 21) O.bezierCurveTo(n[q], n[q + 1], n[q + 2], n[q + 3], n[q + 4], n[q + 5]); i = q + cfLen(n, i); } }
   function endJob(j, d, key, hit, pk) {  const im = j.g.getImageData(0, 0, j.cv.width, j.cv.height); let mini = null; if (d.mini) { const M = d.mini, mb = new OffscreenCanvas(M.w, M.h), mg = mb.getContext('2d', { willReadFrequently: true }); for (let k = 0; k < M.nb; k++) { const y0 = Math.floor(M.h * k / M.nb), y1 = Math.floor(M.h * (k + 1) / M.nb); mg.save(); mg.beginPath(); mg.rect(0, y0, M.w, y1 - y0); mg.clip(); mg.drawImage(j.cv, 0, 0, M.w, M.h); mg.restore(); } mini = mg.getImageData(0, 0, M.w, M.h).data.buffer; mb.width = mb.height = 1; }
     if (key) mcPut(key, im.data.buffer, mini, j.cv.width, j.cv.height, 0); 
-    j.cv.width = j.cv.height = 1; J.delete(d.id); postMessage({ id: d.id, buf: im.data.buffer, mini, hit, key: key || null, pk: pk || null, ms: MC.S }, mini ? [im.data.buffer, mini] : [im.data.buffer]); } 
+    j.cv.width = j.cv.height = 1; J.delete(d.id); for (const x of CFS) x.canvas.width = x.canvas.height = 1; postMessage({ id: d.id, buf: im.data.buffer, mini, hit, key: key || null, pk: pk || null, ms: MC.S }, mini ? [im.data.buffer, mini] : [im.data.buffer]); } 
   function endCached(j, d) { 
     let r = null; try { r = mapcKeyOf('v2.' + MC.ver + '.', j.cv.width, j.cv.height, d.mini, j.Q, j.S, mcImgH); } catch (err) { r = null; } const key = r && r.key, W = j.cv.width, H = j.cv.height;
-    const runPre = () => { for (let q = 0; q < r.mq; q++) runF(j, j.Q[q]); runF(j, j.Q[r.mq].subarray(0, r.mi)); }, runSuf = () => { runF(j, j.Q[r.mq].subarray(r.mi + 2)); for (let q = r.mq + 1; q < j.Q.length; q++) runF(j, j.Q[q]); };  
+    const runPre = () => { const L = j.Q.slice(0, r.mq); if (r.mi) L.push(j.Q[r.mq].subarray(0, r.mi)); runG(j, L); } , runSuf = () => { runF(j, j.Q[r.mq].subarray(r.mi + 2)); for (let q = r.mq + 1; q < j.Q.length; q++) runF(j, j.Q[q]); };  
     const paint = () => { if (J.get(d.id) !== j) return; const p0 = performance.now(), big = W * H > 2.5e6;  try { if (r && r.pre) { runPre(); const im = j.g.getImageData(0, 0, W, H); if (big) mcSpd(performance.now() - p0); if (mcOpaque(im.data.buffer)) mcPut(key, im.data.buffer, null, W, H, 1); runSuf(); j.Q = null; j.ck = false; endJob(j, d, null, 0, key); return; } 
-        for (const n of j.Q) runF(j, n); j.Q = null; j.ck = false; if (big) mcSpd(performance.now() - p0); endJob(j, d, key); }  catch (err) { postMessage({ id: d.id, err: String(err && err.message || err) }); J.delete(d.id); } };
+        runG(j, j.Q); j.Q = null; j.ck = false; if (big) mcSpd(performance.now() - p0); endJob(j, d, key); }  catch (err) { postMessage({ id: d.id, err: String(err && err.message || err) }); J.delete(d.id); } };
     if (key && d.have === key) { j.cv.width = j.cv.height = 1; J.delete(d.id); postMessage({ id: d.id, same: 1, key }); return; } 
     if (!key || MC.bad) { paint(); return; }
     mcRace(() => mcGet(key, v => { if (J.get(d.id) !== j) return; const M = d.mini;
@@ -816,7 +860,7 @@ function mapwWorker() {
       Promise.all(L).then(() => postMessage({ t: 'fontok', ok: true }), err => postMessage({ t: 'fontok', ok: false, err: String(err && err.message || err) })); } catch (err) { postMessage({ t: 'fontok', ok: false, err: String(err && err.message || err) }); } }
   function txJob(d) { 
     const no = err => postMessage({ id: d.id, terr: String(err && err.message || err) });
-    try { if (d.fonts) for (const f of d.fonts) if (!self.fonts || !self.fonts.check(f)) throw new Error('font not in: ' + f); const cv = new OffscreenCanvas(d.w, d.h), g = cv.getContext('2d'); if (!g) throw new Error('no 2d'); texRun(g, d.s, new Map(), IMG, d.n, 0, d.n.length, false);
+    try { if (d.fonts) for (const f of d.fonts) if (!self.fonts || !self.fonts.check(f)) throw new Error('font not in: ' + f); const cv = new OffscreenCanvas(d.w, d.h), g = cv.getContext('2d', d.cpu ? { willReadFrequently: true } : undefined); if (!g) throw new Error('no 2d'); texRun(g, d.s, new Map(), IMG, d.n, 0, d.n.length, false);
       createImageBitmap(cv, { imageOrientation: 'flipY', premultiplyAlpha: 'none' }).then(bm => { cv.width = cv.height = 1; postMessage({ id: d.id, bm }, [bm]); }, no); } catch (err) { no(err); } }
   onmessage = e => { const d = e.data; if (d.t === 'tile') { try { const T = 384, c = new OffscreenCanvas(T, T), x = c.getContext('2d', { willReadFrequently: true }); if (d.k === 'fescue') fescueDraw(x, T, rng(96), d.ft); else needleDraw(x, T, rng(90)); const bm = c.transferToImageBitmap(); postMessage({ t: 'tile', k: d.k, bm }, [bm]); } catch (err) { postMessage({ t: 'tile', k: d.k, err: String(err && err.message || err) }); } return; }  try {
     if (d.t === 'img') { IMG.set(d.k, d.bm); return; }
@@ -829,8 +873,8 @@ function mapwWorker() {
     if (d.t === 'pv') { pvPass(d); return; } 
     if (d.t === 'tx') { txJob(d); return; } if (d.t === 'font') { txFont(d); return; } 
     const j = J.get(d.id); if (!j) return;
-    if (d.t === 'ops') { for (const x of d.s) j.S.push(x); if (j.ck) { j.Q.push(d.n); mwProg(j, true); return; } runF(j, d.n); return; } 
-    if (d.t === 'end') { if (j.ck) { endCached(j, d); return; } endJob(j, d, null); return; } 
+    if (d.t === 'ops') { for (const x of d.s) j.S.push(x); if (j.ck) { j.Q.push(d.n); mwProg(j, true); return; } if (typeof CLIP_FREE !== 'undefined' && CLIP_FREE) cfOps(j, d.n, false); else runF(j, d.n); return; }  
+    if (d.t === 'end') { if (j.ck) { endCached(j, d); return; } if (j.T) cfOps(j, new Float64Array(0), true); endJob(j, d, null); return; } 
     if (d.t === 'drop') { if (j.cv) j.cv.width = j.cv.height = 1; J.delete(d.id); return; }
   } catch (err) { postMessage({ id: d.id, err: String(err && err.message || err) }); J.delete(d.id); } };
   function run(j, n) { const g = j.g, S = j.S, O = j.O, L = n.length; let i = 0;
@@ -959,7 +1003,7 @@ __SP.MAPW = S0 => ((() => {
   function fail(why) { if (!bad) { console.warn('MAP_WORKER off:', why); ST.off = String(why).slice(0, 60); } bad = true;  for (const j of jobs.values()) { j.state = 2; } jobs.clear(); try { if (w) w.terminate(); } catch (e) {} w = null; }
   function get() { if (bad) return null; if (w) return w;
     try { if (typeof OffscreenCanvas === 'undefined' || typeof Worker === 'undefined' || typeof createImageBitmap !== 'function' || typeof OffscreenCanvas.prototype.getContext !== 'function') throw 0;
-      w = new Worker(URL.createObjectURL(new Blob([(TILE_WORKER ? `${rng}\n${needleDraw}\n${fescueDraw}\n` : '') + `const MAPC_CFG = ${JSON.stringify(MAP_CACHE ? Object.assign({ pm0: MAPC_PM0, race: STORE_RACE ? STORE_RACE.min : 0 }, MAP_CACHE) : null)};\nconst MAPW_PROG = ${MAPW_LIVE ? +MAPW_LIVE.prog : 0};\n${mapcKeyOf}\n${texRun}\n` +   `(${mapwWorker})();` ], {  type: 'text/javascript' })));
+      w = new Worker(URL.createObjectURL(new Blob([(TILE_WORKER ? `${rng}\n${needleDraw}\n${fescueDraw}\n` : '') + `const CLIP_FREE = ${JSON.stringify(CLIP_FREE)};\n${CLIP_FREE ? clipPlan : ''}\n` + `const MAPC_CFG = ${JSON.stringify(MAP_CACHE ? Object.assign({ pm0: MAPC_PM0, race: STORE_RACE ? STORE_RACE.min : 0 }, MAP_CACHE) : null)};\nconst MAPW_PROG = ${MAPW_LIVE ? +MAPW_LIVE.prog : 0};\n${mapcKeyOf}\n${texRun}\n` +   `(${mapwWorker})();` ], {  type: 'text/javascript' })));
       const me = w; w.onmessage = e => { if (MAPW_LIVE && w !== me) return; seen = fgNow(); const d = e.data; if (d && d.t === 'prog') return;  if (d && d.t === 'tile') { tileGot(d); return; }  if (d && d.t === 'fontok') { twFontAns(d); return; } if (d && d.terr !== undefined) { const j = jobs.get(d.id); if (j) { jobs.delete(d.id); j.terr = d.terr; j.state = 2; if (j.cb) try { j.cb(); } catch (er) {} } return; }  const j = jobs.get(d.id); if (d.err) { if (MAPW_LIVE) { restart('error: ' + d.err); return; } if (j) j.state = 2; fail(d.err); return; } if (!j) return; jobs.delete(d.id); j.buf = d.buf; j.bm = d.bm || null; j.mini = d.mini || null; j.key = d.key || null; j.pk = d.pk || null; if (d.ms) { ST.store = d.ms; if (STORE_RACE && d.ms.pm && d.ms.pm !== ST.pm) { ST.pm = d.ms.pm; try { localStorage.setItem('tp_mapc_pm', String(d.ms.pm)); } catch (er) {} } } j.same = !!d.same;  j.state = 1; if (j.cb) try { j.cb(); } catch (er) {}  ST.fails = 0; ST.wmax = Math.max(ST.wmax || 0, performance.now() - j.t0);  if (d.hit) ST.hit = (ST.hit || 0) + 1; if (d.hit === 2) ST.phit = (ST.phit || 0) + 1; };  
       w.onerror = e => { if (MAPW_LIVE && w !== me) return; if (MAPW_LIVE) restart('error ' + (e && e.message)); else fail('error ' + (e && e.message)); }; } catch (e) { bad = true; w = null; ST.off = e === 0 ? 'not supported here' : 'no start: ' + String(e && e.message || e).slice(0, 50); } return w; } 
   function open(W, H) { const wk = get(); if (!wk) return null; const id = ++seq;
@@ -1034,9 +1078,9 @@ __SP.MAPW = S0 => ((() => {
   const twHere = j => { const rc = j.rc; texRun(j.c.getContext('2d'), rc.S, new Map(), j.imgs, rc.n, 0, rc.n.length, false); j.rc = null; TW.here++; }; 
   function twShip(j, probe) { if (j.state !== 0 || j.sent || !j.rc) return; const V = TW.v, rc = j.rc, fo = [...rc.fonts]; if (!probe && V === null) { if (TW.q.indexOf(j) < 0) { TW.q.push(j); j.queued = true; } return; } 
     if (TW.faces && TW.fGen !== gen) twFontsSend(); 
-    if (!probe && (!V || (rc.tx >= 0 && !(V.text && TW.fOk && TW.fGen === gen && fo.every(f => document.fonts.check(f)))) || (rc.im >= 0 && !V.img) || (rc.cl >= 0 && !V.clip))) { if (j.c && !j.queued) { j.state = 3; twHere(j); } else twNo(j, !V ? 'off' : 'here'); return; } 
+    if (!probe && (!V || (rc.tx >= 0 && !(V.text && TW.fOk && TW.fGen === gen && fo.every(f => document.fonts.check(f)))) || (rc.im >= 0 && !V.img) || (rc.cl >= 0 && !V.clip && !j.cpu ))) { if (j.c && !j.queued) { j.state = 3; twHere(j); } else twNo(j, !V ? 'off' : 'here'); return; } 
     const send = () => { if (j.state !== 0 || j.sent) return; const wk = get(); if (!wk) { twNo(j, 'no worker'); return; } const n = rc.n, nb = new Float64Array(n.length); for (let i = 0; i < n.length; i++) nb[i] = n[i];
-      j.sent = true; j.iw = false; j.wk = wk; j.gen = gen; j.t0 = performance.now(); jobs.set(j.id, j); try { wk.postMessage({ t: 'tx', id: j.id, w: j.W, h: j.H, n: nb, s: rc.S.slice(), fonts: !probe && rc.tx >= 0 ? fo : null }, [nb.buffer]); } catch (e) { jobs.delete(j.id); twNo(j, 'post'); } };
+      j.sent = true; j.iw = false; j.wk = wk; j.gen = gen; j.t0 = performance.now(); jobs.set(j.id, j); try { wk.postMessage({ t: 'tx', cpu: j.cpu ? 1 : 0, id: j.id, w: j.W, h: j.H, n: nb, s: rc.S.slice(), fonts: !probe && rc.tx >= 0 ? fo : null }, [nb.buffer]); } catch (e) { jobs.delete(j.id); twNo(j, 'post'); } };
     if (rc.im >= 0) { const g0 = gen; j.iw = true; Promise.all(j.ip).then(ok => { if (j.state !== 0) return; if (gen !== g0 || !ok.every(Boolean)) { j.iw = false; twNo(j, 'picture'); return; } send(); }); } else send(); } 
   function* twApply(t) { 
     const j = t.__tw, c = t.image; t.__tw = null; if (!j || !c || !c.getContext) return; const f0 = fgNow();

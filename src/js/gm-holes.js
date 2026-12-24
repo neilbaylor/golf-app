@@ -784,6 +784,7 @@ function mkBluff(B, hAt, H) { /* a data hole's lake bluff (Hunt 2, behind the te
 function holeMeta(d) { return d.HOLE; } /* a hole's card line: n, par, yds, hcp (+ an optional name) */
 function* holeAUGDg(cid, n) { /* holeAUGD as build steps (HOLESYS, BDH_CHUNK) */
   while (ltrWait(cid, n)) yield HATCH_WAIT; /* LATER_DATA */
+  if (CD_ON && cid === 'countydown') while (typeof CD_HOLES === 'undefined' && window.__late && window.__late.countydown) yield HATCH_WAIT; /* LATE_DATA: on its way (the other courses wait below) */
   if (CD_ON && cid === 'countydown') return typeof CD_HOLES !== 'undefined' && CD_HOLES[n] ? yield* buildDataHoleG(normHole(CD_HOLES[n], 'countydown')) : null; /* CD_ON (its data is in its own boot) */
   if (PV_LIVE && cid === 'pinevalley') while (typeof PV_HOLES === 'undefined') { if (window.__pvLoad) window.__pvLoad(); yield HATCH_WAIT; } /* SPLIT: Pine Valley's data on its way */
   if (PV_LIVE && cid === 'pinevalley') return PV_HOLES[n] ? yield* buildDataHoleG(normHole(PV_HOLES[n], 'pinevalley')) : null; /* PV_LIVE */

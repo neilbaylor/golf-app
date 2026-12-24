@@ -294,6 +294,7 @@ const QUICK_WARM = { n: 10 };
 const DIAL_ZONE = true; 
 const FESC_WARM = true; 
 const CARD_CPU = true; 
+const CARD_WORKER = true; 
 const CD_BACK_SLICE = 200; 
 const READ_APP = 0; 
 const READ_AIR = true; 

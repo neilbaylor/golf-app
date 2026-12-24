@@ -784,6 +784,7 @@ function mkBluff(B, hAt, H) {
 function holeMeta(d) { return d.HOLE; } 
 function* holeAUGDg(cid, n) { 
   while (ltrWait(cid, n)) yield HATCH_WAIT; 
+  if (CD_ON && cid === 'countydown') while (typeof CD_HOLES === 'undefined' && window.__late && window.__late.countydown) yield HATCH_WAIT; 
   if (CD_ON && cid === 'countydown') return typeof CD_HOLES !== 'undefined' && CD_HOLES[n] ? yield* buildDataHoleG(normHole(CD_HOLES[n], 'countydown')) : null; 
   if (PV_LIVE && cid === 'pinevalley') while (typeof PV_HOLES === 'undefined') { if (window.__pvLoad) window.__pvLoad(); yield HATCH_WAIT; } 
   if (PV_LIVE && cid === 'pinevalley') return PV_HOLES[n] ? yield* buildDataHoleG(normHole(PV_HOLES[n], 'pinevalley')) : null; 
