@@ -990,7 +990,7 @@ class TexRec extends RecCtx {
   txt(op, t, x, y, mw) { if (mw !== undefined) { this.fail('maxWidth'); return; } if (this.tx < 0) this.tx = this.n.length; this.fonts.add(this.st.font); this.n.push(op, this.s(t), x, y); }
   fillText(t, x, y, mw) { this.txt(75, t, x, y, mw); } strokeText(t, x, y, mw) { this.txt(76, t, x, y, mw); }
   drawImage(im, a, b, c, d) { const L = arguments.length; if (L !== 3 && L !== 5) { this.fail('drawImage ' + L); return; } const k = this.job.img(im); if (k == null) { this.fail('picture'); return; } if (this.im < 0) this.im = this.n.length; if (L === 3) this.n.push(78, k, a, b); else this.n.push(77, k, a, b, c, d); } }
-const MAP_LANES = (() => { try { const n = navigator.hardwareConcurrency || 2; return n >= 8 ? 3 : n >= 4 ? 2 : 1; } catch (e) { return 1; } })(); 
+const MAP_LANES = (() => { try { const q = /[?&]lanes=([1-3])\b/.exec(location.search); if (q) return +q[1];  const n = navigator.hardwareConcurrency || 2; return n >= 8 ? 3 : n >= 4 ? 2 : 1; } catch (e) { return 1; } })(); 
 const MWL = { L: [], tm: 0, n: 0 }; 
 function mapwLane() { 
   if (MAP_LANES < 2 || !BOOT_HOLD || !MAPW.ok()) return MAPW; while (MWL.L.length < MAP_LANES - 1) MWL.L.push(__SP.MAPW(MAPW.st)); let b = MAPW, bn = MAPW.busy; if (BOOT_WIDE) try { for (const S of [NEEDLES, FESCUE_TILE]) if (S && S.st === 0) bn++; } catch (e) {}  for (const l of MWL.L) if (l.busy < bn && !l.bad && l.ok()) { b = l; bn = l.busy; } if (b !== MAPW) MWL.n++;

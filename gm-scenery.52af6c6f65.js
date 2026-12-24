@@ -3453,7 +3453,7 @@ function* mapStripsD(t) {
     yield; bind(); gl.generateMipmap(gl.TEXTURE_2D); upSent(w * h * 4); P.__maxMipLevel = Math.log2(Math.max(w, h)); t.image.__direct = null; 
   } catch (e) { console.error(e); toCanvas(); } }
 const MAP_ASTC_ALL = false; 
-const MAP_ASTC = MAP_ASTC_ALL || (() => { try { if (/[?&]astc\b/.test(location.search)) sessionStorage.setItem('tp_astc', '1'); return sessionStorage.getItem('tp_astc') === '1'; } catch (e) { return false; } })() ? { thr: 200, rows: 8, lag: 2 } : null; 
+const MAP_ASTC = !MAPS_OFF && (MAP_ASTC_ALL || (() => { try { if (/[?&]astc\b/.test(location.search)) sessionStorage.setItem('tp_astc', '1'); return sessionStorage.getItem('tp_astc') === '1'; } catch (e) { return false; } })()) ? { thr: 200, rows: 8, lag: 2 } : null; 
 const MRD = { own: 0, P: new Map(), used: 0, late: 0, bad: 0, off: false, log: [], sv: { p: new Map(), n: 0, ok: 0, max: 0 }, at0: '' }; 
 const mrHas = (cid, n) => !!(MAP_READY && !MRD.off && !(MR_LOOK && mrHow() === 3) && MAP_READY_LIST[cid] && MAP_READY_LIST[cid][n] && MAP_DIRECT && MAP_STRIPS && akExt());
 const mrKept = () => { try { return JSON.parse(localStorage.getItem('tp_maps_k') || 'null') || {}; } catch (e) { return {}; } }, mrKeep = (k, h, s) => { try { const o = mrKept(); if (h) o[k] = { h, t: Date.now(), s: s || (o[k] && o[k].s) || 0 }; else delete o[k]; localStorage.setItem('tp_maps_k', JSON.stringify(o)); } catch (e) {} };
@@ -3516,8 +3516,8 @@ function akLateIn(A) {
 const MR_LOOK = true; 
 const MRH = { how: null, n: 0, log: [], prog: null, gl: null, gpu: '' }; 
 const mrUA = () => { const m = /(Chrome|Version|Firefox)\/(\d+)/.exec(navigator.userAgent); return m ? m[1] + m[2] : navigator.userAgent.slice(-40); };
-function mrHow() { if (MRH.how === null) { MRH.how = 0; try { const o = JSON.parse(localStorage.getItem('tp_maps_how') || 'null'); if (o && o.ua === mrUA() && o.how >= 0 && o.how <= 3) { MRH.how = o.how; MRH.n = o.n | 0; } } catch (e) {} } return MRH.how; }
-function mrHowKeep() { try { localStorage.setItem('tp_maps_how', JSON.stringify({ ua: mrUA(), how: MRH.how, n: MRH.n })); } catch (e) {} }
+function mrHow() { if (MRH.how === null) { MRH.how = 0; try { const o = JSON.parse(localStorage.getItem('tp_maps_way') || 'null'); if (o && o.ua === mrUA() && o.how >= 0 && o.how <= 3) { MRH.f = o.f | 0; MRH.how = o.how; MRH.n = o.n | 0; if (o.how === 3 && (MRH.f < 3 || Date.now() - (o.t || 0) > 6048e5)) MRH.how = 0; }  } catch (e) {} } return MRH.how; }
+function mrHowKeep() { try { if (MRH.how === 3) MRH.f = (MRH.f | 0) + 1; else if (MRH.n >= 3) MRH.f = 0; localStorage.setItem('tp_maps_way', JSON.stringify({ ua: mrUA(), how: MRH.how, n: MRH.n, f: MRH.f | 0, t: Date.now() })); localStorage.removeItem('tp_maps_how'); } catch (e) {} }
 const MR_LVS = '#version 300 es\nout vec2 v; void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); v = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }', MR_LFS = '#version 300 es\nprecision highp float; uniform sampler2D t; uniform float l; in vec2 v; out vec4 o; void main() { o = vec4(textureLod(t, v, l).rgb, 1.); }';
 function mrLook(gl, ct, r) { 
   if (MRH.gl !== gl) { MRH.gl = gl; const sh = (k, s) => { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); return x; }, p = MRH.prog = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, MR_LVS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, MR_LFS)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { MRH.prog = null; throw new Error('look: ' + gl.getProgramInfoLog(p)); } MRH.ut = gl.getUniformLocation(p, 't'); MRH.ul = gl.getUniformLocation(p, 'l'); MRH.vao = gl.createVertexArray(); }
@@ -3532,7 +3532,7 @@ function* mrSend(gl, r, F, w, h, Bk, how) {
   for (let l = 0; l < r.lv; l++) { const lw = Math.max(1, w >> l), lh = Math.max(1, h >> l), bw = Math.ceil(lw / Bk), bh = Math.ceil(lh / Bk), SR = whole ? bh : Math.max(4, Math.floor(524288 / (bw * 16))); for (let y = 0; y < bh; y += SR) { if (l < 4 || y) yield; if (gl.isContextLost()) throw new Error('lost'); const n = Math.min(SR, bh - y), b = bw * n * 16, px = r.px.subarray(o, o + b); at(() => how === 2 ? gl.compressedTexImage2D(gl.TEXTURE_2D, l, F, lw, lh, 0, px) : gl.compressedTexSubImage2D(gl.TEXTURE_2D, l, 0, y * Bk, lw, Math.min(n * Bk, lh - y * Bk), F, px)); o += b; upSent(b); } }
   if (o !== r.px.length) throw new Error('size'); return ct; }
 function* mrPut(gl, r, F, w, h, Bk) { 
-  for (let how = mrHow(); how < 3; how++) { let ct = null, bad = ''; try { ct = yield* mrSend(gl, r, F, w, h, Bk, how); const er = gl.getError(); if (er) bad = 'GL ' + er; else if (MRH.how !== how || MRH.n < 3) { yield; const t0 = performance.now(), d = mrLook(gl, ct, r); if (d > 40) bad = 'off by ' + Math.round(d); MRH.log.push(r.c + '-' + r.n + ' way ' + how + (bad ? ' came out wrong (' + bad + ')' : ' looks right (' + Math.round(d) + ')') + ', ' + Math.round(performance.now() - t0) + ' ms'); if (!bad) { if (MRH.how !== how) { MRH.how = how; MRH.n = 0; } MRH.n++; mrHowKeep(); } } } catch (e) { if (gl.isContextLost()) throw e; bad = String(e && e.message); MRH.log.push(r.c + '-' + r.n + ' way ' + how + ': ' + bad); }
+  for (let how = mrHow(); how < 3; how++) { let ct = null, bad = ''; try { ct = yield* mrSend(gl, r, F, w, h, Bk, how); const er = gl.getError(); if (er || MRH.how !== how || MRH.n < 3) {  yield; const t0 = performance.now(), d = mrLook(gl, ct, r); if (d > 40) bad = 'off by ' + Math.round(d); MRH.log.push(r.c + '-' + r.n + ' way ' + how + (bad ? ' came out wrong (' + bad + ')' : ' looks right (' + Math.round(d) + (er ? ', GL ' + er + ' from elsewhere' : '') + ')') + ', ' + Math.round(performance.now() - t0) + ' ms'); if (!bad) { if (MRH.how !== how) { MRH.how = how; MRH.n = 0; } MRH.n++; mrHowKeep(); } } } catch (e) { if (gl.isContextLost()) throw e; bad = String(e && e.message); MRH.log.push(r.c + '-' + r.n + ' way ' + how + ': ' + bad); }
     if (!bad) return ct; try { if (ct) gl.deleteTexture(ct); } catch (e) {} while (gl.getError()); if (MRH.how === how) MRH.n = 0; }
   MRH.how = 3; MRH.n = 0; mrHowKeep(); throw new Error('comes out wrong on this device'); }
 function* akUp(t) { 
@@ -3617,7 +3617,8 @@ function* astcG(t, w, h, sv) {
 const PROG_PIN = true; 
 function pinProgs() { for (const p of renderer.info.programs) if (!p.pin508) { p.pin508 = 1; p.usedTimes++; } } 
 const ASYNC_COMPILE = { wait: 4000, only: true }; 
-const ACS = { ext: undefined, kicks: 0, progs: 0, waits: 0, waitMs: 0, maxWait: 0, late: 0, kickMs: 0, maxKick: 0 }; 
+const GPU_WAIT = { boot: 20000 }; 
+const ACS = { kl: [],  ext: undefined, kicks: 0, progs: 0, waits: 0, waitMs: 0, maxWait: 0, late: 0, kickMs: 0, maxKick: 0 }; 
 const AC_KEEP = ['environment', 'fog', 'envMap', 'uniforms', 'outputEncoding', 'instancing', 'numClippingPlanes', 'numIntersection', 'vertexAlphas', 'needsLights', 'lightsStateVersion']; 
 const AC_STOP = { asyncCompile: true }, ACP = new WeakSet(); 
 function acExt() { if (ACS.ext === undefined) { ACS.ext = null; if (ASYNC_COMPILE) try { ACS.ext = renderer.getContext().getExtension('KHR_parallel_shader_compile') || null; } catch (e) {} } return ACS.ext; } 
@@ -3640,6 +3641,6 @@ function acDone(L) {
 function acCheck(gl, g) {  const log = gl.getProgramInfoLog(g).trim(); if (gl.getProgramParameter(g, gl.LINK_STATUS) === false) console.error('THREE.WebGLProgram: shader error: ', gl.getError(), 'gl.VALIDATE_STATUS', gl.getProgramParameter(g, gl.VALIDATE_STATUS), 'gl.getProgramInfoLog', log); else if (log !== '') console.warn('THREE.WebGLProgram: gl.getProgramInfoLog()', log); }
 function acNote(t0) { const d = performance.now() - t0; ACS.waits++; ACS.waitMs += d; if (d > ACS.maxWait) ACS.maxWait = d; }
 function* acWaitG(L) { 
-  if (!L || !L.length) return; const t0 = performance.now(); while (!acDone(L)) { if (BUILD_SYNC || performance.now() - t0 > ASYNC_COMPILE.wait) { ACS.late++; break; } yield HATCH_WAIT; } acNote(t0); }
+  if (!L || !L.length) return; const t0 = performance.now(); const n0 = L.length; let lt = 0; while (!acDone(L)) { if (BUILD_SYNC || performance.now() - t0 > (GPU_WAIT && BOOT_HOLD ? GPU_WAIT.boot : ASYNC_COMPILE.wait)) { ACS.late++; lt = L.length; break; } yield HATCH_WAIT; } acNote(t0); if (ACS.kl.length < 40) ACS.kl.push([Math.round(t0), n0, Math.round(performance.now() - t0), lt]); }
 function acWait(L) { 
   return new Promise(res => { if (!L || !L.length) return res(); const t0 = performance.now(), f = () => { let d = true; try { d = acDone(L) || performance.now() - t0 > ASYNC_COMPILE.wait; } catch (e) {} if (d) { if (L.length) ACS.late++; acNote(t0); res(); } else setTimeout(f, 16); }; setTimeout(f, 16); }); }
