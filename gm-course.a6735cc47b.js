@@ -1061,11 +1061,11 @@ __SP.MAPW = S0 => ((() => {
     const go = () => { try { const t0 = performance.now(), I = FLAG_ART && FLAG_ART.img, im = I && I.complete && I.naturalWidth ? I : null, fl = !!(document.fonts && document.fonts.check('40px "Luckiest Guy"'));
         const A = document.createElement('canvas'); A.width = A.height = 256; twProbePaint(A.getContext('2d'), im); const a = twGL(A, true); A.width = A.height = 0; TW.probeMs = performance.now() - t0; if (!a) { twVerdict(false, 'probe: no GL read'); return; }
         const j = tex(null, g => twProbePaint(g, im), 256, 256, true); if (!j) { twVerdict(false, 'probe not recorded'); return; }
-        j.cb = () => twIdle(() => { try { if (j.state !== 1 || !j.bm || j.bm.width !== 256 || j.bm.height !== 256) { twVerdict(false, 'probe: ' + (j.terr || 'lost')); return; } const t1 = performance.now(), u = twGL(j.bm, false); try { j.bm.close(); } catch (e) {} if (!u) { twVerdict(false, 'probe: no GL read'); return; }
+        j.cb = () => twIdle(() => gpqThen(() => { try { if (j.state !== 1 || !j.bm || j.bm.width !== 256 || j.bm.height !== 256) { twVerdict(false, 'probe: ' + (j.terr || 'lost')); return; } const t1 = performance.now(), u = twGL(j.bm, false); try { j.bm.close(); } catch (e) {} if (!u) { twVerdict(false, 'probe: no GL read'); return; }
             const eq = (y0, y1) => { for (let i = y0 * 1024; i < y1 * 1024; i++) if (a[i] !== u[i]) return false; return true; }, G = [0, 1, 2, 3].map(k => eq(192 - k * 64, 256 - k * 64));  TW.probeMs += performance.now() - t1; TW.probe = [G.map(Number).join(''), !!im, fl, TW.fOk];
-            twVerdict(G[0] ? { clip: G[1], img: !!im && G[2], text: G[3] && fl && TW.fOk } : false, G[0] ? '' : 'probe: shapes differ'); } catch (e) { twVerdict(false, 'probe ' + (e && e.message)); } });
+            twVerdict(G[0] ? { clip: G[1], img: !!im && G[2], text: G[3] && fl && TW.fOk } : false, G[0] ? '' : 'probe: shapes differ'); } catch (e) { twVerdict(false, 'probe ' + (e && e.message)); } }));
         twShip(j, true); } catch (e) { twVerdict(false, 'probe ' + (e && e.message)); } };
-    const f = document.fonts, idle = () => twIdle(go); if (f && f.ready) f.ready.then(idle, idle); else idle(); } 
+    const f = document.fonts, idle = () => twIdle(() => gpqThen(go));  if (f && f.ready) f.ready.then(idle, idle); else idle(); } 
   const twIdle = (fn, n = 0) => { if (window.requestIdleCallback) requestIdleCallback(d => { if (d.timeRemaining() < 30 && n < 40) twIdle(fn, n + 1); else fn(); }); else setTimeout(fn, 0); }; 
   function twImg(j, im) { 
     if (!im || !((im instanceof HTMLImageElement && im.complete && im.naturalWidth) || im instanceof HTMLCanvasElement)) return null; let e = TW.IK.get(im);
