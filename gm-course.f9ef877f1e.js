@@ -2006,7 +2006,7 @@ function lodCap() { return Math.min(LOD_CAP.top, LOD_CAP[CID] || LOD_CAP.top); }
 function lodTick(tri) { if (!tri) return; if (LOD_FADE) { const H = LFQ.th, o = H[LFQ.ti % 6]; H[LFQ.ti++ % 6] = tri; const pred = tri + (o && tri > o ? (tri - o) * 3 : 0); LFQ.bud = lodCap() * LOD_FADE.room - pred; LFQ.room = LFQ.bud > 0; } if (FLY_LOD) flyLodTick(tri); } 
 function flyLodTick(tri) { if (!FLY_LOD || !tri) return; const b = Math.sqrt(FARLOD.d2); if (!FLY.on || MENU.on) { FLYLOD.d = b; FLYLOD.wait = 0; return; } if (FLYLOD.d < b) FLYLOD.d = b;
   const cap = lodCap() * FLY_LOD.k; if (tri > cap) { FLYLOD.d = Math.max(b, FLYLOD.d - Math.max(FLY_LOD.dn, (FLYLOD.d - b) * .3)); FLYLOD.wait = FLY_LOD.hold; } else if (FLYLOD.wait > 0) FLYLOD.wait--; else if (tri < cap * .94 && FLY.orbK < .5) FLYLOD.d = Math.min(FLY_LOD.max, FLYLOD.d + FLY_LOD.up); }  
-__SP.LFQ = () => ({ now: 0, live: 0, cut: false, cp: null, pk: 1, pass: 0, room: true, bud: 1e9, th: new Float64Array(6), ti: 0 }); 
+__SP.LFQ = () => ({ now: 0, live: 0, cut: false, cp: null, pk: 1, pass: 0, room: true, sl: 0, bud: 1e9, th: new Float64Array(6), ti: 0 }); 
 const LF_VS = 'attribute float aFade;\nvarying float vFade;', LF_FS = 'varying float vFade;\nfloat lfB(vec2 p) { p = floor(mod(p, 4.0)); vec2 h = floor(p * 0.5), l = p - 2.0 * h; return (4.0 * mod(2.0 * l.x + 3.0 * l.y, 4.0) + mod(2.0 * h.x + 3.0 * h.y, 4.0) + 0.5) / 16.0; }';
 const GROW_CAM = true; 
 const GCU = { u: null }; function gcU() { return GCU.u || (GCU.u = { value: new THREE.Vector3() }); } 
@@ -2035,10 +2035,11 @@ function lfPool(mesh, n) {
   m.count = 0; m.visible = false; m.frustumCulled = false; m.renderOrder = mesh.renderOrder; m.position.copy(o); m.userData.lodFade = true; HS.add(m); p.m = m; p.cap = cap; return p; }
 function lfOf(C) { 
   return C.lf || (C.lf = { s: new Uint8Array(C.n), v: new Int32Array(C.n).fill(-9), t0: new Float64Array(C.n), fr: new Uint8Array(C.n), to: new Uint8Array(C.n), ep: 0, fd: 0, fc: 0 }); }
+const SHOT_LOD = { hold: true, stick: true }; 
 function lfPick(C, L, i, F, S, cx, cy, cz, FD2) { 
   if (CULL_GC) { cx = LFX[0]; cy = LFX[1]; cz = LFX[2]; FD2 = LFX[3]; }  const LD = LF_NOALLOC ? LF_LD : [0, 2, 1]; let tgt = 1; const L0 = C.lead || C, blk = L0.lb && L0.lb[i] === LFQ.pass;  const was = L.v[i] === L.ep - 1 && !LFQ.cut; L.v[i] = L.ep;
   if (F) { const j = i * 4, dx = S[j] - cx, dy = S[j + 1] - cy, dz = S[j + 2] - cz, d = Math.sqrt(dx * dx + dy * dy + dz * dz), fc = L.fc, h = LF_NOALLOC ? LFQ.hy : FLY.on ? LOD_FADE.hy : 0;
-    tgt = d * d <= FD2 ? 1 : d <= fc ? 2 : 0; if (was && LD[tgt] < LD[L.s[i]]) tgt = d <= Math.sqrt(FD2) + h ? 1 : d <= fc + h ? 2 : 0; }
+    tgt = d * d <= FD2 ? 1 : d <= fc ? 2 : 0; if (was && LD[tgt] < LD[L.s[i]]) tgt = d <= Math.sqrt(FD2) + h ? 1 : d <= fc + h ? 2 : 0; if (LFQ.sl && was) { if (tgt === 1 && L.s[i] === 2 && LFQ.sl === 2) tgt = 2; else if (tgt === 2 && L.s[i] === 1 && SHOT_LOD.stick && LFQ.room) tgt = 1; }  }
   if (blk) tgt = 0; 
   if (!was || (!L.t0[i] && tgt !== L.s[i] && (!LFQ.room || S[i * 4 + 3] * LFQ.pk < LOD_FADE.px * Math.sqrt((S[i * 4] - cx) ** 2 + (S[i * 4 + 1] - cy) ** 2 + (S[i * 4 + 2] - cz) ** 2)))) { L.s[i] = tgt; L.t0[i] = 0; return tgt; } 
   const now = LFQ.now, T = LOD_FADE.ms;
@@ -2105,7 +2106,7 @@ function updateCull() {
   const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
   const lod = FARLOD.on, FD2 = FARLOD.d2;
   FCQ.on = !!(FLY_CROWN_PX && FLY.on && !(PV_TRI_CAP && CULL.tcFly)); if (FCQ.on) FCQ.kk = ((RECT.canvas && RECT.canvas.height) || innerHeight) / (Math.tan(camera.fov * Math.PI / 360) * FLY_CROWN_PX); 
-  if (LOD_FADE) { LFQ.now = performance.now(); LFQ.live = 0; const p = camera.position; LFQ.cut = !LFQ.cp || LFQ.cp.distanceToSquared(p) > LOD_FADE.cut * LOD_FADE.cut || LFQ.hs !== CULL; LFQ.pk = (cullVH() || 844) / 2 / Math.tan(camera.fov * Math.PI / 360);  LFQ.pass++; LFQ.hy = FLY.on ? LOD_FADE.hy : 0;  (LFQ.cp || (LFQ.cp = new THREE.Vector3())).copy(p); LFQ.hs = CULL; } 
+  if (LOD_FADE) { LFQ.now = performance.now(); LFQ.live = 0; const p = camera.position; LFQ.cut = !LFQ.cp || LFQ.cp.distanceToSquared(p) > LOD_FADE.cut * LOD_FADE.cut || LFQ.hs !== CULL; LFQ.pk = (cullVH() || 844) / 2 / Math.tan(camera.fov * Math.PI / 360);  LFQ.pass++; LFQ.hy = FLY.on ? LOD_FADE.hy : 0; LFQ.sl = !SHOT_LOD || MENU.on || FLY.on ? 0 : SHOT_LOD.hold && G.view === 'flight' ? 2 : 1;   (LFQ.cp || (LFQ.cp = new THREE.Vector3())).copy(p); LFQ.hs = CULL; } 
   const occOn = TERRAIN_OCC && OCC.st === 2; 
   UCX[0] = cx; UCX[1] = cy; UCX[2] = cz; UCX[3] = FD2; for (const C of CULL) cullGroup(C, lod, occOn); 
   if (LOD_FADE) lfFlush(); 
