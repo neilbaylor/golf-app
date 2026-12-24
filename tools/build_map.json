@@ -83,12 +83,12 @@
   "bytes_src": 183003,
   "bytes": 121349
  },
- "gm-prof.2d12f406dd.js": {
+ "gm-prof.02ce0e1179.js": {
   "src": "src/js/gm-prof.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 45958,
-  "bytes": 41938
+  "bytes_src": 46500,
+  "bytes": 42466
  },
  "gm-scenery.578d5a70cc.js": {
   "src": "src/js/gm-scenery.js",
