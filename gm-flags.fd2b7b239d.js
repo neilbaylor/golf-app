@@ -99,6 +99,8 @@ const HUD_PAR = true;
 
 
 
+const LEAN_ROUND = /[?&]lean\b/.test(location.search) ? { pill: 24 } : false; 
+const LEANS = { park: 0, back: 0, log: [], pill: [] }; 
 const BOOT_ALL = true; 
 const H2_OB = [[59, 136.6], [23.8, 140], [23.8, 144], [23.8, 148], [23.8, 152], [14.5, 156], [-3.9, 160], [2.6, 164], [7.5, 168], [9.4, 172], [9.4, 176], [9.4, 180], [13.0, 184], [16.8, 188], [18.6, 192], [20.5, 196], [27.3, 200], [29.1, 204], [29.1, 208], [33.1, 212], [36.1, 216], [37.0, 220], [37.0, 224], [37.0, 228], [37.0, 232], [50.1, 236], [50.1, 240], [50.1, 244], [50.1, 248], [50.1, 252], [57.5, 256], [59, 260], [59, 264], [59, 268], [59, 272], [59, 276], [59, 280], [59, 284], [59, 288], [59, 292], [59, 296], [59, 300], [59, 304], [59, 308], [60, 311.4], [60, 108.2]]; 
 const OSL_RUNOFF = { ks: .6, flat: 6, out: 16, holes: { 5: { ang: 35, half: 80, ks: .3, out: 24 } } };  
@@ -273,9 +275,11 @@ const CD_FIRM = { k: 1, fairway: { e: .34, fric: .18, bite: .5, decel: 2.35 }, f
 const CD_BLOW = { mph: r => Math.round(8.5 + 13 * Math.pow(r, 1.6)), walk: { step: 3, lo: 6, hi: 21, pull: .25, mid: 13.5, gust: 5 } }; 
 const HOLE_KEEP = { ms: 6000, gap: 1500 }; 
 const MAPC_QUICK = true; 
+const BOOTW = { n: 0, ms: 0, gpu: 0, t: 0, max: 0 }; 
 const HK = { s: '', w: new Map(), to: 0, st: { used: 0, made: 0, off: 0 } }; 
 const hkSig = () => HK.s || (HK.s = BUILD + '|' + Object.values(window.__splitN || {}).join()); 
 const hkHash = t => { let a = 0x811c9dc5 | 0, b = 0x9747b28c | 0; for (let i = 0; i < t.length; i++) { a = Math.imul(a ^ t.charCodeAt(i), 16777619); b = Math.imul(b ^ t.charCodeAt(i), 0x5bd1e995); b ^= b >>> 15; } return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36); };
+const KEEPV = (() => { let p = null; try { p = JSON.parse(localStorage.getItem('tp_keep_v') || 'null'); } catch (e) {} let old = false; try { old = !!(localStorage.getItem('tp_tut_done') || localStorage.getItem('sg_course') || localStorage.getItem('tp_mapc_b')); } catch (e) {} const c = { b: '', t: Date.now(), n: (p && p.n || 0) + 1, hk0: -1, hk: 0, mp0: -1, mp: 0 }, save = () => { try { c.b = BUILD; if (c.hk0 < 0 && window.__hkS) c.hk0 = window.__hkS.filter(r => r && r[0] !== 'bush').length; localStorage.setItem('tp_keep_v', JSON.stringify(c)); } catch (e) {} };  setTimeout(save, 0); return { prev: p, cur: c, old, save, est: null, pers: null }; })(); 
 const HOLE_SIG = true; 
 const hkSigOf = (cid, n, k) => { const s = HOLE_SIG && window.__hks && window.__hks[cid + '-' + n]; return s && s[k] ? 'r1.' + s[k] : hkSig(); }; 
 function hkGet(cid, n, k) { if (!HOLE_KEEP) return null; const r = window.__hk && window.__hk[cid]; return r && r.n === n && r.sig === hkSigOf(cid, n, 'h') ? r[k] || null : null; }
@@ -284,7 +288,7 @@ function hkPut(cid, n, k, v, made) {
   let w = HK.w.get(cid); if (!w || w.n !== n) HK.w.set(cid, w = { n, v: {}, d: false }); w.v[k] = v; if (made) w.d = true; clearTimeout(HK.to); HK.to = setTimeout(hkFlush, HOLE_KEEP.ms); }
 function hkFlush() { const go = () => { const e = HK.w.entries().next(); if (e.done) { window.__hk = null; if (window.__hkA) window.__hkA.m = {}; return; } const [cid, w] = e.value; HK.w.delete(cid); HK.to = setTimeout(hkFlush, w.d ? HOLE_KEEP.gap : 0); if (!w.d) return;
     try { if (cid === 'bush') { const c = w.v.cv, o = new OffscreenCanvas(c.width, c.height), x = o.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0); w.v = { px: x.getImageData(0, 0, c.width, c.height).data }; } else if (!w.v.ht || !w.v.rw || !w.v.rd || w.n !== NINE.first(cid)) return;
-      const rq = indexedDB.open('tp-hole', 1); rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains('h')) rq.result.createObjectStore('h'); }; rq.onsuccess = () => { const db = rq.result; try { const t = db.transaction(['h'], 'readwrite'); t.objectStore('h').put(Object.assign({ c: cid, n: w.n, sig: hkSigOf(cid, w.n, 'h') }, w.v), cid); t.oncomplete = t.onabort = t.onerror = () => db.close(); } catch (x) { db.close(); } }; } catch (x) {} };
+      const rq = indexedDB.open('tp-hole', 1); rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains('h')) rq.result.createObjectStore('h'); }; rq.onsuccess = () => { const db = rq.result; try { const t = db.transaction(['h'], 'readwrite'); t.objectStore('h').put(Object.assign({ c: cid, n: w.n, sig: hkSigOf(cid, w.n, 'h') }, w.v), cid); t.onabort = t.onerror = () => db.close(); t.oncomplete = () => { db.close(); if (cid !== 'bush') { KEEPV.cur.hk++; KEEPV.save(); } };  } catch (x) { db.close(); } }; } catch (x) {} };
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }
 const MAP_READY_ALL = false; 
 const MAPS_OFF = true; 
@@ -295,6 +299,7 @@ const MAPC_PM0 = (() => { try { return STORE_RACE ? +localStorage.getItem('tp_ma
 const PLAY_REDEAL = true; 
 const QUICK_WARM = { n: 10 }; 
 const DIAL_ZONE = true; 
+const GHOST_WARM = true; 
 const FESC_WARM = true; 
 const CARD_CPU = true; 
 const CARD_WORKER = true; 

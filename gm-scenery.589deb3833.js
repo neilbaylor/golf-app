@@ -1054,6 +1054,7 @@ function swpMake() {
   try { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t1, transparent: true, alphaTest: .05 })); sp.frustumCulled = false; out.push(sp); } catch (e) { console.error(e); } 
   try { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2)); const fm = new THREE.Mesh(g, cflagMat({ flag: 'us', w: 1 }, t1)); fm.frustumCulled = false; out.push(fm); } catch (e) { console.error(e); } 
   if (FESC_WARM) try { out.push(FESCUE_FX.warm()); } catch (e) { console.error(e); } 
+  if (GHOST_WARM) try { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3)); const gm = new THREE.InstancedMesh(g, GHOST_MAT, 1); gm.frustumCulled = false; gm.setMatrixAt(0, new THREE.Matrix4()); out.push(gm); } catch (e) { console.error(e); } 
   for (const o of out) SWP.objs.push(o); return out; }
 function swpQueue(own, sc, ms) { 
   const q = []; for (const o of own) q.push({ o, own: true }); if (sc) { const P = renderer.properties, seen = new Set(); scene.traverse(o => { const m = o.material; if (!m || Array.isArray(m) || seen.has(m)) return; seen.add(m); if (!P.get(m).program) q.push({ o, own: false }); }); }

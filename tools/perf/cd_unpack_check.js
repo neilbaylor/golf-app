@@ -1,0 +1,10 @@
+/* CD_UNPACK_ROWS (v2.59): Clover Links' hole data unpacked by two builds of countydown.<hash>.js: the same? and how long.
+   node [v8 flags] tools/perf/cd_unpack_check.js <countydown.js> <countydown-later.dat> [<another countydown.js> ...]
+   Prints the time to unpack all 18 holes and a fingerprint of everything unpacked; two builds that unpack the same data print the same fingerprint.
+   (v2.58's file: git show 9c0b1a0:countydown.accc3d39a5.js; try --no-use-osr and --no-opt --no-maglev --no-sparkplug as well) */
+const fs = require('fs'), crypto = require('crypto'), vm = require('vm'); const [, , first, dat, ...more] = process.argv; const D = fs.readFileSync(dat, 'utf8').split('\n');
+for (const f of [first, ...more]) { const done = new Set(), box = { btoa: s => Buffer.from(s, 'binary').toString('base64'), performance, window: {} };
+  box.ltrLight = (cid, n, j) => { if (n === 1 || done.has(n)) return false; const rx = /^@@(\d+)@@$/, seen = new Set(); const w = o => { if (!o || typeof o !== 'object' || seen.has(o)) return; seen.add(o); if (Array.isArray(o) && typeof o[0] === 'number') return; for (const p of Object.keys(o)) { const v = o[p]; if (typeof v === 'string') { const m = rx.exec(v); if (m) { if (D[+m[1]] === undefined) throw new Error('later data ' + n + ' ' + m[1]); o[p] = D[+m[1]]; } } else w(v); } }; w(j); done.add(n); return false; }; /* (gm-holes' ltrLight: a later hole's strings filled in from the .dat) */
+  vm.createContext(box); const CD = vm.runInContext(fs.readFileSync(f, 'utf8').replace("'use strict';", '') + ';CD_HOLES', box);
+  const T = [], h = crypto.createHash('sha1'); let all = 0; for (let n = 1; n <= 18; n++) { const t = process.hrtime.bigint(); const H = CD[n]; const d = Number(process.hrtime.bigint() - t) / 1e6; T.push(d.toFixed(1)); all += d; h.update(JSON.stringify(H)); }
+  console.log(f.split('/').pop().padEnd(28), 'all 18 holes', all.toFixed(0).padStart(5), 'ms   fingerprint', h.digest('hex').slice(0, 16), '  per hole', T.join(' ')); }
