@@ -27,12 +27,12 @@
   "bytes_src": 12060,
   "bytes": 11937
  },
- "gm-caddie.405751e60e.js": {
+ "gm-caddie.bd0ca86c2a.js": {
   "src": "src/js/gm-caddie.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 248850,
-  "bytes": 171585
+  "bytes_src": 249385,
+  "bytes": 171931
  },
  "gm-cdat.23950067db.js": {
   "src": "src/js/gm-cdat.js",

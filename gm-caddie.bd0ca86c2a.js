@@ -146,6 +146,7 @@ const SAY2 = {
   two: [['Breaks both ways. Finishes to the {L}.', 'Double breaker. {L} at the hole.'], ['It goes both ways! Then {L}!']],
   flat: [['Looks straight.', 'Not much in this one.'], ['It\'s straight! Easy!']],
   up: [['Uphill, give it some.', 'Uphill, so hit it firm.'], ['Uphill! Hit it harder!']], down: [['Quick downhill.', 'Downhill, nice and soft.'], ['Downhill! Soft hands!']],
+  up1: [['A touch uphill.', 'Slightly uphill.', 'Uphill a little.'], ['A little bit uphill!']], down1: [['A touch downhill.', 'Slightly downhill.', 'Downhill a little.'], ['A little bit downhill!']], 
   deep: [['Buried. Just get it back in play.', 'It\'s sitting down. Won\'t go far from here.'], ['It\'s really stuck in there.']], fescue: [['Deep in the hay. Just get it out.', 'Take your medicine here.'], ['I can hardly see it! Just get it out.']],
   wShort: [['Water short. Make sure you carry it.', 'Don\'t leave it short. That\'s water.'], ['Don\'t hit it in the water!']], wLong: [['Water behind the green. Don\'t go long.', 'Anything long is wet.'], ['There\'s water behind it!']],
   into: [['Into the wind. It\'ll play long.', 'Wind\'s in your face on this one.'], ['The wind is pushing at me!']], down2: [['Wind\'s behind you. It\'ll fly.', 'Helping wind here.'], ['The wind\'s going to help!']],
@@ -158,9 +159,9 @@ function puttRead() {
   let c1 = 0, c2 = 0, n1 = 0, n2 = 0; for (let i = 0; i < 24; i++) { const t = (i + .5) / 24, g = gradUV(b.u + du * t, b.v + dv * t), c = -(g.u * ru + g.v * rv); if (t < .5) { c1 += c; n1++; } else { c2 += c; n2++; } }
   return { d: d * 3, off, a: c1 / n1, b: c2 / n2, up: (groundHeight(PIN.u, PIN.v) - groundHeight(b.u, b.v)) / d }; }
 function puttLine() { 
-  const r = puttRead(); if (!r || r.d < 4) return ''; const o = Math.abs(r.off) * 36, L = r.off < 0 ? 'left' : 'right', dh = Math.abs(r.up) * r.d * 12, steep = Math.abs(r.up) >= .025 && dh >= 4 && r.d >= 8; let t = ''; 
-  if (Math.sign(r.a) !== Math.sign(r.b) && Math.min(Math.abs(r.a), Math.abs(r.b)) >= .012 && r.d >= 15 && o < 30) t = say2('two', r.b < 0 ? 'left' : 'right'); else if (o >= 30) t = say2('b', L); else if (o >= 10) t = say2('m', L); else if (o >= 3) t = say2('s', L); else if (r.d >= 12 && !steep) return say2('flat');
-  if (!steep) return t; return (t ? t + ' ' : '') + say2(r.up > 0 ? 'up' : 'down'); }
+  const r = puttRead(); if (!r || r.d < 4) return ''; const o = Math.abs(r.off) * 36, L = r.off < 0 ? 'left' : 'right', dh = Math.abs(r.up) * r.d * 12, steep = Math.abs(r.up) >= .025 && dh >= 4 && r.d >= 8, mild = !steep && Math.abs(r.up) >= .008 && dh >= 3 && r.d >= 8; let t = ''; 
+  if (Math.sign(r.a) !== Math.sign(r.b) && Math.min(Math.abs(r.a), Math.abs(r.b)) >= .012 && r.d >= 15 && o < 30) t = say2('two', r.b < 0 ? 'left' : 'right'); else if (o >= 30) t = say2('b', L); else if (o >= 10) t = say2('m', L); else if (o >= 3) t = say2('s', L); else if (r.d >= 12 && !steep && !mild) return say2('flat');
+  if (mild) return (t ? t + ' ' : '') + say2(r.up > 0 ? 'up1' : 'down1'); if (!steep) return t; return say2(r.up > 0 ? 'up' : 'down') + (t ? ' ' + t : ''); }
 const SAID2 = { k: '', m: {} }; 
 const once2 = k => { const h = CID + ':' + HOLE_N, b = G.ball.u.toFixed(1) + ',' + G.ball.v.toFixed(1); if (SAID2.k !== h || (G.stroke === 1 && G.lie === 'tee' && SAID2.b !== b)) { SAID2.k = h; SAID2.m = {}; SAID2.b = b; } if (SAID2.m[k] && SAID2.m[k] !== b) return ''; SAID2.m[k] = b; return say2(k); }; 
 function shotLine() { 
