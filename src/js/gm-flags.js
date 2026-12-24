@@ -260,6 +260,8 @@ function mskClr() { const ch = this.children; for (let i = 0; i < ch.length; i++
 function mskIn() { const O = THREE.Object3D.prototype; if (O.updateMatrixWorld !== mskUMW) { O.updateMatrixWorld = mskUMW; O.remove = mskRm; O.clear = mskClr; } MSK.on = true; return true; } /* MATRIX_SKIP: ours in, as this file loads (before the start-up makes any object) */
 const MSK_IN = MATRIX_SKIP && mskIn();
 
+const GREEN_READ = { wait: 3500 }; /* GREEN_READ (Neil 24 Dec: "lets show the putt advice only instead"): on the green only the putt's read is said, once the camera has settled over it (wait: ms at most). null = as v2.51 */
+const ON_PACE = true; /* ON_PACE (Neil 24 Dec: "only ... when its a good situation"): fairways, stiff shots and holed putts are cheered only with par (or better) still on. false = as v2.51 */
 const GREEN_ONE_LINE = true; /* v1.46 (Neil 19 Dec): a shot that ends on the green says its line once; the next putt's pre-shot line is skipped. false = as v1.45 */
 const LBX_TAP = 400; /* v1.77 (Neil 21 Dec 15:09: the board's X opened the money list): ms after the X closes the tour hub's board in which that tap's own click, now over the hub, does nothing. 0 = as v1.76 */
 const LBX_FAST = true; /* v1.46 (Neil 19 Dec): the tour hub board's X just closes it; a press on a close button is never a card drag. false = as v1.45 */

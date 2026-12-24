@@ -260,6 +260,8 @@ function mskClr() { const ch = this.children; for (let i = 0; i < ch.length; i++
 function mskIn() { const O = THREE.Object3D.prototype; if (O.updateMatrixWorld !== mskUMW) { O.updateMatrixWorld = mskUMW; O.remove = mskRm; O.clear = mskClr; } MSK.on = true; return true; } 
 const MSK_IN = MATRIX_SKIP && mskIn();
 
+const GREEN_READ = { wait: 3500 }; 
+const ON_PACE = true; 
 const GREEN_ONE_LINE = true; 
 const LBX_TAP = 400; 
 const LBX_FAST = true; 

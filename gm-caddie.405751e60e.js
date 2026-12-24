@@ -171,7 +171,8 @@ function shotLine() {
   if (at && pd > 70) { const h = groundHeight(PIN.u, PIN.v) - groundHeight(b.u, b.v); if (h >= 9) return once2('climb'); if (h <= -11) return once2('drop'); } return ''; }
 const midFwy = at => { const f = Math.atan2(PIN.u - at.u, PIN.v - at.v), ru = Math.cos(f), rv = -Math.sin(f); return [-9, 9].every(k => lieAt(at.u + ru * k, at.v + rv * k) === 'fairway'); }; 
 const fits2 = at => { if (!LINES2 || !at) return undefined; const m = midFwy(at); return s => m || !/middle|main street|broadway|the pipe|wanted it/i.test(s); };
-const holedLine = () => LINES2 && G.stroke >= HOLE.par + 2 ? '' : line('holed'); 
+const onPace = left => !ON_PACE || G.stroke + left <= HOLE.par; 
+const holedLine = () => (ON_PACE ? !onPace(0) : LINES2 && G.stroke >= HOLE.par + 2) ? '' : line('holed'); 
 function line(key, ok) {
   let set = (VOICE[G.who] && VOICE[G.who][key]) || VOICE.neil[key] || [''];
   if (key === 'ob' && red2()) set = ['In the hazard. Take a drop.', 'That\'s gone. Red stakes.', 'Red stakes. Deep breath.']; 

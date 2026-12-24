@@ -609,7 +609,7 @@ function updateFlight(dt) {
     const gp = S.gnd.pts, T = gp[gp.length - 1].t; S.rollT += dt * (S.putt ? 2.7 : 1.25); 
     const a = sampleAt(gp, Math.min(S.rollT, T)); _fwd.set(pos.x, 0, pos.z); pos.set(a.x, a.y + BALL_R - (S.lieLand === 'sand' ? .03 : 0), a.z);
     ballInCup(S.holed && Math.hypot(a.x - PIN.u, -a.z - PIN.v) < CUP.R + .02 && a.y < groundHeight(PIN.u, PIN.v) - .01);
-    while (S.ev < S.gnd.events.length && S.gnd.events[S.ev].t <= S.rollT) { const ty = S.gnd.events[S.ev].type; if (SOUND) SND.ev(S, S.ev, ty, pos);  if (S.ev > 0 && ty === 'bounce') { S.squash = .7; sfx('plop'); } if (ty === 'holed') { sfx('plop'); flag.jiggle = 1.4; { const tp = G.stroke - HOLE.par, cn = !CONFETTI_SCALE ? 170 : (G.stroke === 1 || tp <= -3) ? 420 : tp === -2 ? 340 : tp === -1 ? 170 : tp === 0 ? 40 : 0; if (cn) setTimeout(() => CONFETTI.burst(PIN.u, groundHeight(PIN.u, PIN.v), -PIN.v, cn), 200); } showStamp('IN THE HOLE!', ''); AV.say(holedLine(), { mood: 'happy', force: true }); } if (ty === 'lip') { AV.say(line('lip'), { mood: 'sad', force: true }); flag.jiggle = 1; } if (ty === 'hop') { AV.say(line('hop'), { mood: 'sad', force: true }); } S.ev++; }
+    while (S.ev < S.gnd.events.length && S.gnd.events[S.ev].t <= S.rollT) { const ty = S.gnd.events[S.ev].type; if (SOUND) SND.ev(S, S.ev, ty, pos);  if (S.ev > 0 && ty === 'bounce') { S.squash = .7; sfx('plop'); } if (ty === 'holed') { sfx('plop'); flag.jiggle = 1.4; { const tp = G.stroke - HOLE.par, cn = !CONFETTI_SCALE ? 170 : (G.stroke === 1 || tp <= -3) ? 420 : tp === -2 ? 340 : tp === -1 ? 170 : tp === 0 ? 40 : 0; if (cn) setTimeout(() => CONFETTI.burst(PIN.u, groundHeight(PIN.u, PIN.v), -PIN.v, cn), 200); } showStamp('IN THE HOLE!', ''); AV.say(holedLine(), { mood: onPace(0) ? 'happy' : 'neutral', force: true }); } if (ty === 'lip') { AV.say(line('lip'), { mood: 'sad', force: true }); flag.jiggle = 1; } if (ty === 'hop') { AV.say(line('hop'), { mood: 'sad', force: true }); } S.ev++; }
     const mv = _ax.set(pos.x - _fwd.x, 0, pos.z - _fwd.z), sp = mv.length(); 
     if (sp > 1e-5) { mv.divideScalar(sp); ball.rotateOnWorldAxis(_fwd.crossVectors(_UP, mv).normalize(), sp / BALL_R * (S.putt ? 3.6 : 1.8)); } 
     setDist(HUD_PIN_DIST ? Math.hypot(pos.x - PIN.u, -pos.z - PIN.v) : Math.hypot(pos.x - S.B.u, -pos.z - S.B.v), _bic);
@@ -730,7 +730,7 @@ function finishShot() {
   const endU = S.end.u, endV = S.end.v; const toPin = Math.hypot(PIN.u - endU, PIN.v - endV);
   const total = Math.hypot(endU - S.B.u, endV - S.B.v);
   const lie = water ? 'water' : S.endLie, rav = water && !ob && ravAt(endU, endV); 
-  let holed = !!S.holed || (lie === 'green' && toPin < .06); const gimme = !holed && !water && lie === 'green' && toPin * 3 < 4.5 && !(TUT_PLAY && CID === 'tut' && G.stroke < 4);   G.gimmeAdd = gimme ? 1 : 0; if (gimme) { G.stroke++; holed = true; hspSay(line('gimme'), { mood: 'happy', force: true }); } 
+  let holed = !!S.holed || (lie === 'green' && toPin < .06); const gimme = !holed && !water && lie === 'green' && toPin * 3 < 4.5 && !(TUT_PLAY && CID === 'tut' && G.stroke < 4);   G.gimmeAdd = gimme ? 1 : 0; if (gimme) { G.stroke++; holed = true; hspSay(line('gimme'), { mood: onPace(0) ? 'happy' : 'neutral', force: true }); } 
   if (TUT_HOLE_ON && TUT_ON && CID === 'tut' && holed && !S.putt && !G.gimmeAdd && window.__TUTOR && __TUTOR.needPutt && __TUTOR.needPutt()) { holed = false; S.holed = false; } 
   const n0 = G.stroke, pickup = MAX_TRIPLE && !(TUT_PLAY && CID === 'tut') && !holed && G.stroke + (water ? 1 : 0) >= HOLE.par + 2; 
   if (pickup) { G.stroke = HOLE.par + 3; holed = true; hspSay(line('pickup'), { mood: 'sad', force: true }); } 
@@ -2003,10 +2003,12 @@ function callLie(S, L, at) {
   else if (L === 'water') AV.say(HAZ_WORDS && hazKind(at.u, at.v) === 'marsh' ? HAZ_K.lines.marsh[Math.floor(Math.random() * HAZ_K.lines.marsh.length)] : line('water'), { mood: 'sad', force: true }); 
   else if (L === 'trees') AV.say(line('trees'), { mood: 'oops', force: true });
   else if (L === 'sand') AV.say(line('sand'), { mood: 'sad', force: true });
+  else if (GREEN_READ && L === 'green' && !(pinD * 3 < 4.5 && onPace(1))) AV.say('', { mood: onPace(1) ? 'happy' : 'neutral' }); 
   else if (L === 'green') { AV.say(line(pinD < 4 ? 'stiff' : 'green', LINES2 ? s => pinD < 1.2 || !/tap-in|kick-in|basically in|almost in|even i can/i.test(s) : undefined), { mood: 'happy', force: true }); G.greenSaid = G.stroke; } 
-  else if (CADDIE_LINES && L === 'fringe') AV.say(line('fringe'), { mood: 'happy', force: true });
+  else if (CADDIE_LINES && L === 'fringe') AV.say(line('fringe'), { mood: onPace(1) ? 'happy' : 'neutral', force: true });
   else if ((CADDIE_LINES && (L === 'ob' || L === 'pine' || L === 'deep')) || (FESCUE && L === 'fescue')) AV.say(line(L), { mood: 'sad', force: true }); 
   else if (FWY_MOOD && L === 'fairway' && fwyMiss(at)) AV.say(line(fwyMiss(at)), { mood: 'neutral', force: true }); 
+  else if (L === 'fairway' && !onPace(3)) AV.say('', { mood: 'neutral' }); 
   else if (L === 'fairway' || L === 'fringe') { let k = S.tq === 'perfect' ? 'pured' : 'fairway'; const kl = kickLine(S), ft = fits2(L === 'fairway' ? at : null), ok = kl && ft ? s => kl(s) && ft(s) : kl || ft; if (ok && k === 'pured' && !(VOICE[G.who] && VOICE[G.who].pured || VOICE.neil.pured).some(ok)) k = 'fairway'; AV.say(line(k, ok), { mood: 'happy', force: true }); } 
   else AV.say(line('rough'), { mood: 'sad', force: true });
   if (L === 'green' && ['chip', 'pitch', 'flop', 'sand'].includes(G.mode)) return; 

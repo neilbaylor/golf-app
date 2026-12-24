@@ -3244,6 +3244,7 @@ __SP.AV = () => ((() => {
     if (!text) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } 
     if (CHAT_OVER && CHAT_BUSY && CHAT_BUSY()) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } 
     if (TUT_PLAY && TUT_ON && CID === 'tut' && !opts.hold && !opts.tut) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } 
+    st.park = null; if (GREEN_READ && opts.pre && G.mode === 'putt' && !opts.parked) { st.park = { text, opts: Object.assign({}, opts, { force: true, parked: true }), ball: G.ball, t: performance.now() }; if (camSettling()) return; st.park = null; opts = Object.assign({}, opts, { force: true }); } 
     if (st.hold && !opts.hold && !bubble.hidden) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } 
     if (st.text && st.shown < st.text.length && !opts.force) { if (st.queue.length < 1) st.queue.push([text, opts]); return; }
     st.hold = !!opts.hold;  st.cps = opts.cps || 0; st.text = text; st.pre = !!opts.pre; st.shown = 0; st.typeAcc = 0; st.hideT = 0; bubble.hidden = false; st.bt = BUBT.set(bubble, text);  if (!st.bt) { if (bubble.firstChild !== sayA || bubble.lastChild !== sayB) { bubble.textContent = ''; bubble.append(sayA, sayB); } sayA.textContent = ''; sayB.textContent = text; } st.mirror = st.bt && opts.mirror || null;  if (st.mirror) BUBT.show(st.mirror, 0); st.drawn = 0; if (BUB_FIT) { bubble.classList.remove('short'); bubble.classList.toggle('short', bubble.offsetWidth < 78); }  if (!SAY_LEAN) app.style.setProperty('--sayH', (bubble.offsetHeight + 12) + 'px');  setTalking(true);
@@ -3251,7 +3252,9 @@ __SP.AV = () => ((() => {
     bubble.style.animation = 'none'; restyle(bubble); bubble.style.animation = '';
     if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5);
   }
-  function hushPre() { let h = false; const q = st.queue.filter(x => !(x[1] && x[1].pre)); if (q.length !== st.queue.length) { h = true; st.queue = q; } 
+  const camSettling = () => !!G.camTween || Math.abs((G.aimGoal || 0) - (G.aimT || 0)) > .02; 
+  function parked() { const P = st.park; if (P.ball !== G.ball || G.mode !== 'putt' || G.view === 'flight') { st.park = null; return; } if (camSettling() && performance.now() - P.t < GREEN_READ.wait) return; st.park = null; say(P.text, P.opts); }
+  function hushPre() { let h = !!st.park; st.park = null; const q = st.queue.filter(x => !(x[1] && x[1].pre)); if (q.length !== st.queue.length) { h = true; st.queue = q; } 
     if (st.text && st.pre) { h = true; bubble.hidden = true; st.text = ''; st.pre = false; setTalking(false); if (st.queue.length) { const [tx, o] = st.queue.shift(); say(tx, o); } } return h; }
   function setMood(m, dur = 2.5) { st.mood = m; st.moodT = dur; if (m === 'happy' || m === 'proud') st.nod = 1; if (m === 'sad' || m === 'oops') st.shake = 1; if (m === 'happy') st.hop = 1; }
   function glance(x, y, dur = 1.1) { st.lookT = { x, y }; st.glanceT = dur; }
@@ -3260,7 +3263,7 @@ __SP.AV = () => ((() => {
   function holeUnder() { 
     if (!st.rect || G.mode !== 'putt' || typeof PIN !== 'object' || !PIN) return false; _sd.set(PIN.u, groundHeight(PIN.u, PIN.v), -PIN.v); const q = project(_sd), r = st.rect;
     return q.z < 1 && q.x > r.l && q.x < r.r && q.y > r.t && q.y < r.b; }
-  function hush() { st.hold = false; bubble.hidden = true; st.text = ''; st.pre = false; st.queue.length = 0; setTalking(false); } 
+  function hush() { st.park = null; st.hold = false; bubble.hidden = true; st.text = ''; st.pre = false; st.queue.length = 0; setTalking(false); } 
   function dodge() { if (st.text && !bubble.hidden && holeUnder()) hush(); } 
   function update(dt, t) {
     
@@ -3276,6 +3279,7 @@ __SP.AV = () => ((() => {
         if (st.hideT > 1.9 + st.text.length * .02) { if (st.queue.length) { const [tx, o] = st.queue.shift(); st.text = ''; say(tx, o); } else { bubble.hidden = true; st.text = ''; setTalking(false); } }
       }
     }
+    if (st.park) parked(); 
     if (SAY_DODGE) dodge();
     
     if (st.moodT > 0) { st.moodT -= dt; if (st.moodT <= 0) st.mood = 'neutral'; }
