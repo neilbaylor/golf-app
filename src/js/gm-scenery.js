@@ -3239,6 +3239,7 @@ __SP.AV = () => ((() => {
   const vowelMap = c => /[ae]/i.test(c) ? 'wide' : /[ou]/i.test(c) ? 'o' : /[iy]/i.test(c) ? 'ee' : /[mbp]/i.test(c) ? 'closed' : /[\s.,!?…'’-]/.test(c) ? 'closed' : 'small';
   function setTalking(on) { if (on !== app.classList.contains('talking')) app.classList.toggle('talking', on); }
   function say(text, opts = {}) {
+    if (!text) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } /* LINES2: nothing worth saying: only the face */
     if (CHAT_OVER && CHAT_BUSY && CHAT_BUSY()) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } /* CHAT_OVER: a chat line or typing on the big golfer: no canned line */
     if (TUT_PLAY && TUT_ON && CID === 'tut' && !opts.hold && !opts.tut) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } /* TUT_PLAY (Neil 11-21): in the tutorial the golfer only says the tutorial's lines */
     if (st.hold && !opts.hold && !bubble.hidden) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } /* TUT_PLAY: no canned line over a tutorial line */
@@ -3324,8 +3325,9 @@ function preShotLine() {
   caddieSync(); /* (its line reads the final pick) */
   if (AUTO_PUNCH && G.autoPunch && G.mode === 'punch') return line('autoPunch'); /* AUTO_PUNCH: the caddie says why it's a punch */
   if (CADDIE_SHORT_WARN && G.shortWarn) return line('shortWarn'); /* CADDIE_SHORT_WARN */
-  if (TEE_FINISH && G.ta && G.ta.say && G.ta.ball === G.ball && G.ta.club === G.club && G.mode === 'full' && G.lie === 'tee' && !G.autoPunch) return line('preLayupG').replace(/\{Y\}/g, G.ta.yd); /* TEE_FINISH: why it isn't the driver */
-  { const P = HUNT_TEE_PLAN && G.teePlan; if (P && P.club === G.club && G.mode === 'full' && G.lie === 'tee' && !G.autoPunch) return line('preLayup', s => P.bunker || !/bunker/i.test(s)).replace(/\{Y\}/g, P.yd); } /* HUNT_TEE_PLAN: why it isn't the driver */
+  if (TEE_FINISH && G.ta && G.ta.say && G.ta.ball === G.ball && G.ta.club === G.club && G.mode === 'full' && G.lie === 'tee' && !G.autoPunch) return line('preLayupG').replace(/\{Y\}/g, LINES2 ? sayYd(G.D) : G.ta.yd); /* TEE_FINISH: why it isn't the driver */
+  { const P = HUNT_TEE_PLAN && G.teePlan; if (P && P.club === G.club && G.mode === 'full' && G.lie === 'tee' && !G.autoPunch) return line('preLayup', s => P.bunker || !/bunker/i.test(s)).replace(/\{Y\}/g, LINES2 ? sayYd(G.D) : P.yd); } /* HUNT_TEE_PLAN: why it isn't the driver */
+  if (LINES2) return G.mode === 'putt' ? puttLine() : shotLine();
   const t = targetUV(), tl = lieAt(t.u, t.v), atGreen = tl === 'green' || tl === 'fringe' || Math.hypot(t.u - PIN.u, t.v - PIN.v) < 12, full = G.mode === 'full' || G.mode === 'power';
   const ok = s => (atGreen ? !/fairway/i.test(s) : !/green/i.test(s)) && (full || !/rip it|big swing|send it/i.test(s)); /* CADDIE_LINES: "middle of the green" only when you're going at it; "find the fairway" only when you aren't */
   return line(G.lie === 'sand' ? 'preSand' : G.lie === 'deep' ? 'preDeep' : FESCUE && G.lie === 'fescue' ? 'preFescue' : G.lie === 'rough' ? 'preRough' : G.lie === 'green' || G.lie === 'fringe' || G.mode === 'putt' ? 'preGreen' : 'pre', ok); /* on the fringe the caddie hands you the putter too */

@@ -1,136 +1,112 @@
 'use strict'; /* Tee Party: game code, part 'caddie' (SPLIT_MORE: definitions only; game.<hash>.js runs them) */
 const VOICE = {
   neil: {
-    greet: ['Hey! Let\'s tee it up.'], clubRight: ['{club}. Good call.'], clubBold: ['{club}? Bold.', 'Easy swing with the {club}.'], clubShort: ['{club}… gonna need everything.', 'Hmm, {club}. Swing hard.'],
+    greet: ['Hey! Let\'s tee it up.'],
     lefty: ['Swinging lefty now!'], righty: ['Back to righty.'],
-    water: ['Nooo. Not the pond.', 'Splash. Fish are happy.', 'I did not see that.'], trees: ['Timber! Who planted that?', 'Leaves. Lots of leaves.'], sand: ['Beach day, I guess.', 'Sandy. Fine. Fine!'],
-    stiff: ['GET IN THE HOLE!', 'Stiff! Tap-in!'], green: ['Dance floor!', 'On the green, baby.'], pured: ['Pured it.', 'That tempo though.', 'Right down Main Street.'], fairway: ['Fairway. I\'ll take it.', 'Safe and sound.'],
+    water: ['Nooo. Not the water.', 'Splash. Fish are happy.', 'I did not see that.'], trees: ['Timber! Who planted that?', 'Leaves. Lots of leaves.'], sand: ['Beach day, I guess.', 'Sandy. Fine. Fine!'],
+    stiff: ['Look at that!', 'Stuck it.', 'Tap-in!'], green: ['Dance floor!', 'On the green, baby.'], pured: ['Pured it.', 'That tempo though.', 'Right down Main Street.'], fairway: ['Fairway. I\'ll take it.', 'Safe and sound.'],
     rough: ['Rough. Could be worse.', 'Hmm. Little wild.', 'In the cabbage.'], holed: ['Drained it!', 'Get in there!', 'Cup. Ball. Love it.'], lip: ['Lipped out!', 'Nooo, the edge!'], hop: ['Too hot! Hopped it.', 'Way too firm.'],
     gimme: ['That\'s good.', 'Pick it up.', 'Your disgusting playing partners gave it to you.'] /* Neil 4 Dec 21:56: the disgusting playing partners are Neil's line, some of the time (1 in 3); everyone else has their own */, mulligan: ['Mulligan. Nobody saw.', 'Again. Smoother this time.'], restart: ['Back to the tee!'],
-    preSand: ['Sand. Stay calm, {D} out.', 'Just get it out of here.'], preDeep: ['Buried. {club} won\'t get much height.', 'Deep stuff. Just get it out.'], preRough: ['Bit of a lie. {club}, {D} yards.', 'Rough\'s thick. Swing through it.'],
-    preGreen: ['Putting comes later. Nice one.'], pre: ['{D} yards. {club}. Smooth tempo.', '{club} feels right here.', 'Nice and easy… {D} out.', 'Find the fairway, {name}.'],
     home: ['Pick me. I\'ve got the short game.', 'I draw it. On purpose. Mostly.', 'Lefty power. Sort of.', 'Ready when you are.'], picked: ['Good choice.', 'Let\'s do this.'],
   },
   hunter: {
-    greet: ['Let\'s go! Tee it up.'], clubRight: ['{club}. Easy.', '{club}, obviously.'], clubBold: ['{club}? Watch this.', 'Only need a {club}. Light work.'], clubShort: ['{club}… gotta rip it.', 'Full send with the {club}.'],
+    greet: ['Let\'s go! Tee it up.'],
     lefty: ['Lefty? Trick shot time.'], righty: ['Back to normal.'],
-    water: ['Bro. The pond?', 'That ball wanted a swim.', 'Nope. Didn\'t happen.'], trees: ['Tree said no.', 'Who put a forest there?'], sand: ['Beach day. Ugh.', 'Sand again? Seriously?'],
-    stiff: ['Let\'s gooo! Tap-in!', 'Stuck it!'], green: ['On the dance floor!', 'Green. Easy money.'], pured: ['Pured it. You saw that, right?', 'Absolute missile.', 'Flushed.'], fairway: ['Fairway. That\'s a W.', 'Middle. Boring but good.'],
+    water: ['Bro. The water?', 'That ball wanted a swim.', 'Nope. Didn\'t happen.'], trees: ['Tree said no.', 'Who put a forest there?'], sand: ['Beach day. Ugh.', 'Sand? Seriously?'],
+    stiff: ['Stuck it!', 'Let\'s gooo! Tap-in!'], green: ['On the dance floor!', 'Green. Easy money.'], pured: ['Pured it. You saw that, right?', 'Absolute missile.', 'Flushed.'], fairway: ['Fairway. That\'s a W.', 'Middle. Boring but good.'],
     rough: ['Little rough. It\'s fine.', 'Kinda wild. Still good.', 'Grass is long here.'], holed: ['LET\'S GOOO!', 'Drained it!', 'Too easy.'], lip: ['No way! It lipped!', 'Rigged!'], hop: ['Too hot. My bad.', 'Hit it way too hard.'],
     gimme: ['Gimme!', 'That\'s good.'], mulligan: ['Redo. That didn\'t count.', 'Mulligan! House rules.'], restart: ['Again! From the top.'],
-    preSand: ['Splash it out, {D} to go.', 'Just get out. Easy.'], preDeep: ['It\'s buried. {club} won\'t go high.', 'Deep stuff. Hack it out.'], preRough: ['Rough. {club}, {D} yards.', 'Thick grass. Swing hard.'],
-    preGreen: ['Putting time.'], pre: ['{D} yards. {club}. Send it.', 'Grip it and rip it.', '{club}. Let\'s go.', 'Smooth swing, {name}.'],
     home: ['Pick me! Straight down the middle.', 'I\'ll outdrive you. Eventually.', 'Can we play already?'], picked: ['Yesss!', 'Let\'s gooo!'],
   },
   sean: {
-    greet: ['Morning! Let\'s tee it up.'], clubRight: ['{club}. That\'s the stick.', '{club}. Perfect.'], clubBold: ['{club}? Feeling strong today.', 'Smooth {club}. Don\'t overdo it.'], clubShort: ['{club}… gonna need the big swing.', '{club}. Pray for wind.'],
+    greet: ['Morning! Let\'s tee it up.'],
     lefty: ['Lefty? Tried that once. Never again.'], righty: ['Back to the good side.'],
-    water: ['Hello, Mr. Pond.', 'Wet one. Ball retriever, please.', 'Fish are eating well today.'], trees: ['Timber! Should\'ve yelled fore.', 'Into the lumber yard.'], sand: ['Beach is nice this time of year.', 'Sandy. Bring the rake.'],
-    stiff: ['Right in the jar! Almost.', 'Stiff! Give me that.'], green: ['Oh, she\'s on.', 'Putting for it. Lovely.'], pured: ['Right out of the screws.', 'That one\'s getting talked about at the bar.', 'Flushed it.'], fairway: ['That\'ll play.', 'Short grass. Happy days.'],
+    water: ['Wet one. Ball retriever, please.', 'Fish are eating well today.'], trees: ['Timber! Should\'ve yelled fore.', 'Into the lumber yard.'], sand: ['Beach is nice this time of year.', 'Sandy. Bring the rake.'],
+    stiff: ['Oh, that\'s close.', 'Tap-in. Give me that.'], green: ['Oh, she\'s on.', 'Putting for it. Lovely.'], pured: ['Right out of the screws.', 'That one\'s getting talked about at the bar.', 'Flushed it.'], fairway: ['That\'ll play.', 'Short grass. Happy days.'],
     rough: ['Bit of cabbage. Fine.', 'Hmm. Little wayward.', 'Rough. I\'ve seen worse.'], holed: ['In the jar!', 'Get in there!', 'Drinks are on me.'], lip: ['Lip out! Golf is cruel.', 'Oh, come on!'], hop: ['Too much sauce.', 'Bit firm, that.'],
     gimme: ['That\'s good.', 'I\'m picking it up.'], mulligan: ['Breakfast ball.', 'Mulligan. Nobody saw.'], restart: ['Back to the tee. Again.'],
-    preSand: ['Splash and dash, {D} out.', 'Open the face. Trust it.'], preDeep: ['Gnarly lie. {club} won\'t climb much.', 'Just get it back in play.'], preRough: ['Bit of a lie. {club}, {D} yards.', 'Rough\'s thick. Hold on tight.'],
-    preGreen: ['Putter time.'], pre: ['{D} yards. {club}. Nice and easy.', '{club} here. Smooth.', 'Fairway finder, {name}.', 'Tempo. Just tempo.'],
     home: ['Big hitter. Bigger smile.', 'Fade it and forget it.', 'I\'ll pound it long.'], picked: ['Let\'s have a game.', 'Good call.'],
   },
   sherbo: {
-    greet: ['Alright. Let\'s tee it up.'], clubRight: ['{club}. Smooth.', '{club}. That\'s the play.'], clubBold: ['{club}? Feeling lucky.', 'Easy {club}. All finesse.'], clubShort: ['{club}… gonna need a big one.', 'All of the {club}, then.'],
+    greet: ['Alright. Let\'s tee it up.'],
     lefty: ['Lefty. The way nature intended.'], righty: ['Righty? Weird. Fine.'],
-    water: ['Well. The fish needed one.', 'Splash. Bad beat.', 'Pond\'s got my number.'], trees: ['Timber! Fore, everybody.', 'Into the woods. Classic.'], sand: ['Beach day. Nice.', 'Sandy. Let\'s dance.'],
-    stiff: ['Stiff! All in.', 'Tap-in. Read it like a book.'], green: ['On the dance floor.', 'Green. Now we\'re talking.'], pured: ['Pured it. Old man strength.', 'That\'s the good stuff.', 'Flushed it, baby.'], fairway: ['Fairway. Easy.', 'Down the middle, like always.'],
+    water: ['Well. The fish needed one.', 'Splash. Bad beat.'], trees: ['Timber! Fore, everybody.', 'Into the woods. Classic.'], sand: ['Beach day. Nice.', 'Sandy. Let\'s dance.'],
+    stiff: ['Stuck it. All in.', 'Tap-in.'], green: ['On the dance floor.', 'Green. Now we\'re talking.'], pured: ['Pured it. Old man strength.', 'That\'s the good stuff.', 'Flushed it, baby.'], fairway: ['Fairway. Easy.', 'Right down the middle.'],
     rough: ['Little rough. No worries.', 'Hmm. A touch wild.', 'Bit of salad.'], holed: ['In the hole!', 'Get in there!', 'That\'s a full house.'], lip: ['Lipped it! Bad beat.', 'Oh, the edge!'], hop: ['Too hot. Bit of rust.', 'Way too firm.'],
     gimme: ['That\'s good.', 'I\'m picking it up.'], mulligan: ['Breakfast ball.', 'Reshuffle. Deal again.'], restart: ['Back to the tee. New hand.'],
-    preSand: ['Splash it out, {D} to go.', 'Open the face. Trust it.'], preDeep: ['Buried. {club} won\'t climb.', 'Just get it out, man.'], preRough: ['Bit of a lie. {club}, {D} yards.', 'Thick stuff. Swing through it.'],
-    preGreen: ['Putter time. Feel it.'], pre: ['{D} yards. {club}. Easy does it.', 'Smooth {club}. No rush.', 'Little fade, {name}.', 'Fairway finder.'],
     home: ['Lefty fade. Old school.', 'Fairways and greens, my friend.', 'I\'ll take your money on the greens.', 'Smooth as you like.'], picked: ['Deal me in.', 'Let\'s play some golf.'],
   },
   darren: { /* long and straight off the tee; the putter is another story */
-    greet: ['Right. Let\'s tee it up.'], clubRight: ['{club}. Dead straight.', '{club}. Simple.'], clubBold: ['{club}? I\'ve got that.', 'Easy {club}. Plenty.'], clubShort: ['{club}… I\'ll lean on it.', 'All of the {club}.'],
+    greet: ['Right. Let\'s tee it up.'],
     lefty: ['Lefty? I\'ll try anything once.'], righty: ['Righty. Thank you.'],
-    water: ['Wet. Noted.', 'That one\'s swimming.', 'Didn\'t see that pond. Did now.'], trees: ['Into the pines.', 'Tree. Of course.'], sand: ['Sand. Fine.', 'Beach. Not ideal.'],
-    stiff: ['Stiff! Even I can make that.', 'Close. Very close.'], green: ['Green. Now the hard part.', 'On. Two putts, please.'], pured: ['Pured. Straight as a string.', 'Didn\'t even feel it.', 'That\'s the one.'], fairway: ['Fairway. Middle.', 'Right down Broadway.'],
+    water: ['Wet. Noted.', 'That one\'s swimming.'], trees: ['Into the trees.', 'Tree. Of course.'], sand: ['Sand. Fine.', 'Beach. Not ideal.'],
+    stiff: ['Stiff! Even I can make that.', 'Close. Very close.'], green: ['Green. Now the hard part.', 'On. Two putts, please.'], pured: ['Pured.', 'Didn\'t even feel it.', 'That\'s the one.'], fairway: ['Fairway. Good.', 'Right down Broadway.'],
     rough: ['Little rough. Still fine.', 'Bit off line. Rare.', 'In the second cut.'], holed: ['In! Somehow.', 'Holed it. Don\'t get used to it.', 'Finally!'], lip: ['Lipped. Naturally.', 'Every time.'], hop: ['Way too firm.', 'Ran right over it.'],
     gimme: ['I\'ll take it.', 'I\'m picking it up.'], mulligan: ['Didn\'t happen.', 'One more. Straighter.'], restart: ['Back to the tee.'],
-    preSand: ['Just get it out, {D} to go.', 'Splash and pray.'], preDeep: ['Buried. {club} won\'t climb.', 'Hack it out.'], preRough: ['Bit of a lie. {club}, {D} yards.', 'Thick. Swing through it.'],
-    preGreen: ['Putter. Here we go.'], pre: ['{D} yards. {club}. Straight at it.', 'Smooth {club}. Middle of the green.', 'Just hit it straight, {name}.', 'Fairway. Then we talk.'],
     home: ['Long and straight. Putting… we\'ll see.', 'Fairways and greens. Mostly fairways.', 'Pick me if you want it in the short grass.', 'I hit it straight. Every time.'], picked: ['Let\'s go.', 'Good call.'],
   },
   henry: { /* nine years old, all in, every shot an event */
-    greet: ['Can I go first? I\'m going first.'], clubRight: ['{club}! Good one.', 'The {club}. Yesss.'], clubBold: ['{club}? I can do it!', 'Watch me, {club}!'], clubShort: ['{club}… I\'ll hit it SO hard.', 'Biggest swing ever with the {club}.'],
+    greet: ['Can I go first? I\'m going first.'],
     lefty: ['Lefty, like always.'], righty: ['Righty? That feels weird.'],
-    water: ['Splash! Did you see that?', 'It went swimming!', 'The pond ate it!'], trees: ['It hit a tree! Bonk!', 'Trees are so annoying.'], sand: ['Sandbox!', 'Aw, the sand.'],
-    stiff: ['So close! Basically in!', 'Did you SEE that?'], green: ['On the green! Woo!', 'Green! I\'m good at this.'], pured: ['That was my best one EVER.', 'Rocket!', 'Whoa! It went so far!'], fairway: ['Fairway! Easy peasy.', 'Right down the middle!'],
+    water: ['Splash! Did you see that?', 'It went swimming!', 'The water ate it!'], trees: ['It hit a tree! Bonk!', 'Trees are so annoying.'], sand: ['Sandbox!', 'Aw, the sand.'],
+    stiff: ['Did you SEE that?', 'It\'s basically in!'], green: ['On the green! Woo!', 'Green! I\'m good at this.'], pured: ['That was my best one EVER.', 'Rocket!', 'Whoa! It went so far!'], fairway: ['Fairway! Easy peasy.', 'Right down the middle!'],
     rough: ['It\'s in the long grass.', 'Kinda crooked. That\'s okay.', 'The grass is so tall here.'], holed: ['IT WENT IN!', 'Yes yes yes!', 'I\'m the best!'], lip: ['Nooo! It was SO close!', 'That should count!'], hop: ['Oops. Too hard.', 'It jumped right over!'],
     gimme: ['That\'s in!', 'I\'m picking it up!'], mulligan: ['Do-over!', 'That one didn\'t count.'], restart: ['Again! Again!'],
-    preSand: ['Get it out of the sandbox. {D} to go.', 'Just splash it.'], preDeep: ['It\'s really stuck. {club}.', 'Deep grass. Smash it.'], preRough: ['Long grass. {club}, {D} yards.', 'Swing extra hard.'],
-    preGreen: ['Putting! My favourite.'], pre: ['{D} yards. {club}. Easy.', 'Keep your eye on the ball.', '{club}. Here goes!', 'Big swing, {name}!'],
     home: ['Pick me! Pick me!', 'I\'m gonna win.', 'Can we play now?'], picked: ['Yay!', 'Let\'s go!'],
   },
   nyz: { /* easy-going, grinning, deadly with the flat stick */
-    greet: ['Beautiful day for it.'], clubRight: ['{club}. That\'ll do.', '{club}, nice and smooth.'], clubBold: ['{club}? Let\'s see.', 'Bit of extra on the {club}.'], clubShort: ['{club}… I\'ll need all of it.', 'Full swing, {club}. Here we go.'],
+    greet: ['Beautiful day for it.'],
     lefty: ['Lefty? Now that\'s a party trick.'], righty: ['Back to the right side.'],
     water: ['Ah. Splash.', 'That one\'s swimming.', 'Water. Classic.'], trees: ['Found the woods.', 'Tree. Of course.'], sand: ['Sand. No problem.', 'Beach time.'],
-    stiff: ['Tap-in range!', 'Right there!'], green: ['On. Now I\'m dangerous.', 'Green. Give me the putter.'], pured: ['That\'s the one.', 'Drew it right in.', 'Sweet spot.'], fairway: ['Fairway. Easy.', 'Right where I wanted it.'],
-    rough: ['A little rough. Fine.', 'Bit off. I\'ll putt it close.', 'Long grass. No stress.'], holed: ['Drained it!', 'Never in doubt.', 'Money.'], lip: ['Lipped out! Unreal.', 'How did that stay out?'], hop: ['Bit too firm.', 'Rare miss.'],
+    stiff: ['Right there!', 'Tap-in!'], green: ['On. Now I\'m dangerous.', 'Green. Give me the putter.'], pured: ['That\'s the one.', 'Sweet spot.'], fairway: ['Fairway. Easy.', 'Right where I wanted it.'],
+    rough: ['A little rough. Fine.', 'Long grass. No stress.'], holed: ['Drained it!', 'Never in doubt.', 'Money.'], lip: ['Lipped out! Unreal.', 'How did that stay out?'], hop: ['Bit too firm.', 'Rare miss.'],
     gimme: ['That\'s good.', 'I\'m picking it up.'], mulligan: ['One more go.', 'Mulligan. Friendly game.'], restart: ['From the top.'],
-    preSand: ['Splash it out, {D} to go.', 'Open it up and trust it.'], preDeep: ['Heavy stuff. {club}, just get it out.', 'Buried. Hack and go.'], preRough: ['Rough. {club}, {D} yards.', 'Thick. Swing through it.'],
-    preGreen: ['My favourite part.'], pre: ['{D} yards. {club}. Little draw.', 'Nice and easy, {name}.', '{club}. Let\'s go.', 'Turn it right to left.'],
     home: ['Pick me, I\'ll putt for you.', 'Hand me the putter.', 'Let\'s play!'], picked: ['Let\'s go!', 'Nice!'],
   },
   marsh: { /* laid-back, a bit of rock and roll, magic round the greens */
-    greet: ['Alright. Let\'s rock.'], clubRight: ['{club}. Smooth.', '{club}, all day.'], clubBold: ['{club}? Turn it up.', 'Gonna lean on this {club}.'], clubShort: ['{club}… full volume.', 'All of the {club}. Here goes.'],
+    greet: ['Alright. Let\'s rock.'],
     lefty: ['Lefty? Wild.'], righty: ['Back to the right side.'],
     water: ['Splash. Rock and roll.', 'That one\'s gone swimming.', 'Water. Figures.'], trees: ['Into the woods.', 'Tree. Heavy.'], sand: ['Sand. I can work with that.', 'Beach. No sweat.'],
-    stiff: ['Stiff!', 'Right on top of it.'], green: ['On the dance floor.', 'Green. Nice.'], pured: ['That\'s the sound.', 'Drew it in. Beautiful.', 'Pure.'], fairway: ['Fairway. Cruising.', 'Right down the middle.'],
-    rough: ['Bit of rough. I\'ll get it up and down.', 'Long grass. Chill.', 'Off the short stuff. Fine.'], holed: ['In the jar!', 'Yes!', 'Let\'s go!'], lip: ['Lipped out. Brutal.', 'How did that stay out?'], hop: ['Bit hot.', 'Too much juice.'],
+    stiff: ['Stiff!', 'Right on top of it.'], green: ['On the dance floor.', 'Green. Nice.'], pured: ['That\'s the sound.', 'Pure.'], fairway: ['Fairway. Cruising.', 'Right down the middle.'],
+    rough: ['Bit of rough.', 'Long grass. Chill.', 'Off the short stuff. Fine.'], holed: ['In the jar!', 'Yes!', 'Let\'s go!'], lip: ['Lipped out. Brutal.', 'How did that stay out?'], hop: ['Bit hot.', 'Too much juice.'],
     gimme: ['That\'s good.', 'I\'m picking it up.'], mulligan: ['One more take.', 'Mulligan. Encore.'], restart: ['From the top.'],
-    preSand: ['Splash it out, {D} to go.', 'Open the face. Easy.'], preDeep: ['Heavy stuff. {club}, just get it out.', 'Buried. Dig it out.'], preRough: ['Rough. {club}, {D} yards.', 'Thick. Swing through it.'],
-    preGreen: ['Read it and roll it.'], pre: ['{D} yards. {club}. Little draw.', 'Easy tempo, {name}.', '{club}. Let\'s go.', 'Right to left, nice and smooth.'],
     home: ['Pick me. I\'ll chip it close.', 'Let\'s rock.', 'Short game\'s on tonight.'], picked: ['Let\'s rock!', 'Nice!'],
   },
   piggy: { /* RYAN (v1.35, id 'piggy'): friendly and steady, smiling; hits it straight and trusts his aim; the sand is not his favourite */
-    greet: ['Morning! Let\'s play.'], clubRight: ['{club}. Right on.', '{club}. That\'s the one.'], clubBold: ['{club}? Need to catch it.', '{club}. Bit ambitious. Let\'s go.'], clubShort: ['{club}… that won\'t get there.', 'Gonna be short with the {club}.'],
+    greet: ['Morning! Let\'s play.'],
     lefty: ['Lefty? Let\'s see.'], righty: ['That\'s better.'],
     water: ['Found the water. Next.', 'Wet one. Reload.', 'Splash. Fair enough.'], trees: ['Trees. Punch it out.', 'Bit of timber. No panic.'], sand: ['Sand. Not my favourite.', 'Beach. Just get it out.'],
-    stiff: ['Stiff! Lovely.', 'That\'s tap-in range.'], green: ['On the green. Good.', 'Green. Putter time.'], pured: ['Dead straight. Love it.', 'Right at it.', 'Flush. Never left the line.'], fairway: ['Middle of the fairway.', 'Straight down the pipe.'],
-    rough: ['Bit of rough. Still fine.', 'Just missed it. No bother.', 'Long grass. Play it smart.'], holed: ['In! Get in!', 'Drained it.', 'That\'s going in. Yes!'], lip: ['Lipped out. Ugh.', 'So close.'], hop: ['Bit firm.', 'Too much on it.'],
+    stiff: ['That\'s close. Lovely.', 'That\'s a tap-in.'], green: ['On the green. Good.', 'Green. Putter time.'], pured: ['Flush.', 'Love that.'], fairway: ['Fairway. Good.', 'Middle of the fairway.'],
+    rough: ['Bit of rough. Still fine.', 'Just missed it. No bother.', 'Long grass. Play it smart.'], holed: ['In! Get in!', 'Drained it.'], lip: ['Lipped out. Ugh.', 'So close.'], hop: ['Bit firm.', 'Too much on it.'],
     gimme: ['That\'s good.', 'Picking it up.'], mulligan: ['One more try.', 'Mulligan. Let\'s fix that.'], restart: ['From the top!'],
     style: ['Looking sharp.', 'Nice. I like it.', 'Good look.'],
-    preSand: ['Sand. {D} out, just get it on.', 'Open the face. Nice and easy.'], preDeep: ['Buried. {club}, back in play.', 'Thick stuff. Just get it out.'], preRough: ['Rough. {club}, {D} yards.', 'Swing through it, {name}.'],
-    preGreen: ['Putter. Read it, roll it.'], pre: ['{D} yards. {club}. Straight at it.', 'Pick a target, {name}.', '{club}. Smooth.', 'Straight down the middle.'],
     home: ['Pick me. I hit it straight.', 'Fairways and greens. That\'s me.', 'Let\'s go have a good round.', 'No hooks, no slices. Pick me.'], picked: ['Let\'s do it!', 'Good choice.'],
   },
   mae: { /* MAE: six, cheerful and proud, loves putting, happy to play with her big brother Henry; a miss is never a big deal */
-    greet: ['Hi! I\'m ready!'], clubRight: ['{club}! Okay!', 'I like the {club}.'], clubBold: ['{club}? I\'m strong!', 'I can do it with the {club}!'], clubShort: ['{club}… I\'ll swing really hard.', 'Big swing with the {club}!'],
+    greet: ['Hi! I\'m ready!'],
     lefty: ['Lefty? Like Henry!'], righty: ['Back to my side.'],
     water: ['Uh oh. It went swimming.', 'Bye bye, ball!', 'Splash!'], trees: ['It bonked a tree!', 'Silly tree.'], sand: ['The sandbox!', 'Sand! I like sand.'],
-    stiff: ['So close! Almost in!', 'Right by the hole!'], green: ['On the green! Putting time!', 'Yay, the green!'], pured: ['That was a good one!', 'Did you see that?', 'Straight like an arrow!'], fairway: ['Straight! Like I said.', 'Right in the middle!'],
+    stiff: ['Right by the hole!', 'It\'s almost in!'], green: ['On the green! Putting time!', 'Yay, the green!'], pured: ['That was a good one!', 'Did you see that?'], fairway: ['On the short grass!', 'Right in the middle!'],
     rough: ['It\'s in the tall grass.', 'Oopsie. That\'s okay.', 'The grass is so tall!'], holed: ['It went in! I\'m the best putter!', 'In the hole!', 'Yay!'], lip: ['Nooo! Almost!', 'It peeked in and came out!'], hop: ['Oops. Too hard.', 'It jumped over!'],
     gimme: ['That\'s in!', 'I\'m picking it up!'], mulligan: ['Do-over!', 'That one was practice.'], restart: ['Again!'],
-    preSand: ['Out of the sandbox. {D} to go.', 'Splash it out!'], preDeep: ['It\'s really stuck. {club}.', 'Hit it hard, {name}!'], preRough: ['Tall grass. {club}, {D} yards.', 'Swing big!'],
-    preGreen: ['Putting! My favourite!', 'I\'m good at putting.'], pre: ['{D} yards. {club}. Straight!', 'Eye on the ball.', '{club}. Here I go!', 'Nice and straight, {name}.'],
     home1: 'I hit a-booms!', home: ['I hit a-booms!', 'Pick me! I\'m good at putting.', 'Can I play with Henry?', 'I hit it straight!', 'Me! Me! Me!'] /* "I hit a-booms" (Neil 30 Nov) */, picked: ['Yay!', 'Thank you!'],
   },
   jt: { /* JT: a big hitter with a reliable fade; confident, easygoing and friendly */
-    greet: ['Morning! Let\'s have some fun.'], clubRight: ['{club}. That\'s the one.', '{club}. Nice and smooth.'], clubBold: ['{club}? I\'ve got plenty.', 'Easy {club}. Lots in the tank.'], clubShort: ['{club}… I\'ll put a good one on it.', 'Full {club}. Let it fly.'],
+    greet: ['Morning! Let\'s have some fun.'],
     lefty: ['Lefty? Sure, let\'s try it.'], righty: ['Back to my side.'],
     water: ['Splash. On to the next one.', 'That one\'s swimming.', 'Water. It happens.'], trees: ['Found the trees. All good.', 'Bit of timber. We\'ll get out.'], sand: ['Sand. No problem.', 'Beach. I can work with that.'],
-    stiff: ['Right there! Tap-in.', 'Stuck it close.'], green: ['On the green. Lovely.', 'Green. Nice.'], pured: ['Faded it right in there.', 'That one\'s going a long way.', 'Pured. Left to right, like always.'], fairway: ['Fairway. Nice little fade.', 'Middle. Happy with that.'],
-    rough: ['Little rough. We\'re fine.', 'Bit too much fade. No stress.', 'Long grass. Still got a shot.'], holed: ['In! Let\'s go!', 'Get in there!', 'Love it!'], lip: ['Lipped out. So close.', 'Ooh, nearly!'], hop: ['Bit firm.', 'Too much on that one.'],
+    stiff: ['Stuck it close.', 'Right there! Tap-in.'], green: ['On the green. Lovely.', 'Green. Nice.'], pured: ['Pured.', 'Hit that one good.'], fairway: ['Fairway. Nice.', 'Middle. Happy with that.'],
+    rough: ['Little rough. We\'re fine.', 'Long grass. Still got a shot.'], holed: ['In! Let\'s go!', 'Get in there!', 'Love it!'], lip: ['Lipped out. So close.', 'Ooh, nearly!'], hop: ['Bit firm.', 'Too much on that one.'],
     gimme: ['That\'s good.', 'I\'m picking it up.'], mulligan: ['One more. Nice and easy.', 'Mulligan. Friendly game.'], restart: ['From the top.'],
-    preSand: ['Splash it out, {D} to go.', 'Open the face and trust it.'], preDeep: ['Buried. {club}, just get it out.', 'Heavy stuff. Back to the fairway.'], preRough: ['Rough. {club}, {D} yards.', 'Thick. Swing through it.'],
-    preGreen: ['Putter time. Nice and steady.'], pre: ['{D} yards. {club}. Little fade.', 'Start it left, let it drift back.', '{club}. Let it go, {name}.', 'Smooth tempo. Big finish.'],
     home: ['Pick me. I\'ll hit it a mile.', 'Big fade. Every time.', 'Let\'s have some fun out there.'], picked: ['Let\'s go!', 'Good call.'],
   },
   mccarthy: { /* McCARTHY (v1.26): warm, upbeat, grinning; a steady fade and a putter he trusts on anything */
-    greet: ['Hey! Great day for it.'], clubRight: ['{club}. Perfect.', '{club}. That\'s the one.'], clubBold: ['{club}? I can get there.', '{club}. Bit of a rip.'], clubShort: ['{club}… gonna need a good one.', 'All of the {club}.'],
+    greet: ['Hey! Great day for it.'],
     lefty: ['Lefty? Why not.'], righty: ['That\'s more like it.'],
     water: ['Ah, wet one. Moving on.', 'Splash. Shake it off.', 'Water. Okay, okay.'], trees: ['Timber! We\'ll get out.', 'In the trees. No panic.'], sand: ['Beach day. Fine.', 'Sand. I can work with it.'],
-    stiff: ['Ooh, that\'s close!', 'Kick-in range. Lovely.'], green: ['On the dance floor.', 'Green. Putter time.'], pured: ['Oh, that\'s pure.', 'Little fade, right on line.', 'Felt like nothing. Great sign.'], fairway: ['Fairway. Easy.', 'Right where I wanted it.'],
-    rough: ['Bit of rough. No bother.', 'Faded a touch much. All good.', 'Long grass. Still a shot.'], holed: ['In! Ha, love it!', 'Get in the hole!', 'Never in doubt.'], lip: ['Lipped out! Come on!', 'So close. Next one.'], hop: ['Bit brave.', 'Too much pace.'],
+    stiff: ['Ooh, that\'s close!', 'Kick-in range. Lovely.'], green: ['On the dance floor.', 'Green. Putter time.'], pured: ['Oh, that\'s pure.', 'Felt like nothing. Great sign.'], fairway: ['Fairway. Easy.', 'Right where I wanted it.'],
+    rough: ['Bit of rough. No bother.', 'Long grass. Still a shot.'], holed: ['In! Ha, love it!', 'Get in the hole!', 'Never in doubt.'], lip: ['Lipped out! Come on!', 'So close. Next one.'], hop: ['Bit brave.', 'Too much pace.'],
     gimme: ['That\'s good.', 'Picking that up.'], mulligan: ['One more go.', 'Mulligan. Friendly game.'], restart: ['From the top!'],
-    preSand: ['Splash it, {D} to go.', 'Open face, nice and easy.'], preDeep: ['Buried. {club}, just get it out.', 'Thick stuff. Back in play.'], preRough: ['Rough. {club}, {D} yards.', 'Swing through it, {name}.'],
-    preGreen: ['Putter. My favourite club.', 'Read it, roll it.'], pre: ['{D} yards. {club}. Little fade.', 'Start it left, let it come back.', '{club}. Smooth, {name}.', 'Nice and easy.'],
     home: ['Pick me. I\'ll roll a few in.', 'Best putter here. Just saying.', 'Let\'s go have some fun.'], picked: ['Let\'s go!', 'Great pick.'],
   },
 };
@@ -160,11 +136,47 @@ const ALL_RED = true; /* Neil (11-16 20:04): "I saw white stakes on 8 at the hun
 function red2() { return ALL_RED || (HUNT2_RED && CID === 'hunt' && HOLE && HOLE.n === 2); }
 __SP.$b8b321a9 = () => { if (ALL_RED) LIES.ob.name = 'In the hazard';
 }; /* ALL_RED (Neil 11-16 21:10, "we still say out of bounds"): the landing stamp (IN THE HAZARD!), the HUD lie tag and every other LIES.ob.name read say hazard too */ /* Hunt 2: its OB is played as red stakes (a penalty area) */
+const LINES2 = true; /* LINES2 (Neil 23 Dec): the golfer speaks only when there's something worth saying: a read of the green while putting (which way, how much, in words; never the aim), what matters before a shot, reactions that are true; spoken yards rounded. false = as v2.47 */
+const sayYd = y => LINES2 ? (y >= 100 ? Math.round(y / 10) * 10 : Math.round(y / 5) * 5) : Math.round(y); /* ('Let's always round up or down': 236 is 240) */
+const KID = () => G.who === 'henry' || G.who === 'mae';
+const SAY2 = { /* [the grown-ups, the kids]; {L}: left or right */
+  s: [['Breaks {L}, just a touch.', 'A little break to the {L}.', 'Moves {L} a bit.'], ['It goes {L} a tiny bit!', 'A little bit {L}!']],
+  m: [['Good bit of break to the {L}.', 'That\'s moving {L}. Give it room.', 'Plenty of break to the {L}.'], ['It goes {L} a bunch!', 'It\'s going to curve {L}!']],
+  b: [['Big break to the {L}.', 'Swings hard to the {L}.', 'Swings a long way {L}.'], ['Whoa, it goes {L} a LOT!', 'Big curve to the {L}!']],
+  two: [['Breaks both ways. Finishes to the {L}.', 'Double breaker. {L} at the hole.'], ['It goes both ways! Then {L}!']],
+  flat: [['Looks straight.', 'Not much in this one.'], ['It\'s straight! Easy!']],
+  up: [['Uphill, give it some.', 'Uphill, so hit it firm.'], ['Uphill! Hit it harder!']], down: [['Quick downhill.', 'Downhill, nice and soft.'], ['Downhill! Soft hands!']],
+  deep: [['Buried. Just get it back in play.', 'It\'s sitting down. Won\'t go far from here.'], ['It\'s really stuck in there.']], fescue: [['Deep in the hay. Just get it out.', 'Take your medicine here.'], ['I can hardly see it! Just get it out.']],
+  wShort: [['Water short. Make sure you carry it.', 'Don\'t leave it short. That\'s water.'], ['Don\'t hit it in the water!']], wLong: [['Water behind the green. Don\'t go long.', 'Anything long is wet.'], ['There\'s water behind it!']],
+  into: [['Into the wind. It\'ll play long.', 'Wind\'s in your face on this one.'], ['The wind is pushing at me!']], down2: [['Wind\'s behind you. It\'ll fly.', 'Helping wind here.'], ['The wind\'s going to help!']],
+  climb: [['Big climb to the green. It\'ll play long.'], ['It\'s way up there!']], drop: [['Way downhill. It\'ll play short.'], ['It\'s way down there!']],
+  clubBold: [['{club}? That\'s plenty of club.', 'Easy swing with the {club}.'], ['{club}? That\'s a big one!']], clubShort: [['{club}? You\'ll be short of it.', 'You\'ll need all of that {club}, and then some.'], ['{club}? I\'ll swing SO hard.']] };
+const say2 = (k, L) => { const a = SAY2[k][KID() ? 1 : 0], t = a[Math.floor(Math.random() * a.length)].replace(/\{L\}/g, L || '').replace(/\{club\}/g, G.mode === 'putt' ? 'Putter' : club().name); return t.replace(/(^|[.!?] )([a-z])/g, (m, p, c) => p + c.toUpperCase()); };
+function puttRead() { /* LINES2: what the green does to a putt hit straight at the hole at the right pace: { d ft, off: yds it ends up to the right (-: left) by the hole, a, b: the cross slope of the first and second half, up: the climb per yd } */
+  const b = G.ball, du = PIN.u - b.u, dv = PIN.v - b.v, d = Math.hypot(du, dv); if (!(d > .3)) return null; const fu = du / d, fv = dv / d, ru = fv, rv = -fu, a = Math.atan2(fu, fv);
+  const v0 = puttPace(b.u, b.v, a, d * 1.03 + .2), P = rollPutt(b.u, b.v, fu * v0, fv * v0).pts; let off = 0, al = 0; for (const p of P) { const x = p.x - b.u, y = -p.z - b.v, s = x * fu + y * fv; if (s < al) continue; al = s; off = x * ru + y * rv; if (s >= d - .02) break; } if (al < d * .98 && al > .3) off *= Math.pow(d / al, 2); /* (it swung away before it got there) */
+  let c1 = 0, c2 = 0, n1 = 0, n2 = 0; for (let i = 0; i < 24; i++) { const t = (i + .5) / 24, g = gradUV(b.u + du * t, b.v + dv * t), c = -(g.u * ru + g.v * rv); if (t < .5) { c1 += c; n1++; } else { c2 += c; n2++; } }
+  return { d: d * 3, off, a: c1 / n1, b: c2 / n2, up: (groundHeight(PIN.u, PIN.v) - groundHeight(b.u, b.v)) / d }; }
+function puttLine() { /* LINES2: the read in words; '' = nothing worth saying */
+  const r = puttRead(); if (!r || r.d < 4) return ''; const o = Math.abs(r.off) * 36, L = r.off < 0 ? 'left' : 'right', dh = Math.abs(r.up) * r.d * 12, steep = Math.abs(r.up) >= .025 && dh >= 4 && r.d >= 8; let t = ''; /* o: inches */
+  if (Math.sign(r.a) !== Math.sign(r.b) && Math.min(Math.abs(r.a), Math.abs(r.b)) >= .012 && r.d >= 15 && o < 30) t = say2('two', r.b < 0 ? 'left' : 'right'); else if (o >= 30) t = say2('b', L); else if (o >= 10) t = say2('m', L); else if (o >= 3) t = say2('s', L); else if (r.d >= 12 && !steep) return say2('flat');
+  if (!steep) return t; return (t ? t + ' ' : '') + say2(r.up > 0 ? 'up' : 'down'); }
+const SAID2 = { k: '', m: {} }; /* LINES2: each kind of warning once a hole */
+const once2 = k => { const h = CID + ':' + HOLE_N, b = G.ball.u.toFixed(1) + ',' + G.ball.v.toFixed(1); if (SAID2.k !== h || (G.stroke === 1 && G.lie === 'tee' && SAID2.b !== b)) { SAID2.k = h; SAID2.m = {}; SAID2.b = b; } if (SAID2.m[k] && SAID2.m[k] !== b) return ''; SAID2.m[k] = b; return say2(k); }; /* (the same ball again: a set-up run twice) */
+function shotLine() { /* LINES2: before a full shot or a pitch: the one thing worth knowing, else '' */
+  if (G.lie === 'deep') return say2('deep'); if (G.lie === 'fescue') return say2('fescue'); if (G.mode !== 'full' && G.mode !== 'power') return ''; const b = G.ball, t = targetUV(), pd = Math.hypot(PIN.u - b.u, PIN.v - b.v), at = Math.hypot(t.u - PIN.u, t.v - PIN.v) < 15, W = windRel().along;
+  if (at && pd > 70) { const fu = (PIN.u - b.u) / pd, fv = (PIN.v - b.v) / pd, on = s => { const l = lieAt(b.u + fu * s, b.v + fv * s); return l === 'green' || l === 'fringe'; }, wet = (s0, s1) => { for (let s = s0; s <= s1; s += 1.5) if (lieAt(b.u + fu * s, b.v + fv * s) === 'water') return true; return false; }; let f = pd, k = pd; while (f > 5 && on(f - 1)) f--; while (k < pd + 60 && on(k + 1)) k++;
+    if (wet(f - 18, f - 1)) return once2('wShort'); if (wet(k + 1, k + 14)) return once2('wLong'); }
+  if (G.D >= 100) { if (W <= -12) return once2('into'); if (W >= 12) return once2('down2'); }
+  if (at && pd > 70) { const h = groundHeight(PIN.u, PIN.v) - groundHeight(b.u, b.v); if (h >= 9) return once2('climb'); if (h <= -11) return once2('drop'); } return ''; }
+const midFwy = at => { const f = Math.atan2(PIN.u - at.u, PIN.v - at.v), ru = Math.cos(f), rv = -Math.sin(f); return [-9, 9].every(k => lieAt(at.u + ru * k, at.v + rv * k) === 'fairway'); }; /* LINES2: 'right down the middle' only with 9 yds of fairway either side */
+const fits2 = at => { if (!LINES2 || !at) return undefined; const m = midFwy(at); return s => m || !/middle|main street|broadway|the pipe|wanted it/i.test(s); };
+const holedLine = () => LINES2 && G.stroke >= HOLE.par + 2 ? '' : line('holed'); /* (no 'Too easy!' for a double) */
 function line(key, ok) {
   let set = (VOICE[G.who] && VOICE[G.who][key]) || VOICE.neil[key] || [''];
   if (key === 'ob' && red2()) set = ['In the hazard. Take a drop.', 'That\'s gone. Red stakes.', 'Red stakes. Deep breath.']; /* Hunt 2 plays its OB as red stakes (HUNT2_RED) */
-  if (CADDIE_LINES && ok) { const f = set.filter(ok); if (f.length) set = f; } /* only the lines that fit this shot (all of them if none do) */
-  return set[Math.floor(Math.random() * set.length)].replace(/\{club\}/g, G.mode === 'putt' ? 'Putter' : club().name).replace(/\{D\}/g, Math.round(G.D)).replace(/\{name\}/g, CHARS[G.who].name);
+  if (LINES2 && SAY2[key] && (key === 'clubBold' || key === 'clubShort')) return say2(key); if (LINES2 && key === 'clubRight') return ''; /* LINES2 */ if (CADDIE_LINES && ok) { const f = set.filter(ok); if (f.length) set = f; else if (LINES2) return ''; } /* only the lines that fit this shot (all of them if none do) */
+  return set[Math.floor(Math.random() * set.length)].replace(/\{club\}/g, G.mode === 'putt' ? 'Putter' : club().name).replace(/\{D\}/g, sayYd(G.D)).replace(/\{name\}/g, CHARS[G.who].name);
 }
 __SP.$3e351162 = () => { if (!CHARS[G.who]) G.who = 'neil';
 };
@@ -286,7 +298,7 @@ const PP_WORD = { deg: 1.5 }; /* v0.95 (Neil 15 Dec: "Should we also say pull or
 function actShape(th, smk, sd, hs) { const w = shapeName(totalCurve() - th * smk * 1.6 / TILT_PER_CURVE, G.height); if (!(Math.abs(sd) >= PP_WORD.deg)) return w; const cw = w.replace(/^(High|Low|Stinger)\s*/, ''); return (sd * hs > 0 ? 'Push' : 'Pull') + (cw && cw !== 'Straight' ? ' ' + cw : ''); } /* PP_WORD: (the launch's tilt is the set-up tilt minus th*smk*1.6; a righty's positive start line is right = a push) */
 const H1_AIM = { deg: 1, white: true }; /* v0.69 (Neil 15 Dec, Hunt 1: picked 1 deg after seeing 2 and 3: "ok just move aim 1 degree left of now"; "just like a bit more left than now, should make you safe and also not in the trees on the left"; "show me 2 and 3"): Hunt 1's opening tee shot aimed deg further left (2; 3 the alternative) than the caddie's own plan (kept if a perfect strike in the wind still finishes clear). null = as v0.67 */
 const HUNT_TEE_PLAN = true; /* ROLLBACK: false -> as v385. Neil (16 Nov 20:02): "Let's have 2 on the hunt caddy aim you like 225 off the tee near the left fairway bunker. Driver there is too risky. Same with 8 at the hunt, 220 down the left there." With it on, the caddie's default off the tee (a re-tee too) on the Hunt's 2nd and 8th is a lay-up: not the driver but the shortest club that gets there for this golfer's power (TP_ROLL: the run-out it allows for when it picks), aimed at TEE_PLAN's spot, where it FINISHES on the fairway's left side (2: 225 yds, short of the left fairway bunker; 8: 220 yds). The landing target is that spot less the run-out a perfect calm strike of the plan really has (one roll of the plan's own flight), then the usual carry fit (caddieFitG: slope and wind). Can't get there: the longest non-driver club, full, down the same line. Any other club you pick (not the driver) aims down the same line; the driver gets v385's aim. The caddie says why (preLayup) */
-__SP.$fd5ec2ee = () => { if (HUNT_TEE_PLAN) VOICE.neil.preLayup = ['Driver brings trouble in. {club}, left side.', 'Lay it back to {Y}, left side by the bunker.', 'Leave the driver. {club} down the left.', '{club} to {Y}. Left side, nice and easy.'];
+__SP.$fd5ec2ee = () => { if (HUNT_TEE_PLAN) VOICE.neil.preLayup = ['Driver brings trouble in. {club}, left side.', 'Lay it back to {Y}, left side by the bunker.', 'Leave the driver. {club} down the left.'];
 }; /* HUNT_TEE_PLAN: everyone falls back to these ('bunker' only where the plan's spot has one) */
 const TEE_PLAN = { 2: { u: -32, v: 222.6, yd: 225, bunker: true, alt: { u: -50, v: 197, yd: 200 } }, 8: { u: -57, v: 212.5, yd: 220 } }, /* alt: when the plan's line clips the corner's crowns for this golfer (a lower flight, the wind, or a launch 4% low), the shorter lay-up down the left whose line passes left of them */ TP_ROLL = [0, 18, 15, 12, 10, 9, 8, 7, 6, 5, 4, 3, 3]; /* TP_ROLL: yds a perfect full swing of each club runs out on a firm fairway, only for the club pick (the aim uses the plan's real run-out) */
 function teePlan() { return HUNT_TEE_PLAN && CID === 'hunt' && HOLE && TEE_PLAN[HOLE.n] && G.lie === 'tee' && G.ball && Math.hypot(G.ball.u, G.ball.v) < 15 ? TEE_PLAN[HOLE.n] : null; } /* the opening tee shot (or a re-tee) on a planned hole */
@@ -505,7 +517,7 @@ function* teeFinishG() { /* TEE_FINISH: -> true when it changed the caddie's def
     if (tp && G.teePlan) { G.teePlan.club = G.club; G.teePlan.yd = best.S && best.S.yd && best.i === s0.club ? best.S.yd : Math.round(best.d / 5) * 5; G.teePlan.bunker = !!(best.S && best.S.bunker && best.i === s0.club); }
     return true; }
   put(s0); G.ta = { k: 'keep', ball: b, club: G.club, s: r0.s, s0: r0.s }; return false; }
-__SP.$3a81566c = () => { if (TEE_FINISH) { VOICE.neil.preLayupG = ['Driver brings trouble in. {club} to {Y}.', 'Leave the driver. {club}, find the short grass.', '{club} to {Y}. Nice and easy.', 'Short grass wins. {club} to {Y}.']; window.__TA = { get tr() { return teeFinishG.tr; }, get err() { return teeFinishG.err; }, spots: () => drainG(taSpotsG()), cls: (E, p3) => taCls(E, p3) }; }
+__SP.$3a81566c = () => { if (TEE_FINISH) { VOICE.neil.preLayupG = ['Driver brings trouble in. {club} to {Y}.', 'Leave the driver. {club} to {Y}.', 'Short grass wins. {club} to {Y}.']; window.__TA = { get tr() { return teeFinishG.tr; }, get err() { return teeFinishG.err; }, spots: () => drainG(taSpotsG()), cls: (E, p3) => taCls(E, p3) }; }
 }; /* TEE_FINISH: everyone falls back to these lines; test hook */
 __SP.$03cfc5b5 = () => { if (HUNT_TEE_PLAN) window.__TP = { windEnd: () => windEnd(caddieWv()), plan: () => teePlan(), club: tp => teePlanClub(tp), TEE_PLAN, TP_ROLL, bunkers: () => BUNKERS, own: (u, v) => !!(AUGD && AUGD.own && AUGD.own.some(q => inPB(u, v, q))) };
 }; /* test hook */

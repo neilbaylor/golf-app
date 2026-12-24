@@ -3239,6 +3239,7 @@ __SP.AV = () => ((() => {
   const vowelMap = c => /[ae]/i.test(c) ? 'wide' : /[ou]/i.test(c) ? 'o' : /[iy]/i.test(c) ? 'ee' : /[mbp]/i.test(c) ? 'closed' : /[\s.,!?\u2026'\u2019-]/.test(c) ? 'closed' : 'small';
   function setTalking(on) { if (on !== app.classList.contains('talking')) app.classList.toggle('talking', on); }
   function say(text, opts = {}) {
+    if (!text) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } 
     if (CHAT_OVER && CHAT_BUSY && CHAT_BUSY()) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } 
     if (TUT_PLAY && TUT_ON && CID === 'tut' && !opts.hold && !opts.tut) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } 
     if (st.hold && !opts.hold && !bubble.hidden) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } 
@@ -3324,8 +3325,9 @@ function preShotLine() {
   caddieSync(); 
   if (AUTO_PUNCH && G.autoPunch && G.mode === 'punch') return line('autoPunch'); 
   if (CADDIE_SHORT_WARN && G.shortWarn) return line('shortWarn'); 
-  if (TEE_FINISH && G.ta && G.ta.say && G.ta.ball === G.ball && G.ta.club === G.club && G.mode === 'full' && G.lie === 'tee' && !G.autoPunch) return line('preLayupG').replace(/\{Y\}/g, G.ta.yd); 
-  { const P = HUNT_TEE_PLAN && G.teePlan; if (P && P.club === G.club && G.mode === 'full' && G.lie === 'tee' && !G.autoPunch) return line('preLayup', s => P.bunker || !/bunker/i.test(s)).replace(/\{Y\}/g, P.yd); } 
+  if (TEE_FINISH && G.ta && G.ta.say && G.ta.ball === G.ball && G.ta.club === G.club && G.mode === 'full' && G.lie === 'tee' && !G.autoPunch) return line('preLayupG').replace(/\{Y\}/g, LINES2 ? sayYd(G.D) : G.ta.yd); 
+  { const P = HUNT_TEE_PLAN && G.teePlan; if (P && P.club === G.club && G.mode === 'full' && G.lie === 'tee' && !G.autoPunch) return line('preLayup', s => P.bunker || !/bunker/i.test(s)).replace(/\{Y\}/g, LINES2 ? sayYd(G.D) : P.yd); } 
+  if (LINES2) return G.mode === 'putt' ? puttLine() : shotLine();
   const t = targetUV(), tl = lieAt(t.u, t.v), atGreen = tl === 'green' || tl === 'fringe' || Math.hypot(t.u - PIN.u, t.v - PIN.v) < 12, full = G.mode === 'full' || G.mode === 'power';
   const ok = s => (atGreen ? !/fairway/i.test(s) : !/green/i.test(s)) && (full || !/rip it|big swing|send it/i.test(s)); 
   return line(G.lie === 'sand' ? 'preSand' : G.lie === 'deep' ? 'preDeep' : FESCUE && G.lie === 'fescue' ? 'preFescue' : G.lie === 'rough' ? 'preRough' : G.lie === 'green' || G.lie === 'fringe' || G.mode === 'putt' ? 'preGreen' : 'pre', ok); 
