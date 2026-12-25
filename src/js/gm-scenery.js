@@ -1594,14 +1594,15 @@ function* buildSceneryG() { /* BUILD_CHUNK2: yields between its parts and throug
   tg.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0, 0, 0, -.5, 0, 0, .5, 0, 1, .5, 0, 1, -.5], 3));
   tg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1], 2));
   tg.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
-  const list = []; const Rt = rng(21);
+  const list = []; const RtK = TUFT_KEEP && AUGD && !pinRot(CID) ? tuftRng(21, 'ruf') : null, Rt = RtK ? RtK.f : rng(21); /* TUFT_KEEP */
   const TN = AUGD ? Math.round(2200 * (PIN.v + 50) / 350) : 2200, TVL = AUGD ? PIN.v + 30 : 330, TVC = AUGD ? PIN.v : 300; /* Augusta: the same density down a shorter or longer hole */
+  const KR = RtK ? tuftKeepTake(RtK, () => [PIN.v, TN, TVL, TVC, FW_V0, FW_V1, Array.from({ length: 49 }, (_, i) => { const v = -20 + i * TVL / 48; return [centerU(clamp(v, 0, TVC)), fwHalf(v)]; })]) : null; /* TUFT_KEEP */ if (KR) for (const p of KR) list.push(p); else
   for (let i = 0; i < TN * 4.1 && list.length < TN; i++) { if (BUILD_CHUNK2 && i && (i % 500 === 0 || (BUILD_TSLICE && i % 25 === 0 && bsDue()))) yield;
     const v = -20 + Rt() * TVL, cu = centerU(clamp(v, 0, TVC)), side = Rt() < .5 ? -1 : 1;
     const u = (v < 20 && Rt() < .5) ? (Rt() - .5) * 60 : cu + side * (Math.max(fwHalf(v), 6) + 1 + Rt() * 34);
     const l = lieAt(u, v); if (l !== 'rough' && l !== 'deep') continue; if (LAB_SMOOTH && l === 'rough' && AUGD && AUGD.LAB && AUGD.LAB.smoothRough) continue; /* LAB_SMOOTH */ list.push([u, v]);
   }
-  for (const [tu, tv] of TUFTED) for (let k = 0; k < 26; k++) { const a = Rt() * 6.28, r = .7 + Rt() * 1.8; list.push([tu + Math.cos(a) * r, tv + Math.sin(a) * r]); } // the skirts of long grass round the fairway trees
+  if (RtK && !KR) tuftKeepMade(RtK, list, 2, 0); /* TUFT_KEEP */ for (const [tu, tv] of TUFTED) for (let k = 0; k < 26; k++) { const a = Rt() * 6.28, r = .7 + Rt() * 1.8; list.push([tu + Math.cos(a) * r, tv + Math.sin(a) * r]); } // the skirts of long grass round the fairway trees
   if (BUILD_CHUNK2) yield;
   const q = new THREE.Quaternion(), e = new THREE.Euler();
   { const tm = tuftMat(tt), f = ([u, v]) => { const s = .45 + Rt() * .55; e.set(0, Rt() * 3, 0); q.setFromEuler(e); const p = W(u, v, groundHeight(u, v) - .03); return { p, m: new THREE.Matrix4().compose(p, q, new THREE.Vector3(s, s * (.8 + Rt() * .5), s)), r: 1.6 }; };
@@ -1615,10 +1616,10 @@ function* buildSceneryG() { /* BUILD_CHUNK2: yields between its parts and throug
       if (cone) { x.save(); x.translate(64, 64); x.rotate(.6); x.fillStyle = INK; x.beginPath(); x.ellipse(0, 0, 15, 22, 0, 0, 7); x.fill(); x.fillStyle = '#6e3f1d'; x.beginPath(); x.ellipse(0, 0, 12, 19, 0, 0, 7); x.fill(); x.strokeStyle = '#c07d3f'; x.lineWidth = 2.6;
         for (let r = -2; r <= 2; r++) for (let k = -1; k <= 1; k++) { const yy = r * 7, xx = k * 7 + (r % 2 ? 3.5 : 0); if (Math.abs(xx) > 10 - Math.abs(yy) * .3) continue; x.beginPath(); x.moveTo(xx - 4, yy + 2); x.quadraticCurveTo(xx, yy - 4, xx + 4, yy + 2); x.stroke(); } x.restore(); }
       const t = new THREE.CanvasTexture(c2); t.anisotropy = 4; return t; };
-    const fg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), Rp = rng(23), sets = [[], []];
-    for (const P of PINE) { if (BUILD_CHUNK2) yield; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; P.forEach(([u, v]) => { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); });
+    const fg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), RpK = TUFT_KEEP && AUGD ? tuftRng(23, 'pin') : null, Rp = RpK ? RpK.f : rng(23), sets = [[], []]; const KN = RpK ? tuftKeepTake(RpK, () => [PINE]) : null; if (KN) KN.forEach((p, i) => sets[i < KN.k ? 0 : 1].push(p)); /* TUFT_KEEP */
+    if (!KN) for (const P of PINE) { if (BUILD_CHUNK2) yield; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; P.forEach(([u, v]) => { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); });
       const want = Math.min(1000, (u1 - u0) * (v1 - v0) * .7); let got = 0; for (let i = 0; i < want * 4 && got < want && sets[0].length + sets[1].length < 2200; i++) { if (BUILD_TSLICE && (i & 31) === 31 && bsDue()) yield; const u = u0 + Rp() * (u1 - u0), v = v0 + Rp() * (v1 - v0); if (!inPoly(u, v, P) || lieAt(u, v) !== 'pine') continue; sets[Rp() < .1 ? 1 : 0].push([u, v]); got++; } } /* only where it plays as straw: none on the fringe collar, sand, water or in the azaleas (a lone cone on 12's fringe read as a stray brown blob) */
-    const qq = new THREE.Quaternion(), ee = new THREE.Euler();
+    if (RpK && !KN) tuftKeepMade(RpK, sets[0].concat(sets[1]), 2, sets[0].length); /* TUFT_KEEP */ const qq = new THREE.Quaternion(), ee = new THREE.Euler();
     if (BUILD_TSLICE && S4_BG) for (let k = 0; k < sets.length; k++) { const L = sets[k]; if (!L.length) continue; const tm = tuftMat(mk(k === 1)), IT = []; /* BUILD_TSLICE: as below, with pauses */
       for (let i = 0; i < L.length; i++) { const [u, v] = L[i], sz = k ? .42 + Rp() * .18 : .7 + Rp() * .6; ee.set(0, Rp() * 6.28, 0); qq.setFromEuler(ee); const p = W(u, v, groundHeight(u, v) + .025); IT.push({ p, m: new THREE.Matrix4().compose(p, qq, new THREE.Vector3(sz, 1, sz)), r: sz }); if ((i & 63) === 63 && bsDue()) yield; }
       yield* cullInstG(fg, tm, IT, { ud: { tuft: true }, hideBeyond: 70 }); if (bsDue()) yield; } else

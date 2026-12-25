@@ -276,6 +276,25 @@ const CD_BLOW = { mph: r => Math.round(8.5 + 13 * Math.pow(r, 1.6)), walk: { ste
 const HOLE_KEEP = { ms: 6000, gap: 1500 }; 
 const MAPC_QUICK = true; 
 const BOOTW = { n: 0, ms: 0, gpu: 0, t: 0, max: 0 }; 
+const BOOT_LINE = (() => { try { return !/[?&]nobootline\b/.test(location.search); } catch (e) { return true; } })(); 
+const PUMP_HOP = (() => { try { return /[?&]pumphop\b/.test(location.search); } catch (e) { return false; } })(); 
+const KICK_FIRST = (() => { try { return /[?&]kickfirst\b/.test(location.search); } catch (e) { return false; } })(); 
+const BLN = { j: {}, p: [], hk: [], fd: null, kf: null, mc: null, mf: null, pump: { n: 0, ms: 0, max: 0, first: 0, in: 0, end: 0, hop: false, g0n: 0, g0: 0, g0x: 0, gin: 0, gi: 0 } }; 
+function blHere(cid) {  try { if (!(window.__late && window.__late[cid])) return true; return cid === 'augusta' ? typeof AUG_HOLES !== 'undefined' : cid === 'osler' ? typeof OSLER_HOLES !== 'undefined' : cid === 'riviera' ? typeof RIV_HOLES !== 'undefined' : cid === 'pinevalley' ? typeof PV_HOLES !== 'undefined' : cid === 'countydown' ? typeof CD_HOLES !== 'undefined' : true; } catch (e) { return true; } }
+function blSeg(b, a, z, y) { if (!(z > a)) return; b.wt[y] = (b.wt[y] || 0) + z - a; const l = b.iv[b.iv.length - 1]; if (l && l[2] === y && a - l[1] < .01) l[1] = z; else if (b.iv.length < 400) b.iv.push([a, z, y]); }
+function blStep(J, step) { 
+  if (!BOOT_LINE) { step(J); return; } const b = BLN.j[J.key] || (BLN.j[J.key] = { s: 0, r: 0, w: 0, n: 0, i0: 0, why: '', wt: {}, iv: [] }), t0 = performance.now(); if (!b.s) b.s = t0; step(J); const t1 = performance.now();
+  if (J.idle) { let y = 'painter'; try { y = !blHere(J.cid) ? 'file' : GPU_PACE && GPQ.wt >= t0 ? 'chip' : 'painter'; } catch (e) {} blSeg(b, b.i0 || t0, t1, y); b.i0 = t1; b.why = y; } else { if (b.i0) blSeg(b, b.i0, t0, b.why); b.i0 = 0; b.w += t1 - t0; b.n++; } if (J.ready && !b.r) b.r = t1; }
+function blPumpIn() { const Q = BLN.pump, t = performance.now(); if (!Q.first) Q.first = t; if (Q.end) { const g = t - Q.end; if (Q.hop) { Q.g0n++; Q.g0 += g; if (g > Q.g0x) Q.g0x = g; } else { Q.gin++; Q.gi += g; } } Q.hop = false; Q.in = t; }
+function blPumpOut() { const Q = BLN.pump, t = performance.now(); Q.n++; Q.ms += t - Q.in; if (t - Q.in > Q.max) Q.max = t - Q.in; Q.end = t; }
+function blHop(fn) {  BLN.pump.hop = true; if (!PUMP_HOP || typeof MessageChannel === 'undefined') { setTimeout(fn, 0); return; } if (!BLN.mc) { BLN.mc = new MessageChannel(); BLN.mc.port1.onmessage = () => { const f = BLN.mf; BLN.mf = null; if (f) f(); }; } BLN.mf = fn; BLN.mc.port2.postMessage(0); }
+function blPaint(j, po, x) {  if (BLN.p.length >= 48) return; let own = false; try { own = !po && !!(HS && HS.ud && HS.ud.mapLate && HS.ud.mapLate.own); } catch (e) {} const e = j.bl = { c: CID + ':' + HOLE_N, k: po ? 'green' : own ? 'own map' : 'map', x: x ? 1 : 0, o: performance.now(), e: 0, a: 0, t: 0 }; j.cb = () => { e.a = performance.now(); }; BLN.p.push(e); }
+function blQuick(q0, ok, x) { if (BLN.p.length < 48) BLN.p.push({ c: CID + ':' + HOLE_N, k: ok ? 'map by its key' : 'map by its key: not there', x: x ? 1 : 0, o: q0, e: q0, a: 0, t: performance.now() }); }
+function blFd0() {  try { const gl = renderer.getContext(), D = BLN.fd = { t0: performance.now(), t1: 0, p0: renderer.info.programs ? renderer.info.programs.length : 0, p1: 0, q: 0, qms: 0, tx: 0, txms: 0, txb: 0, mm: 0, mmms: 0, w: {} };
+  const wrap = (n, f) => { const o = gl[n]; if (typeof o !== 'function') return; const g = function () { const t = performance.now(); try { return o.apply(this, arguments); } finally { f(performance.now() - t, arguments); } }; D.w[n] = g; gl[n] = g; }, tex = (d, a) => { D.tx++; D.txms += d; const v = a[a.length - 1]; D.txb += v && v.byteLength ? v.byteLength : v && v.width ? v.width * v.height * 4 : 0; };
+  wrap('getProgramParameter', d => { D.q++; D.qms += d; }); wrap('texImage2D', tex); wrap('texSubImage2D', tex); wrap('generateMipmap', d => { D.mm++; D.mmms += d; }); } catch (e) {} }
+function blFd1() { const D = BLN.fd; if (!D || D.t1) return; try { const gl = renderer.getContext(); for (const n in D.w) if (gl[n] === D.w[n]) delete gl[n]; D.w = {}; D.t1 = performance.now(); D.p1 = renderer.info.programs.length; } catch (e) {} }
+function blKick() {  try { const t0 = performance.now(), al = acKick(scene); BLN.kf = { n: al ? al.length : -1, ms: performance.now() - t0, L: al }; } catch (e) { console.error(e); } }
 const HK = { s: '', w: new Map(), to: 0, st: { used: 0, made: 0, off: 0 } }; 
 const hkSig = () => HK.s || (HK.s = BUILD + '|' + Object.values(window.__splitN || {}).join()); 
 const hkHash = t => { let a = 0x811c9dc5 | 0, b = 0x9747b28c | 0; for (let i = 0; i < t.length; i++) { a = Math.imul(a ^ t.charCodeAt(i), 16777619); b = Math.imul(b ^ t.charCodeAt(i), 0x5bd1e995); b ^= b >>> 15; } return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36); };
@@ -287,7 +306,7 @@ const sigAllN = k => { const a = SIG_ALL && HOLE_SIG && window.__hks && window._
 const hkSigOf = (cid, n, k) => { const s = HOLE_SIG && window.__hks && window.__hks[cid + '-' + n]; if (!(s && s[k])) { const x = sigAllOf(cid, n, k); if (x) return 'r1.' + x; }  return s && s[k] ? 'r1.' + s[k] : hkSig(); }; 
 function hkGet(cid, n, k) { if (!HOLE_KEEP) return null; const r = window.__hk && window.__hk[cid]; return r && r.n === n && r.sig === hkSigOf(cid, n, 'h') ? r[k] || null : null; }
 function hkPut(cid, n, k, v, made) { 
-  if (window.__hkP) window.__hkP(cid, n, k, v);  if (READ_KEEP && made && k === 'rd' && RDK.cur) RDK.cur.last = v;  if (!HOLE_KEEP || typeof indexedDB === 'undefined' || cid === 'tut' || cid === 'lab') return; HK.st[made ? 'made' : 'used']++; try { if (cid !== 'bush' && n !== NINE.first(cid)) return; } catch (e) {} 
+  if (window.__hkP) window.__hkP(cid, n, k, v);  if (READ_KEEP && made && k === 'rd' && RDK.cur) RDK.cur.last = v;  if (!HOLE_KEEP || typeof indexedDB === 'undefined' || cid === 'tut' || cid === 'lab') return; HK.st[made ? 'made' : 'used']++; if (BOOT_LINE && BLN.hk.length < 26) BLN.hk.push(cid + ':' + n + ' ' + k + (made ? ' worked out' : ' kept') + ' @' + Math.round(performance.now()) + (made && !(window.__hk && window.__hk.at) ? ' (the kept ones not read yet)' : ''));  try { if (cid !== 'bush' && n !== NINE.first(cid)) return; } catch (e) {} 
   let w = HK.w.get(cid); if (!w || w.n !== n) HK.w.set(cid, w = { n, v: {}, d: false }); w.v[k] = v; if (made) w.d = true; clearTimeout(HK.to); HK.to = setTimeout(hkFlush, HOLE_KEEP.ms); }
 function hkFlush() { const go = () => { const e = HK.w.entries().next(); if (e.done) { window.__hk = null; if (window.__hkA) window.__hkA.m = {}; return; } const [cid, w] = e.value; HK.w.delete(cid); HK.to = setTimeout(hkFlush, w.d ? HOLE_KEEP.gap : 0); if (!w.d) return;
     try { if (cid === 'bush') { const c = w.v.cv, o = new OffscreenCanvas(c.width, c.height), x = o.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0); w.v = { px: x.getImageData(0, 0, c.width, c.height).data }; } else if (!w.v.ht || !w.v.rw || !w.v.rd || w.n !== NINE.first(cid)) return;
@@ -329,6 +348,7 @@ const PLAY_REDEAL = true;
 const QUICK_WARM = { n: 10 }; 
 const DIAL_ZONE = true; 
 const GHOST_WARM = true; 
+const TUFT_KEEP = /[?&]notuftkeep\b/.test(location.search) ? null : { mb: 12, wait: 1500, check: /[?&]tuftcheck\b/.test(location.search) }; 
 const FESC_WARM = true; 
 const CARD_CPU_BOOT = !/[?&]cardgpu\b/.test(location.search); 
 const CARD_KEEP = /[?&]cardkeep\b/.test(location.search) ? { mb: 80, px: 131072, wait: 400 } : null; 

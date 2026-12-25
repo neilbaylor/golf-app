@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""BOOT_LINE (bootline agent, 25 Dec; Neil's tablets: the loading cover lifts at 6.2-6.4 s on the Mali-G615 one, about 8.3 s on the Adreno 619 one, 4.6 s on the iPhone).
+What the ?prof report could not say about the loading screen is now measured, with nothing built, painted or sent differently:
+BOOT_LINE (on; ?nobootline = nothing collected): when each stage of the scripts had run; what the page's own first draw spent (?prof only: shader questions,
+  textures, mipmaps); when the other courses' builds first got the page; the pump's slices and what came between them; each opening hole's build (first step,
+  ready, work, ms waiting on a painter / the chip / its data file); what the last hole to finish did alone at the end; every painter job (asked, written down,
+  answer, taken in); which kept numbers were taken and which worked out again.
+Three link switches, all OFF (each changes when something reaches the graphics chip, or how many painters run; a tablet has to say):
+  ?pumphop    the pump's next slice follows through a message instead of a 0 ms timer (a nested timer waits 4 ms).
+  ?kickfirst  the page's own hole's shaders are sent to the chip at 'builds done', before the caddie's first set-up, so they link while it runs (acKick, as GPU_PACE's early does for the other holes).
+  ?lanes=4    a fourth map painter (the range was 1-3; the default is unchanged: 3 with 8 cores, 2 with 4)."""
+import sys as _s, os as _o
+_R = _o.path.dirname(_o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))))
+if 'const BOOT_LINE = ' in open(_o.path.join(_R, 'src/js/gm-flags.js'), encoding='utf-8').read(): print('BOOT_LINE applied'); _s.exit(0)  # whole-patch guard (v2.83 merge: a later patch edits a line this one's own checks look for)
+
+import os
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+def edit(f, a, b):
+    p = os.path.join(R, f); s = open(p, encoding='utf-8').read()
+    if b in s: return
+    assert s.count(a) == 1, (f, s.count(a), a[:110]); open(p, 'w', encoding='utf-8').write(s.replace(a, b))
+F, C, Lp, P, H = 'src/js/gm-flags.js', 'src/js/gm-course.js', 'src/js/gm-loop.js', 'src/js/gm-prof.js', 'src/index.html'
+
+# --- the flags and the measuring (gm-flags) ---
+edit(F, "const HK = { s: '', w: new Map()", r"""const BOOT_LINE = (() => { try { return !/[?&]nobootline\b/.test(location.search); } catch (e) { return true; } })(); /* BOOT_LINE (v2.80, Neil's tablets 25 Dec: the loading screen, step by step): times and counts only, for ?prof's 'loading, step by step' lines: the scripts' stages, each opening hole's build (work, and ms waiting on a painter, the chip or its file), the pump's slices, every painter job, the kept numbers taken. Nothing is built, painted or sent differently. ?nobootline (false) = nothing collected, as v2.79 */
+const PUMP_HOP = (() => { try { return /[?&]pumphop\b/.test(location.search); } catch (e) { return false; } })(); /* PUMP_HOP (?pumphop, off): the loading pump's next slice follows through a message, not a 0 ms timer (a timer set from a timer waits 4 ms). The same steps in the same order, a few ms sooner each: so what reaches the chip comes sooner too, which is why a tablet has to say. false = as v2.79 */
+const KICK_FIRST = (() => { try { return /[?&]kickfirst\b/.test(location.search); } catch (e) { return false; } })(); /* KICK_FIRST (?kickfirst, off): the page's own hole's shaders sent to the chip at 'builds done' (acKick: no question asked), so they link while the caddie's first set-up runs; the first draw then asks about programs already on their way. The same programs from the same keys. false = as v2.79 */
+const BLN = { j: {}, p: [], hk: [], fd: null, kf: null, mc: null, mf: null, pump: { n: 0, ms: 0, max: 0, first: 0, in: 0, end: 0, hop: false, g0n: 0, g0: 0, g0x: 0, gin: 0, gi: 0 } }; /* BOOT_LINE: j, each boot build; p, painter jobs; hk, kept numbers; fd, the first draw; pump, its slices and the gaps between them */
+function blHere(cid) { /* BOOT_LINE: is the course's data file on the page? */ try { if (!(window.__late && window.__late[cid])) return true; return cid === 'augusta' ? typeof AUG_HOLES !== 'undefined' : cid === 'osler' ? typeof OSLER_HOLES !== 'undefined' : cid === 'riviera' ? typeof RIV_HOLES !== 'undefined' : cid === 'pinevalley' ? typeof PV_HOLES !== 'undefined' : cid === 'countydown' ? typeof CD_HOLES !== 'undefined' : true; } catch (e) { return true; } }
+function blSeg(b, a, z, y) { if (!(z > a)) return; b.wt[y] = (b.wt[y] || 0) + z - a; const l = b.iv[b.iv.length - 1]; if (l && l[2] === y && a - l[1] < .01) l[1] = z; else if (b.iv.length < 400) b.iv.push([a, z, y]); }
+function blStep(J, step) { /* BOOT_LINE: the pump's step(J), timed: work, or a wait and what it is on (its file not here; the chip, if GPU_PACE marked a wait during this step; else a painter) */
+  if (!BOOT_LINE) { step(J); return; } const b = BLN.j[J.key] || (BLN.j[J.key] = { s: 0, r: 0, w: 0, n: 0, i0: 0, why: '', wt: {}, iv: [] }), t0 = performance.now(); if (!b.s) b.s = t0; step(J); const t1 = performance.now();
+  if (J.idle) { let y = 'painter'; try { y = !blHere(J.cid) ? 'file' : GPU_PACE && GPQ.wt >= t0 ? 'chip' : 'painter'; } catch (e) {} blSeg(b, b.i0 || t0, t1, y); b.i0 = t1; b.why = y; } else { if (b.i0) blSeg(b, b.i0, t0, b.why); b.i0 = 0; b.w += t1 - t0; b.n++; } if (J.ready && !b.r) b.r = t1; }
+function blPumpIn() { const Q = BLN.pump, t = performance.now(); if (!Q.first) Q.first = t; if (Q.end) { const g = t - Q.end; if (Q.hop) { Q.g0n++; Q.g0 += g; if (g > Q.g0x) Q.g0x = g; } else { Q.gin++; Q.gi += g; } } Q.hop = false; Q.in = t; }
+function blPumpOut() { const Q = BLN.pump, t = performance.now(); Q.n++; Q.ms += t - Q.in; if (t - Q.in > Q.max) Q.max = t - Q.in; Q.end = t; }
+function blHop(fn) { /* the pump's next slice, at once (PUMP_HOP: by a message; else the 0 ms timer, as before) */ BLN.pump.hop = true; if (!PUMP_HOP || typeof MessageChannel === 'undefined') { setTimeout(fn, 0); return; } if (!BLN.mc) { BLN.mc = new MessageChannel(); BLN.mc.port1.onmessage = () => { const f = BLN.mf; BLN.mf = null; if (f) f(); }; } BLN.mf = fn; BLN.mc.port2.postMessage(0); }
+function blPaint(j, po, x) { /* BOOT_LINE: a painter job under the loading screen: asked, written down (e), answer here (a), taken in (t) */ if (BLN.p.length >= 48) return; let own = false; try { own = !po && !!(HS && HS.ud && HS.ud.mapLate && HS.ud.mapLate.own); } catch (e) {} const e = j.bl = { c: CID + ':' + HOLE_N, k: po ? 'green' : own ? 'own map' : 'map', x: x ? 1 : 0, o: performance.now(), e: 0, a: 0, t: 0 }; j.cb = () => { e.a = performance.now(); }; BLN.p.push(e); }
+function blQuick(q0, ok, x) { if (BLN.p.length < 48) BLN.p.push({ c: CID + ':' + HOLE_N, k: ok ? 'map by its key' : 'map by its key: not there', x: x ? 1 : 0, o: q0, e: q0, a: 0, t: performance.now() }); }
+function blFd0() { /* BOOT_LINE, ?prof only: from the first set-up to the first draw, what the page's own GL calls took */ try { const gl = renderer.getContext(), D = BLN.fd = { t0: performance.now(), t1: 0, p0: renderer.info.programs ? renderer.info.programs.length : 0, p1: 0, q: 0, qms: 0, tx: 0, txms: 0, txb: 0, mm: 0, mmms: 0, w: {} };
+  const wrap = (n, f) => { const o = gl[n]; if (typeof o !== 'function') return; const g = function () { const t = performance.now(); try { return o.apply(this, arguments); } finally { f(performance.now() - t, arguments); } }; D.w[n] = g; gl[n] = g; }, tex = (d, a) => { D.tx++; D.txms += d; const v = a[a.length - 1]; D.txb += v && v.byteLength ? v.byteLength : v && v.width ? v.width * v.height * 4 : 0; };
+  wrap('getProgramParameter', d => { D.q++; D.qms += d; }); wrap('texImage2D', tex); wrap('texSubImage2D', tex); wrap('generateMipmap', d => { D.mm++; D.mmms += d; }); } catch (e) {} }
+function blFd1() { const D = BLN.fd; if (!D || D.t1) return; try { const gl = renderer.getContext(); for (const n in D.w) if (gl[n] === D.w[n]) delete gl[n]; D.w = {}; D.t1 = performance.now(); D.p1 = renderer.info.programs.length; } catch (e) {} }
+function blKick() { /* KICK_FIRST */ try { const t0 = performance.now(), al = acKick(scene); BLN.kf = { n: al ? al.length : -1, ms: performance.now() - t0, L: al }; } catch (e) { console.error(e); } }
+const HK = { s: '', w: new Map()""")
+edit(F, "HK.st[made ? 'made' : 'used']++;", "HK.st[made ? 'made' : 'used']++; if (BOOT_LINE && BLN.hk.length < 26) BLN.hk.push(cid + ':' + n + ' ' + k + (made ? ' worked out' : ' kept') + ' @' + Math.round(performance.now()) + (made && !(window.__hk && window.__hk.at) ? ' (the kept ones not read yet)' : '')); /* BOOT_LINE */")
+
+# --- the pump (gm-loop) ---
+edit(Lp, "try { bootPump0(); } catch (e)", "try { if (BOOT_LINE) blPumpIn(); bootPump0(); if (BOOT_LINE) blPumpOut(); } catch (e)")
+edit(Lp, "{ do step(J); while (!J.ready && !J.idle && performance.now() - t0 < bms)", "{ do blStep(J, step); /* BOOT_LINE: step(J), timed */ while (!J.ready && !J.idle && performance.now() - t0 < bms)")
+edit(Lp, "{ setTimeout(bootPump, 0); return; } if (!moved)", "{ blHop(bootPump); /* (PUMP_HOP; else setTimeout 0, as before) */ return; } if (!moved)")
+edit(Lp, "__SP.$89459918 = () => { BMARK('builds done');", "__SP.$89459918 = () => { BMARK('builds done'); if (KICK_FIRST) blKick(); /* KICK_FIRST (?kickfirst, off) */")
+edit(Lp, "BMARK('first set-up');", "{ BMARK('first set-up'); if (BOOT_LINE) blFd0(); }")
+edit(Lp, "if (/[?&]prof\\b/.test(location.search)) BMARK('first draw');", "if (KICK_FIRST && BLN.kf && BLN.kf.L) try { acDone(BLN.kf.L); } catch (e) {} /* KICK_FIRST: its fence let go */ if (BOOT_LINE) blFd1(); if (/[?&]prof\\b/.test(location.search)) BMARK('first draw');")
+
+# --- the painters (gm-course) ---
+edit(C, "const j = open(W, H); if (!j) return null; let done = false;", "const j = open(W, H); if (!j) return null; if (BOOT_LINE && BOOT_HOLD) blPaint(j, po, S0); /* BOOT_LINE */ let done = false;")
+edit(C, "try { w.postMessage({ t: 'end', id: j.id,", "if (j.bl) j.bl.e = performance.now(); try { w.postMessage({ t: 'end', id: j.id,")
+edit(C, "} if (j.state !== 1) return null; /* MAPW_LIVE: given up on only after stall", "} if (j.bl) j.bl.t = performance.now(); if (j.state !== 1) return null; /* MAPW_LIVE: given up on only after stall")
+edit(C, "{ const r = yield* quick(e, Math.floor(W), Math.floor(H)); if (r) return r; }", "{ const q0 = performance.now(), r = yield* quick(e, Math.floor(W), Math.floor(H)); if (BOOT_LINE && BOOT_HOLD) blQuick(q0, !!r, S0); if (r) return r; }")
+edit(C, "const q = /[?&]lanes=([1-3])\\b/.exec(location.search);", "const q = /[?&]lanes=([1-4])\\b/.exec(location.search); /* (v2.80: 4 too, to try) */")
+
+# --- the page: when each stage of the scripts had run ---
+edit(H, "<script>if (location.hash) window.__late = {}; /* LATE_DATA: only a plain open */", "<script>window.__blS = [['three.js run', performance.now()]]; /* BOOT_LINE */ if (location.hash) window.__late = {}; /* LATE_DATA: only a plain open */")
+edit(H, "const __SP = {}; /* the module files' outlined code, run by game.js in source order */", "const __SP = {}; /* the module files' outlined code, run by game.js in source order */ try { window.__blS.push(['course data run', performance.now()]); } catch (e) {} /* BOOT_LINE */")
+edit(H, "<script>if (!location.hash) __lateGo(); /* LATE_DATA: the code is all here */", "<script>if (!location.hash) __lateGo(); /* LATE_DATA: the code is all here */ try { window.__blS.push(['game code run', performance.now()]); } catch (e) {} /* BOOT_LINE */")
+
+# --- HK_EARLY: the kept hole numbers asked for from the head (the same read, sooner) ---
+edit(H, "  window.__lateGo = function () {", """  ;(function () { /* HK_EARLY (v2.80, on; ?nohkearly = asked after three.js, as v2.79): HOLE_KEEP's read of the opening holes' kept numbers starts here, in the head, not after three.js has run: the page's own hole is built in one go as soon as the game script runs and took the kept numbers only if the read had already come back (else it worked them out again: the same numbers, later). The same records, checked the same way before use */ try { if (/[?&]nohkearly\\b/.test(location.search) || !window.indexedDB) return; var T = window.__hkT = [performance.now(), 0], K = window.__hk = {}, rq = indexedDB.open('tp-hole', 1); rq.onupgradeneeded = function () { if (!rq.result.objectStoreNames.contains('h')) rq.result.createObjectStore('h'); };
+    rq.onsuccess = function () { var db = rq.result; try { var g = db.transaction(['h'], 'readonly').objectStore('h').getAll(); g.onsuccess = function () { (g.result || []).forEach(function (r) { if (r && r.c) K[r.c] = r; }); K.at = T[1] = performance.now(); window.__hkS = (g.result || []).map(function (r) { return r && r.c ? [r.c, r.n, r.sig] : null; }); db.close(); }; g.onerror = function () { db.close(); }; } catch (x) { db.close(); } }; } catch (x) {} })();
+  window.__lateGo = function () {""")
+edit(H, "try { if (!window.indexedDB) return; var K = window.__hk = {}, rq = indexedDB.open('tp-hole', 1);", "try { if (!window.indexedDB || window.__hk /* HK_EARLY: asked from the head */) return; var K = window.__hk = {}, rq = indexedDB.open('tp-hole', 1);")
+
+# --- the report (gm-prof) ---
+edit(P, "function keepWhy() { /* KEEP_WHY", r"""function blWhy() { /* BOOT_LINE (v2.80): the loading screen, step by step */
+  const r = Math.round, M = Object.fromEntries(window.__BM || []), L = ['', 'loading, step by step (BOOT_LINE; ms from page start, "for" = a length):'], Q = BLN.pump;
+  try { const S = window.__blS || [], nav = performance.getEntriesByType('navigation')[0]; let pv = nav ? nav.responseEnd : 0; const a = S.concat(M['game script'] ? [['game script', M['game script']]] : []).map(([k, t]) => { const d = t - pv; pv = t; return k + ' ' + r(t) + ' (+' + r(d) + ')'; });
+    L.push('  scripts: the page arrived ' + (nav ? r(nav.responseEnd) + (nav.encodedBodySize ? ', ' + r(nav.transferSize / 1024) + ' KB over the network of ' + r(nav.encodedBodySize / 1024) + ' KB' : '') : '?') + ' · ' + a.join(' · ')); } catch (e) {}
+  try { const D = BLN.fd; if (D && D.t1) L.push('  first set-up to first draw: ' + r(D.t1 - D.t0) + ' ms · ' + (D.p1 - D.p0) + ' shader programs made, ' + D.q + ' questions about them answered in ' + r(D.qms) + ' ms (the page waiting on the chip) · ' + D.tx + ' texture sends, ' + (D.txb / 1048576).toFixed(1) + ' MB, ' + r(D.txms) + ' ms · ' + D.mm + ' mipmap sets, ' + r(D.mmms) + ' ms' + (BLN.kf ? ' · ?kickfirst on: ' + BLN.kf.n + ' programs sent early in ' + r(BLN.kf.ms) + ' ms' : ' · ?kickfirst off')); } catch (e) {}
+  try { if (Q.n) L.push('  the other courses\' builds: asked for at ' + (M['builds'] || '?') + ', first ran at ' + r(Q.first) + ' (behind the page\'s own hole, first draw and warm-up start) · the pump: ' + Q.n + ' slices, ' + r(Q.ms) + ' ms of work, longest ' + r(Q.max) + ' · next slice asked for at once ' + Q.g0n + ' times: came after ' + r(Q.g0) + ' ms in all, worst ' + r(Q.g0x) + (PUMP_HOP ? ' (?pumphop on)' : ' (?pumphop off: a 0 ms timer)') + ' · asked for in ' + BOOT_ASYNC.idle + ' ms with every build waiting ' + Q.gin + ' times: came after ' + r(Q.gi) + ' ms in all'); } catch (e) {}
+  try { const J = Object.entries(BLN.j).sort((x, y) => (x[1].r || 1e12) - (y[1].r || 1e12)), w = (b, k) => r(b.wt[k] || 0); if (J.length) { L.push('  each opening hole (first step / ready / work ms in steps / waiting ms on: a painter, the chip, its data file):'); for (const [k, b] of J) L.push('    ' + k.padEnd(14) + ' ' + String(r(b.s)).padStart(6) + ' ' + String(b.r ? r(b.r) : '-').padStart(6) + '  work ' + String(r(b.w)).padStart(5) + ' in ' + String(b.n).padStart(5) + '  waiting ' + String(w(b, 'painter')).padStart(5) + ' ' + String(w(b, 'chip')).padStart(5) + ' ' + String(w(b, 'file')).padStart(5));
+      const D = J.filter(x => x[1].r); if (D.length > 1) { const [k, b] = D[D.length - 1], a = D[D.length - 2][1].r, z = b.r, t = { painter: 0, chip: 0, file: 0 }; for (const [s, e, y] of b.iv) { const lo = Math.max(a, s), hi = Math.min(z, e); if (hi > lo) t[y] += hi - lo; } const wt = t.painter + t.chip + t.file;
+        L.push('    the last one alone: ' + k + ' for ' + r(z - a) + ' ms after every other hole was ready: ' + r(Math.max(0, z - a - wt)) + ' ms working or the page busy elsewhere, ' + r(t.chip) + ' waiting on the chip, ' + r(t.painter) + ' on a painter, ' + r(t.file) + ' on its file' + (M['all builds done'] ? ' · all builds done ' + M['all builds done'] : '')); } } } catch (e) {}
+  try { if (BLN.p.length) { L.push('  painter jobs under the loading screen (asked / written down by / answer here / taken in; ' + MAP_LANES + ' painters' + (/[?&]lanes=/.test(location.search) ? ', ?lanes' : '') + '):'); for (const e of BLN.p) L.push('    ' + e.c.padEnd(14) + ' ' + e.k.padEnd(10) + (e.x ? ' extra painter' : ' first painter') + ' ' + r(e.o) + ' / ' + (e.a || /key/.test(e.k) ? r(e.e) : '-') + ' / ' + (e.a ? r(e.a) + ' (the painter had it ' + r(e.a - e.e) + ' ms)' : '-') + ' / ' + (e.t ? r(e.t) + (e.a ? ' (' + r(e.t - e.a) + ' ms after it came)' : ' (' + r(e.t - e.o) + ' ms)') : '-')); } } catch (e) {}
+  try { if (BLN.hk.length) L.push('  kept numbers' + (window.__hkT ? ' (HK_EARLY: asked for from the head at ' + r(window.__hkT[0]) + ', here at ' + (window.__hkT[1] ? r(window.__hkT[1]) : 'not yet') + ')' : ' (?nohkearly: asked for after three.js)') + ', in the order used: ' + BLN.hk.join(' · ')); } catch (e) {}
+  return L.join('\n'); }
+function keepWhy() { /* KEEP_WHY""")
+edit(P, "    try { if (LEAN_ROUND) L.push('', `lean round", "    try { if (BOOT_LINE) L.push(blWhy()); } catch (e) {} /* BOOT_LINE */\n    try { if (LEAN_ROUND) L.push('', `lean round")
+print('BOOT_LINE applied')

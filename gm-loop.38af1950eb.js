@@ -59,7 +59,7 @@ __SP.HOLESYS = () => ((() => {
   const PREBUILD_OWN_HS = true; 
   function* steps(HD, fresh) {
     if (fresh && PREBUILD_OWN_HS) HS = null; if (fresh) { setCourse(HD.cid); HOLE_N = HD.i; HOLE = HOLES[HD.i - 1]; if (READ_KEEP) rdkAsk(CID, HOLE_N);  AUGD = BDH_CHUNK ? yield* holeAUGDg(CID, HOLE.n) : holeAUGD(CID, HOLE.n); if (CARD_KEEP) cardKeepFor();  yield; if (LIP_GRID_PRE && LIP_GRID_FAST && AUGD && AUGD.LIP && !AUGD.LIP.G) { AUGD.LIP.G = yield* lipDipGridG(AUGD); yield; }  PINS.keep.on = !!HD.keepPins; try { courseGeom(); } finally { PINS.keep.on = false; } yield; }
-    HS = newHS(); holeMap(); if (SLICE_MORE) yield; if (ROUGH_WORKER && !mapwOn()) { if (SLICE_MORE) yield* ROUGH.kickG(true); else ROUGH.kick(); }   if (SLICE_MORE) yield;  GREENTEX = BUILD_CHUNK3 ? yield* greenTexG(true) : greenTex(); if (TEX_FREE && GREENTEX) GREENTEX.tex.onUpdate = texFree; yield;
+    if (TUFT_KEEP) tuftKeepAsk();  HS = newHS(); holeMap(); if (SLICE_MORE) yield; if (ROUGH_WORKER && !mapwOn()) { if (SLICE_MORE) yield* ROUGH.kickG(true); else ROUGH.kick(); }   if (SLICE_MORE) yield;  GREENTEX = BUILD_CHUNK3 ? yield* greenTexG(true) : greenTex(); if (TEX_FREE && GREENTEX) GREENTEX.tex.onUpdate = texFree; yield;
     if (BUILD_TSLICE && S4_BG && COLLAR.on && GREEN) { yield* collarTabG(); yield; } 
     yield* courseSteps(); yield;
     if (BUILD_SLICE4 && S4_BG) yield* buildOuterG(true); else buildOuter(); yield; if (TREES_SLICE && fresh && S4_BG) yield* buildTreesG(); else buildTrees(); yield; if (HOLE_KEEP && BUSHES.length && !BUSHTEX.f) bushKept(); if (BUSH_SLICE && fresh && BUSHES.length && !BUSHTEX.f) { yield* bushTexG(); yield; } if (BUSH_LOOP && fresh && S4_BG) yield* buildBushesG(); else buildBushes(); yield; if (SLICE_MORE) { yield* buildBridgesG(true); yield; buildLake(); yield; buildFountain(); } else { buildBridges(); buildLake(); buildFountain(); } yield;  if (LAB_PV_ISLANDS && AUGD && AUGD.LAB && AUGD.LAB.islands) { if (BUILD_TSLICE && S4_BG) yield* buildLabIslandsG(AUGD.LAB.islands); else buildLabIslands(AUGD.LAB.islands); yield; }  if ((LIP_OSL || LIP_PAL) && AUGD && (AUGD.LIP || AUGD.BARR)) { if (LIPB_SLICE && S4_BG) yield* lipBuildG(); else lipBuild(); yield; }  if (TUT_SCENE && CID === 'tut') { buildTutDecor(); yield; }  if (CID === 'hunt' && !AUGD && HOLE.n === 1) { if (HUNT_SKYLINE) buildHuntSkyline(); if (HUNT_GROYNES) buildHuntGroynes(); if (HUNT_BLUFF) buildHuntBluff(); yield; } if (H1_DATA && CID === 'hunt' && AUGD && HOLE.n === 1 && HUNT_SKYLINE) buildHuntSkyline(); if (H9_GREEN && H9_GREEN.canopy && CID === 'hunt' && AUGD && HOLE.n === 9) { buildH9Canopy(); yield; }   if (HUNT_COAST_ON && CID === 'hunt' && AUGD) { if (COAST_SLICE && S4_BG) yield* buildCoastG(); else buildCoast(); yield; }    if (GEESE_ROAM && GEESE_ROAM.courses.includes(CID)) { const sp = geeseRoamSpots(); if (sp) { const grp = new THREE.Group(); grp.name = 'geese'; GEESE.build(grp, sp); HS.add(grp); } yield; }  if (BUILD_CHUNK2) yield* buildSceneryG(); else buildScenery(); yield; CUPMESH = buildCup(); yield; if (FLAG_PRE && fresh) { HS.ud.flag = flag.pre(); yield; } 
@@ -145,11 +145,11 @@ __SP.HOLESYS = () => ((() => {
   const BA = { q: [], p: null, res: null, cid: null, errs: 0 }; 
   function bootQ(id) {  if (!BOOT_ASYNC) return false; if (!BA.p) { BA.cid = CID; BA.p = new Promise(r => { BA.res = r; }); BOOT_HOLD = true; setTimeout(bootPump, 0); }
     if (id !== CID && (window.__late && window.__late[id]  || !(id === 'augusta' && typeof AUG_HOLES === 'undefined') && !(id === 'osler' && typeof OSLER_HOLES === 'undefined') && !(id === 'riviera' && typeof RIV_HOLES === 'undefined') && !(id === 'pinevalley' && typeof PV_HOLES === 'undefined') && !(id === 'countydown' && typeof CD_HOLES === 'undefined')) && (BOOT_FINISH || !jobs.has(keyOf(id, NINE.first(id))))) { const J = (BOOT_FINISH && jobs.get(keyOf(id, NINE.first(id)))) || start(id, NINE.first(id)); J.bootA = true; if (!BA.q.includes(J)) BA.q.push(J); } return true; } 
-  function bootPump() {  try { bootPump0(); } catch (e) { console.error(e); if (++BA.errs > 20) bootDone(); else setTimeout(bootPump, BOOT_ASYNC.idle); } } 
+  function bootPump() {  try { if (BOOT_LINE) blPumpIn(); bootPump0(); if (BOOT_LINE) blPumpOut(); } catch (e) { console.error(e); if (++BA.errs > 20) bootDone(); else setTimeout(bootPump, BOOT_ASYNC.idle); } } 
   function bootPump0() { mrBoot();  if (BOOTW.t) { const d = performance.now() - BOOTW.t; BOOTW.t = 0; BOOTW.n++; BOOTW.ms += d; BOOTW.max = Math.max(BOOTW.max, d); if (GPU_PACE && GPQ.wt && performance.now() - GPQ.wt < 250) BOOTW.gpu += d; }  const A = BOOT_ASYNC, t0 = performance.now(), bms = GPU_PACE && GPQ.wt && t0 - GPQ.wt < 250 ? Math.min(A.ms, GPU_PACE.slice) : A.ms;  if (MAPC_LATE) mapLateIn(false);  if (CARD_KEEP) cardLateIn(false); 
     for (;;) { const L = BA.q.filter(J => !J.ready && !J.err && jobs.get(J.key) === J); if (!L.length) { if (ownWait()) { setTimeout(bootPump, A.idle); return; } return bootDone(); }  let moved = false;
-      for (const J of (BOOT_WIDE ? L : L.slice(0, A.par))) { do step(J); while (!J.ready && !J.idle && performance.now() - t0 < bms); if (!J.idle) moved = true; if (performance.now() - t0 >= bms) break; }
-      if (performance.now() - t0 >= bms) { setTimeout(bootPump, 0); return; } if (!moved) { BOOTW.t = performance.now();  setTimeout(bootPump, A.idle); return; } } }
+      for (const J of (BOOT_WIDE ? L : L.slice(0, A.par))) { do blStep(J, step);  while (!J.ready && !J.idle && performance.now() - t0 < bms); if (!J.idle) moved = true; if (performance.now() - t0 >= bms) break; }
+      if (performance.now() - t0 >= bms) { blHop(bootPump);  return; } if (!moved) { BOOTW.t = performance.now();  setTimeout(bootPump, A.idle); return; } } }
   function bootDone() { if (CARD_KEEP) try { cardLateIn(true); } catch (e) { console.error(e); }  if (MAPC_LATE) try { mapLateIn(true); } catch (e) { console.error(e); }  BOOT_HOLD = false; try { for (const id in COURSE_DEF) if (!COURSE_DEF[id].dev && id !== BA.cid) { const J = jobs.get(keyOf(id, NINE.first(id))); BMARK(id + ':' + NINE.first(id) + (J ? (J.err ? ' FAILED' : J.ready ? ' built' : ' building') : ' not built (its data not loaded yet?)')); } BMARK('all builds done'); } catch (e) {} 
     if (BOOT_ALL && HOLE_PREWARM && !BOOT_REHEARSE) for (const J of [...jobs.values()]) if (J.ready && !J.err && !J.warmed) warmOne(J); const r = BA.res; BA.res = null; if (r) r(); }
   const bootWait = () => BA.p || Promise.resolve(); 
@@ -251,7 +251,7 @@ __SP.HOLESYS = () => ((() => {
   function homeReady() {  for (const id in COURSE_DEF) { const c = COURSE_DEF[id]; if (c.dev || c.noWait || (c.lazy && !OSL_HOME_PRE)) continue;  if (!isReady(id, NINE.first(id))) return false; } return true; }
   function isReady(cid, i) { const k = keyOf(cid, i), j = jobs.get(k); return !!(cur && cur.key === k) || !!(j && j.ready && !j.err); } 
   return { tutPre, showPill, warmAll, boot, bootTut, bootWait, go, then, tick, fend, cadB, cadMs, homeReady, get fb() { return { iv: FB.iv, own: ownMs(), scale: FB.scale, ...FB.st }; }, get work() { return FB.fs ? FB.bt + FB.ct : 0; },  cancel, ahead, forget, replay, isReady, get busy() { return !!want; }, get idle() { if (want || (DISPOSE_LATER && disQ.length)) return false; for (const j of jobs.values()) if (!j.ready && !j.err && !j.idle) return false; return true; }, skip() { FB.prev = 0; },  get prog() { return want ? Math.min(1, want.HD.n / est) : 1; },  glLost, glRestore, glScan, get glBusy() { return !!GLD.it; },  get cur() { return cur; }, flagOf(cid, i) { const j = jobs.get(keyOf(cid, i)), f = j && j.ready && j.v && j.v.HS && j.v.HS.ud && j.v.HS.ud.flag; if (MEM_FREE && f && f.ft && f.ft.__rp && !(f.ft.image && f.ft.image.width)) { try { return within(j, () => memPeek(f.ft)); } catch (e) { return null; } }  return f && f.ft && f.ft.image || null; },  get jobs() { return [...jobs.values()].map(j => ({ key: j.key, ready: j.ready, n: j.n, ms: Math.round(j.ms || 0), max: +(j.max || 0).toFixed(1), slow: j.slow || 0 })); }, get last() { return last; }, get swapMs() { return swapMs; }, get homeSwapAt() { return homeSwapAt; }, settle() { if (HOME_SWAP_SETTLE) homeSwapAt = performance.now(); },  AHEAD,
-    get mem() { 
+    get pmHeld() { return cur ? [cur, ...jobs.values()] : [...jobs.values()]; },  get mem() { 
       const sz = grp => { const G0 = new Set(), T0 = new Set(); let g = 0, t = 0; const tx = x => { if (x && x.isTexture && !SHARED.has(x) && !T0.has(x)) { T0.add(x); const im = x.image; if (im && im.width) t += im.width * im.height * 4 * (x.generateMipmaps !== false ? 4 / 3 : 1); } };
         grp.traverse(o => { const q = o.geometry; if (q && !G0.has(q)) { G0.add(q); for (const k in q.attributes) g += q.attributes[k].array.byteLength; if (q.index) g += q.index.array.byteLength; } if (o.isInstancedMesh) g += o.instanceMatrix.array.byteLength; for (const m of [].concat(o.material || [])) { for (const k in m) tx(m[k]); if (m.uniforms) for (const k in m.uniforms) tx(m.uniforms[k].value); } }); return { geoMB: +(g / 1048576).toFixed(2), texMB: +(t / 1048576).toFixed(2) }; };
       const out = []; if (cur && HS) out.push({ key: cur.key, on: true, ...sz(HS.group) }); for (const j of jobs.values()) if (j !== cur && j.v && j.v.HS) out.push({ key: j.key, ready: !!j.ready, ...sz(j.v.HS.group) }); return out; } };
@@ -323,11 +323,11 @@ __SP.$c7acc42e = () => { if (BOOT_AHEAD_HOLD && !ROUND.auto && CID !== 'tut') BO
 };
  __SP.$3d4db503 = () => { HOLESYS.boot();
 };
-__SP.$89459918 = () => { BMARK('builds done');
+__SP.$89459918 = () => { BMARK('builds done'); if (KICK_FIRST) blKick(); 
 }; 
 __SP.$921190eb = () => { WIND.hole(HOLE_N);
 };
-__SP.$d77f4af8 = () => { setupShot(0, 0, 'tee'); if (/[?&]prof\b/.test(location.search)) BMARK('first set-up'); 
+__SP.$d77f4af8 = () => { setupShot(0, 0, 'tee'); if (/[?&]prof\b/.test(location.search)) { BMARK('first set-up'); if (BOOT_LINE) blFd0(); } 
 };
 __SP.$2adf6d04 = () => { { const s = swingPose(); camera.position.copy(s.pos); camLook.copy(s.look); camAim(camLook); }
 };
@@ -666,7 +666,7 @@ __SP.$0129ef4f = () => { for (const a of [tracer.geometry.attributes.position, t
 __SP.$24b8b0ba = () => { (function warmUp() { 
   const saved = []; scene.traverse(o => { saved.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
   try { cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); renderer.render(grain.sc, grain.cam); } catch (e) {}
-  finally { for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; } renderer.setScissorTest(false); renderer.clear(); } })(); if (/[?&]prof\b/.test(location.search)) BMARK('first draw'); 
+  finally { for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; } renderer.setScissorTest(false); renderer.clear(); } })(); if (KICK_FIRST && BLN.kf && BLN.kf.L) try { acDone(BLN.kf.L); } catch (e) {}  if (BOOT_LINE) blFd1(); if (/[?&]prof\b/.test(location.search)) BMARK('first draw'); 
 };
 __SP.$df48ef19 = () => { requestAnimationFrame(frame);
 };
