@@ -783,14 +783,15 @@ function lipJag(P, R, w, o, hard) {
     if (wt > .5) for (const [s0, dep, hw] of F) { let ds = Math.abs(s - s0); ds = Math.min(ds, L - ds); if (ds < hw) d -= dep * (o.round ? Math.pow(.5 + .5 * Math.cos(Math.PI * ds / hw), .6) : 1 - ds / hw) * wt; }
     const q = [Math.round((p[0] + nn[0] * d) * 10) / 10, Math.round((p[1] + nn[1] * d) * 10) / 10]; out.push(d > 0 && hard(q[0], q[1]) ? [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10] : q); }
   return Math.abs(lipArea(out)) > .5 * Math.abs(lipArea(P)) ? out : P; }
-function lipPrep(d, course, n) { 
+function lipPrep(d, course, n) { const it = lipPrepG(d, course, n); while (!it.next().done); } 
+function* lipPrepG(d, course, n) { 
   const C = LIP_OSL && course === 'osler' ? LIP_OSL_CFG[n] : null, Hu = LIP_HUNT && course === 'hunt'; if (!C && !Hu) return; if (!d.BUNK || !d.BUNK.length) return;
   const R = rng((Hu ? 9300 : 9100) + n), GP = d.GREEN.poly, HD = lipPolys([GP, ...d.TEES.map(t => t[1]), ...d.FWY, ...d.OG.map(g => Array.isArray(g) ? g : g.poly)]), hard = (u, v) => lipNear(HD, u, v, .4) < .4, T = [];
   if (C) { const F = lipPolys(d.FESCUE); if (!F.length) return;
-    d.BUNK = d.BUNK.map((P, i) => { const b = lipBox(P, 3.5); let near = false; for (const s of F) if (!(s.b[1] < b[0] || s.b[0] > b[1] || s.b[3] < b[2] || s.b[2] > b[3])) { for (let k = 0; k < P.length && !near; k++) if (lipNear([s], P[k][0], P[k][1], 3.5) < 3.5) near = true; } if (!near) return P; T.push(i);
+    d.BUNK = yield* unpMapG(d.BUNK, (P, i) => { const b = lipBox(P, 3.5); let near = false; for (const s of F) if (!(s.b[1] < b[0] || s.b[0] > b[1] || s.b[3] < b[2] || s.b[2] > b[3])) { for (let k = 0; k < P.length && !near; k++) if (lipNear([s], P[k][0], P[k][1], 3.5) < 3.5) near = true; } if (!near) return P; T.push(i);
       return lipJag(P, R, (u, v) => 1 - lipSm((lipNear(F, u, v, 6) - 1.5) / 4), { amp: [.45, .3, .18], fing: [1.2, 2.2, .4, .7, 3, 7] }, hard); });
     d.LIP = { treated: T, dip: { d: .5, w: 1.8, g: .8, gw: 2, up: 0 }, paint: LIP_PAINT, osl: C }; }
-  else { d.BUNK = d.BUNK.map((P, i) => { T.push(i); const A = Math.abs(lipArea(P)); let per = 0; for (let k = 0; k < P.length; k++) { const a = P[k], c = P[(k + 1) % P.length]; per += Math.hypot(c[0] - a[0], c[1] - a[1]); } const Q = per * per / (12.566 * (A || 1)); 
+  else { d.BUNK = yield* unpMapG(d.BUNK, (P, i) => { T.push(i); const A = Math.abs(lipArea(P)); let per = 0; for (let k = 0; k < P.length; k++) { const a = P[k], c = P[(k + 1) % P.length]; per += Math.hypot(c[0] - a[0], c[1] - a[1]); } const Q = per * per / (12.566 * (A || 1)); 
       return lipJag(P, R, () => 1, { amp: [.04, .025, 0], fing: A < 50 || Q >= 3.2 ? null : Q < 2.3 ? [1.6, 2.8, 1, 1.6, 6, 10] : [1, 1.6, .8, 1.2, 9, 14], round: 1 }, hard); }); 
     d.LIP = { treated: T, dip: { d: .32, w: 1.6, g: .45, gw: 2, up: .22 }, paint: LIP_PAINT_H }; } }
 function* lipDipGridG(A) { 
