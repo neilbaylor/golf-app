@@ -332,6 +332,7 @@ const GHOST_WARM = true;
 const FESC_WARM = true; 
 const CARD_CPU_BOOT = !/[?&]cardgpu\b/.test(location.search); 
 const CARD_KEEP = /[?&]cardkeep\b/.test(location.search) ? { mb: 80, px: 131072, wait: 400 } : null; 
+const CARD_BOOT = CARD_KEEP && !/[?&]nocardboot\b/.test(location.search) ? { late: !/[?&]cardnolate\b/.test(location.search) } : null; 
 const CARD_CPU = true; 
 const CARD_WORKER = /[?&]cardworker\b/.test(location.search);  
 const SLICE_FINE = { ms: 3 }; 
