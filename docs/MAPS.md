@@ -3,6 +3,9 @@
 Neil, 24 Dec: "Let's make a new version with no maps stuff at all; but keep our maps implementation around with tons of notes
 so we can bring it back" and "we'll bring maps back once we get perf sorted". Nothing was deleted. One switch turns it all off.
 
+**v2.91 (Neil 25 Dec): back by link only.** `MAPS_OFF = false`, `?maps` per tab; the compressor stays off by `ASTC_OFF`. Maps made from v2.89.
+Checked with a stand-in for the chip (each block decoded and sent as plain pixels): home screen 255 MB on the first visit, 139 MB on the second.
+
 ## The switch
 `MAPS_OFF = true` in `src/js/gm-flags.js` (patch `tools/patches/v2_54_maps_off.py`).
 - `MAP_READY` is null for everyone: `?maps` does nothing, the tab's `tp_maps` mark is removed.
