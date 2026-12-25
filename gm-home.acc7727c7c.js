@@ -350,7 +350,7 @@ const PTX_TUT = true;
 __SP.PTX_COL = () => ({ hunt: '#0b3152', augusta: '#1f6b3a', ...(PV_CREST ? { pinevalley: '#6a1626' } : {}) });  
 const PTX_ROUND = 48; 
 const PR_UNDER = true; 
-function prUnder() { if (!PR_UNDER || PR_FORCE || !MENU.on || !BOOT.on || !PTX.busy) return; const p = MENU.pr || GLMAX; if (!p || p === glPR) return; SC.pending = p; applyPendingPR(); SC.hist.length = 0; if (PR_REMEMBER) try { localStorage.setItem('tp_pr', String(glPR)); } catch (e) {} } 
+function prUnder() { if (!PR_UNDER || PR_FORCE || !MENU.on || !BOOT.on || !PTX.busy) return; const p = MENU.pr || GLMAX; if (!p || p === glPR) return; SC.pending = p; applyPendingPR(); SC.hist.length = 0; if (PR_REMEMBER && !PR_HOLD) try { localStorage.setItem('tp_pr', String(glPR)); } catch (e) {} } 
 __SP.PTX = () => ((() => {
   let busy = false;
   const sm = x => x * x * x * (x * (x * 6 - 15) + 10), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion();
