@@ -354,6 +354,7 @@ function prhInit() { const P = PRH; P.on = true; P.S = PR_SAVED ? Math.min(GLMAX
   try { document.addEventListener('visibilitychange', () => { try { prhVis(); } catch (e) {} }); } catch (e) {} }
 function prhPut() { try { const P = PRH, f = {}; for (const k in P.f) f[k] = [P.f[k].n, P.f[k].t]; localStorage.setItem('tp_prh', JSON.stringify({ f, s: [P.S, P.sT, P.sWhy] })); } catch (e) {} }
 function prhSave(lv, why) { const P = PRH; if (!PR_REMEMBER || P.S === lv) return; P.S = lv; P.sT = Date.now(); P.sAt = performance.now(); P.sWhy = why; try { localStorage.setItem('tp_pr', String(lv)); } catch (e) {} prhPut(); } /* PR_HOLD: the play level the next visit starts at */
+const PR_ALIGN = !/[?&]nopralign\b/.test(location.search); /* PR_ALIGN (v2.79, Neil 25 Dec): a round's start empties the scaler's frame history; its own-work and view lists (SC.ownH, SC.vH) are now emptied with it, so a frame's flags are never read against another frame (they were, for a round's first 90 frames). ?nopralign = as v2.78 */
 function prhClear() { SC.hist.length = 0; if (SC.ownH) SC.ownH.length = 0; if (SC.vH) SC.vH.length = 0; }
 function prhTick(now, ft) { const P = PRH, K = PR_HOLD; if (!P.on) prhInit(); /* PR_HOLD: once a counted frame, before it is kept; true = not counted */
   const home = !!MENU.on; if (home !== P.menu) { P.menu = home; P.lv = 0; if (home) { prhClear(); P.q = now + K.back; } } /* arriving on the home screen: its first frames aren't counted, nor the round's last ones against it */

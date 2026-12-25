@@ -350,7 +350,7 @@ const PTX_TUT = true;
 __SP.PTX_COL = () => ({ hunt: '#0b3152', augusta: '#1f6b3a', ...(PV_CREST ? { pinevalley: '#6a1626' } : {}) });  
 const PTX_ROUND = 48; 
 const PR_UNDER = true; 
-function prUnder() { if (!PR_UNDER || PR_FORCE || !MENU.on || !BOOT.on || !PTX.busy) return; const p = MENU.pr || GLMAX; if (!p || p === glPR) return; SC.pending = p; applyPendingPR(); SC.hist.length = 0; if (PR_REMEMBER && !PR_HOLD) try { localStorage.setItem('tp_pr', String(glPR)); } catch (e) {} } 
+function prUnder() { if (!PR_UNDER || PR_FORCE || !MENU.on || !BOOT.on || !PTX.busy) return; const p = MENU.pr || GLMAX; if (!p || p === glPR) return; SC.pending = p; applyPendingPR(); SC.hist.length = 0; if (PR_ALIGN) { if (SC.ownH) SC.ownH.length = 0; if (SC.vH) SC.vH.length = 0; }  if (PR_REMEMBER && !PR_HOLD) try { localStorage.setItem('tp_pr', String(glPR)); } catch (e) {} } 
 __SP.PTX = () => ((() => {
   let busy = false;
   const sm = x => x * x * x * (x * (x * 6 - 15) + 10), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion();
@@ -435,7 +435,7 @@ function setHome(on) {
   if (!on && BOARD_LAZYPICK) PICKQ.flush(); 
   if (!LTR.net) { LTR.net = true; __SP.$ltrNet(); } ltrAhead();  BOOT_AHEAD_ON = false;  MENU.on = on; app.classList.toggle('atHome', on); if (!on) animWakeHud();  try { HOLESYS.ahead(); } catch (e) {} 
   tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = !on; if (on) { straightRef.visible = false; if (TRAIL_LAZY) trailFree();  treeMk.visible = false; try { ttx.setTransform(1, 0, 0, 1, 0, 0); ttx.clearRect(0, 0, trTop.width, trTop.height); TT.drawn = false; trTop.style.visibility = 'hidden'; } catch (e) {} } 
-  if (PR_FORCE) {} else if (on) { MENU.pr = glPR; SC.pending = Math.min(GLMAX, HOME_PR, HOME_PR_PLAY ? glPR : 1e9); }   else { SC.pending = MENU.pr || GLMAX; SC.hist.length = 0; tracerDirty = true; } 
+  if (PR_FORCE) {} else if (on) { MENU.pr = glPR; SC.pending = Math.min(GLMAX, HOME_PR, HOME_PR_PLAY ? glPR : 1e9); }   else { SC.pending = MENU.pr || GLMAX; SC.hist.length = 0; if (PR_ALIGN) { if (SC.ownH) SC.ownH.length = 0; if (SC.vH) SC.vH.length = 0; }  tracerDirty = true; } 
   if (DESK_FULL && DESK_FULL.play !== !on) { DESK_FULL.play = !on; try { dispatchEvent(new Event('resize')); } catch (e) {} } 
 }
 
