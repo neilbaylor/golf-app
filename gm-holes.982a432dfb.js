@@ -291,6 +291,8 @@ function memRestore() { const n = memAll(MEMF.g) + (HS && HS.ud ? memAll(HS.ud.m
 const GREEN_WORKER = true; 
 let MAP = null, GREENTEX = null, courseTex = null, CUPMESH = null, HS = null, AUGCAM = null, homePath = null; 
 const HOME_BG_WARM = true; 
+const NINE_EARLY = /[?&]nine\b/.test(location.search) && !/[?&]nonine\b/.test(location.search) ? { ltr: true } : null;  
+const NE_ST = { pr: null, log: [], n: 0, drop: 0, back: 0 }; 
 const NINE_BG_STAY = true; 
 const NINE_OVERLAP = 'all';
  __SP.$add904f2 = () => { try { document.documentElement.classList.toggle('nineOv', !!NINE_OVERLAP); document.documentElement.classList.toggle('nineOvAll', NINE_OVERLAP === 'all'); } catch (e) {}
@@ -909,7 +911,7 @@ __SP.PINS = () => ((() => {
     return Object.assign(old, { third: third(E.sm, f, old.u, old.v) }); }
   const keep = { on: false }; 
   function newHole() { if (keep.on) return; if (PIN_ROT_MORE.includes(CID)) { if (!xfresh[CID]) { xfresh[CID] = 1; return; } if (HOLE_N === NINE.first(CID) && !locked) xroll(CID); return; }  if (OSL_PIN_ROT && CID === 'osler') { if (ofresh) { ofresh = false; return; } if (HOLE_N === NINE.first('osler') && !locked) oroll(); return; }  if (CID !== 'hunt') return; if (fresh) { fresh = false; return; } if (HOLE_N === 1 && !locked) roll(); } 
-  return { pick, newHole, late, keep, seed(n, cid) { if (n === undefined && PIN_ROT_MORE.includes(cid)) return xsd(cid); if (n !== undefined) for (const c of PIN_ROT_MORE) xs[c] = n === null ? (Math.random() * 2147483647) | 0 : n | 0;  if (n === undefined) return OSL_PIN_ROT && cid === 'osler' ? (oseed == null ? (oroll(), oseed) : oseed) : seed; if (n === null) { locked = false; roll(); if (OSL_PIN_ROT) oroll(); } else { seed = n | 0; if (OSL_PIN_ROT) oseed = n | 0; locked = true; save(); } try { if (n === null && MP_HOME_KEEP) { HOLESYS.replay('hunt'); if (OSL_PIN_ROT) HOLESYS.replay('osler'); for (const c of PIN_ROT_MORE) HOLESYS.replay(c); } else { HOLESYS.forget('hunt'); if (OSL_PIN_ROT) HOLESYS.forget('osler'); for (const c of PIN_ROT_MORE) HOLESYS.forget(c); } } catch (e) {} return seed; } }; })()); 
+  return { pick, newHole, late, keep, nineSeed(c, v) {  const o = OSL_PIN_ROT && c === 'osler', x = PIN_ROT_MORE.includes(c); if (v === undefined) return o ? oseed : x ? xs[c] : null; if (o) oseed = v; else if (x) { if (v == null) delete xs[c]; else xs[c] = v; } else return; save(); }, seed(n, cid) { if (n === undefined && PIN_ROT_MORE.includes(cid)) return xsd(cid); if (n !== undefined) for (const c of PIN_ROT_MORE) xs[c] = n === null ? (Math.random() * 2147483647) | 0 : n | 0;  if (n === undefined) return OSL_PIN_ROT && cid === 'osler' ? (oseed == null ? (oroll(), oseed) : oseed) : seed; if (n === null) { locked = false; roll(); if (OSL_PIN_ROT) oroll(); } else { seed = n | 0; if (OSL_PIN_ROT) oseed = n | 0; locked = true; save(); } try { if (n === null && MP_HOME_KEEP) { HOLESYS.replay('hunt'); if (OSL_PIN_ROT) HOLESYS.replay('osler'); for (const c of PIN_ROT_MORE) HOLESYS.replay(c); } else { HOLESYS.forget('hunt'); if (OSL_PIN_ROT) HOLESYS.forget('osler'); for (const c of PIN_ROT_MORE) HOLESYS.forget(c); } } catch (e) {} return seed; } }; })()); 
 __SP.$fe26d00e = () => { window.PINS = PINS;
 };
 const H1_TRUE = true; 
