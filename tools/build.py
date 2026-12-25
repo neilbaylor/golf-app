@@ -50,7 +50,7 @@ def hk_sig():
     p = os.path.join(ROOT, 'tools', 'hk_sig.json')
     if os.path.exists(p):
         j = json.load(open(p))
-        if j.get('src') == hk_src(): return json.dumps(j['sig'], separators=(',', ':'), sort_keys=True)
+        if j.get('src') == hk_src(): return json.dumps(dict(j['sig'], **({'*': j['all']} if j.get('all') else {})), separators=(',', ':'), sort_keys=True) # SIG_ALL (v2.80): '*': every hole's fingerprints, { kind: { course: six characters a hole } }
     print('HOLE_SIG: the sources changed since tools/hk_sig.json: node tools/hk_sig.js, then build again (without it devices work the opening holes out again after this release)'); return 'null'
 
 def build(check=False):

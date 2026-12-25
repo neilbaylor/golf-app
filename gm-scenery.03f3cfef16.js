@@ -145,11 +145,77 @@ function cdNear() {
     ip([X0, 0, Z0], [X1, 0, Z0], [X1, ev, Z0], [X0, 0, Z0], [X1, ev, Z0], [X0, ev, Z0], [X1, 0, Z1], [X0, 0, Z1], [X0, ev, Z1], [X1, 0, Z1], [X0, ev, Z1], [X1, ev, Z1], [X0, 0, Z1], [X0, 0, Z0], [X0, ev, Z0], [X0, 0, Z1], [X0, ev, Z0], [X0, ev, Z1], [X1, 0, Z0], [X1, 0, Z1], [X1, ev, Z1], [X1, 0, Z0], [X1, ev, Z1], [X1, ev, Z0], e0, e1, R1, e0, R1, R0, e2, e3, R0, e2, R0, R1, e3, e0, R0, e1, e2, R1); }
   const mk = (p, c, side, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); if (c) g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.userData.ink = false; m.name = 'cdNear'; HS.add(m); };
   mk(P, C, 0, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: true })); mk(IP, null, 0, new THREE.MeshBasicMaterial({ color: INK, side: CD_NEAR_INK, fog: true })); }
-function* cdCardG(W, H, pcG, ck) { 
-  const cv = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, c = CARD_WORKER && ck && TEX_WORKER2 && TW_STEP ? cv() : null, j = c && MAPW.texOpen(c); if (j) { j.cpu = true; yield* pcG(j.rc); const r = MAPW.texEnd(j); if (r === 0) return new THREE.CanvasTexture(c); if (r) return MAPW.twOn(new THREE.CanvasTexture(c), j); } return new THREE.CanvasTexture(yield* pcG()); }
+const CARDK = { boot: null, lateL: [],  db: null, bad: false, full: false, open: 0, q: [], got: new Map(), src: '', w: [], wt: 0, why: '', st: { ask: 0, hit: 0, hitMs: 0, was: 0, paint: 0, paintMs: 0, takeMs: 0, late: 0, miss: 0, old: 0, off: 0, bad: 0, put: 0, putB: 0, cut: 0, read: [], lateK: [] } }; 
+function cardKeepDb(then) { 
+  const K = CARDK; if (K.db || K.bad) return then(K.db); K.q.push(then); if (K.open) return; K.open = 1; const end = (db, why) => { K.db = db; if (!db) { K.bad = true; K.why = why || 'no store'; } const q = K.q; K.q = []; for (const f of q) try { f(db); } catch (e) {} };
+  try { const rq = indexedDB.open('tp-card', 1); rq.onupgradeneeded = () => { const db = rq.result; for (const s of ['p', 'd', 'i']) if (!db.objectStoreNames.contains(s)) db.createObjectStore(s); }; 
+    rq.onsuccess = () => { const db = rq.result; db.onversionchange = () => { try { db.close(); } catch (e) {} K.db = null; K.bad = true; K.why = 'the store was changed by another tab'; }; end(db); }; rq.onerror = rq.onblocked = () => end(null, 'the store did not open' + (rq.error ? ' (' + rq.error.name + ')' : '')); } catch (e) { end(null, 'no store (' + (e && e.name) + ')'); } }
+function cardKeepAsk(cid, n) { 
+  const K = CARDK; if (!CARD_KEEP || K.bad || typeof indexedDB === 'undefined') return; const pre = cid + '|' + n + '|'; for (const k of [...K.got.keys()]) if (k.indexOf(pre) !== 0) K.got.delete(k); 
+  for (const kind of ['mtn', 'north']) { const key = pre + kind, e = { st: 0, rec: null, t0: performance.now() }; K.got.set(key, e); K.st.ask++;
+    cardKeepDb(db => { if (!db) { e.st = -1; return; } try { const tx = db.transaction(['p', 'd'], 'readonly'), g = tx.objectStore('p').get(key); tx.onabort = tx.onerror = () => { if (e.st === 0) e.st = -1; };
+      g.onsuccess = () => { const p = g.result; if (!p || K.got.get(key) !== e || (p.mk && MEM_SHARE && MEMS.get(p.mk))) { e.st = 2; return; }  const h = tx.objectStore('d').get(p.s); h.onsuccess = () => { const r = h.result; if (r && r.b && K.got.get(key) === e) { e.rec = r; e.dk = p.s; e.st = 1; if (K.st.read.length < 40) K.st.read.push(Math.round(performance.now() - e.t0)); } else e.st = 2; }; }; } catch (x) { e.st = -1; } }); } }
+function cardKeepFor() { try { if (CD_ON && AUGD && AUGD.course === 'countydown' && HOLE && AUGD.LAB && (AUGD.LAB.mourne || AUGD.LAB.north)) cardKeepAsk(AUGD.course, HOLE.n); } catch (e) {} } 
+function cardKeepSig(kk, W, H) { 
+  const K = CARDK; if (!K.src) K.src = hkHash([cdCardG, cdNorthG, cdMourneG, cdBldPaint, cardKeepG, cardBootCv, cardBootPaint].map(f => f.toString()).join('|')); return 'ck1|' + kk.k + '|' + W + 'x' + H + '|' + K.src + '|' + navigator.userAgent + '|' + JSON.stringify(kk.d); }
+function cardKeepIdle(f) { try { if (typeof requestIdleCallback === 'function') return requestIdleCallback(f, { timeout: 4000 }); } catch (e) {} return setTimeout(f, 60); }
+function cardKeepPut(key, sig, kk, W, H, buf, ms) { 
+  const K = CARDK; if (K.bad || K.full) return; K.w.push({ key, sig, mk: kk.mk || '', W, H, buf, ms }); if (K.wt) return;
+  const next = () => { K.wt = 0; const w = K.w.shift(); if (!w || K.bad || K.full) { K.w.length = 0; return; } const dk = hkHash(w.sig) + '.' + w.sig.length, more = () => { if (K.w.length) K.wt = setTimeout(() => cardKeepIdle(next), 200); };
+    cardKeepDb(db => { if (!db) return; try { const tx = db.transaction(['p', 'd', 'i'], 'readwrite'), now = Date.now(); tx.objectStore('d').put({ s: w.sig, w: w.W, h: w.H, b: w.buf, ms: w.ms, t: now }, dk); tx.objectStore('i').put({ n: w.buf.byteLength, t: now }, dk); tx.objectStore('p').put({ s: dk, mk: w.mk, t: now }, w.key);
+      tx.oncomplete = () => { K.st.put++; K.st.putB += w.buf.byteLength; cardKeepTrim(db, dk); more(); }; tx.onabort = tx.onerror = () => { K.st.bad++; const er = tx.error && tx.error.name; K.why = 'a card was not written' + (er ? ' (' + er + ')' : ''); if (er === 'QuotaExceededError') K.full = true; more(); }; } catch (x) { K.st.bad++; K.why = 'a card was not written (' + (x && x.name) + ')'; more(); } }); };
+  K.wt = setTimeout(() => cardKeepIdle(next), CARD_KEEP.wait); }
+function cardKeepTrim(db, keep) { try { const tx = db.transaction(['d', 'i'], 'readwrite'), I = tx.objectStore('i'), a = I.getAll(), b = I.getAllKeys(); b.onsuccess = () => { const L = b.result.map((k, i) => ({ k, n: a.result[i] && a.result[i].n || 0, t: a.result[i] && a.result[i].t || 0 })).sort((x, y) => x.t - y.t); let sum = L.reduce((s, r) => s + r.n, 0); for (const r of L) { if (sum <= CARD_KEEP.mb * 1048576) break; if (r.k === keep) continue; tx.objectStore('d').delete(r.k); I.delete(r.k); sum -= r.n; CARDK.st.cut++; } }; } catch (e) {} } 
+function cardKeepUsed(dk, n) { cardKeepIdle(() => cardKeepDb(db => { if (!db) return; try { db.transaction(['i'], 'readwrite').objectStore('i').put({ n, t: Date.now() }, dk); } catch (e) {} })); }
+function* cardKeepG(W, H, pcG, ck, kk) { 
+  const K = CARDK, S = K.st, now = () => performance.now(), sl = !!(ck && CD_BACK_SLICE), B = Math.max(16, Math.floor(CARD_KEEP.px / W)), key = AUGD.course + '|' + AUGD.HOLE.n + '|' + kk.k, e = K.got.get(key); K.got.delete(key);
+  if (!ck && CARD_BOOT && CARD_CPU && CARD_CPU_BOOT) return cardBoot(W, H, pcG, kk, key); 
+  if (!ck || !CARD_CPU || K.bad) { S.off++; return yield* pcG(); } 
+  const sig = cardKeepSig(kk, W, H), r = e && e.st === 1 ? e.rec : null; let t = now(), ms = 0; if (!e || e.st === 0) { S.late++; if (S.lateK.length < 12) S.lateK.push(key.replace('countydown|', '') + (e ? ' ' + Math.round(now() - e.t0) + ' ms after asking' : ' never asked')); } else if (e.st === 2) S.miss++; else if (e.st < 0) S.bad++;
+  if (r && !(r.s === sig && r.w === W && r.h === H && r.b.byteLength === W * H * 4)) S.old++;
+  else if (r) { let c = null; try { c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }), im = new ImageData(new Uint8ClampedArray(r.b), W, H);
+      for (let y = 0; y < H; y += B) { x.putImageData(im, 0, 0, 0, y, W, Math.min(B, H - y)); if (sl) { flushCv(c); ms += now() - t; yield; t = now(); } } 
+      S.hit++; S.hitMs += ms + now() - t; S.was += r.ms || 0; cardKeepUsed(e.dk, r.b.byteLength); return c; } catch (x) { S.bad++; K.why = 'a kept card could not be put back (' + (x && x.name) + ')'; if (c) c.width = c.height = 0; t = now(); ms = 0; } }
+  const it = pcG(); let q; for (;;) { t = now(); q = it.next(); ms += now() - t; if (q.done) break; yield q.value; } const c = q.value; S.paint++; S.paintMs += ms;
+  if (!K.full && c && c.width === W && c.height === H) { let buf = null, tk = 0; try { const x = c.getContext('2d'); buf = new Uint8ClampedArray(W * H * 4);
+      for (let y = 0; y < H; y += B) { t = now(); const h = Math.min(B, H - y); buf.set(x.getImageData(0, y, W, h).data, y * W * 4); tk += now() - t; if (sl && y + B < H) yield; } } catch (x) { buf = null; S.bad++; K.why = 'a painted card could not be read (' + (x && x.name) + ')'; }
+    S.takeMs += tk; if (buf) cardKeepPut(key, sig, kk, W, H, buf.buffer, ms); }
+  return c; }
+function cardBootCv(r, sig, W, H) { 
+  if (!r || !r.b || !(r.s === sig && r.w === W && r.h === H && r.b.byteLength === W * H * 4)) return null; const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d', { willReadFrequently: true }).putImageData(new ImageData(new Uint8ClampedArray(r.b), W, H), 0, 0); return c; }
+function cardBootPaint(A) { 
+  const K = CARDK, S = K.st, now = () => performance.now(); let t = now(); const it = A.pcG(); let q; do q = it.next(); while (!q.done); const c = q.value, ms = now() - t; S.paint++; S.paintMs += ms; A.R.ms += ms;
+  if (!K.full && !K.bad && c && c.width === A.W && c.height === A.H) { t = now(); let buf = null; try { buf = c.getContext('2d').getImageData(0, 0, A.W, A.H).data; } catch (x) { S.bad++; K.why = 'a painted card could not be read (' + (x && x.name) + ')'; } const tk = now() - t; S.takeMs += tk; A.R.take = tk; if (buf && buf.byteLength === A.W * A.H * 4) cardKeepPut(A.key, A.sig, A.kk, A.W, A.H, buf.buffer, ms); }
+  return c; }
+function cardBoot(W, H, pcG, kk, key) { 
+  const K = CARDK, S = K.st, now = () => performance.now(), P = window.__cardPF, mine = !!P && P.c === AUGD.course && P.n === AUGD.HOLE.n, pe = mine ? P.e[kk.k] : null, sig = cardKeepSig(kk, W, H);
+  const B = K.boot || (K.boot = { n: AUGD.HOLE.n, t0: P ? P.t0 : -1, why: P ? 'the early read asked for hole ' + P.n : 'no early read', L: [] }), R = { k: kk.k, at: now(), back: 0, how: '', ms: 0, take: 0, tin: 0, late: false, pe: null }, A = { pe, sig, W, H, pcG, key, kk, R, tex: null }; B.L.push(R);
+  if (pe && pe.st === 1) { const t = now(); let c = null; R.back = pe.t1; try { c = cardBootCv(pe.rec, sig, W, H); } catch (x) { S.bad++; K.why = 'a kept card could not be put back (' + (x && x.name) + ')'; }
+    if (c) { R.ms = now() - t; R.how = 'reused'; S.hit++; S.hitMs += R.ms; S.was += pe.rec.ms || 0; cardKeepUsed(pe.dk, pe.rec.b.byteLength); pe.rec = null; return c; } S.old++; pe.rec = null; R.how = 'painted (kept with another fingerprint)'; }
+  else if (pe && pe.st === 0) { if (CARD_BOOT.late && BOOT_ASYNC) { const c = document.createElement('canvas'); c.width = c.height = 1; c.__late = A; K.lateL.push(A); R.late = true; return c; }  S.late++; R.pe = pe; R.how = 'painted (not back in time)'; }
+  else if (pe && pe.st === 2) { S.miss++; R.back = pe.t1; R.how = 'painted (none kept)'; } else if (pe) { S.bad++; R.back = pe.t1; R.how = 'painted (the store failed)'; } else R.how = 'painted (' + B.why + ')';
+  return cardBootPaint(A); }
+function cardLateIn(force) { 
+  const K = CARDK, S = K.st, L = K.lateL, now = () => performance.now(); if (!L.length) return;
+  for (let i = 0; i < L.length; i++) { const A = L[i], pe = A.pe, R = A.R; if (pe.st === 0 && !force) continue; L.splice(i--, 1); const t = now(); let c = null; R.back = pe.t1;
+    try { if (pe.st === 1) { try { c = cardBootCv(pe.rec, A.sig, A.W, A.H); } catch (x) { S.bad++; K.why = 'a kept card could not be put back (' + (x && x.name) + ')'; } if (c) { R.ms = now() - t; R.how = 'reused'; S.hit++; S.hitMs += R.ms; S.was += pe.rec.ms || 0; cardKeepUsed(pe.dk, pe.rec.b.byteLength); } else { S.old++; R.how = 'painted (kept with another fingerprint)'; } pe.rec = null; }
+      else if (pe.st === 0) { S.late++; R.how = 'painted (no answer by the end of the builds)'; } else if (pe.st === 2) { S.miss++; R.how = 'painted (none kept)'; } else { S.bad++; R.how = 'painted (the store failed)'; }
+      if (!c) c = cardBootPaint(A); const tex = A.tex; if (tex && c) { tex.image = c; if (tex.__rp) tex.onUpdate = memGone;  tex.version++; try { renderer.initTexture(tex); } catch (x) {} }  } catch (x) { console.error(x); } R.tin = now(); }
+  if (!L.length) window.__cardPF = null; }
+function cardBootEnd() { if (!CARDK.lateL.length) window.__cardPF = null; } 
+function cardBootWhy() { 
+  const B = CARDK.boot, r = v => Math.round(v); let lift = 0; try { for (const [k, t] of window.__BM || []) if (k === 'settled, cover lifts') lift = t; } catch (e) {}
+  return ` · the opening hole's cards (CARD_BOOT, Clover Links ${B.n}): ${B.t0 >= 0 ? 'read started at ' + r(B.t0) + ' ms' : B.why}; ` + B.L.map(R => { const cost = `${r(R.ms)} ms${R.take ? ' + ' + r(R.take) + ' ms to read it back for keeping' : ''}`;
+    if (R.late) return `${R.k}: not back in time (the build reached it at ${r(R.at)} ms, answer ${R.back ? r(R.back - R.at) + ' ms late' : 'never came'}): ${R.tin ? R.how + ', ' + cost + ', put in at ' + r(R.tin) + ' ms' : 'STILL WAITING'}`;
+    return `${R.k}: ${R.how}${R.pe ? ' (answer ' + (R.pe.t1 ? r(R.pe.t1 - R.at) + ' ms late' : 'not back yet') + ')' : ''}, ${cost} (the build reached it at ${r(R.at)} ms${R.back ? ', answer back at ' + r(R.back) + ' ms' : ''})`; }).join('; ') + (lift ? `; the cover lifted at ${r(lift)} ms` : ''); }
+function cardKeepWhy() { 
+  const K = CARDK, S = K.st, r = v => Math.round(v), rd = S.read.slice().sort((a, b) => a - b);
+  return `\nbackdrop cards kept (CARD_KEEP, ?cardkeep): ${S.hit} reused in ${r(S.hitMs)} ms (painting them took ${r(S.was)} ms: ${r(S.was - S.hitMs)} ms saved), ${S.paint} painted in ${r(S.paintMs)} ms + ${r(S.takeMs)} ms to read them back for keeping · asked for ${S.ask}${rd.length ? `, read in ${rd[0]}-${rd[rd.length - 1]} ms` : ''} · not reused: ${S.miss} none kept, ${S.late} not back in time${S.lateK.length ? ' (' + S.lateK.join('; ') + ')' : ''}, ${S.old} another fingerprint, ${S.off} painted without asking (the page's own hole, built straight through; or the store is off), ${S.bad} errors · written ${S.put} (${(S.putB / 1048576).toFixed(1)} MB), dropped for room ${S.cut}${K.boot ? cardBootWhy() : CARD_BOOT ? ' · the opening hole (CARD_BOOT): none of its own cards built' : ''}${K.bad ? ' · STORE OFF: ' + K.why : K.full ? ' · STORE FULL: ' + K.why : K.why ? ' · ' + K.why : ''}`; }
+function* cdCardG(W, H, pcG, ck, kk) { 
+  const cv = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, c = CARD_WORKER && ck && TEX_WORKER2 && TW_STEP ? cv() : null, j = c && MAPW.texOpen(c); if (j) { j.cpu = true; yield* pcG(j.rc); const r = MAPW.texEnd(j); if (r === 0) return new THREE.CanvasTexture(c); if (r) return MAPW.twOn(new THREE.CanvasTexture(c), j); } if (CARD_KEEP && kk) { const kc = yield* cardKeepG(W, H, pcG, ck, kk), kt = new THREE.CanvasTexture(kc); if (kc.__late) { kc.__late.tex = kt; kc.__late = null; }  return kt; }  return new THREE.CanvasTexture(yield* pcG()); }
 function* cdNorthG(ck) { 
   const d = AUGD, Q = d.LAB.north, M = d.LAB.mourne, R = 1440, brg = M.brg || 0, cv = d.PIN ? (d.PIN[1] ?? d.PIN.v ?? 300) / 2 : 150, eye = 1.6, a0 = Math.max(Q.a[0], brg - 72), a1 = Math.min(Q.a[1], brg + 78), yb = Math.min(d.hFar ?? 0, 0) - 5, W = 3072, H = 256, eT = 3.4, T = e => Math.tan(e * Math.PI / 180) * R + eye, top = T(eT);
-  const pcG = function* (rc) {  let k9 = 0; const due = () => ck && CD_BACK_SLICE && k9 >= CD_BACK_SLICE * (rc ? 3 : 1) && (k9 = 0, rc || flushCv(c), true);  const c = rc ? null : document.createElement('canvas'); if (c) { c.width = W; c.height = H; } const x = rc || c.getContext('2d', ck && CARD_CPU ? { willReadFrequently: true } : undefined); let sd = 4177 + d.HOLE.n; const Rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, pick = A => A[Math.floor(Rn() * A.length)]; x.lineJoin = x.lineCap = 'round';
+  const pcG = function* (rc) {  let k9 = 0; const due = () => ck && CD_BACK_SLICE && k9 >= CD_BACK_SLICE * (rc ? 3 : 1) && (k9 = 0, rc || flushCv(c), true);  const c = rc ? null : document.createElement('canvas'); if (c) { c.width = W; c.height = H; } const x = rc || c.getContext('2d', (ck || CARD_CPU_BOOT) && CARD_CPU ? { willReadFrequently: true } : undefined); let sd = 4177 + d.HOLE.n; const Rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, pick = A => A[Math.floor(Rn() * A.length)]; x.lineJoin = x.lineCap = 'round';
     const ppd = W / (a1 - a0), px = a => (a - a0) * ppd, py = e => H - (T(e) - yb) / (top - yb) * H, dpy = H / (top - yb) * R * Math.PI / 180; 
     const at = (k, a) => { const E = Q.el[k], f = Math.max(0, Math.min(E.length - 1.001, a - Q.a[0])), i = f | 0; return (E[i] * (1 - f + i) + E[i + 1] * (f - i)) / 100; };
     const mix = (h, k) => { const n = parseInt(h.slice(1), 16), t = [226, 224, 208], v = [n >> 16, n >> 8 & 255, n & 255].map((q, i) => Math.round(q + (t[i] - q) * k)); return 'rgb(' + v + ')'; }; 
@@ -179,7 +245,7 @@ function* cdNorthG(ck) {
     { const g = x.createLinearGradient(0, py(.35), 0, H); g.addColorStop(0, 'rgba(238,236,224,0)'); g.addColorStop(1, 'rgba(236,234,222,.26)'); x.fillStyle = g; x.globalCompositeOperation = 'source-atop'; x.fillRect(0, 0, W, H); } 
     { const f = x.createLinearGradient(0, 0, W, 0); f.addColorStop(0, 'rgba(0,0,0,1)'); f.addColorStop(.03, 'rgba(0,0,0,0)'); f.addColorStop(.95, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,1)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = f; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; } 
     if (ck && CD_BACK_SLICE) { if (c) flushCv(c); yield; } return c; }, pc = () => { const it = pcG(); let q; do q = it.next(); while (!q.done); return q.value; }; 
-  const tex = yield* cdCardG(W, H, pcG, ck); tex.anisotropy = 4; memFree(tex, pc, true); 
+  const tex = yield* cdCardG(W, H, pcG, ck, CARD_KEEP ? { k: 'north', d: [d.HOLE.n, Q, brg, d.hFar ?? null, R, eT, eye] } : null);  tex.anisotropy = 4; memFree(tex, pc, true); 
   const N = 64, pos = [], uv = [], idx = []; for (let i = 0; i <= N; i++) { const t = (a0 + (a1 - a0) * i / N - brg) * Math.PI / 180, X = Math.sin(t) * R, Z = -(cv + Math.cos(t) * R); pos.push(X, yb, Z, X, top, Z); uv.push(i / N, 0, i / N, 1); }
   for (let i = 0; i < N; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
@@ -189,7 +255,7 @@ function* cdMourneG(ck) {
   const CV = CD_VIEW && M.clubSz && M.hotelSz, MK = (DEM ? 'cdMtnT' : 'cdMtn') + (CV ? ':' + [M.club, M.hotel, M.town].join() + (CD_BLD9 ? ':b' + CD_BLD9 : '') : '') + (M.wheel ? ':w' + M.wheel.join() : ''), W = 2048, H = 320, MS = MEM_SHARE && MEMS.get(MK); 
   const ZW = CV && CD_BLD9 ? (() => { const n0 = 48, st = (a1 - a0) / n0, hw = M.hotelSz[0], cw = M.clubSz[0], lo = Math.min(M.hotel - .95 * hw, M.club - .65 * cw) - 1, hi = Math.max(M.hotel + .45 * hw, M.club + .8 * cw) + 1, i0 = Math.max(1, Math.floor((lo - a0) / st)), i1 = Math.min(n0 - 1, Math.ceil((hi - a0) / st)), K = CD_BLD9_K, T = n0 + (i1 - i0) * (K - 1), CW = Math.round(W * T / n0), cx = j => Math.round(CW * (j <= i0 ? j : j <= i1 ? i0 + (j - i0) * K : j + (i1 - i0) * (K - 1)) / T), seg = (j0, j1) => { const c0 = cx(j0), c1 = cx(j1), v0 = W * j0 / n0, v1 = W * j1 / n0; return { c0, c1, v0, s: (c1 - c0) / (v1 - v0) }; };
     return { CW, u: j => cx(j) / CW, segs: [seg(0, i0), seg(i0, i1), seg(i1, n0)] }; })() : null; 
-  const pcG = function* (rc) {  const c = rc ? null : document.createElement('canvas'); if (c) { c.width = ZW ? ZW.CW : W; c.height = H; } const x = rc || c.getContext('2d', ck && CARD_CPU ? { willReadFrequently: true } : undefined); let sd = 977; const Rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647; x.lineJoin = x.lineCap = 'round'; const paint = () => { 
+  const pcG = function* (rc) {  const c = rc ? null : document.createElement('canvas'); if (c) { c.width = ZW ? ZW.CW : W; c.height = H; } const x = rc || c.getContext('2d', (ck || CARD_CPU_BOOT) && CARD_CPU ? { willReadFrequently: true } : undefined); let sd = 977; const Rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647; x.lineJoin = x.lineCap = 'round'; const paint = () => { 
     const px = az => (az - a0) / (a1 - a0) * W, ty = e => Math.tan(e * Math.PI / 180) / Math.tan(eTop * Math.PI / 180), py = e => H - 1 - ty(e) * (H - 16);
     const elev = (az, lyr) => { let e = 0; for (const [pa, pe, pw, l] of M.pk) { if ((l || 0) !== lyr) continue; const t = (az - pa) / pw; e = Math.max(e, pe * Math.exp(-t * t * (1 + .3 * Math.abs(t)))); } return e; }; 
     const ridge = (lyr, rough) => { const P = []; for (let X = 0; X <= W; X += 4) { const az = a0 + (a1 - a0) * X / W, e = elev(az, lyr); P.push([X, py(e * (1 + rough * (Math.sin(X * .045) * .5 + Math.sin(X * .13 + 1) * .3 + Math.sin(X * .31 + 2) * .2)))]); } return P; };
@@ -218,7 +284,7 @@ function* cdMourneG(ck) {
     if (M.hotel != null) { const X = px(M.hotel), w = 64, h = 15; x.fillStyle = '#9b4e3a'; x.fillRect(X - w / 2, gl - h, w, h + 2); x.fillStyle = '#7d3a2b'; for (let k = 0; k < 4; k++) { const gx = X - w / 2 + 6 + k * (w - 12) / 3; x.beginPath(); x.moveTo(gx - 6, gl - h); x.lineTo(gx, gl - h - 7); x.lineTo(gx + 6, gl - h); x.closePath(); x.fill(); } x.fillStyle = 'rgba(240,232,214,.75)'; for (let k = 0; k < 9; k++) x.fillRect(X - w / 2 + 4 + k * 6.6, gl - h + 5, 2.4, 3); x.fillStyle = '#6b6f76'; x.fillRect(X - w / 2 - 1, gl - h - 1, w + 2, 1.5); x.fillStyle = '#8a4434'; x.fillRect(X - 3, gl - h - 12, 6, 12); x.fillStyle = '#5e6168'; x.beginPath(); x.moveTo(X - 3.5, gl - h - 12); x.lineTo(X, gl - h - 30); x.lineTo(X + 3.5, gl - h - 12); x.closePath(); x.fill(); }  } 
     }; if (ZW) for (const z of ZW.segs) { sd = 977; x.save(); x.beginPath(); x.rect(z.c0, 0, z.c1 - z.c0, H); x.clip(); x.setTransform(z.s, 0, 0, 1, z.c0 - z.v0 * z.s, 0); paint(); x.restore(); if (ck && CD_BACK_SLICE) { if (c) flushCv(c); yield; } } else paint(); 
     return c; }, pc = () => { const it = pcG(); let q; do q = it.next(); while (!q.done); return q.value; };
-  const tex = MS ? MS.t : yield* cdCardG(ZW ? ZW.CW : W, H, pcG, ck); if (!MS) { tex.anisotropy = 4; if (MEM_SHARE) { SHARED.add(tex); MEMS.set(MK, { t: tex }); } memFree(tex, pc, !MEM_SHARE); } 
+  const tex = MS ? MS.t : yield* cdCardG(ZW ? ZW.CW : W, H, pcG, ck, CARD_KEEP ? { k: 'mtn', mk: MK, d: [M, DEM, CV, CD_BLD9, CD_BLD9_K, CV && CD_BLD9 ? CD_BLD9S[CD_BLD9] || CD_BLD9S.A : 0, CD_MTN_H, CD_LOOK2, W, ZW ? ZW.segs : 0] } : null);  if (!MS) { tex.anisotropy = 4; if (MEM_SHARE) { SHARED.add(tex); MEMS.set(MK, { t: tex }); } memFree(tex, pc, !MEM_SHARE); } 
   const N = 48, top = R * Math.tan(eTop * Math.PI / 180), pos = [], uv = [], idx = [];
   for (let i = 0; i <= N; i++) { const az = a0 + (a1 - a0) * i / N, t = (az - brg) * Math.PI / 180, X = Math.sin(t) * R, Z = -(cv + Math.cos(t) * R); pos.push(X, y0 - 2 + LFc, Z, X, y0 - 2 + LFc + top, Z);  const uu = ZW ? ZW.u(i) : i / N; uv.push(uu, 0, uu, 1);  }
   for (let i = 0; i < N; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
@@ -1528,14 +1594,15 @@ function* buildSceneryG() {
   tg.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0, 0, 0, -.5, 0, 0, .5, 0, 1, .5, 0, 1, -.5], 3));
   tg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1], 2));
   tg.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
-  const list = []; const Rt = rng(21);
+  const list = []; const RtK = TUFT_KEEP && AUGD && !pinRot(CID) ? tuftRng(21, 'ruf') : null, Rt = RtK ? RtK.f : rng(21); 
   const TN = AUGD ? Math.round(2200 * (PIN.v + 50) / 350) : 2200, TVL = AUGD ? PIN.v + 30 : 330, TVC = AUGD ? PIN.v : 300; 
+  const KR = RtK ? tuftKeepTake(RtK, () => [PIN.v, TN, TVL, TVC, FW_V0, FW_V1, Array.from({ length: 49 }, (_, i) => { const v = -20 + i * TVL / 48; return [centerU(clamp(v, 0, TVC)), fwHalf(v)]; })]) : null;  if (KR) for (const p of KR) list.push(p); else
   for (let i = 0; i < TN * 4.1 && list.length < TN; i++) { if (BUILD_CHUNK2 && i && (i % 500 === 0 || (BUILD_TSLICE && i % 25 === 0 && bsDue()))) yield;
     const v = -20 + Rt() * TVL, cu = centerU(clamp(v, 0, TVC)), side = Rt() < .5 ? -1 : 1;
     const u = (v < 20 && Rt() < .5) ? (Rt() - .5) * 60 : cu + side * (Math.max(fwHalf(v), 6) + 1 + Rt() * 34);
     const l = lieAt(u, v); if (l !== 'rough' && l !== 'deep') continue; if (LAB_SMOOTH && l === 'rough' && AUGD && AUGD.LAB && AUGD.LAB.smoothRough) continue;  list.push([u, v]);
   }
-  for (const [tu, tv] of TUFTED) for (let k = 0; k < 26; k++) { const a = Rt() * 6.28, r = .7 + Rt() * 1.8; list.push([tu + Math.cos(a) * r, tv + Math.sin(a) * r]); } 
+  if (RtK && !KR) tuftKeepMade(RtK, list, 2, 0);  for (const [tu, tv] of TUFTED) for (let k = 0; k < 26; k++) { const a = Rt() * 6.28, r = .7 + Rt() * 1.8; list.push([tu + Math.cos(a) * r, tv + Math.sin(a) * r]); } 
   if (BUILD_CHUNK2) yield;
   const q = new THREE.Quaternion(), e = new THREE.Euler();
   { const tm = tuftMat(tt), f = ([u, v]) => { const s = .45 + Rt() * .55; e.set(0, Rt() * 3, 0); q.setFromEuler(e); const p = W(u, v, groundHeight(u, v) - .03); return { p, m: new THREE.Matrix4().compose(p, q, new THREE.Vector3(s, s * (.8 + Rt() * .5), s)), r: 1.6 }; };
@@ -1549,10 +1616,10 @@ function* buildSceneryG() {
       if (cone) { x.save(); x.translate(64, 64); x.rotate(.6); x.fillStyle = INK; x.beginPath(); x.ellipse(0, 0, 15, 22, 0, 0, 7); x.fill(); x.fillStyle = '#6e3f1d'; x.beginPath(); x.ellipse(0, 0, 12, 19, 0, 0, 7); x.fill(); x.strokeStyle = '#c07d3f'; x.lineWidth = 2.6;
         for (let r = -2; r <= 2; r++) for (let k = -1; k <= 1; k++) { const yy = r * 7, xx = k * 7 + (r % 2 ? 3.5 : 0); if (Math.abs(xx) > 10 - Math.abs(yy) * .3) continue; x.beginPath(); x.moveTo(xx - 4, yy + 2); x.quadraticCurveTo(xx, yy - 4, xx + 4, yy + 2); x.stroke(); } x.restore(); }
       const t = new THREE.CanvasTexture(c2); t.anisotropy = 4; return t; };
-    const fg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), Rp = rng(23), sets = [[], []];
-    for (const P of PINE) { if (BUILD_CHUNK2) yield; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; P.forEach(([u, v]) => { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); });
+    const fg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), RpK = TUFT_KEEP && AUGD ? tuftRng(23, 'pin') : null, Rp = RpK ? RpK.f : rng(23), sets = [[], []]; const KN = RpK ? tuftKeepTake(RpK, () => [PINE]) : null; if (KN) KN.forEach((p, i) => sets[i < KN.k ? 0 : 1].push(p)); 
+    if (!KN) for (const P of PINE) { if (BUILD_CHUNK2) yield; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; P.forEach(([u, v]) => { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); });
       const want = Math.min(1000, (u1 - u0) * (v1 - v0) * .7); let got = 0; for (let i = 0; i < want * 4 && got < want && sets[0].length + sets[1].length < 2200; i++) { if (BUILD_TSLICE && (i & 31) === 31 && bsDue()) yield; const u = u0 + Rp() * (u1 - u0), v = v0 + Rp() * (v1 - v0); if (!inPoly(u, v, P) || lieAt(u, v) !== 'pine') continue; sets[Rp() < .1 ? 1 : 0].push([u, v]); got++; } } 
-    const qq = new THREE.Quaternion(), ee = new THREE.Euler();
+    if (RpK && !KN) tuftKeepMade(RpK, sets[0].concat(sets[1]), 2, sets[0].length);  const qq = new THREE.Quaternion(), ee = new THREE.Euler();
     if (BUILD_TSLICE && S4_BG) for (let k = 0; k < sets.length; k++) { const L = sets[k]; if (!L.length) continue; const tm = tuftMat(mk(k === 1)), IT = []; 
       for (let i = 0; i < L.length; i++) { const [u, v] = L[i], sz = k ? .42 + Rp() * .18 : .7 + Rp() * .6; ee.set(0, Rp() * 6.28, 0); qq.setFromEuler(ee); const p = W(u, v, groundHeight(u, v) + .025); IT.push({ p, m: new THREE.Matrix4().compose(p, qq, new THREE.Vector3(sz, 1, sz)), r: sz }); if ((i & 63) === 63 && bsDue()) yield; }
       yield* cullInstG(fg, tm, IT, { ud: { tuft: true }, hideBeyond: 70 }); if (bsDue()) yield; } else
@@ -3173,11 +3240,47 @@ const NEIL_VISOR_LOGO_SVG = '<path d="M53.74 27.86 L53.52 27.63 L53.19 27.45 L52
 const CHAT_OVER = true; 
 let CHAT_BUSY = null; 
 
+const BUBFIT = { c: new Map(), ep: 0, p: false, iw: 0, dirty: false, late: false, off: false, on: false, L: null, Le: -1, Lx: null, two: false, fin: false, base: 18, rm: new Map(), ck: '', S: { fit: 0, hit: 0, meas: 0, lay: 0, ms: 0, max: 0, sw: 0, shr: 0, alt: 0, wide: 0, over: 0, ref: 0, last: '' }, 
+  init() { if (this.on) return; this.on = true; this.iw = innerWidth; const k = () => { this.iw = innerWidth; this.kick(true); };  addEventListener('resize', k, { passive: true }); addEventListener('orientationchange', () => { k(); setTimeout(k, 300); }, { passive: true });  try { if (document.fonts) { document.fonts.addEventListener('loadingdone', k); document.fonts.ready.then(k); } } catch (e) {} }, 
+  kick(all) { if (all) { this.ep++; this.c.clear(); this.rm.clear(); } this.dirty = true; },
+  busy() { try { const p = SW.phase; return p !== 'idle' && !(p === 'release' && SW.rel > .3); } catch (e) { return false; } }, 
+  pick(el, t, o) { const S = this.S, P = app.classList.contains('putting'), read = P && !!(o && o.pre), keep = !!(o && o.keep), k = t + '\u0001' + this.iw + (P ? read ? 'r' : 'p' : 'f') + (keep ? 'k' : '') + '|' + el.style.maxWidth + '|' + this.ep; this.p = P; this.dirty = this.late = false; S.fit++;
+    let r = this.c.get(k); if (r) { S.hit++; return r; } if (this.busy()) { S.sw++; this.late = true; return null; }
+    const t0 = performance.now(); try { r = this.work(el, t, P, read, keep); } catch (e) { r = { t, w: '', fs: '', wide: false, n: 0 }; } const d = performance.now() - t0; S.meas++; S.ms += d; if (d > S.max) S.max = d;
+    if (r.fs) S.shr++; if (r.t !== t) S.alt++; if (r.wide) S.wide++; if (r.n > 2) { S.over++; S.last = r.t; } if (this.c.size > 400) this.c.clear(); this.c.set(k, r); return r; },
+  lig(M, R, px) { if (this.Lx) return this.Lx.map(g => [g[0], g[1] * px / this.base]); if (this.Le !== this.ep) { this.L = new Map(); this.Le = this.ep; } let L = this.L.get(px); if (L) return L; L = []; const w = () => { R.selectNodeContents(M); return R.getBoundingClientRect().width; }; 
+    for (const p of ['ff', 'fi', 'fl', 'll', 'tt', 'ft', 'th', 'ti', 'st', 'ct']) { M.textContent = p; const a = w(); M.textContent = ''; for (const ch of p) { const e = document.createElement('span'); e.textContent = ch; M.appendChild(e); } const d = w() - a; if (d > .05) L.push([p, d]); } this.L.set(px, L); return L; },
+  work(el, t, P, read, keep) { const M = el.cloneNode(false), s = M.style, R = document.createRange(), F = BUBBLE_FIT; M.hidden = false; M.removeAttribute('aria-live'); M.classList.remove('short', 'bwide'); s.visibility = 'hidden'; s.animation = 'none'; s.scale = 'none'; s.width = ''; s.fontSize = ''; el.parentNode.insertBefore(M, el.nextSibling); 
+    let r; try { const base = this.base = Math.round(parseFloat(getComputedStyle(M).fontSize)) || 18, min = Math.min(base, F.min || base); this.two = !BUBT.ok(); this.ck = this.ep + '|' + this.iw + (P ? 'p' : 'f') + el.style.maxWidth + '|'; if (this.rm.size > 40) this.rm.clear(); const go = (x, wide) => { let a = this.lay(M, R, x, 0, wide); for (let f = base - 1; a.n > 2 && f >= min; f--) { if (a.q && !a.q(f / base)) continue; const b = this.lay(M, R, x, f, wide); if (b.n <= 2) a = b; } return a; }; 
+      r = go(t, false);
+      if (r.n > 2 && read && !keep && BUBBLE_COPY) { const A = bubAlts(t); for (let i = 0; i < A.length && r.n > 2; i++) { const b = this.lay(M, R, A[i], 0, false); r = b.n <= 2 || i < A.length - 1 ? (b.n <= 2 ? b : r) : go(A[i], false); } } 
+      else if (r.n > 2 && P && !read) { const b = go(t, true); if (b.n <= 2) r = b; } 
+      if (r.n > 2 && !r.w) { this.fin = true; try { r = this.lay(M, R, r.t, parseInt(r.fs) || 0, r.wide); } finally { this.fin = false; } } 
+    } finally { M.remove(); } delete r.q; return r; },
+  lay(M, R, t, fs, wide) { const s = M.style, o = { t, w: '', fs: fs ? fs + 'px' : '', wide: !!wide, n: 1 }; this.S.lay++; s.width = ''; s.fontSize = o.fs; if (!!M._w !== o.wide) { M._w = o.wide; M.classList.toggle('bwide', o.wide); } 
+    const two = this.two; let G = two ? this.lig(M, R, fs || this.base) : null, max = null; if (G && !G.length) G = null; const cs = getComputedStyle(M), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), bb = cs.boxSizing === 'border-box', edge = pad + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth), box = bb ? edge : 0, inner = () => { const w = parseFloat(cs.width) || 0; return bb ? w - edge : w; }; 
+    if (two) { const key = this.ck + (o.wide ? 'w' : ''); max = this.rm.get(key); if (max == null) { M.textContent = 'W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W'; max = inner(); this.rm.set(key, max); } } 
+    M.textContent = t; const nd = M.firstChild; if (!nd) return o; const cw = inner(), k = (cw > 0 && M.getBoundingClientRect().width / (cw + edge)) || 1, room = (max != null ? max : cw) - (two ? .3 : 0); 
+    const rows = () => { R.selectNodeContents(M); const Q = R.getClientRects(), A = []; for (let i = 0; i < Q.length; i++) { const q = Q[i], a = A[A.length - 1]; if (!q.width) continue; if (a && q.top < a.t + q.height * .5) { if (q.left < a.l) a.l = q.left; if (q.right > a.r) a.r = q.right; } else A.push({ t: q.top, l: q.left, r: q.right, h: q.height, g: 0 }); } return A; }, A = rows(); if (!A.length) return o; 
+    const gap = w => { let d = 0; for (const g of G) if (g[1] > d && w.indexOf(g[0]) >= 0) d = g[1]; return d; }, set = w => { s.width = (Math.ceil(w + .02) + (BUBBLE_FIT.pad || 0) + box) + 'px'; return rows().length <= o.n; }, re = /\S+/g, X = [], h0 = A[0].h || 1; let m, ln = 0, whole = true, gAll = 0;
+    while ((m = re.exec(t))) { R.setStart(nd, m.index); R.setEnd(nd, m.index + m[0].length); const q = R.getBoundingClientRect(), g = G ? gap(m[0]) : 0; if (q.height > h0 * 1.5) whole = false;  while (ln < A.length - 1 && q.top > A[ln].t + h0 * .5) ln++; if (g > A[ln].g) A[ln].g = g; if (g > gAll) gAll = g; X.push({ l: q.left, r: q.right, ln, g }); }
+    o.n = A.length; let nat = 0, tight = false; for (const a of A) { const w = (a.r - a.l) / k + (whole ? a.g : gAll); if (w > room + .01) tight = true; if (w > nat) nat = w; } 
+    const one = o.n === 1; if (one && (!two || !tight || !whole || X.length < 2)) return o; 
+    let sp = 0, ns = 0; for (let i = 1; i < X.length; i++) if (X[i].ln === X[i - 1].ln) { sp += (X[i].l - X[i - 1].r) / k; ns++; } if (ns) sp /= ns;
+    const W = X.map(x => (x.r - x.l) / k), N = W.length, gb = new Array(N + 1).fill(0), tot = W.reduce((p, c) => p + c, 0) + sp * (N - 1); for (let i = N - 1; i >= 0; i--) gb[i] = Math.max(gb[i + 1], X[i].g);
+    const split = sc => { let a = 0, ga = 0, b = tot, best = 0; for (let i = 0; i < N - 1; i++) { a += W[i] + (i ? sp : 0); b -= W[i] + sp; if (X[i].g > ga) ga = X[i].g; const mx = Math.max(a + ga, b + gb[i + 1]) * sc; if (mx <= room + .01 && (!best || mx < best)) best = mx; } return best; }; 
+    const ok = whole && ns > 0, b2 = ok && o.n <= 2 ? split(1) : 0; if (one) { if (!b2) return o; o.n = 2; }
+    if (o.n > 2) { if (ok) o.q = split;  if (!this.fin) return o; }
+    const best = o.n === 2 && b2 ? b2 : nat; if (set(Math.min(best, room)) || (best < nat && set(Math.min(nat, room)))) o.w = s.width; else s.width = ''; if (o.n === 2 && tight && !b2) o.n = 3; return o; }, 
+  apply(el, r) { const s = el.style, w = r ? r.w : '', f = r ? r.fs : '', wd = !!(r && r.wide); if (s.width !== w) s.width = w; if (s.fontSize !== f) s.fontSize = f; if (el.classList.contains('bwide') !== wd) el.classList.toggle('bwide', wd); },
+  watch(el, st) { if (this.off || (!this.dirty && !this.late && app.classList.contains('putting') === this.p)) return; if (this.busy()) return; this.S.ref++; this.apply(el, this.pick(el, st.text, { pre: st.pre, keep: true })); }, 
+  like(c, t) { if (BUBBLE_FIT) this.apply(c, this.pick(c, t, { keep: true })); }, 
+  why() { const S = this.S; return `speech bubble (BUBBLE_FIT${BUBBLE_COPY ? ' + BUBBLE_COPY' : ''}): ${S.fit} lines fitted: ${S.hit} from memory, ${S.meas} measured (${S.lay} layouts of a hidden copy, ${S.ms.toFixed(1)} ms in all, slowest ${S.max.toFixed(1)} ms), ${S.sw} put off for a swing, ${S.ref} fitted again · type a step smaller ${S.shr}, shorter wording ${S.alt}, normal width on the green ${S.wide} · over 2 lines: ${S.over}${S.over ? ' (last: "' + S.last + '")' : ''}`; } };
 const SAY_LEAN = true; 
 const AVK = { f: { x: .15, y: 1 }, w: { x: 0, y: -1 }, a: { x: 0, y: 0 }, b: { focus: 'focus', watch: 'up', oops: 'up', sad: 'sad', happy: 'happy', proud: 'happy', nervous: 'sad' }, m: { focus: 'tight', watch: 'o', oops: 'shock', sad: 'frown', happy: 'grin', proud: 'grin', nervous: 'wobble' } }; 
 __SP.AV = () => ((() => {
   let head = $('#avHead'), body = $('#avBody'), eyeL = $('#avEyeL'), eyeR = $('#avEyeR'), brows = $('#avBrows'), mouth = $('#avMouth'), sweat = $('#avSweat'); const bubble = $('#say');
-  bubble.textContent = ''; const sayA = document.createElement('span'), sayB = document.createElement('span'); sayB.style.opacity = '0'; bubble.append(sayA, sayB);
+  bubble.textContent = ''; const sayA = document.createElement('span'), sayB = document.createElement('span'); sayB.style.opacity = '0'; bubble.append(sayA, sayB); if (BUBBLE_FIT) BUBFIT.init(); 
   
   let MOUTH = {
     rest: ['M40.2 66.4 Q50 69.4 59.8 66.4 Q57.6 73.6 50 73.8 Q42.4 73.6 40.2 66.4Z', 'url(#avTe) #fffaf0'],
@@ -3250,7 +3353,7 @@ __SP.AV = () => ((() => {
     st.park = null; if (GREEN_READ && opts.pre && G.mode === 'putt' && !opts.parked) { st.park = { text, opts: Object.assign({}, opts, { force: true, parked: true }), ball: G.ball, t: performance.now() }; if (camSettling()) return; st.park = null; opts = Object.assign({}, opts, { force: true }); } 
     if (st.hold && !opts.hold && !bubble.hidden) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } 
     if (st.text && st.shown < st.text.length && !opts.force) { if (st.queue.length < 1) st.queue.push([text, opts]); return; }
-    st.hold = !!opts.hold;  st.cps = opts.cps || 0; st.text = text; st.pre = !!opts.pre; st.shown = 0; st.typeAcc = 0; st.hideT = 0; bubble.hidden = false; st.bt = BUBT.set(bubble, text);  if (!st.bt) { if (bubble.firstChild !== sayA || bubble.lastChild !== sayB) { bubble.textContent = ''; bubble.append(sayA, sayB); } sayA.textContent = ''; sayB.textContent = text; } st.mirror = st.bt && opts.mirror || null;  if (st.mirror) BUBT.show(st.mirror, 0); st.drawn = 0; if (BUB_FIT) { bubble.classList.remove('short'); bubble.classList.toggle('short', bubble.offsetWidth < 78); }  if (!SAY_LEAN) app.style.setProperty('--sayH', (bubble.offsetHeight + 12) + 'px');  setTalking(true);
+    st.hold = !!opts.hold;  const bf = BUBBLE_FIT && !(BUBFIT.off = !!opts.tut) ? BUBFIT.pick(bubble, text, opts) : null; if (bf) text = bf.t;  st.cps = opts.cps || 0; st.text = text; st.pre = !!opts.pre; st.shown = 0; st.typeAcc = 0; st.hideT = 0; bubble.hidden = false; st.bt = BUBT.set(bubble, text);  if (!st.bt) { if (bubble.firstChild !== sayA || bubble.lastChild !== sayB) { bubble.textContent = ''; bubble.append(sayA, sayB); } sayA.textContent = ''; sayB.textContent = text; } st.mirror = st.bt && opts.mirror || null;  if (st.mirror) BUBT.show(st.mirror, 0); st.drawn = 0; if (BUBBLE_FIT) BUBFIT.apply(bubble, bf);  if (BUB_FIT) { bubble.classList.remove('short'); bubble.classList.toggle('short', bubble.offsetWidth < 78); }  if (!SAY_LEAN) app.style.setProperty('--sayH', (bubble.offsetHeight + 12) + 'px');  setTalking(true);
     if (SAY_DODGE) { st.rect = null; const c = RECT.canvas; if (c) { const r = bubble.getBoundingClientRect(), m = 16; st.rect = { l: r.left - c.left - m, r: r.right - c.left + m, t: r.top - c.top - m, b: r.bottom - c.top + m }; } if (holeUnder()) { hush(); if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } } 
     bubble.style.animation = 'none'; restyle(bubble); bubble.style.animation = '';
     if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5);
@@ -3282,7 +3385,7 @@ __SP.AV = () => ((() => {
         if (st.hideT > 1.9 + st.text.length * .02) { if (st.queue.length) { const [tx, o] = st.queue.shift(); st.text = ''; say(tx, o); } else { bubble.hidden = true; st.text = ''; setTalking(false); } }
       }
     }
-    if (st.park) parked(); 
+    if (st.park) parked();  if (BUBBLE_FIT && st.text && !bubble.hidden) BUBFIT.watch(bubble, st); 
     if (SAY_DODGE) dodge();
     
     if (st.moodT > 0) { st.moodT -= dt; if (st.moodT <= 0) st.mood = 'neutral'; }

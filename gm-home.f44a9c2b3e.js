@@ -350,7 +350,7 @@ const PTX_TUT = true;
 __SP.PTX_COL = () => ({ hunt: '#0b3152', augusta: '#1f6b3a', ...(PV_CREST ? { pinevalley: '#6a1626' } : {}) });  
 const PTX_ROUND = 48; 
 const PR_UNDER = true; 
-function prUnder() { if (!PR_UNDER || PR_FORCE || !MENU.on || !BOOT.on || !PTX.busy) return; const p = MENU.pr || GLMAX; if (!p || p === glPR) return; SC.pending = p; applyPendingPR(); SC.hist.length = 0; if (PR_REMEMBER) try { localStorage.setItem('tp_pr', String(glPR)); } catch (e) {} } 
+function prUnder() { if (!PR_UNDER || PR_FORCE || !MENU.on || !BOOT.on || !PTX.busy) return; const p = MENU.pr || GLMAX; if (!p || p === glPR) return; SC.pending = p; applyPendingPR(); SC.hist.length = 0; if (PR_ALIGN) { if (SC.ownH) SC.ownH.length = 0; if (SC.vH) SC.vH.length = 0; }  if (PR_REMEMBER && !PR_HOLD) try { localStorage.setItem('tp_pr', String(glPR)); } catch (e) {} } 
 __SP.PTX = () => ((() => {
   let busy = false;
   const sm = x => x * x * x * (x * (x * 6 - 15) + 10), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion();
@@ -435,7 +435,7 @@ function setHome(on) {
   if (!on && BOARD_LAZYPICK) PICKQ.flush(); 
   if (!LTR.net) { LTR.net = true; __SP.$ltrNet(); } ltrAhead();  BOOT_AHEAD_ON = false;  MENU.on = on; app.classList.toggle('atHome', on); if (!on) animWakeHud();  try { HOLESYS.ahead(); } catch (e) {} 
   tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = !on; if (on) { straightRef.visible = false; if (TRAIL_LAZY) trailFree();  treeMk.visible = false; try { ttx.setTransform(1, 0, 0, 1, 0, 0); ttx.clearRect(0, 0, trTop.width, trTop.height); TT.drawn = false; trTop.style.visibility = 'hidden'; } catch (e) {} } 
-  if (PR_FORCE) {} else if (on) { MENU.pr = glPR; SC.pending = Math.min(GLMAX, HOME_PR, HOME_PR_PLAY ? glPR : 1e9); }   else { SC.pending = MENU.pr || GLMAX; SC.hist.length = 0; tracerDirty = true; } 
+  if (PR_FORCE) {} else if (on) { MENU.pr = glPR; SC.pending = Math.min(GLMAX, HOME_PR, HOME_PR_PLAY ? glPR : 1e9); }   else { SC.pending = MENU.pr || GLMAX; SC.hist.length = 0; if (PR_ALIGN) { if (SC.ownH) SC.ownH.length = 0; if (SC.vH) SC.vH.length = 0; }  tracerDirty = true; } 
   if (DESK_FULL && DESK_FULL.play !== !on) { DESK_FULL.play = !on; try { dispatchEvent(new Event('resize')); } catch (e) {} } 
 }
 
@@ -556,6 +556,13 @@ const FULLW = [];
  __SP.$00e691cc = () => { window.__FULLW = FULLW;
 };
 const INTRO_WAIT_ALL = { ms: 30000 };  
+const HANDOFF_ST = { n: 0, at: 0, cur: '', tries: 0, og: 0 };  const CALM_ST = { on: false, S: [], mo: null, nOn: -1, nOff: -1, heads: -1, moved: 0 };  function calmSync() {  const W = CALM_ST.on ? [...document.querySelectorAll('#boot .face.sel svg.avHeadL')] : [], S = CALM_ST.S; let k = 0; for (const s of S) if (!W.includes(s)) { s.classList.remove('calmP'); k++; } for (const s of W) if (!S.includes(s)) { s.classList.add('calmP'); k++; } CALM_ST.S = W; return k; } function calmPick(on) {  const bt = document.getElementById('boot'); CALM_ST.on = !!on; const k = calmSync(); try { CALM_ST.heads = bt.getElementsByClassName('avHeadL').length; } catch (e) {} if (on) { CALM_ST.nOn = k; CALM_ST.moved = 0; const b = document.getElementById('bunch'); if (b && !CALM_ST.mo && typeof MutationObserver !== 'undefined') { CALM_ST.mo = new MutationObserver(() => { if (CALM_ST.on && calmSync()) CALM_ST.moved++; }); CALM_ST.mo.observe(b, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); }  } else { CALM_ST.nOff = k; if (CALM_ST.mo) { CALM_ST.mo.disconnect(); CALM_ST.mo = null; } } }
+function introHush(el, t0, k) { 
+  try { if (!el || !el.isConnected) return; const all = [...el.querySelectorAll('.ibg, .c:not(.face)')], dead = all.filter(e => getComputedStyle(e).opacity === '0'); HANDOFF_ST.tries = k + 1; HANDOFF_ST.cur = getComputedStyle(el).cursor;
+    for (const a of el.getAnimations({ subtree: true })) { const t = a.effect && a.effect.target; if (!t || a.playState !== 'running' || (typeof CSSTransition !== 'undefined' && a instanceof CSSTransition) || a._hush) continue; if (dead.some(d => d.contains(t))) { a._hush = 1; a.pause(); HANDOFF_ST.n++; } }
+    HANDOFF_ST.at = Math.round(performance.now() - t0); if (dead.length < all.length && k < 6) setTimeout(() => introHush(el, t0, k + 1), 150); } catch (e) {} } 
+function introGone(el) { 
+  try { const g = el.querySelector('.ig'); if (!g || getComputedStyle(g).boxShadow !== 'none' || (HAND_OFF2 && getComputedStyle(g, '::before').opacity !== '0')) return false; for (const e of el.querySelectorAll('.ibg, .iskip, .c')) if (getComputedStyle(e).opacity !== '0') return false; HANDOFF_ST.og = 1; return true; } catch (e) { return false; } }
 async function runIntro() {
   const el = $('#intro'), grid = $('#introGrid'); if (!el || !grid) return;
   if (RM) { el.remove(); return; }
@@ -585,12 +592,12 @@ async function runIntro() {
   let stop = false, done; const fin = new Promise(r => done = r);
   let hyd = false, hydE = false; const hydrate = () => { if (hyd) return false; hyd = true; if (HYD_QUIET) INTRO.calm = Math.max(INTRO.calm || 0, performance.now() + HYD_QUIET); if (INTRO.onExit && !hydE) INTRO.onExit(); return true; };   
   const end = async () => { if (stop) return; stop = true; INTRO.on = false; document.documentElement.classList.remove('introOn'); if (INTRO_TITLE_PARK) titleWake();  if (INTRO.glHid) { INTRO.glHid = false; renderer.domElement.style.visibility = ''; }  INTRO.fill = false; clearInterval(blinkT);
-    { const bt = $('#boot'); INTRO.calm = performance.now() + 1700; if (bt) { bt.classList.add('calm'); if (INTRO_BOARD_PARK) ibHold();  setTimeout(() => { bt.classList.remove('calm'); if (INTRO_BOARD_PARK) ibCalmOff(); }, 1700); } } 
+    { const bt = $('#boot'); INTRO.calm = performance.now() + 1700; if (bt) { if (CALM_PICK) calmPick(true); else { bt.classList.add('calm'); CALM_ST.heads = bt.getElementsByClassName('avHeadL').length; }  if (INTRO_BOARD_PARK) ibHold();  setTimeout(() => { if (CALM_PICK) calmPick(false); else bt.classList.remove('calm');  if (INTRO_BOARD_PARK) ibCalmOff(); }, 1700); } } 
     if (hydrate()) { await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); await wait(120); } 
     await new Promise(r => requestAnimationFrame(r));
     const board = $('#bunch'), BR = board && board.getBoundingClientRect(), pairs = faces.map(f => [f, board && BOARD.near(f.dataset.who)]).filter(p => p[1]); 
     const PRE = HANDOFF_READ1 && INTRO_TAG_KEEP && INTRO_RW ? { B: pairs.map(([f]) => [f, f.offsetLeft, f.offsetTop, f.offsetWidth, f.offsetHeight]), R: new Map(pairs.map(([f, h]) => { const pic = h.querySelector('.pic') || h; return [f, { pic, a: f.getBoundingClientRect(), b: pic.getBoundingClientRect(), ow: pic.offsetWidth, bg: getComputedStyle(h).backgroundColor }]; })), IW: innerWidth } : null; 
-    el.classList.add('exit'); C.forEach(c => c.classList.remove('hl')); clearInterval(moodT); faces.forEach(f => face(f, 'rest'));
+    el.classList.add('exit'); if (HAND_OFF) { const hT = performance.now(); setTimeout(() => introHush(el, hT, 0), 600); }  C.forEach(c => c.classList.remove('hl')); clearInterval(moodT); faces.forEach(f => face(f, 'rest'));
     if (INTRO_TAG_KEEP) { const B = PRE ? PRE.B : pairs.map(([f]) => [f, f.offsetLeft, f.offsetTop, f.offsetWidth, f.offsetHeight]);  
       for (const [f, x, y, w, hh] of B) { const tg = f.querySelector('.nametag'); if (!tg || !f.parentNode) continue; const r = document.createElement('div'); r.className = 'c face in'; r.setAttribute('aria-hidden', 'true'); Object.assign(r.style, { position: 'absolute', left: x + 'px', top: y + 'px', width: w + 'px', height: hh + 'px', margin: '0', background: 'transparent', boxShadow: 'none', zIndex: '7', pointerEvents: 'none', transition: 'none' }); r.appendChild(tg); f.parentNode.appendChild(r); f._tk = r; } }
     const RW = PRE ? (pairs.forEach(([, h]) => { h.style.transition = 'none'; h.style.opacity = '.01'; }), PRE.R) : INTRO_RW ? new Map(pairs.map(([f, h]) => { h.style.transition = 'none'; h.style.opacity = '.01'; const pic = h.querySelector('.pic') || h; return [f, { pic, a: f.getBoundingClientRect(), b: pic.getBoundingClientRect(), ow: pic.offsetWidth, bg: getComputedStyle(h).backgroundColor }]; })) : null, IW = RW ? (PRE ? PRE.IW : innerWidth) : 0;  
@@ -600,13 +607,13 @@ async function runIntro() {
       const hd = f.querySelector('svg.avHeadL'); if (hd) { hd.style.animation = 'none'; const hr = f._hw || hd; hr.style.rotate = '0deg'; hr.style.translate = '0 0'; } 
       const tg = (f._tk || f).querySelector('.nametag'); if (tg) Object.assign(tg.style, {  fontSize: 14 / sx + 'px', lineHeight: 18 / sy + 'px', padding: `0 ${8 / sx}px`, bottom: '0px', borderWidth: 2.5 / sx + 'px', boxShadow: `${2 / sx}px ${2 / sy}px 0 var(--ink)`, background: sel ? 'var(--sun)' : '', transition: INTRO_TAG_KEEP ? ['font-size', 'line-height', 'padding', 'bottom', 'border-width', 'box-shadow', 'background-color'].map(k => k + ' .75s cubic-bezier(.6,0,.2,1)').join(',') : 'none' }); 
       f.style.background = R ? R.bg : getComputedStyle(h).backgroundColor; f.style.boxShadow = `0 0 0 ${3 * hs / sx}px ${sel ? 'var(--pink)' : 'var(--ink)'}`; if (sel) { const rg = f._tk || f; rg.style.setProperty('--rs', (hs / sx).toFixed(4)); rg.classList.add('ring'); }  
-      f.classList.add('fly'); f.style.borderRadius = 4 * hs / sx + 'px'; { const pw = f._pw || document.createElement('div'); if (!f._pw) { pw.style.cssText = 'position:absolute;inset:0'; [...f.querySelectorAll(':scope > svg, :scope > .ihw')].forEach(v => pw.appendChild(v)); f.insertBefore(pw, f.firstChild); } if (!sel) pw.animate([{ opacity: 1 }, { opacity: .8 }], { duration: 750, fill: 'forwards' }); } 
+      f.classList.add('fly'); if (HAND_OFF2 && f._pw) f._pw.style.willChange = 'transform';  f.style.borderRadius = 4 * hs / sx + 'px'; { const pw = f._pw || document.createElement('div'); if (!f._pw) { pw.style.cssText = 'position:absolute;inset:0'; [...f.querySelectorAll(':scope > svg, :scope > .ihw')].forEach(v => pw.appendChild(v)); f.insertBefore(pw, f.firstChild); } if (!sel) pw.animate([{ opacity: 1 }, { opacity: .8 }], { duration: 750, fill: 'forwards' }); } 
       f.style.transform = `translate(${((b.left - a.left) / UIS.s).toFixed(2)}px,${((b.top - a.top) / UIS.s).toFixed(2)}px) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
       if (BR && (b.right <= BR.left + 1 || b.left >= BR.right - 1 || ((b.left < BR.left - .5 || b.right > BR.right + .5) && (BR.left > .5 || BR.right < (RW ? IW : innerWidth) - .5)))) { f.style.transition = 'transform .75s cubic-bezier(.6,0,.2,1),border-radius .75s,box-shadow .5s,opacity .45s ease-in .15s'; f.style.opacity = '0'; } }); if (INTRO_TAG_KEEP) { if (HANDOFF_BATCH) tkSyncAll(pairs.map(p => p[0]).filter(f => f._tk)); else pairs.forEach(([f]) => { if (f._tk) tkSync(f); }); }   
     await wait(pairs.length ? (HANDOFF_LAND ? 760 : 560) : 200);
     pairs.forEach(([, h]) => { h.style.transition = 'none'; h.style.opacity = '1'; }); 
-    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); if (HANDOFF_BATCH) { pairs.forEach(([f]) => { f.style.transition += ',opacity .2s linear'; f.style.opacity = '0'; }); tkSyncAll(pairs.map(p => p[0]).filter(f => f._tk)); } else pairs.forEach(([f]) => { f.style.transition += ',opacity .2s linear'; f.style.opacity = '0'; if (f._tk) tkSync(f); }); 
-    await wait(230); pairs.forEach(([, h]) => { h.style.opacity = ''; h.style.transition = ''; }); el.classList.add('out'); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => el.remove(), { timeout: 1500 }), 420); done(); };
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); if (FACE_FADE) { const TR = pairs.map(([f]) => f.style.transition || getComputedStyle(f).transition || '');  let fd = 0; pairs.forEach(([f], i) => { const t = TR[i] && !/^(all|none) 0s ease 0s$/.test(TR[i]) ? TR[i] + ',opacity .2s linear' : 'opacity .2s linear'; f.style.transition = t; if (/opacity 0?\.2s linear\s*(0s)?\s*$/.test(f.style.transition)) fd++; f.style.opacity = '0'; }); HANDOFF_ST.fd = fd; HANDOFF_ST.fm = pairs.length; tkSyncAll(pairs.map(p => p[0]).filter(f => f._tk)); } else if (HANDOFF_BATCH) { let fd = 0; pairs.forEach(([f]) => { f.style.transition += ',opacity .2s linear'; if (/opacity 0?\.2s linear\s*(0s)?\s*$/.test(f.style.transition)) fd++; f.style.opacity = '0'; }); HANDOFF_ST.fd = fd; HANDOFF_ST.fm = pairs.length; tkSyncAll(pairs.map(p => p[0]).filter(f => f._tk)); } else pairs.forEach(([f]) => { f.style.transition += ',opacity .2s linear'; f.style.opacity = '0'; if (f._tk) tkSync(f); }); 
+    await wait(230); pairs.forEach(([, h]) => { h.style.opacity = ''; h.style.transition = ''; }); if (HAND_OFF && introGone(el)) el.classList.add('og');  el.classList.add('out'); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => el.remove(), { timeout: 1500 }), 420); done(); };
   $('#introSkip').addEventListener('click', e => { e.stopPropagation(); end(); }); el.addEventListener('click', end);
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const tkSync = f => { const r = f._tk, cs = getComputedStyle(f); r.style.transition = cs.transition; r.style.transformOrigin = cs.transformOrigin; r.style.borderRadius = f.style.borderRadius; r.style.opacity = f.style.opacity; r.style.transform = f.style.transform; };
@@ -720,7 +727,7 @@ __SP.BOARD = () => ((() => {
     K = Math.min(41, Math.max(5, 2 * Math.ceil(Math.min(W, Math.max(320, lap - tb - 2 * tg)) / Math.max(1, lap)) + 3) | 1); 
     const H = []; for (let c = 0; c < K; c++) ids.forEach((who, i) => { const gi = c * n + i, mid = c === K >> 1, on = who === G.who;
       H.push(`<button type="button" class="face${on ? ' sel' : ''}" data-i="${gi}" data-who="${who}" role="radio" aria-checked="${on}" aria-label="${CHARS[who].name}"${mid ? '' : ' aria-hidden="true" tabindex="-1"'}><div class="pic">${art(who, gi)}</div><span class="nametag">${CHARS[who].name}</span></button>`); });
-    b.innerHTML = H.join(''); if (BOARD_WIN) BW.clear();  b.classList.toggle('dock', BOARD_DOCK); lit = null; litI = -1; small = false; measure(); }
+    b.innerHTML = H.join(''); if (CALM_ST.on) calmSync();  if (BOARD_WIN) BW.clear();  b.classList.toggle('dock', BOARD_DOCK); lit = null; litI = -1; small = false; measure(); }
   function measure() { const b = bd(), fs = faces(); if (!fs.length) return; P = K > 1 ? fs[n].offsetLeft - fs[0].offsetLeft : 0; 
     dkS = cv('--ts') || 96; dkE = (cv('--tb') || 136) - dkS; mgX = NaN; scOk = false; 
     const w = b.parentElement, m = Math.max(320, Math.floor(P + (BOARD_DOCK ? dkE : 0) - (cv('--tb') || 136) - 2 * (cv('--tg') || 8))); 
@@ -730,7 +737,7 @@ __SP.BOARD = () => ((() => {
   const to = t => t.offsetLeft + t.offsetWidth / 2 - bd().clientWidth / 2;
   function put(x) { const b = bd(); b.scrollLeft = x; slP = exp = b.scrollLeft; wsl(b); mag(); } 
   function centre(t) { const b = bd(); if (!b || !t) return; const x = to(t); if (Math.abs(b.scrollLeft - x) > .5) { put(x); swU = null; } } 
-  function unshrink() { if (!small) return; small = false; const fs = faces(); fs.forEach(t => { if (t.dataset.who === G.who) t.classList.add('sel'); }); fs[0].style.marginLeft = ''; cx = null; } 
+  function unshrink() { if (!small) return; small = false; const fs = faces(); fs.forEach(t => { if (t.dataset.who === G.who) t.classList.add('sel'); }); if (CALM_ST.on) calmSync();  fs[0].style.marginLeft = ''; cx = null; } 
   function home() { const b = bd(); if (!b || !n) return; halt(); unshrink(); centre(mid(G.who) || near(G.who)); mag(true); HOMEAV.retile(near(G.who)); } 
   function centres() { if (!cx) { const b = bd(), fs = faces(); cx = fs.map(t => [t._c = t.offsetLeft + t.offsetWidth / 2, t]); cw = b.clientWidth; mx = b.scrollWidth - cw; if (fs.length > n) { P = fs[n].offsetLeft - fs[0].offsetLeft; m0 = fs[(K >> 1) * n].offsetLeft - (cv('--tg') || 8) / 2; } } return cx; } 
   const laps = x => P ? Math.floor((x + cw / 2 - m0) / P) : 0; 
@@ -812,7 +819,7 @@ __SP.BOARD = () => ((() => {
       if (h) { if (keep || d < SHOW) { p.style.contentVisibility = ''; BW.delete(p); } } else if (!keep && d > HIDE) { p.style.contentVisibility = 'hidden'; BW.add(p); } } }
   const BOB_NEAR = { px: 320 }; 
   function bob(x) { 
-    if (BOARD_WIN) win(x);  if (!ANIM_PARK || !n || !MENU.on || INTRO.on || $('#boot').classList.contains('calm') || (BOB_HOME && !$('#boot').classList.contains('home'))) return;  const b = bd(); if (!b) return; const S = b.getElementsByClassName('sel'); if (!S.length) return; if (!cx) centres(); const M = BOB_NEAR ? BOB_NEAR.px : cw + 240;  let key = PARK.gen + ':'; for (const t of S) key += t.dataset.i + ','; if (key !== pkKey) { pkKey = key; for (const t of S) t._pk = undefined; }
+    if (BOARD_WIN) win(x);  if (!ANIM_PARK || !n || !MENU.on || INTRO.on || CALM_ST.on  || $('#boot').classList.contains('calm') || (BOB_HOME && !$('#boot').classList.contains('home'))) return;  const b = bd(); if (!b) return; const S = b.getElementsByClassName('sel'); if (!S.length) return; if (!cx) centres(); const M = BOB_NEAR ? BOB_NEAR.px : cw + 240;  let key = PARK.gen + ':'; for (const t of S) key += t.dataset.i + ','; if (key !== pkKey) { pkKey = key; for (const t of S) t._pk = undefined; }
     for (const t of S) { const c = t._c; if (c === undefined) continue; const far = c < x - M || c > x + cw + M; if (t._pk === far) continue; const s = t._sv || (t._sv = t.querySelector('svg.avHeadL')); if (!s) continue; if (far) { if (BOB_PARK_STILL && (touching || spin || gl || co)) continue;  if (PARK.park(s)) t._pk = true; } else { PARK.wake(s); t._pk = false; } } }
   let tkWho = null; 
   function mag(force) { if (!BOARD_DOCK || !n) return; const b = bd(); if (!b) return; const x = rsl(b); bob(x); if (x === mgX && !force) return; mgX = x; const C = centres(); if (!C.length || !cw || !P) return;

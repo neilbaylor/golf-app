@@ -1532,7 +1532,7 @@ __SP.READ = () => ((() => {
   const inside = (u, v) => near10(u, v) && !['sand', 'deep', 'fescue'].includes(lieAt(u, v)); 
   const GW = Math.round((U1 - U0) / GS) + 1, GH = Math.round((V1 - V0) / GS) + 1, gH = new Float32Array(GW * GH), gU = new Float32Array(GW * GH), gV = new Float32Array(GW * GH), gIn = new Uint8Array(GW * GH);
   const rowRun = (j, i0, i1) => { for (let i = i0; i < i1; i++) { const u = U0 + i * GS, v = V0 + j * GS, k = j * GW + i, g = gradUV(u, v); gH[k] = groundHeight(u, v); gU[k] = g.u; gV[k] = g.v; gIn[k] = inEl(u, v, GREEN) ? 2 : inside(u, v) ? 1 : 0; } }; 
-  const hkR = hkGet(CID, HOLE_N, 'rd'), hkA = [gH, gU, gV, gIn]; let hkOk = !!hkR && hkR.a.length === 4 && hkR.a.every((a, i) => a.length === hkA[i].length); if (hkOk) { for (const j of [Math.floor(GH * .4), Math.floor(GH * .62)]) { rowRun(j, 0, GW); const k = j * GW; for (let i = 0; i < GW && hkOk; i++) for (let q = 0; q < 4; q++) if (hkA[q][k + i] !== hkR.a[q][k + i]) { hkOk = false; break; } } if (hkOk) hkA.forEach((a, i) => a.set(hkR.a[i])); else HK.st.off++; } 
+  const hkR = hkGet(CID, HOLE_N, 'rd') || (READ_KEEP ? rdkTake(CID, HOLE_N) : null) , hkA = [gH, gU, gV, gIn]; let hkOk = !!hkR && hkR.a.length === 4 && hkR.a.every((a, i) => a.length === hkA[i].length); if (hkOk) { for (const j of [Math.floor(GH * .4), Math.floor(GH * .62)]) { rowRun(j, 0, GW); const k = j * GW; for (let i = 0; i < GW && hkOk; i++) for (let q = 0; q < 4; q++) if (hkA[q][k + i] !== hkR.a[q][k + i]) { hkOk = false; break; } } if (hkOk) hkA.forEach((a, i) => a.set(hkR.a[i])); else HK.st.off++; } 
   if (!hkOk) for (let j = 0; j < GH; j++) { if (SLICE_MORE && BUILD_CHUNK2) { for (let i0 = 0; i0 < GW; i0 += 36) { rowRun(j, i0, Math.min(GW, i0 + 36)); if (i0 + 36 < GW) yield; } } else for (let i = 0; i < GW; i++) { const u = U0 + i * GS, v = V0 + j * GS, k = j * GW + i, g = gradUV(u, v); gH[k] = groundHeight(u, v); gU[k] = g.u; gV[k] = g.v; gIn[k] = inEl(u, v, GREEN) ? 2 : inside(u, v) ? 1 : 0; } if (BUILD_CHUNK2 || j % 4 === 3) yield; }  
   const mkGrid = function* (ok, ks) { const segs = ks || []; let n = 0; 
     if (!ks) for (let u = U0; u <= U1; u += step) { let c = 0, qk = NaN, qo = false, hk = NaN, hv = 0; for (let v = V0; v < V1; v += .75) { if (READ_FAST) { const v2 = v + .75, o1 = v === qk ? qo : ok(u, v); qk = NaN; if (o1) { const o2 = ok(u, v2); qk = v2; qo = o2; if (o2) { const h1 = v === hk ? hv : groundHeight(u, v), h2 = groundHeight(u, v2); hk = v2; hv = h2; segs.push(u, h1 + lift, -v, u, h2 + lift, -v2); } } }  else if (ok(u, v) && ok(u, v + .75)) segs.push(u, groundHeight(u, v) + lift, -v, u, groundHeight(u, v + .75) + lift, -(v + .75)); if (SLICE_MORE && BUILD_CHUNK2 && ++c % 30 === 0) yield; } if (++n % (BUILD_CHUNK2 ? 1 : 4) === 0) yield; } 
@@ -1592,7 +1592,7 @@ __SP.READ = () => ((() => {
     }
     mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
-  return { update, make, use };
+  return { update, make: READ_KEEP ? function* () { return yield* rdkRun(make()); } : make , use };
 })());
 
 __SP.MINI = () => ((() => {

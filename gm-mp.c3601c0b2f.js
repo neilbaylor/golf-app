@@ -450,7 +450,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
 
   
   function sayReach() { const sy = el('say'); if (!sy) return 0; const A = app.getBoundingClientRect(); 
-    const c = sy.cloneNode(false); c.hidden = false; c.classList.remove('short'); c.style.visibility = 'hidden'; c.style.animation = 'none'; c.removeAttribute('aria-live'); c.innerHTML = 'Ag<br>Ag'; sy.parentNode.insertBefore(c, sy.nextSibling); const r = c.getBoundingClientRect(); c.remove(); 
+    const c = sy.cloneNode(false); c.hidden = false; c.classList.remove('short'); c.style.visibility = 'hidden'; c.style.animation = 'none'; c.removeAttribute('aria-live'); c.style.width = c.style.fontSize = ''; c.classList.remove('bwide');  c.innerHTML = 'Ag<br>Ag'; sy.parentNode.insertBefore(c, sy.nextSibling); const r = c.getBoundingClientRect(); c.remove(); 
     return r.height ? Math.round(r.bottom - A.top) : 0; }
   function sideTop() { const t = el('tr'); if (!t) return; const v = MP_SIDE_LEFT ? Math.max(Math.round(el('player').getBoundingClientRect().bottom - app.getBoundingClientRect().top + 14), sayReach() + 14) : Math.round(t.getBoundingClientRect().bottom - app.getBoundingClientRect().top + 14); if (v > 0 && v !== S.sideTop) { S.sideTop = v; app.style.setProperty('--mpSideTop', v + 'px'); } }
   if (MP_SIDE_UP) window.addEventListener('resize', () => { if (S.inRound && S.mine) sideTop(); });
