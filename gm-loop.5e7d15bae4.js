@@ -58,7 +58,7 @@ __SP.HOLESYS = () => ((() => {
   function newHS() { const group = new THREE.Group(); group.name = 'hole'; return { group, cull: [], ud: {}, add(...o) { group.add(...o); }, remove(o) { group.remove(o); } }; }
   const PREBUILD_OWN_HS = true; 
   function* steps(HD, fresh) {
-    if (fresh && PREBUILD_OWN_HS) HS = null; if (fresh) { setCourse(HD.cid); HOLE_N = HD.i; HOLE = HOLES[HD.i - 1]; AUGD = BDH_CHUNK ? yield* holeAUGDg(CID, HOLE.n) : holeAUGD(CID, HOLE.n); if (CARD_KEEP) cardKeepFor();  yield; if (LIP_GRID_PRE && LIP_GRID_FAST && AUGD && AUGD.LIP && !AUGD.LIP.G) { AUGD.LIP.G = yield* lipDipGridG(AUGD); yield; }  PINS.keep.on = !!HD.keepPins; try { courseGeom(); } finally { PINS.keep.on = false; } yield; }
+    if (fresh && PREBUILD_OWN_HS) HS = null; if (fresh) { setCourse(HD.cid); HOLE_N = HD.i; HOLE = HOLES[HD.i - 1]; if (READ_KEEP) rdkAsk(CID, HOLE_N);  AUGD = BDH_CHUNK ? yield* holeAUGDg(CID, HOLE.n) : holeAUGD(CID, HOLE.n); if (CARD_KEEP) cardKeepFor();  yield; if (LIP_GRID_PRE && LIP_GRID_FAST && AUGD && AUGD.LIP && !AUGD.LIP.G) { AUGD.LIP.G = yield* lipDipGridG(AUGD); yield; }  PINS.keep.on = !!HD.keepPins; try { courseGeom(); } finally { PINS.keep.on = false; } yield; }
     HS = newHS(); holeMap(); if (SLICE_MORE) yield; if (ROUGH_WORKER && !mapwOn()) { if (SLICE_MORE) yield* ROUGH.kickG(true); else ROUGH.kick(); }   if (SLICE_MORE) yield;  GREENTEX = BUILD_CHUNK3 ? yield* greenTexG(true) : greenTex(); if (TEX_FREE && GREENTEX) GREENTEX.tex.onUpdate = texFree; yield;
     if (BUILD_TSLICE && S4_BG && COLLAR.on && GREEN) { yield* collarTabG(); yield; } 
     yield* courseSteps(); yield;
