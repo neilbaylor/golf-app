@@ -302,6 +302,7 @@ const DIAL_ZONE = true;
 const GHOST_WARM = true; 
 const FESC_WARM = true; 
 const CARD_CPU = true; 
+const CARD_STRIP = /[?&]cardstrip\b/.test(location.search); 
 const CARD_WORKER = /[?&]cardworker\b/.test(location.search);  
 const SLICE_FINE = { ms: 3 }; 
 const CD_BACK_SLICE = 200; 

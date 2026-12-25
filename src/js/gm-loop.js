@@ -327,7 +327,7 @@ __SP.$89459918 = () => { BMARK('builds done');
 }; /* the opening hole's scene */
 __SP.$921190eb = () => { WIND.hole(HOLE_N);
 };
-__SP.$d77f4af8 = () => { setupShot(0, 0, 'tee');
+__SP.$d77f4af8 = () => { setupShot(0, 0, 'tee'); if (/[?&]prof\b/.test(location.search)) BMARK('first set-up'); /* PROF_HOME_PIC (v2.69, ?prof only) */
 };
 __SP.$2adf6d04 = () => { { const s = swingPose(); camera.position.copy(s.pos); camLook.copy(s.look); camAim(camLook); }
 };
@@ -634,7 +634,7 @@ __SP.$0129ef4f = () => { for (const a of [tracer.geometry.attributes.position, t
 __SP.$24b8b0ba = () => { (function warmUp() { /* compile + draw every material once (hidden ones too) into a 1-px scissor, then clear: first uses never hitch */
   const saved = []; scene.traverse(o => { saved.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
   try { cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); renderer.render(grain.sc, grain.cam); } catch (e) {}
-  finally { for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; } renderer.setScissorTest(false); renderer.clear(); } })();
+  finally { for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; } renderer.setScissorTest(false); renderer.clear(); } })(); if (/[?&]prof\b/.test(location.search)) BMARK('first draw'); /* PROF_HOME_PIC (v2.69, ?prof only) */
 };
 __SP.$df48ef19 = () => { requestAnimationFrame(frame);
 };
