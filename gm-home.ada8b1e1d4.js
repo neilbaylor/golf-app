@@ -556,6 +556,13 @@ const FULLW = [];
  __SP.$00e691cc = () => { window.__FULLW = FULLW;
 };
 const INTRO_WAIT_ALL = { ms: 30000 };  
+const HANDOFF_ST = { n: 0, at: 0, cur: '', tries: 0, og: 0 }; 
+function introHush(el, t0, k) { 
+  try { if (!el || !el.isConnected) return; const all = [...el.querySelectorAll('.ibg, .c:not(.face)')], dead = all.filter(e => getComputedStyle(e).opacity === '0'); HANDOFF_ST.tries = k + 1; HANDOFF_ST.cur = getComputedStyle(el).cursor;
+    for (const a of el.getAnimations({ subtree: true })) { const t = a.effect && a.effect.target; if (!t || a.playState !== 'running' || (typeof CSSTransition !== 'undefined' && a instanceof CSSTransition) || a._hush) continue; if (dead.some(d => d.contains(t))) { a._hush = 1; a.pause(); HANDOFF_ST.n++; } }
+    HANDOFF_ST.at = Math.round(performance.now() - t0); if (dead.length < all.length && k < 6) setTimeout(() => introHush(el, t0, k + 1), 150); } catch (e) {} } 
+function introGone(el) { 
+  try { const g = el.querySelector('.ig'); if (!g || getComputedStyle(g).boxShadow !== 'none' || (HAND_OFF2 && getComputedStyle(g, '::before').opacity !== '0')) return false; for (const e of el.querySelectorAll('.ibg, .iskip, .c')) if (getComputedStyle(e).opacity !== '0') return false; HANDOFF_ST.og = 1; return true; } catch (e) { return false; } }
 async function runIntro() {
   const el = $('#intro'), grid = $('#introGrid'); if (!el || !grid) return;
   if (RM) { el.remove(); return; }
@@ -590,7 +597,7 @@ async function runIntro() {
     await new Promise(r => requestAnimationFrame(r));
     const board = $('#bunch'), BR = board && board.getBoundingClientRect(), pairs = faces.map(f => [f, board && BOARD.near(f.dataset.who)]).filter(p => p[1]); 
     const PRE = HANDOFF_READ1 && INTRO_TAG_KEEP && INTRO_RW ? { B: pairs.map(([f]) => [f, f.offsetLeft, f.offsetTop, f.offsetWidth, f.offsetHeight]), R: new Map(pairs.map(([f, h]) => { const pic = h.querySelector('.pic') || h; return [f, { pic, a: f.getBoundingClientRect(), b: pic.getBoundingClientRect(), ow: pic.offsetWidth, bg: getComputedStyle(h).backgroundColor }]; })), IW: innerWidth } : null; 
-    el.classList.add('exit'); C.forEach(c => c.classList.remove('hl')); clearInterval(moodT); faces.forEach(f => face(f, 'rest'));
+    el.classList.add('exit'); if (HAND_OFF) { const hT = performance.now(); setTimeout(() => introHush(el, hT, 0), 600); }  C.forEach(c => c.classList.remove('hl')); clearInterval(moodT); faces.forEach(f => face(f, 'rest'));
     if (INTRO_TAG_KEEP) { const B = PRE ? PRE.B : pairs.map(([f]) => [f, f.offsetLeft, f.offsetTop, f.offsetWidth, f.offsetHeight]);  
       for (const [f, x, y, w, hh] of B) { const tg = f.querySelector('.nametag'); if (!tg || !f.parentNode) continue; const r = document.createElement('div'); r.className = 'c face in'; r.setAttribute('aria-hidden', 'true'); Object.assign(r.style, { position: 'absolute', left: x + 'px', top: y + 'px', width: w + 'px', height: hh + 'px', margin: '0', background: 'transparent', boxShadow: 'none', zIndex: '7', pointerEvents: 'none', transition: 'none' }); r.appendChild(tg); f.parentNode.appendChild(r); f._tk = r; } }
     const RW = PRE ? (pairs.forEach(([, h]) => { h.style.transition = 'none'; h.style.opacity = '.01'; }), PRE.R) : INTRO_RW ? new Map(pairs.map(([f, h]) => { h.style.transition = 'none'; h.style.opacity = '.01'; const pic = h.querySelector('.pic') || h; return [f, { pic, a: f.getBoundingClientRect(), b: pic.getBoundingClientRect(), ow: pic.offsetWidth, bg: getComputedStyle(h).backgroundColor }]; })) : null, IW = RW ? (PRE ? PRE.IW : innerWidth) : 0;  
@@ -600,13 +607,13 @@ async function runIntro() {
       const hd = f.querySelector('svg.avHeadL'); if (hd) { hd.style.animation = 'none'; const hr = f._hw || hd; hr.style.rotate = '0deg'; hr.style.translate = '0 0'; } 
       const tg = (f._tk || f).querySelector('.nametag'); if (tg) Object.assign(tg.style, {  fontSize: 14 / sx + 'px', lineHeight: 18 / sy + 'px', padding: `0 ${8 / sx}px`, bottom: '0px', borderWidth: 2.5 / sx + 'px', boxShadow: `${2 / sx}px ${2 / sy}px 0 var(--ink)`, background: sel ? 'var(--sun)' : '', transition: INTRO_TAG_KEEP ? ['font-size', 'line-height', 'padding', 'bottom', 'border-width', 'box-shadow', 'background-color'].map(k => k + ' .75s cubic-bezier(.6,0,.2,1)').join(',') : 'none' }); 
       f.style.background = R ? R.bg : getComputedStyle(h).backgroundColor; f.style.boxShadow = `0 0 0 ${3 * hs / sx}px ${sel ? 'var(--pink)' : 'var(--ink)'}`; if (sel) { const rg = f._tk || f; rg.style.setProperty('--rs', (hs / sx).toFixed(4)); rg.classList.add('ring'); }  
-      f.classList.add('fly'); f.style.borderRadius = 4 * hs / sx + 'px'; { const pw = f._pw || document.createElement('div'); if (!f._pw) { pw.style.cssText = 'position:absolute;inset:0'; [...f.querySelectorAll(':scope > svg, :scope > .ihw')].forEach(v => pw.appendChild(v)); f.insertBefore(pw, f.firstChild); } if (!sel) pw.animate([{ opacity: 1 }, { opacity: .8 }], { duration: 750, fill: 'forwards' }); } 
+      f.classList.add('fly'); if (HAND_OFF2 && f._pw) f._pw.style.willChange = 'transform';  f.style.borderRadius = 4 * hs / sx + 'px'; { const pw = f._pw || document.createElement('div'); if (!f._pw) { pw.style.cssText = 'position:absolute;inset:0'; [...f.querySelectorAll(':scope > svg, :scope > .ihw')].forEach(v => pw.appendChild(v)); f.insertBefore(pw, f.firstChild); } if (!sel) pw.animate([{ opacity: 1 }, { opacity: .8 }], { duration: 750, fill: 'forwards' }); } 
       f.style.transform = `translate(${((b.left - a.left) / UIS.s).toFixed(2)}px,${((b.top - a.top) / UIS.s).toFixed(2)}px) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
       if (BR && (b.right <= BR.left + 1 || b.left >= BR.right - 1 || ((b.left < BR.left - .5 || b.right > BR.right + .5) && (BR.left > .5 || BR.right < (RW ? IW : innerWidth) - .5)))) { f.style.transition = 'transform .75s cubic-bezier(.6,0,.2,1),border-radius .75s,box-shadow .5s,opacity .45s ease-in .15s'; f.style.opacity = '0'; } }); if (INTRO_TAG_KEEP) { if (HANDOFF_BATCH) tkSyncAll(pairs.map(p => p[0]).filter(f => f._tk)); else pairs.forEach(([f]) => { if (f._tk) tkSync(f); }); }   
     await wait(pairs.length ? (HANDOFF_LAND ? 760 : 560) : 200);
     pairs.forEach(([, h]) => { h.style.transition = 'none'; h.style.opacity = '1'; }); 
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); if (HANDOFF_BATCH) { pairs.forEach(([f]) => { f.style.transition += ',opacity .2s linear'; f.style.opacity = '0'; }); tkSyncAll(pairs.map(p => p[0]).filter(f => f._tk)); } else pairs.forEach(([f]) => { f.style.transition += ',opacity .2s linear'; f.style.opacity = '0'; if (f._tk) tkSync(f); }); 
-    await wait(230); pairs.forEach(([, h]) => { h.style.opacity = ''; h.style.transition = ''; }); el.classList.add('out'); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => el.remove(), { timeout: 1500 }), 420); done(); };
+    await wait(230); pairs.forEach(([, h]) => { h.style.opacity = ''; h.style.transition = ''; }); if (HAND_OFF && introGone(el)) el.classList.add('og');  el.classList.add('out'); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => el.remove(), { timeout: 1500 }), 420); done(); };
   $('#introSkip').addEventListener('click', e => { e.stopPropagation(); end(); }); el.addEventListener('click', end);
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const tkSync = f => { const r = f._tk, cs = getComputedStyle(f); r.style.transition = cs.transition; r.style.transformOrigin = cs.transformOrigin; r.style.borderRadius = f.style.borderRadius; r.style.opacity = f.style.opacity; r.style.transform = f.style.transform; };
