@@ -48,12 +48,12 @@
   "bytes_src": 503926,
   "bytes": 356187
  },
- "gm-flags.4b915eb621.js": {
+ "gm-flags.cf58f34246.js": {
   "src": "src/js/gm-flags.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 102319,
-  "bytes": 33704
+  "bytes_src": 102427,
+  "bytes": 33705
  },
  "gm-holes.028883c904.js": {
   "src": "src/js/gm-holes.js",
