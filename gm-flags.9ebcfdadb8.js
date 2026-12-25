@@ -26,7 +26,7 @@ let DL_LATER = false;
 __SP.$9c9652a9 = () => { if (STRIKE_FAST) try { (0).toLocaleString(); } catch (e) {}
 }; 
 const HUD_FAST3 = true; 
-let LS_LATER = false, HUD_LATER = false; 
+let LS_LATER = false, HUD_LATER = false; const SWIPE2 = /[?&]noswipe2\b/.test(location.search) ? null : { hud: 1600 };  const HUDQ = { ok: false, ui: false, hud: false, later: true, at: 0, run: false, n: { def: 0, real: 0, quiet: 0, press: 0, play: 0, now: 0 } };  function hudDefer(k) {  if (!SWIPE2 || !SWIPE2.hud || !HUDQ.ok || HUDQ.run || !MENU.on || INTRO.on || BOOT_HOLD) return false; const c = app.classList; if (!c.contains('atHome')) return false; if (k === 'hud') { if (G.lie !== 'tee' || G.mode !== 'full' || G.view === 'flight' || c.contains('putting') || c.contains('onGreen') || c.contains('shortgame') || c.contains('nocurve') || c.contains('hasMode') || shortGame() || noCurve()) return false; HUDQ.later = (HUDQ.hud ? HUDQ.later : true) && HUD_LATER; } HUDQ[k] = true; HUDQ.at = performance.now(); HUDQ.n.def++; return true; } function hudFlush(why) {  if (!HUDQ.ui && !HUDQ.hud) return; const held = HUDQ.hud && CADDIE_FAST2 && HUD_HOLD > 0; if (held && !HUDQ.ui) return; if (held && why !== 'play' && why !== 'now') return; HUDQ.run = true; const l0 = HUD_LATER; try { if (HUDQ.ui) { HUDQ.ui = false; holeUI(); } if (HUDQ.hud && !held) { HUDQ.hud = false; HUD_LATER = HUDQ.later; updateHUD(); } } catch (e) { console.error(e); } finally { HUD_LATER = l0; HUDQ.run = false; } HUDQ.n[why]++; } 
 const CARD_FAST = true; 
 const PRE_WAIT = true; 
 const sayPre = f => { if (PRE_WAIT && CJ.g) { CJ.after = f; return; } f(); }; 
@@ -50,6 +50,7 @@ const TEXT_DATA = true;
 function setTxt(el, v) { const t = String(v), c = el.firstChild; if (TEXT_DATA && t && c && c.nodeType === 3 && !c.nextSibling) { if (c.data !== t) c.data = t; } else el.textContent = t; } 
 const BUBBLE_FIT = /[?&]nobubblefit\b/.test(location.search) ? null : { min: 16, pad: 1 }; 
 const BUBBLE_COPY = !/[?&]nobubblecopy\b/.test(location.search); 
+const BUBBLE_STILL = !!BUBBLE_FIT && !/[?&]nobubblestill\b/.test(location.search); 
 const BUBBLE_FIXED = true; 
 const BUB_RENEW = true; 
 const BUB_WK_OLD = true; 
