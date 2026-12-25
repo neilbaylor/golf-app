@@ -7,7 +7,7 @@ try { var tdm = /^#tptv-(win|peach|top5|mid|tough)$/.exec(location.hash); if (td
      the real decision is made at the scripts' place (the tail), on the hash AUG_M will read; the fresh load's 50% pick is made there too, at the same point of
      Math.random's sequence as AUG_M's (after three.js), so on a fresh Augusta pick its data starts at the tail rather than here */
   var guess = /^#augusta/.test(h || at);
-  var N = {"hunt": "hunt.ea5b281788.js", "crew": "crew.2d3e83820b.js", "aug": "aug.3195008ae0.js", "game": "game.bd4a7652b8.js", "lab": "lab.baa5703882.js", "tut": "tut.da634766c0.js", "pinevalley": "pinevalley.d83ce601ff.js", "countydown": "countydown.d20ae0765b.js", "riviera": "riviera.50c671c410.js", "osler": "osler.1fb5710e39.js", "gm-flags": "gm-flags.5ff1ce013e.js", "gm-holes": "gm-holes.c6b23915d7.js", "gm-cdat": "gm-cdat.23950067db.js", "gm-course": "gm-course.13b2e19497.js", "gm-scenery": "gm-scenery.589deb3833.js", "gm-caddie": "gm-caddie.bd0ca86c2a.js", "gm-swing": "gm-swing.42623c6258.js", "gm-shot": "gm-shot.e18783ec8f.js", "gm-loop": "gm-loop.8306b30052.js", "gm-prof": "gm-prof.342fa8d777.js", "gm-home": "gm-home.4c3dd6d41f.js", "gm-mp": "gm-mp.31874aae40.js", "season": "season.ea81d8529f.js"}, pre = function (n) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = n; document.head.appendChild(l); };
+  var N = {"hunt": "hunt.ea5b281788.js", "crew": "crew.2d3e83820b.js", "aug": "aug.3195008ae0.js", "game": "game.bd4a7652b8.js", "lab": "lab.baa5703882.js", "tut": "tut.da634766c0.js", "pinevalley": "pinevalley.d83ce601ff.js", "countydown": "countydown.d20ae0765b.js", "riviera": "riviera.50c671c410.js", "osler": "osler.1fb5710e39.js", "gm-flags": "gm-flags.5ff1ce013e.js", "gm-holes": "gm-holes.028883c904.js", "gm-cdat": "gm-cdat.23950067db.js", "gm-course": "gm-course.13b2e19497.js", "gm-scenery": "gm-scenery.589deb3833.js", "gm-caddie": "gm-caddie.bd0ca86c2a.js", "gm-swing": "gm-swing.42623c6258.js", "gm-shot": "gm-shot.e18783ec8f.js", "gm-loop": "gm-loop.8306b30052.js", "gm-prof": "gm-prof.342fa8d777.js", "gm-home": "gm-home.4c3dd6d41f.js", "gm-mp": "gm-mp.31874aae40.js", "season": "season.2a1f10fcde.js"}, pre = function (n) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = n; document.head.appendChild(l); };
   window.__later = { countydown: "countydown-later.2e39bfeb58.dat", osler: "osler-later.4be7831b0b.dat", pinevalley: "pinevalley-later.03e933560b.dat", riviera: "riviera-later.6c16000b86.dat", augusta: "aug-later.6740299080.dat", hunt: "hunt-later.954b547522.dat" }; /* LATER_DATA (tools/build.py) */ window.__laterN = {"aug-later.6740299080.dat": 1704189, "countydown-later.2e39bfeb58.dat": 1744696, "hunt-later.954b547522.dat": 697027, "osler-later.4be7831b0b.dat": 2237353, "pinevalley-later.03e933560b.dat": 885047, "riviera-later.6c16000b86.dat": 1553881}; /* LATER_WHOLE: each file's length */
   window.__splitN = N; var LT = window.__late = {}; /* LATE_DATA (Neil 23 Dec): a fresh open picks its course here; the others' data ({course: file}) comes after the code (__lateGo), and their first holes wait for it. {} = everything first */
   if (!h && !at && window.__cdPub && !window.__lateOff /* (tools) */) { if (window.__openPick === undefined) window.__openPick = ['augusta', 'osler', 'riviera', 'pinevalley', 'countydown', 'hunt'][Math.min(5, Math.floor(Math.random() * 6))]; [['augusta', 'aug'], ['osler', 'osler'], ['riviera', 'riviera'], ['countydown', 'countydown'], ['pinevalley', 'pinevalley']].forEach(function (c) { if (c[0] !== window.__openPick) LT[c[0]] = N[c[1]]; }); }
@@ -169,7 +169,7 @@ try { if (HOME_SHORT) document.documentElement.classList.add('hshort'); } catch 
 /* RESUME_SPLASH (Neil 17 Nov, v413): a refresh that lands back on a hole shows the regular Tee Party splash (not the blue hole card) and goes straight onto the hole. false = the blue card, as v412 */
 const RESUME_SPLASH = true, QUIT_HOME_FIX = true;
 try { const tr = sessionStorage.getItem('tp_round') || ''; if (/"tutHole":/.test(tr)) { document.documentElement.classList.add('tutNext'); const h = JSON.parse(tr).tutHole; window.__tutH = h; document.addEventListener('DOMContentLoaded', () => { const p = document.getElementById('holePill'); if (!p) return; p.querySelector('b').textContent = h.t || 'Hole ' + h.n; p.querySelector('.hr span').textContent = h.sub || 'Par ' + h.par + ' · ' + h.yds + ' yds'; }); } /* TUT_TEE_LOADER: from the tutorial's Tee off: the small between-holes pill carries on over the splash */
-  else if (!window.__mpRejoin && ((!RESUME_SPLASH && /^#(augusta-)?hole-\d+$/.test(location.hash)) || /"go":true/.test(tr) || sessionStorage.getItem('tp_home'))) document.documentElement.classList.add('holeNext'); } catch (e) {} /* (MP_REFRESH_COVER: not on a room's refresh: the splash instead) */
+  } catch (e) {} /* NO_BLUE_COVER (v2.67, Neil: 'Delete that cover from the game entirely'): no html.holeNext: the splash covers these boots */ /* (MP_REFRESH_COVER: not on a room's refresh: the splash instead) */
 /* iOS home-screen app: with the translucent status bar the page is laid out one status-bar short, which leaves a strip of
    page background along the bottom. Stretch the page to the full screen height there. */
 const SA_FIT_EARLY = true, SA_INSET_MEMO = true;
@@ -591,7 +591,7 @@ html.cselBook #boot .courses.cs2 .bkT{position:absolute;right:-9px;top:-9px;widt
 .cl.noglint .glint{display:none} /* ...and no shine sweeping over it */
 #boot .course:not(.sel) .glint{display:none} /* the shine only sweeps over the picked course's logo */
 /* Augusta's line-art crest sits on a round cream disc wherever the ground behind it isn't white (intro, flyover card, hole loader), like the Hunt's round badge */
-#intro .c .icl img.thin,#flyUI .flogo.thin,#holeLdr .hlc.thin{aspect-ratio:1;object-fit:contain;box-sizing:border-box;padding:9%;background:#fffaf0;border:3px solid var(--ink);border-radius:50%;box-shadow:2px 3px 0 rgba(29,42,26,.8)} /* (padding 18% -> 9%: Peach National's crest bigger in its circle, Neil 3 Dec) */#intro .c .icl img.thin.osl{padding:8%} /* INTRO_OSL_RING: the turtle fills its circle like Augusta's crest does */
+#intro .c .icl img.thin,#flyUI .flogo.thin{aspect-ratio:1;object-fit:contain;box-sizing:border-box;padding:9%;background:#fffaf0;border:3px solid var(--ink);border-radius:50%;box-shadow:2px 3px 0 rgba(29,42,26,.8)} /* (padding 18% -> 9%: Peach National's crest bigger in its circle, Neil 3 Dec) */#intro .c .icl img.thin.osl{padding:8%} /* INTRO_OSL_RING: the turtle fills its circle like Augusta's crest does */
 #flyUI .flogo.thin{border-width:2.5px;padding:8%}
 #boot .courses.two .course .clw.thinw{width:clamp(var(--tw),calc(var(--tw) + (var(--cardH) - 100px) * .3),var(--twM))}
 #boot .courses.two .course .clw{position:relative;left:2px} /* logos a touch in from the card edge (Neil) */ /* Augusta's crest a touch smaller on its tile (Neil) */ /* 1/6 of the crest's 282 px: whole pixels at 2x and 3x */
@@ -698,17 +698,7 @@ html.nineOv #boot #mpLobby .course .nineBtns,html.nineOvAll #boot .course .nineB
 html.tutNext #holePill[hidden]{display:block!important}html.tutNext #boot .ldr{display:none!important} /* (the pill is the loader: no second "Warming up" ball under it) */
 html.tutNext #holePill .hb s{transform:scaleX(.6);animation:tutBar 3s cubic-bezier(.2,.6,.4,1) forwards}@keyframes tutBar{to{transform:scaleX(.96)}}
 #holePill .hb s{display:block;height:100%;width:100%;background:#f2b705;box-shadow:inset -2.5px 0 0 var(--ink);transform-origin:0 50%;transform:scaleX(.04);transition:transform .2s linear}
-#holeLdr{position:absolute;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,#2b3f8f,#141b3a 75%);opacity:0;transition:opacity .4s}
-#holeLdr.on,html.holeNext #holeLdr{opacity:1}
-html.holeNext #holeLdr[hidden]{display:flex!important}
-#holeLdr .hl{display:flex;flex-direction:column;align-items:center;gap:6px;transform:rotate(-2deg)}
-#holeLdr .hlc{width:92px;height:92px;object-fit:contain;filter:drop-shadow(2px 3px 0 rgba(0,0,0,.35));margin-bottom:6px}
-#holeLdr .hlc.thin{filter:none} /* Augusta's line-art crest: no drop shadow (it reads as a ghost copy) */
-#holeLdr b{font:46px/1 var(--font-display);letter-spacing:.04em;color:var(--sun);-webkit-text-stroke:2px var(--ink);paint-order:stroke;text-shadow:3px 4px 0 var(--ink)}
-#holeLdr span{font:18px/1 var(--font-display);letter-spacing:.06em;color:#fffaf0}
 #mpLobby.ld{pointer-events:none} /* MP_LOAD_CARD: teeing off: the lobby waits under the Loading pill */
-#holeLdr .hlb{width:16px;height:16px;margin-top:16px;border-radius:50%;background:#fff;border:3px solid var(--ink);animation:hlBounce .6s cubic-bezier(.3,0,.7,1) infinite alternate}
-@keyframes hlBounce{from{transform:translateY(0)}to{transform:translateY(-18px)}}
 #app #ver{z-index:999}html.introOn #app #ver{pointer-events:auto;cursor:pointer}
 html.introOn #app #ver{display:block} /* v947: the version only while the intro plays */
 #app.atHome :is(#perf,#top,#say,#pinMk,#aimLbl,#mid,#aimTip,#ballView,#bottom,#coach,#stamp,#szStamp,#slopeKey,#ffTip,#ffwd,#trail,#trTop,#vig,#pcBars,#pcBurst,#pcGlint,#pcStk){visibility:hidden!important} /* !important: the tracer overlay sets its own inline visibility */
@@ -1028,7 +1018,7 @@ html.uiS #app #result{bottom:calc(100px * var(--ui) + max(0px,env(safe-area-inse
 html.uiS #app #result.final{top:calc(208px * var(--ui) + env(safe-area-inset-top,0px));bottom:auto;transform-origin:0 0}
 html.uiS #app #result.final .sc{max-height:calc(34vh / var(--ui))}
 html.uiS #app #dropUI{bottom:calc(14px * var(--ui) + env(safe-area-inset-bottom,0px));transform-origin:0 100%;scale:var(--ui)}
-html.uiS #app #quitUI .qcard,html.uiS #app #holeLdr .hl{scale:var(--ui)}
+html.uiS #app #quitUI .qcard{scale:var(--ui)}
 html.uiS #app #holePill .hpl{transform-origin:0 100%;scale:var(--ui)} /* grows upward: the code sets its top so its bottom sits over the card's buttons */
 html.uiS #app #flyUI .fbug{left:calc(14px * var(--ui));bottom:calc(24px * var(--ui) + env(safe-area-inset-bottom,0px));transform-origin:0 100%;scale:var(--ui)}
 html.uiS #app #flyUI .fskip{right:calc(14px * var(--ui));bottom:calc(24px * var(--ui) + env(safe-area-inset-bottom,0px));transform-origin:100% 100%;scale:var(--ui)}
@@ -1635,7 +1625,6 @@ html.csel6.cselCard #boot #mpLobby .courses.cs2 .cinfo.cinfo{--up:calc(25px + cl
   <div id="ver" aria-hidden="true"></div>
   <div id="holePill" hidden aria-live="polite"><div class="hpl"><div class="hr"><b>Hole 2</b><span>Par 4 · 300 yds</span></div><i class="hb"><s></s></i></div></div>
   <script>try { const h = window.__tutH, p = document.getElementById('holePill'); if (h && p) { p.querySelector('b').textContent = h.t || 'Hole ' + h.n; p.querySelector('.hr span').textContent = h.sub || 'Par ' + h.par + ' · ' + h.yds + ' yds'; } } catch (e) {} /* TUT_PILL_EARLY (Neil 11-22): the carried-over pill gets its words the moment it exists (DOMContentLoaded waits for the game script, so it showed the markup's "Hole 2" for seconds) */</script>
-  <div id="holeLdr" hidden aria-live="polite"><div class="hl"><img alt="" class="hlc"><b>Hole 1</b><span>Par 4</span><i class="hlb"></i></div></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1662,12 +1651,12 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; if (!__late.pinevalley) document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (window.__cdPub /* SIX: in every boot, like the others */ || /^#countydown(?:-hole-\d+)?$/.test(h || at)) { window.__cdBoot = true; if (!__late.countydown) document.write('<script src="' + __splitN.countydown + '" onerror="__splitFail()"><\/script>'); } })(); /* CD_ON: Course 6's data, only on its own link */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v2.66';
+const BOOT = { on: true }, BUILD = 'v2.67';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */</script>
 <script src="hunt.ea5b281788.js" onerror="__splitFail()"></script>
 <script src="crew.2d3e83820b.js" onerror="__splitFail()"></script>
 <script src="gm-flags.5ff1ce013e.js" onerror="__splitFail()"></script>
-<script src="gm-holes.c6b23915d7.js" onerror="__splitFail()"></script>
+<script src="gm-holes.028883c904.js" onerror="__splitFail()"></script>
 <script src="gm-cdat.23950067db.js" onerror="__splitFail()"></script>
 <script src="gm-course.13b2e19497.js" onerror="__splitFail()"></script>
 <script src="gm-scenery.589deb3833.js" onerror="__splitFail()"></script>
