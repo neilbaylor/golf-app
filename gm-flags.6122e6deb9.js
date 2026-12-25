@@ -1,4 +1,5 @@
 'use strict'; 
+const SHADOW_PLAIN = !/[?&]shadowhatch\b/.test(location.search); 
 const CADDIE_FAST = true; 
 const CADDIE_FAST2 = true; 
 const CADDIE_FREE = { k: .8 }; 

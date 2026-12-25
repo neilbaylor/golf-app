@@ -528,7 +528,7 @@ function animPark() {
   else if (PARK.ldr && slow) { B.querySelectorAll('.ldr .ball,.ldr .sh').forEach(e => PARK.wake(e)); PARK.ldr = false; } 
   if (!MENU.on) { PARK.menu = false; if (ANIM_PARK_PLAY) { const P = OV.pin; if (P && !P.classList.contains('on')) pparkRings(false); const g = document.getElementById('pcGlint'); if (g && !g.classList.contains('on')) pparkGlint(false); } return; } if (ANIM_PARK_PLAY && (PPARK.ring || PPARK.gl)) { pparkRings(true); if (!GLINT_PARK) pparkGlint(true); }  if (GLINT_PARK && ANIM_PARK_PLAY && !PPARK.gl) { const g = document.getElementById('pcGlint'); if (g && !g.classList.contains('on')) pparkGlint(false); }  if (!PARK.menu) { PARK.menu = true; PARK.prune(); PARK.gen++; PARK.ldr = false; } 
   if (!PARK.hud) { let ok = true; document.querySelectorAll('#pinMk .ring').forEach(e => { if (!PARK.park(e)) ok = false; }); PARK.hud = ok; } 
-  if (!INTRO.on && !B.classList.contains('calm')) BOARD.park(); } 
+  if (!INTRO.on && !CALM_ST.on  && !B.classList.contains('calm')) BOARD.park(); } 
 function animWakeHud() { if (!ANIM_PARK || !PARK.hud) return; document.querySelectorAll('#pinMk .ring').forEach(e => PARK.wake(e)); PARK.hud = false; } 
 const SEA_REST = true; 
 const SRT = { n: 0, on: false }; 
@@ -695,7 +695,7 @@ __SP.$4c370422 = () => { (async function boot() {
     HOMEAV.bind(BOARD.near(G.who) || board.querySelector('.face'), G.who);
     board.appendChild($('#hbub')); 
     let sayT = 0; const choose = (b, fast) => { const who = b.dataset.who, fresh = who !== G.who; 
-      BOARD.slide(b, () => board.querySelectorAll('.face').forEach(f => { const on = f.dataset.who === who; f.classList.toggle('sel', on); f.setAttribute('aria-checked', on); }), fast); 
+      BOARD.slide(b, () => { board.querySelectorAll('.face').forEach(f => { const on = f.dataset.who === who; f.classList.toggle('sel', on); f.setAttribute('aria-checked', on); }); if (CALM_ST.on) calmSync();  }, fast); 
       if (!fresh) { HOMEAV.retile(b); stats(); return; }
       pickGolfer(who, true); HOMEAV.bind(b, who, true); stats(); clearTimeout(sayT); sayT = setTimeout(function line() { if (G.who !== who || HOMEAV.tile !== b) return; if (!BOARD.still) { sayT = setTimeout(line, 300); return; } HOMEAV.say(HOMEAV.line(who, 'picked')); }, RM ? 250 : fast ? (BOARD_SOFT ? 520 : 400) : 600); }; 
     BOARD.wire(choose, w => stats(w)); 

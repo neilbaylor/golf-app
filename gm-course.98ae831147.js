@@ -1501,8 +1501,8 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
     if (t.lob) { g.beginPath(); g.moveTo(X(t.u), Y(t.v)); g.lineTo(X(cx), Y(cy)); g.strokeStyle = LSH ? 'rgba(18,58,22,.3)' : 'rgba(18,58,22,.22)'; g.lineWidth = (LSH ? .85 : .6) * ppy; g.lineCap = 'round'; g.stroke(); } 
     g.save(); g.translate(X(cx), Y(cy)); g.rotate(Math.atan2(-sd[1], sd[0]));
     const rx = (t.lob ? t.r * 1.05 + 1 : t.r + t.h * .3) * ppy, ry = t.r * (t.lob ? .8 : .85) * ppy;
-    g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.fillStyle = 'rgba(18,58,22,.3)'; g.fill(); g.clip();
-    g.beginPath(); for (let k = -rx; k < rx; k += 3.2) { g.moveTo(k, -ry); g.lineTo(k + ry, ry); } g.strokeStyle = 'rgba(18,50,20,.3)'; g.lineWidth = 1; g.stroke();
+    g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.fillStyle = SHADOW_PLAIN ? 'rgba(18,58,22,.37)' : 'rgba(18,58,22,.3)'; g.fill(); g.clip();
+    if (!SHADOW_PLAIN) { g.beginPath(); for (let k = -rx; k < rx; k += 3.2) { g.moveTo(k, -ry); g.lineTo(k + ry, ry); } g.strokeStyle = 'rgba(18,50,20,.3)'; g.lineWidth = 1; g.stroke(); } 
     g.restore();
   }
   

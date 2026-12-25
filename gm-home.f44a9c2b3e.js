@@ -556,7 +556,7 @@ const FULLW = [];
  __SP.$00e691cc = () => { window.__FULLW = FULLW;
 };
 const INTRO_WAIT_ALL = { ms: 30000 };  
-const HANDOFF_ST = { n: 0, at: 0, cur: '', tries: 0, og: 0 }; 
+const HANDOFF_ST = { n: 0, at: 0, cur: '', tries: 0, og: 0 };  const CALM_ST = { on: false, S: [], mo: null, nOn: -1, nOff: -1, heads: -1, moved: 0 };  function calmSync() {  const W = CALM_ST.on ? [...document.querySelectorAll('#boot .face.sel svg.avHeadL')] : [], S = CALM_ST.S; let k = 0; for (const s of S) if (!W.includes(s)) { s.classList.remove('calmP'); k++; } for (const s of W) if (!S.includes(s)) { s.classList.add('calmP'); k++; } CALM_ST.S = W; return k; } function calmPick(on) {  const bt = document.getElementById('boot'); CALM_ST.on = !!on; const k = calmSync(); try { CALM_ST.heads = bt.getElementsByClassName('avHeadL').length; } catch (e) {} if (on) { CALM_ST.nOn = k; CALM_ST.moved = 0; const b = document.getElementById('bunch'); if (b && !CALM_ST.mo && typeof MutationObserver !== 'undefined') { CALM_ST.mo = new MutationObserver(() => { if (CALM_ST.on && calmSync()) CALM_ST.moved++; }); CALM_ST.mo.observe(b, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); }  } else { CALM_ST.nOff = k; if (CALM_ST.mo) { CALM_ST.mo.disconnect(); CALM_ST.mo = null; } } }
 function introHush(el, t0, k) { 
   try { if (!el || !el.isConnected) return; const all = [...el.querySelectorAll('.ibg, .c:not(.face)')], dead = all.filter(e => getComputedStyle(e).opacity === '0'); HANDOFF_ST.tries = k + 1; HANDOFF_ST.cur = getComputedStyle(el).cursor;
     for (const a of el.getAnimations({ subtree: true })) { const t = a.effect && a.effect.target; if (!t || a.playState !== 'running' || (typeof CSSTransition !== 'undefined' && a instanceof CSSTransition) || a._hush) continue; if (dead.some(d => d.contains(t))) { a._hush = 1; a.pause(); HANDOFF_ST.n++; } }
@@ -592,7 +592,7 @@ async function runIntro() {
   let stop = false, done; const fin = new Promise(r => done = r);
   let hyd = false, hydE = false; const hydrate = () => { if (hyd) return false; hyd = true; if (HYD_QUIET) INTRO.calm = Math.max(INTRO.calm || 0, performance.now() + HYD_QUIET); if (INTRO.onExit && !hydE) INTRO.onExit(); return true; };   
   const end = async () => { if (stop) return; stop = true; INTRO.on = false; document.documentElement.classList.remove('introOn'); if (INTRO_TITLE_PARK) titleWake();  if (INTRO.glHid) { INTRO.glHid = false; renderer.domElement.style.visibility = ''; }  INTRO.fill = false; clearInterval(blinkT);
-    { const bt = $('#boot'); INTRO.calm = performance.now() + 1700; if (bt) { bt.classList.add('calm'); if (INTRO_BOARD_PARK) ibHold();  setTimeout(() => { bt.classList.remove('calm'); if (INTRO_BOARD_PARK) ibCalmOff(); }, 1700); } } 
+    { const bt = $('#boot'); INTRO.calm = performance.now() + 1700; if (bt) { if (CALM_PICK) calmPick(true); else { bt.classList.add('calm'); CALM_ST.heads = bt.getElementsByClassName('avHeadL').length; }  if (INTRO_BOARD_PARK) ibHold();  setTimeout(() => { if (CALM_PICK) calmPick(false); else bt.classList.remove('calm');  if (INTRO_BOARD_PARK) ibCalmOff(); }, 1700); } } 
     if (hydrate()) { await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); await wait(120); } 
     await new Promise(r => requestAnimationFrame(r));
     const board = $('#bunch'), BR = board && board.getBoundingClientRect(), pairs = faces.map(f => [f, board && BOARD.near(f.dataset.who)]).filter(p => p[1]); 
@@ -612,7 +612,7 @@ async function runIntro() {
       if (BR && (b.right <= BR.left + 1 || b.left >= BR.right - 1 || ((b.left < BR.left - .5 || b.right > BR.right + .5) && (BR.left > .5 || BR.right < (RW ? IW : innerWidth) - .5)))) { f.style.transition = 'transform .75s cubic-bezier(.6,0,.2,1),border-radius .75s,box-shadow .5s,opacity .45s ease-in .15s'; f.style.opacity = '0'; } }); if (INTRO_TAG_KEEP) { if (HANDOFF_BATCH) tkSyncAll(pairs.map(p => p[0]).filter(f => f._tk)); else pairs.forEach(([f]) => { if (f._tk) tkSync(f); }); }   
     await wait(pairs.length ? (HANDOFF_LAND ? 760 : 560) : 200);
     pairs.forEach(([, h]) => { h.style.transition = 'none'; h.style.opacity = '1'; }); 
-    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); if (HANDOFF_BATCH) { pairs.forEach(([f]) => { f.style.transition += ',opacity .2s linear'; f.style.opacity = '0'; }); tkSyncAll(pairs.map(p => p[0]).filter(f => f._tk)); } else pairs.forEach(([f]) => { f.style.transition += ',opacity .2s linear'; f.style.opacity = '0'; if (f._tk) tkSync(f); }); 
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); if (FACE_FADE) { const TR = pairs.map(([f]) => f.style.transition || getComputedStyle(f).transition || '');  let fd = 0; pairs.forEach(([f], i) => { const t = TR[i] && !/^(all|none) 0s ease 0s$/.test(TR[i]) ? TR[i] + ',opacity .2s linear' : 'opacity .2s linear'; f.style.transition = t; if (/opacity 0?\.2s linear\s*(0s)?\s*$/.test(f.style.transition)) fd++; f.style.opacity = '0'; }); HANDOFF_ST.fd = fd; HANDOFF_ST.fm = pairs.length; tkSyncAll(pairs.map(p => p[0]).filter(f => f._tk)); } else if (HANDOFF_BATCH) { let fd = 0; pairs.forEach(([f]) => { f.style.transition += ',opacity .2s linear'; if (/opacity 0?\.2s linear\s*(0s)?\s*$/.test(f.style.transition)) fd++; f.style.opacity = '0'; }); HANDOFF_ST.fd = fd; HANDOFF_ST.fm = pairs.length; tkSyncAll(pairs.map(p => p[0]).filter(f => f._tk)); } else pairs.forEach(([f]) => { f.style.transition += ',opacity .2s linear'; f.style.opacity = '0'; if (f._tk) tkSync(f); }); 
     await wait(230); pairs.forEach(([, h]) => { h.style.opacity = ''; h.style.transition = ''; }); if (HAND_OFF && introGone(el)) el.classList.add('og');  el.classList.add('out'); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => el.remove(), { timeout: 1500 }), 420); done(); };
   $('#introSkip').addEventListener('click', e => { e.stopPropagation(); end(); }); el.addEventListener('click', end);
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -727,7 +727,7 @@ __SP.BOARD = () => ((() => {
     K = Math.min(41, Math.max(5, 2 * Math.ceil(Math.min(W, Math.max(320, lap - tb - 2 * tg)) / Math.max(1, lap)) + 3) | 1); 
     const H = []; for (let c = 0; c < K; c++) ids.forEach((who, i) => { const gi = c * n + i, mid = c === K >> 1, on = who === G.who;
       H.push(`<button type="button" class="face${on ? ' sel' : ''}" data-i="${gi}" data-who="${who}" role="radio" aria-checked="${on}" aria-label="${CHARS[who].name}"${mid ? '' : ' aria-hidden="true" tabindex="-1"'}><div class="pic">${art(who, gi)}</div><span class="nametag">${CHARS[who].name}</span></button>`); });
-    b.innerHTML = H.join(''); if (BOARD_WIN) BW.clear();  b.classList.toggle('dock', BOARD_DOCK); lit = null; litI = -1; small = false; measure(); }
+    b.innerHTML = H.join(''); if (CALM_ST.on) calmSync();  if (BOARD_WIN) BW.clear();  b.classList.toggle('dock', BOARD_DOCK); lit = null; litI = -1; small = false; measure(); }
   function measure() { const b = bd(), fs = faces(); if (!fs.length) return; P = K > 1 ? fs[n].offsetLeft - fs[0].offsetLeft : 0; 
     dkS = cv('--ts') || 96; dkE = (cv('--tb') || 136) - dkS; mgX = NaN; scOk = false; 
     const w = b.parentElement, m = Math.max(320, Math.floor(P + (BOARD_DOCK ? dkE : 0) - (cv('--tb') || 136) - 2 * (cv('--tg') || 8))); 
@@ -737,7 +737,7 @@ __SP.BOARD = () => ((() => {
   const to = t => t.offsetLeft + t.offsetWidth / 2 - bd().clientWidth / 2;
   function put(x) { const b = bd(); b.scrollLeft = x; slP = exp = b.scrollLeft; wsl(b); mag(); } 
   function centre(t) { const b = bd(); if (!b || !t) return; const x = to(t); if (Math.abs(b.scrollLeft - x) > .5) { put(x); swU = null; } } 
-  function unshrink() { if (!small) return; small = false; const fs = faces(); fs.forEach(t => { if (t.dataset.who === G.who) t.classList.add('sel'); }); fs[0].style.marginLeft = ''; cx = null; } 
+  function unshrink() { if (!small) return; small = false; const fs = faces(); fs.forEach(t => { if (t.dataset.who === G.who) t.classList.add('sel'); }); if (CALM_ST.on) calmSync();  fs[0].style.marginLeft = ''; cx = null; } 
   function home() { const b = bd(); if (!b || !n) return; halt(); unshrink(); centre(mid(G.who) || near(G.who)); mag(true); HOMEAV.retile(near(G.who)); } 
   function centres() { if (!cx) { const b = bd(), fs = faces(); cx = fs.map(t => [t._c = t.offsetLeft + t.offsetWidth / 2, t]); cw = b.clientWidth; mx = b.scrollWidth - cw; if (fs.length > n) { P = fs[n].offsetLeft - fs[0].offsetLeft; m0 = fs[(K >> 1) * n].offsetLeft - (cv('--tg') || 8) / 2; } } return cx; } 
   const laps = x => P ? Math.floor((x + cw / 2 - m0) / P) : 0; 
@@ -819,7 +819,7 @@ __SP.BOARD = () => ((() => {
       if (h) { if (keep || d < SHOW) { p.style.contentVisibility = ''; BW.delete(p); } } else if (!keep && d > HIDE) { p.style.contentVisibility = 'hidden'; BW.add(p); } } }
   const BOB_NEAR = { px: 320 }; 
   function bob(x) { 
-    if (BOARD_WIN) win(x);  if (!ANIM_PARK || !n || !MENU.on || INTRO.on || $('#boot').classList.contains('calm') || (BOB_HOME && !$('#boot').classList.contains('home'))) return;  const b = bd(); if (!b) return; const S = b.getElementsByClassName('sel'); if (!S.length) return; if (!cx) centres(); const M = BOB_NEAR ? BOB_NEAR.px : cw + 240;  let key = PARK.gen + ':'; for (const t of S) key += t.dataset.i + ','; if (key !== pkKey) { pkKey = key; for (const t of S) t._pk = undefined; }
+    if (BOARD_WIN) win(x);  if (!ANIM_PARK || !n || !MENU.on || INTRO.on || CALM_ST.on  || $('#boot').classList.contains('calm') || (BOB_HOME && !$('#boot').classList.contains('home'))) return;  const b = bd(); if (!b) return; const S = b.getElementsByClassName('sel'); if (!S.length) return; if (!cx) centres(); const M = BOB_NEAR ? BOB_NEAR.px : cw + 240;  let key = PARK.gen + ':'; for (const t of S) key += t.dataset.i + ','; if (key !== pkKey) { pkKey = key; for (const t of S) t._pk = undefined; }
     for (const t of S) { const c = t._c; if (c === undefined) continue; const far = c < x - M || c > x + cw + M; if (t._pk === far) continue; const s = t._sv || (t._sv = t.querySelector('svg.avHeadL')); if (!s) continue; if (far) { if (BOB_PARK_STILL && (touching || spin || gl || co)) continue;  if (PARK.park(s)) t._pk = true; } else { PARK.wake(s); t._pk = false; } } }
   let tkWho = null; 
   function mag(force) { if (!BOARD_DOCK || !n) return; const b = bd(); if (!b) return; const x = rsl(b); bob(x); if (x === mgX && !force) return; mgX = x; const C = centres(); if (!C.length || !cw || !P) return;

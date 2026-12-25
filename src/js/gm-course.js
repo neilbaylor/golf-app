@@ -1494,15 +1494,15 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) { /* (MAP_WORK
   }; if (S4) for (const b of BUNKERS) { bunk(b); if (brk(3)) yield flushCv(cv); else if (BUILD_TSLICE && slT()) yield; } else BUNKERS.forEach(bunk);
   yield (chunk && flushCv(cv));
   if (CD_ON && AUGD && AUGD.course === 'countydown' && AUGD.LAB && AUGD.LAB.wild) cdWildPaint(g, X, Y, ppy); /* CD_WILD */
-  // tree shadows (hatched)
+  // tree shadows (SHADOW_PLAIN: a plain fill; hatched with ?shadowhatch)
   const sd = [0.62, -0.55]; let tk = 0;
   for (const t of TREES) { if (PAINT_PAUSE && S4 && tk && tk % PAINT_PAUSE.trees === 0) yield flushCv(cv); else if (BUILD_TSLICE && S4 && tk && slT()) yield; tk++; /* PAINT_PAUSE */
     const LSH = AUG_LONG_SHADOW && t.lob && (AUGD && AUGD.course === 'augusta') ? AUG_LONG_SHADOW : 0, cx = t.u + sd[0] * t.h * (LSH || .5), cy = t.v + sd[1] * t.h * (LSH || .5); /* AUG_LONG_SHADOW */
     if (t.lob) { g.beginPath(); g.moveTo(X(t.u), Y(t.v)); g.lineTo(X(cx), Y(cy)); g.strokeStyle = LSH ? 'rgba(18,58,22,.3)' : 'rgba(18,58,22,.22)'; g.lineWidth = (LSH ? .85 : .6) * ppy; g.lineCap = 'round'; g.stroke(); } /* a tall loblolly: the bare trunk's thin shadow out to a small crown shadow far off */
     g.save(); g.translate(X(cx), Y(cy)); g.rotate(Math.atan2(-sd[1], sd[0]));
     const rx = (t.lob ? t.r * 1.05 + 1 : t.r + t.h * .3) * ppy, ry = t.r * (t.lob ? .8 : .85) * ppy;
-    g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.fillStyle = 'rgba(18,58,22,.3)'; g.fill(); g.clip();
-    g.beginPath(); for (let k = -rx; k < rx; k += 3.2) { g.moveTo(k, -ry); g.lineTo(k + ry, ry); } g.strokeStyle = 'rgba(18,50,20,.3)'; g.lineWidth = 1; g.stroke();
+    g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.fillStyle = SHADOW_PLAIN ? 'rgba(18,58,22,.37)' : 'rgba(18,58,22,.3)'; g.fill(); g.clip();
+    if (!SHADOW_PLAIN) { g.beginPath(); for (let k = -rx; k < rx; k += 3.2) { g.moveTo(k, -ry); g.lineTo(k + ry, ry); } g.strokeStyle = 'rgba(18,50,20,.3)'; g.lineWidth = 1; g.stroke(); } /* SHADOW_PLAIN */
     g.restore();
   }
   // cup
