@@ -153,6 +153,26 @@ const SAY2 = { /* [the grown-ups, the kids]; {L}: left or right */
   climb: [['Big climb to the green. It\'ll play long.'], ['It\'s way up there!']], drop: [['Way downhill. It\'ll play short.'], ['It\'s way down there!']],
   clubBold: [['{club}? That\'s plenty of club.', 'Easy swing with the {club}.'], ['{club}? That\'s a big one!']], clubShort: [['{club}? You\'ll be short of it.', 'You\'ll need all of that {club}, and then some.'], ['{club}? I\'ll swing SO hard.']] };
 const say2 = (k, L) => { const a = SAY2[k][KID() ? 1 : 0], t = a[Math.floor(Math.random() * a.length)].replace(/\{L\}/g, L || '').replace(/\{club\}/g, G.mode === 'putt' ? 'Putter' : club().name); return t.replace(/(^|[.!?] )([a-z])/g, (m, p, c) => p + c.toUpperCase()); };
+/* ==== BUBBLE_COPY begin (v2.82): NEW WORDING, Neil decides it. Shorter ways to say each part of a putt's read: [the grown-ups, the kids], longest first; {L}: left or right. Used only when the read that was picked can't fit two lines in the green's narrow bubble on this screen, even a step smaller (BUBFIT.work): the longest pairing of these and the picked words that fits. The last of each fits one line of a 360 px phone's bubble (as do the gentle hills' own words), so a break + a hill is always two lines. Emptying SAY2S (or BUBBLE_COPY = false) = no new wording; the layout (BUBBLE_FIT) doesn't need it ==== */
+const SAY2S = {
+  s: [['Moves {L} a bit.'], ['A little bit {L}!']],
+  m: [['That\'s moving {L}.', 'Good break {L}.'], ['It curves {L}!']],
+  b: [['Swings hard {L}.', 'Big break {L}.'], ['Big curve {L}!']],
+  two: [['Both ways, then {L}.', 'Both ways, {L}.'], ['Both ways! Then {L}!', 'Both ways, {L}!']],
+  up: [['Uphill, hit it firm.'], ['Uphill! Harder!']], down: [['Quick downhill.'], ['Downhill! Soft!']],
+  down1: [[], ['A bit downhill!']] };
+const BUBA = { m: null };
+function bubAlts(t) { /* the shorter wordings of the read t (a break, a hill, or the two joined as puttLine joins them), longest first; [] = none */
+  if (!BUBBLE_COPY || !LINES2) return []; let M = BUBA.m;
+  if (!M) { M = BUBA.m = new Map(); const cap = x => x.replace(/(^|[.!?] )([a-z])/g, (m, p, c) => p + c.toUpperCase()), put = (full, A) => { const B = A.filter((x, i) => x !== full && A.indexOf(x) === i); if (B.length && !M.has(full)) M.set(full, B); };
+    for (const kid of [0, 1]) { const V = (k, L) => SAY2[k][kid].map(x => cap(x.replace(/\{L\}/g, L))), Sh = (k, L) => ((SAY2S[k] || [])[kid] || []).map(x => cap(x.replace(/\{L\}/g, L)));
+      const tier = (a, A, b, B, hillFirst) => { const o = []; for (const x of [a, ...A]) for (const y of [b, ...B]) o.push(hillFirst ? y + ' ' + x : x + ' ' + y); return o.sort((p, q) => q.length - p.length); }; /* every pairing of a part's own words or a shorter way with the other part's, the longest first */
+      for (const L of ['left', 'right']) for (const k of ['two', 'b', 'm', 's']) { const A = Sh(k, L); for (const a of V(k, L)) { put(a, A);
+        for (const h of ['up1', 'down1']) { const B = Sh(h, ''); for (const b of V(h, '')) put(a + ' ' + b, tier(a, A, b, B, false)); } /* a gentle hill: after the break */
+        for (const h of ['up', 'down']) { const B = Sh(h, ''); for (const b of V(h, '')) put(b + ' ' + a, tier(a, A, b, B, true)); } } } /* a steep one: first */
+      for (const h of ['up', 'down', 'up1', 'down1']) { const B = Sh(h, ''); for (const b of V(h, '')) put(b, B); } } }
+  return M.get(t) || []; }
+/* ==== BUBBLE_COPY end ==== */
 function puttRead() { /* LINES2: what the green does to a putt hit straight at the hole at the right pace: { d ft, off: yds it ends up to the right (-: left) by the hole, a, b: the cross slope of the first and second half, up: the climb per yd } */
   const b = G.ball, du = PIN.u - b.u, dv = PIN.v - b.v, d = Math.hypot(du, dv); if (!(d > .3)) return null; const fu = du / d, fv = dv / d, ru = fv, rv = -fu, a = Math.atan2(fu, fv);
   const v0 = puttPace(b.u, b.v, a, d * 1.03 + .2), P = rollPutt(b.u, b.v, fu * v0, fv * v0).pts; let off = 0, al = 0; for (const p of P) { const x = p.x - b.u, y = -p.z - b.v, s = x * fu + y * fv; if (s < al) continue; al = s; off = x * ru + y * rv; if (s >= d - .02) break; } if (al < d * .98 && al > .3) off *= Math.pow(d / al, 2); /* (it swung away before it got there) */

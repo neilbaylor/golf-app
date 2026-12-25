@@ -27,12 +27,12 @@
   "bytes_src": 12060,
   "bytes": 11937
  },
- "gm-caddie.bd0ca86c2a.js": {
+ "gm-caddie.1e57447dad.js": {
   "src": "src/js/gm-caddie.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 249385,
-  "bytes": 171931
+  "bytes_src": 252093,
+  "bytes": 173706
  },
  "gm-cdat.23950067db.js": {
   "src": "src/js/gm-cdat.js",
@@ -48,12 +48,12 @@
   "bytes_src": 516339,
   "bytes": 366185
  },
- "gm-flags.6122e6deb9.js": {
+ "gm-flags.dacda840c1.js": {
   "src": "src/js/gm-flags.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 121290,
-  "bytes": 45993
+  "bytes_src": 122285,
+  "bytes": 46151
  },
  "gm-holes.028883c904.js": {
   "src": "src/js/gm-holes.js",
@@ -76,26 +76,26 @@
   "bytes_src": 208341,
   "bytes": 125256
  },
- "gm-mp.31874aae40.js": {
+ "gm-mp.c3601c0b2f.js": {
   "src": "src/js/gm-mp.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 183003,
-  "bytes": 121349
+  "bytes_src": 183136,
+  "bytes": 121418
  },
- "gm-prof.4d1d90937f.js": {
+ "gm-prof.9b3ed36acb.js": {
   "src": "src/js/gm-prof.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 98889,
-  "bytes": 90750
+  "bytes_src": 98965,
+  "bytes": 90810
  },
- "gm-scenery.3068faa74f.js": {
+ "gm-scenery.03f3cfef16.js": {
   "src": "src/js/gm-scenery.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 722552,
-  "bytes": 575307
+  "bytes_src": 734451,
+  "bytes": 583937
  },
  "gm-shot.f5d31f2f9e.js": {
   "src": "src/js/gm-shot.js",
@@ -153,11 +153,11 @@
   "bytes_src": 326306,
   "bytes": 284304
  },
- "tut.da634766c0.js": {
+ "tut.b22aa474c2.js": {
   "src": "src/js/tut.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 105340,
-  "bytes": 105109
+  "bytes_src": 105619,
+  "bytes": 105388
  }
 }

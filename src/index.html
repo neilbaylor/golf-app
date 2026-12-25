@@ -737,7 +737,7 @@ html.introOn #app #ver{display:block} /* v947: the version only while the intro 
 #ballView{position:absolute;z-index:7;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(148px + max(0px,env(safe-area-inset-bottom,0px) - 22px));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:66px;min-height:74px;box-sizing:border-box;font:14px/.95 var(--font-display);letter-spacing:.03em;text-align:center;padding:8px 4px 7px;color:var(--ink);opacity:0;pointer-events:none;transform:translateY(6px);transition:opacity .25s,transform .25s}
 #ballView svg{width:24px;height:24px}
 #app.hasMode #say{top:calc(128px + env(safe-area-inset-top,0px))}
-#app.putting #say{box-sizing:border-box;max-width:calc(50% - 34px)} /* LINES2: the read of the green stays left of the line, off the hole */
+#app.putting #say{box-sizing:border-box;max-width:calc(50% - 34px)}#app.putting #say.bwide{box-sizing:content-box;max-width:min(230px,calc(100% - 140px))} /* BUBBLE_FIT (v2.82): a line that isn't the putt's read and can't fit two lines in the narrow bubble: the width it has off the green */ /* LINES2: the read of the green stays left of the line, off the hole */
 #ballView.on{opacity:1;pointer-events:auto;transform:none}
 #ballView.on{transition:opacity .25s,transform .3s cubic-bezier(.3,1.3,.5,1)}
 #app.flying #ballView,#app.putting #ballView,#app.shortgame #ballView{opacity:0;pointer-events:none}
@@ -1008,7 +1008,7 @@ html.tfill .sheet{max-width:496px;margin:0 auto} /* wide windows: the pickers ke
 @media (min-width:521px){html.tfill #bottom{grid-template-columns:minmax(0,87px) minmax(0,1fr) minmax(0,87px)}html.tfill #dialWrap{justify-self:center}} /* wider than any phone: strike and club/map stay out by the screen edges (as on a 430px phone) instead of drifting in to the middle of half the screen */
 html.uiS #app #top{right:auto;box-sizing:border-box;width:calc(100% / var(--ui));transform-origin:0 0;scale:var(--ui)}
 html.uiS #app #say{left:calc(36px * var(--ui) - 24px);top:calc(102px * var(--ui) + 10px + env(safe-area-inset-top,0px));max-width:min(230px,calc(100% / var(--ui) - 140px));scale:var(--ui)} /* grown about its own pop-in pivot (24px,-10px), so its corner lands where the bigger HUD puts it */
-html.uiS #app.putting #say{box-sizing:border-box;max-width:calc(50% / var(--ui) - 34px)} /* LINES2 */
+html.uiS #app.putting #say{box-sizing:border-box;max-width:calc(50% / var(--ui) - 34px)}html.uiS #app.putting #say.bwide{box-sizing:content-box;max-width:min(230px,calc(100% / var(--ui) - 140px))} /* LINES2 */
 html.uiS #app.hasMode #say{top:calc(118px * var(--ui) + 10px + env(safe-area-inset-top,0px))}
 html.uiS #app #bottom{right:auto;box-sizing:border-box;width:calc(100% / var(--ui));transform-origin:0 100%;scale:var(--ui)}
 html.uiS #app #ballView{left:calc(10px * var(--ui));bottom:calc(148px * var(--ui) + max(0px,env(safe-area-inset-bottom,0px) - 22px));transform-origin:0 100%;scale:var(--ui)}
@@ -1660,7 +1660,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; if (!__late.pinevalley) document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (window.__cdPub /* SIX: in every boot, like the others */ || /^#countydown(?:-hole-\d+)?$/.test(h || at)) { window.__cdBoot = true; if (!__late.countydown) document.write('<script src="' + __splitN.countydown + '" onerror="__splitFail()"><\/script>'); } })(); /* CD_ON: Course 6's data, only on its own link */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v2.84';
+const BOOT = { on: true }, BUILD = 'v2.85';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */ try { window.__blS.push(['course data run', performance.now()]); } catch (e) {} /* BOOT_LINE */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>

@@ -48,6 +48,8 @@ __SP.$48125821 = () => { if (!HAS_CLASS) try { const N = t => t.replace(/\s+/g, 
 }; 
 const TEXT_DATA = true; 
 function setTxt(el, v) { const t = String(v), c = el.firstChild; if (TEXT_DATA && t && c && c.nodeType === 3 && !c.nextSibling) { if (c.data !== t) c.data = t; } else el.textContent = t; } 
+const BUBBLE_FIT = /[?&]nobubblefit\b/.test(location.search) ? null : { min: 16, pad: 1 }; 
+const BUBBLE_COPY = !/[?&]nobubblecopy\b/.test(location.search); 
 const BUBBLE_FIXED = true; 
 const BUB_RENEW = true; 
 const BUB_WK_OLD = true; 
