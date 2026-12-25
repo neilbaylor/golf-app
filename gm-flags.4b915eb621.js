@@ -301,6 +301,7 @@ const QUICK_WARM = { n: 10 };
 const DIAL_ZONE = true; 
 const GHOST_WARM = true; 
 const FESC_WARM = true; 
+const CARD_CPU_BOOT = /[?&]cardcpu\b/.test(location.search); 
 const CARD_CPU = true; 
 const CARD_WORKER = /[?&]cardworker\b/.test(location.search);  
 const SLICE_FINE = { ms: 3 }; 
