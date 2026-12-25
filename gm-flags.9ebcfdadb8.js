@@ -26,7 +26,7 @@ let DL_LATER = false;
 __SP.$9c9652a9 = () => { if (STRIKE_FAST) try { (0).toLocaleString(); } catch (e) {}
 }; 
 const HUD_FAST3 = true; 
-let LS_LATER = false, HUD_LATER = false; 
+let LS_LATER = false, HUD_LATER = false; const SWIPE2 = /[?&]noswipe2\b/.test(location.search) ? null : { hud: 1600 };  const HUDQ = { ok: false, ui: false, hud: false, later: true, at: 0, run: false, n: { def: 0, real: 0, quiet: 0, press: 0, play: 0, now: 0 } };  function hudDefer(k) {  if (!SWIPE2 || !SWIPE2.hud || !HUDQ.ok || HUDQ.run || !MENU.on || INTRO.on || BOOT_HOLD) return false; const c = app.classList; if (!c.contains('atHome')) return false; if (k === 'hud') { if (G.lie !== 'tee' || G.mode !== 'full' || G.view === 'flight' || c.contains('putting') || c.contains('onGreen') || c.contains('shortgame') || c.contains('nocurve') || c.contains('hasMode') || shortGame() || noCurve()) return false; HUDQ.later = (HUDQ.hud ? HUDQ.later : true) && HUD_LATER; } HUDQ[k] = true; HUDQ.at = performance.now(); HUDQ.n.def++; return true; } function hudFlush(why) {  if (!HUDQ.ui && !HUDQ.hud) return; const held = HUDQ.hud && CADDIE_FAST2 && HUD_HOLD > 0; if (held && !HUDQ.ui) return; if (held && why !== 'play' && why !== 'now') return; HUDQ.run = true; const l0 = HUD_LATER; try { if (HUDQ.ui) { HUDQ.ui = false; holeUI(); } if (HUDQ.hud && !held) { HUDQ.hud = false; HUD_LATER = HUDQ.later; updateHUD(); } } catch (e) { console.error(e); } finally { HUD_LATER = l0; HUDQ.run = false; } HUDQ.n[why]++; } 
 const CARD_FAST = true; 
 const PRE_WAIT = true; 
 const sayPre = f => { if (PRE_WAIT && CJ.g) { CJ.after = f; return; } f(); }; 
@@ -50,6 +50,7 @@ const TEXT_DATA = true;
 function setTxt(el, v) { const t = String(v), c = el.firstChild; if (TEXT_DATA && t && c && c.nodeType === 3 && !c.nextSibling) { if (c.data !== t) c.data = t; } else el.textContent = t; } 
 const BUBBLE_FIT = /[?&]nobubblefit\b/.test(location.search) ? null : { min: 16, pad: 1 }; 
 const BUBBLE_COPY = !/[?&]nobubblecopy\b/.test(location.search); 
+const BUBBLE_STILL = !!BUBBLE_FIT && !/[?&]nobubblestill\b/.test(location.search); 
 const BUBBLE_FIXED = true; 
 const BUB_RENEW = true; 
 const BUB_WK_OLD = true; 
@@ -315,6 +316,18 @@ function hkFlush() { const go = () => { const e = HK.w.entries().next(); if (e.d
     try { if (cid === 'bush') { const c = w.v.cv, o = new OffscreenCanvas(c.width, c.height), x = o.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0); w.v = { px: x.getImageData(0, 0, c.width, c.height).data }; } else if (!w.v.ht || !w.v.rw || !w.v.rd || w.n !== NINE.first(cid)) return;
       const rq = indexedDB.open('tp-hole', 1); rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains('h')) rq.result.createObjectStore('h'); }; rq.onsuccess = () => { const db = rq.result; try { const t = db.transaction(['h'], 'readwrite'); t.objectStore('h').put(Object.assign({ c: cid, n: w.n, sig: hkSigOf(cid, w.n, 'h') }, w.v), cid); t.onabort = t.onerror = () => db.close(); t.oncomplete = () => { db.close(); if (cid !== 'bush') { KEEPV.cur.hk++; KEEPV.save(); } };  } catch (x) { db.close(); } }; } catch (x) {} };
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }
+const UNPACK = /[?&]nounpack\b/.test(location.search) ? null : { ms: 3, n: 12, max: 2.5e6 }; 
+const UNP = { m: new Map(), cur: null, by: 0, st: { hit: 0, made: 0, saved: 0, f: 0, fk: '', w: 0, wk: '', ev: 0, peak: 0 } }; 
+const unpDue = () => !!UNP.cur && performance.now() - UNP.cur.t0 > UNPACK.ms; 
+const unpNow = () => UNP.cur ? UNP.cur.acc + performance.now() - UNP.cur.t0 : performance.now(); 
+function unpDrop(k) { const e = UNP.m.get(k); if (e) { UNP.by -= e.by; UNP.m.delete(k); } }
+function unpEnt(d) { 
+  if (!UNPACK || !d.HOLE || !d.course || d.course === 'tut' || d.course === 'lab') return null; const k = d.course + '|' + d.HOLE.n, M = UNP.m; let e = M.get(k); if (e && (e.H !== d.H || e.G !== d.GREEN.poly || e.W !== d.WATER)) { unpDrop(k); e = null; }
+  if (e) M.delete(k); else e = { H: d.H, G: d.GREEN.poly, W: d.WATER, by: 0, wg: null, rw: null, fk: undefined, dr: undefined, t: { wg: 0, fk: 0, dr: 0 } }; M.set(k, e); return e; }
+function unpAdd(e, by) {  e.by += by; UNP.by += by; if (UNP.cur) UNP.cur.made++; for (const k of [...UNP.m.keys()]) { if (UNP.by <= UNPACK.max && UNP.m.size <= UNPACK.n) break; if (UNP.m.get(k) === e) continue; unpDrop(k); UNP.st.ev++; } if (UNP.by > UNP.st.peak) UNP.st.peak = UNP.by; }
+function unpHit(ms) { UNP.st.saved += ms || 0; if (UNP.cur) UNP.cur.hit++; }
+function* unpMapG(A, f) { const O = []; for (let i = 0; i < A.length; i++) { if (i && unpDue()) yield; O.push(f(A[i], i)); } return O; } 
+function unpWhy() { const S = UNP.st, f1 = x => (Math.round(x * 10) / 10).toFixed(1); return 'derived hole data (UNPACK): ' + S.hit + ' holes reused from this visit / ' + S.made + ' worked out, about ' + Math.round(S.saved) + ' ms saved; worst first slice ' + f1(S.f) + ' ms' + (S.fk ? ' (' + S.fk + ')' : '') + ', worst slice ' + f1(S.w) + ' ms' + (S.wk ? ' (' + S.wk + ')' : '') + '; kept now: ' + UNP.m.size + ' holes, ' + Math.round(UNP.by / 1024) + ' KB (most ' + Math.round(S.peak / 1024) + ' KB, ' + S.ev + ' dropped)'; }
 const READ_KEEP = /[?&]noreadkeep\b/.test(location.search) ? null : { wait: 2500, max: 3e6 }; 
 const RDK = { db: null, bad: false, full: false, open: 0, q: [], got: new Map(), w: [], wt: 0, cur: null, ua: '', why: '', log: [], st: { ask: 0, hit: 0, hitMs: 0, was: 0, made: 0, madeMs: 0, hk: 0, off: 0, late: 0, none: 0, old: 0, bad: 0, put: 0, by: 0, err: 0 } }; 
 function rdkSig(cid, n) { const s = hkSigOf(cid, n, 'r'); return (s === hkSig() ? s + '|' + Object.values(window.__later || {}).join() : s) + '|' + (RDK.ua || (RDK.ua = hkHash(navigator.userAgent))); } 

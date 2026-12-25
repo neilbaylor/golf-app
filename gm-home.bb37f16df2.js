@@ -1,4 +1,7 @@
 'use strict'; 
+function nePress(e, box) { 
+  try { if (!NINE_EARLY || box.id !== 'courses') return; const k = e.target.closest('[data-k]'), b = box.querySelector('.course.sel'), ci = box.querySelector('.cinfo'); if (!k || !b || !ci || !ci._pick) return; const id = b.dataset.id, f = NINE.span(id, k.dataset.k)[0]; if (k.dataset.k === NINE.get(id)) return;
+    NE_ST.pr = { c: id, k: k.dataset.k, at: performance.now(), ltr: false }; if (NINE_EARLY.ltr && !ltrHas(id, f)) { ltrLoad(id); NE_ST.pr.ltr = true; } } catch (er) {} }
 const NINEUI = { pickHome: null, home: null, 
   draw(box, pick) { if (CSEL2 && box) { NINEUI.info(box, pick); return; } if (!NINES_PICK || !box) return; box.classList.toggle('nineOn', COURSES.some(c => NINE.has(c.id))); 
     box.querySelectorAll('.nineBtns').forEach(e => e.remove());
@@ -18,7 +21,7 @@ const NINEUI = { pickHome: null, home: null,
       cur('.chs>.chips', e => e.dataset.c === id); const ch = ci.querySelector(`.chips[data-c="${id}"]`); if (ch) { if (ch.classList.contains('off') !== !pick) ch.classList.toggle('off', !pick); for (const i of ch.children) { const o = i.dataset.k === v; if (i.classList.contains('on') !== o) { i.classList.toggle('on', o); i.setAttribute('aria-pressed', o); } } }
     } else
     ci.innerHTML = `<div class="tx"><b><span class="nm">${CSEL_NAME[c.id] || c.name}</span></b><small>${has ? NINE.sub(id, v) : c.sub}</small></div>` + (has ? `<span class="chips${pick ? '' : ' off'}">${[['f9', 'F9', 'Front nine'], ['b9', 'B9', 'Back nine'], ['18', '18', 'All 18']].map(([k, t, l]) => `<i role="button" tabindex="0" data-k="${k}" class="${k === v ? 'on' : ''}" aria-pressed="${k === v}" aria-label="${l}">${t}</i>`).join('')}</span>` : '');
-    if (!ci._w) { ci._w = true; const tap = e => { const k = e.target.closest('[data-k]'); if (!k) return; e.stopPropagation(); e.preventDefault(); const p = ci._pick, b2 = box.querySelector('.course.sel'); if (p && b2 && k.dataset.k !== NINE.get(b2.dataset.id)) p(b2.dataset.id, k.dataset.k); }; ci.addEventListener('click', tap); ci.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') tap(e); }); }
+    if (!ci._w) { ci._w = true; const tap = e => { const k = e.target.closest('[data-k]'); if (!k) return; e.stopPropagation(); e.preventDefault(); const p = ci._pick, b2 = box.querySelector('.course.sel'); if (p && b2 && k.dataset.k !== NINE.get(b2.dataset.id)) p(b2.dataset.id, k.dataset.k); }; ci.addEventListener('click', tap); if (NINE_EARLY) ci.addEventListener('pointerdown', e => nePress(e, box));  ci.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') tap(e); }); }
     for (const n of ci.querySelectorAll('.nm')) { const b = n.parentNode, k = innerWidth + '|' + b.clientWidth + '|' + (document.fonts ? document.fonts.status : ''); const over = () => n.getBoundingClientRect().width > b.getBoundingClientRect().width - .5;  if (n._k === k && !over()) continue;  n._k = k; n.style.fontSize = ''; let f = 1; while (over() && f > .6) { f -= .02; n.style.fontSize = f.toFixed(2) + 'em'; } } 
     ci._pick = pick; if (REC_ON && box.id === 'courses') { let rd = false; try { REC.home(ci, id); rd = true; } catch (e) {} if (!rd && REC_SLOT) recSlot(ci, id); }   },
   drawHome() { NINEUI.draw($('#courses'), NINEUI.pickHome); } };
@@ -433,7 +436,7 @@ __SP.$a87c2b0e = () => { window.__TUTOR = TUTOR;
 function setHome(on) {
   if (!on && TUT_PRE && TPS.css && !TUT_ON) tutCssDrop(); 
   if (!on && BOARD_LAZYPICK) PICKQ.flush(); 
-  if (!LTR.net) { LTR.net = true; __SP.$ltrNet(); } ltrAhead();  BOOT_AHEAD_ON = false;  MENU.on = on; app.classList.toggle('atHome', on); if (!on) animWakeHud();  try { HOLESYS.ahead(); } catch (e) {} 
+  if (!LTR.net) { LTR.net = true; __SP.$ltrNet(); } ltrAhead();  BOOT_AHEAD_ON = false;  MENU.on = on; if (!on) hudFlush('play');  app.classList.toggle('atHome', on); if (!on) animWakeHud();  try { HOLESYS.ahead(); } catch (e) {} 
   tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = !on; if (on) { straightRef.visible = false; if (TRAIL_LAZY) trailFree();  treeMk.visible = false; try { ttx.setTransform(1, 0, 0, 1, 0, 0); ttx.clearRect(0, 0, trTop.width, trTop.height); TT.drawn = false; trTop.style.visibility = 'hidden'; } catch (e) {} } 
   if (PR_FORCE) {} else if (on) { MENU.pr = glPR; SC.pending = Math.min(GLMAX, HOME_PR, HOME_PR_PLAY ? glPR : 1e9); }   else { SC.pending = MENU.pr || GLMAX; SC.hist.length = 0; if (PR_ALIGN) { if (SC.ownH) SC.ownH.length = 0; if (SC.vH) SC.vH.length = 0; }  tracerDirty = true; } 
   if (DESK_FULL && DESK_FULL.play !== !on) { DESK_FULL.play = !on; try { dispatchEvent(new Event('resize')); } catch (e) {} } 
