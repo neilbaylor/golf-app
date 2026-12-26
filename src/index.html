@@ -330,7 +330,7 @@ html.lieRowB #lieSlope .lsb{display:inline-block;width:1.5px;height:1em;backgrou
 #dist{position:relative}
 #elevD{position:absolute;top:-3px;left:var(--dw,120px);display:flex;align-items:center;font:12px/1 var(--font-display);letter-spacing:.04em;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:3px 6px 1px;transform:rotate(6deg);box-shadow:1.5px 2px 0 var(--ink);white-space:nowrap}
 #say{position:absolute;z-index:8;left:12px;top:calc(112px + env(safe-area-inset-top,0px));max-width:min(230px,calc(100% - 140px));font-size:18px;line-height:1.15;padding:7px 12px 6px;pointer-events:none;transform-origin:24px -10px;animation:sayIn .28s cubic-bezier(.3,1.7,.5,1)}
-#say::before{content:"";position:absolute;left:22px;top:-11px;width:14px;height:14px;background:var(--paper);border-left:3px solid var(--ink);border-top:3px solid var(--ink);transform:rotate(45deg)}
+#say::before{content:"";position:absolute;left:25px;top:-8px;width:8px;height:8px;background:var(--paper);border-left:3px solid var(--ink);border-top:3px solid var(--ink);transform:rotate(45deg)}
 @keyframes sayIn{from{transform:scale(.4) rotate(-6deg);opacity:0}}
 #holeTag{flex-basis:100%;box-sizing:border-box;padding-left:4px;padding-right:4px;font:12px/1 var(--font-hand);letter-spacing:-.01em;text-align:center;white-space:nowrap;padding-bottom:4px;margin-bottom:1px;border-bottom:1.5px dashed rgba(29,42,26,.3)}
 html.liePaint #lie{background-clip:padding-box} html.liePaint #holeTag{will-change:transform} /* LIE_PAINT (Neil 11-18 18:32: the corner still goes square on v445, "a bit better"): the paper is painted inside the border instead of under it (the same look: the ink border is solid), so iOS has no reason to paint paper over the border's curve; and the Hole/Par/Shot line, which changes every shot and runs right up to that corner, gets its own layer, so redrawing it never repaints the card */
@@ -1662,7 +1662,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; if (!__late.pinevalley) document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (window.__cdPub /* SIX: in every boot, like the others */ || /^#countydown(?:-hole-\d+)?$/.test(h || at)) { window.__cdBoot = true; if (!__late.countydown) document.write('<script src="' + __splitN.countydown + '" onerror="__splitFail()"><\/script>'); } })(); /* CD_ON: Course 6's data, only on its own link */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v3.15';
+const BOOT = { on: true }, BUILD = 'v3.16';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */ try { window.__blS.push(['course data run', performance.now()]); } catch (e) {} /* BOOT_LINE */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>
