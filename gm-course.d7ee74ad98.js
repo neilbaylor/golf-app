@@ -425,7 +425,12 @@ const inkFor = (mat, inst) => inst && mat === inkMat ? inkMatI : mat;
 
 const HOME_FPS = 30;
 const HOME_NO_BLANK = { on: true, d: false, n: 0 }; 
-const cvTouched = () => { HOME_NO_BLANK.d = true; };
+const FLICK_FIX = /[?&]noflickfix\b/.test(location.search) ? null : { d: false, q: false, n: 0, L: [] }; 
+function flkCheck() { const F = FLICK_FIX; F.q = false; if (!F.d) return; F.d = false; try { if (MENU.on || BOOT.on || BOOT_HOLD || INTRO.on || !G.view) return; 
+    if (SWING_DRAWS && SWING_DRAWS.sky && scene.background) skyLast(); const bg = scene.background; if (bg && bg.isTexture && skyHidden()) scene.background = null;
+    try { renderer.clear(); renderer.render(scene, camera); SKYL.on = false; renderer.render(grain.sc, grain.cam); } finally { scene.background = bg; SKYL.on = false; }
+    F.d = false; F.n++; if (F.L.length < 12) F.L.push([Math.round(performance.now()), G.view]); } catch (e) {} }
+const cvTouched = () => { HOME_NO_BLANK.d = true; const F = FLICK_FIX; if (F) { F.d = true; if (!F.q) { F.q = true; Promise.resolve().then(flkCheck); } } };
 const hfpsOK = now => { if (!HOME_FPS) return true; const B = HOME_NO_BLANK, due = now - hfpsOK.t >= 1000 / HOME_FPS - 2; if (!due && !(B.on && B.d)) return false; if (!due) B.n++; B.d = false; hfpsOK.t = now; return true; };
 __SP.$a72d3ddb = () => { hfpsOK.t = -1e9;
 }; 
@@ -690,7 +695,7 @@ function tuftProbe() {
   const K = TUFTK, pk = CID + '|' + HOLE.n + '|' + PIN.u + ',' + PIN.v + '|' + (HS && HS.group ? HS.group.uuid : ''); if (K.pk === pk) return K.p; const Rq = rng(977), o = [MAP.U0, MAP.U1, MAP.V0, MAP.V1, GREEN && GREEN.c ? GREEN.c : [PIN.u, PIN.v]]; 
   for (let i = 0; i < 48; i++) { const u = MAP.U0 + Rq() * (MAP.U1 - MAP.U0), v = MAP.V0 + Rq() * (MAP.V1 - MAP.V0); o.push(lieAt(u, v), groundHeight(u, v)); } K.pk = pk; return K.p = hkHash(JSON.stringify(o)); }
 function tuftKeepSig(kind, d) { 
-  const K = TUFTK; if (!K.rel) K.rel = [Object.entries(window.__splitN || {}).filter(e => !/^(crew|season|gm-prof|gm-mp)$/.test(e[0])).map(e => e.join()).join() + '|' + Object.keys(window.__laterN || {}).join() , location.search.slice(1).split('&').filter(q => q && !/^(prof|black|prflip|maps|nomaps|cardkeep|nocardkeep|swipe|nine|quickstart|pumpearly|prsettle|lean|lanes|pumphop|nolaneaware|nomapswap|nomapfirst|notilekeep|tuftcheck)\b/.test(q)).sort().join('&') , navigator.userAgent].map(q => hkHash(q)).join('|'); const fp = sigAllOf(CID, HOLE.n, 't');  return 'tk3|' + kind + '|' + (fp ? 'r1.' + fp + K.rel.slice(K.rel.indexOf('|')) : K.rel) + '|' + hkHash(JSON.stringify(d)) + '|' + tuftProbe(); }
+  const K = TUFTK; if (!K.rel) K.rel = [Object.entries(window.__splitN || {}).filter(e => !/^(crew|season|gm-prof|gm-mp)$/.test(e[0])).map(e => e.join()).join() + '|' + Object.keys(window.__laterN || {}).join() , location.search.slice(1).split('&').filter(q => q && !/^(prof|black|prflip|noflickfix|maps|nomaps|cardkeep|nocardkeep|swipe|nine|quickstart|pumpearly|prsettle|lean|lanes|pumphop|nolaneaware|nomapswap|nomapfirst|notilekeep|tuftcheck)\b/.test(q)).sort().join('&') , navigator.userAgent].map(q => hkHash(q)).join('|'); const fp = sigAllOf(CID, HOLE.n, 't');  return 'tk3|' + kind + '|' + (fp ? 'r1.' + fp + K.rel.slice(K.rel.indexOf('|')) : K.rel) + '|' + hkHash(JSON.stringify(d)) + '|' + tuftProbe(); }
 function tuftTick(R) { const t = performance.now(); R.ms += t - Math.max(R.t, Math.min(STEP_T0, t)); R.t = t; } 
 function tuftRng(seed, kind) { 
   const r = rng(seed), R = { f: null, r, n: 0, ms: 0, t: 0, on: false, kind, key: '', sig: '', chk: null }; R.f = () => { if ((++R.n & 63) === 0 && R.on) tuftTick(R); return r(); }; return R; }
