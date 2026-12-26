@@ -54,3 +54,5 @@ To bring it back: `MAPS_OFF = false`, build, and `?maps` / `?astc` work per tab 
 2. `MAPS_OFF = false` on a test link first; reports from the phone and both tablets, first visit and return visit.
 3. Check the `maps sent:` and `ready-made maps:` lines: used > 0, 0 failed, way 0-2.
 4. Then decide on `MAP_READY_ALL`; then the compressor (`?astc`) can be deleted for good.
+
+**v2.92, MR_SWAP (25 Dec):** an opening hole that was painted because its map came late gets the map afterwards, on a quiet home screen, and the painting is freed (`?nomapswap` = off; report: "put in later"). Tested with the ASTC stand-in: six openers, 253 -> about 137 MB on the chip.
