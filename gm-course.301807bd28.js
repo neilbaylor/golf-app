@@ -695,7 +695,7 @@ function tuftProbe() {
   const K = TUFTK, pk = CID + '|' + HOLE.n + '|' + PIN.u + ',' + PIN.v + '|' + (HS && HS.group ? HS.group.uuid : ''); if (K.pk === pk) return K.p; const Rq = rng(977), o = [MAP.U0, MAP.U1, MAP.V0, MAP.V1, GREEN && GREEN.c ? GREEN.c : [PIN.u, PIN.v]]; 
   for (let i = 0; i < 48; i++) { const u = MAP.U0 + Rq() * (MAP.U1 - MAP.U0), v = MAP.V0 + Rq() * (MAP.V1 - MAP.V0); o.push(lieAt(u, v), groundHeight(u, v)); } K.pk = pk; return K.p = hkHash(JSON.stringify(o)); }
 function tuftKeepSig(kind, d) { 
-  const K = TUFTK; if (!K.rel) K.rel = [Object.entries(window.__splitN || {}).filter(e => !/^(crew|season|gm-prof|gm-mp)$/.test(e[0])).map(e => e.join()).join() + '|' + Object.keys(window.__laterN || {}).join() , location.search.slice(1).split('&').filter(q => q && !/^(prof|black|prflip|noflickfix|maps|nomaps|cardkeep|nocardkeep|swipe|nine|quickstart|pumpearly|prsettle|lean|lanes|pumphop|nolaneaware|nomapswap|nomapfirst|notilekeep|tuftcheck)\b/.test(q)).sort().join('&') , navigator.userAgent].map(q => hkHash(q)).join('|'); const fp = sigAllOf(CID, HOLE.n, 't');  return 'tk3|' + kind + '|' + (fp ? 'r1.' + fp + K.rel.slice(K.rel.indexOf('|')) : K.rel) + '|' + hkHash(JSON.stringify(d)) + '|' + tuftProbe(); }
+  const K = TUFTK; if (!K.rel) K.rel = [Object.entries(window.__splitN || {}).filter(e => !/^(crew|season|gm-prof|gm-mp)$/.test(e[0])).map(e => e.join()).join() + '|' + Object.keys(window.__laterN || {}).join() , location.search.slice(1).split('&').filter(q => q && !/^(prof|black|noflickfix|maps|nomaps|cardkeep|nocardkeep|swipe|nine|quickstart|pumpearly|prsettle|lean|lanes|pumphop|nolaneaware|nomapswap|nomapfirst|notilekeep|tuftcheck)\b/.test(q)).sort().join('&') , navigator.userAgent].map(q => hkHash(q)).join('|'); const fp = sigAllOf(CID, HOLE.n, 't');  return 'tk3|' + kind + '|' + (fp ? 'r1.' + fp + K.rel.slice(K.rel.indexOf('|')) : K.rel) + '|' + hkHash(JSON.stringify(d)) + '|' + tuftProbe(); }
 function tuftTick(R) { const t = performance.now(); R.ms += t - Math.max(R.t, Math.min(STEP_T0, t)); R.t = t; } 
 function tuftRng(seed, kind) { 
   const r = rng(seed), R = { f: null, r, n: 0, ms: 0, t: 0, on: false, kind, key: '', sig: '', chk: null }; R.f = () => { if ((++R.n & 63) === 0 && R.on) tuftTick(R); return r(); }; return R; }
@@ -1664,14 +1664,12 @@ function gbIdx(u, X, IX) {
   const v0 = u.v0, i0 = u.i0; for (let i = 0; i < sh.length; i++) if (sh[i] + v0 !== X[i0 + i]) return; g.index.array = sh; }
 function gbList(bm, cam, setF) { 
   const L = bm.gbL, S = L.S, GT = L.GT, warm = !bm.frustumCulled, F = GBQ.fr, PS = GBQ.ps, V = GBQ.v; for (let k = 0; k < GT.length; k++) { const m = GT[k].m; S[k * 3 + 2] = m < 1 ? m : 1; }
-  if (setF && !warm) { PS.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); F.setFromProjectionMatrix(PS); } let k = 0, idx = 0; const nU = warm && GBQ.w1 ? Math.min(1, L.n) : L.n; 
+  if (setF && !warm) { PS.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); F.setFromProjectionMatrix(PS); } let k = 0, idx = 0; const nU = L.n;
   L.sk = 0; if (L.cut && !warm) {  let t = 0; const UI = L.ui; for (let i = 0; i < L.n; i++) { const m = L.U[i].m; if (!m.visible || !F.intersectsObject(m)) continue; const z = V.setFromMatrixPosition(m.matrixWorld).applyMatrix4(PS).z; let j = t++; while (j > 0 && L.z[j - 1] > z) { L.z[j] = L.z[j - 1]; UI[j] = UI[j - 1]; j--; } L.z[j] = z; UI[j] = i; }
     L.idx = 0; for (let i = 0; i < t; i++) k = gbStrips(L.U[UI[i]], F, L, k); L.k = k; L.pass = GBQ.pass; L.cam = cam; return warm; }
   for (let i = 0; i < nU; i++) { const u = L.U[i], m = u.m; let z = 0; if (!warm) { if (!m.visible || !F.intersectsObject(m)) continue; z = V.setFromMatrixPosition(m.matrixWorld).applyMatrix4(PS).z; }
     let j = k++; while (j > 0 && L.z[j - 1] > z) { L.z[j] = L.z[j - 1]; L.c[j] = L.c[j - 1]; L.o[j] = L.o[j - 1]; j--; } L.z[j] = z; L.c[j] = u.ic; L.o[j] = u.ob; idx += u.ic; }
   L.k = k; L.idx = idx; L.pass = GBQ.pass; L.cam = cam; return warm; }
-function cdWarmBig(o, WB) { 
-  if (!o.isMesh || o.isInstancedMesh || o.userData.groundBatch || !o.geometry) return; const g = o.geometry, n = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0; if (n > 6000 && g.drawRange.start === 0 && g.drawRange.count >= n) { WB.push([g, 0, g.drawRange.count]); g.setDrawRange(0, 3); } }
 function gbPre(sc, cam) { 
   GBQ.pass++; if (!GBQ.live.size) return; let f = true; for (const bm of GBQ.live) { let p = bm.parent; while (p && p !== sc) p = p.parent; if (!p) continue; if (!gbList(bm, cam, f)) { bm.visible = bm.gbL.k > 0; f = false; } } } 
 function gbBefore(r, sc, cam) { const L = this.gbL; if (L.pass !== GBQ.pass || L.cam !== cam) gbList(this, cam, true); L.drawn = false; GBQ.cur = L; } 

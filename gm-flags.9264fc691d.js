@@ -103,8 +103,6 @@ const HUD_PAR = true;
 
 
 
-const LEAN_ROUND = false;  
-const LEANS = { park: 0, back: 0, log: [], pill: [] }; 
 const BOOT_ALL = true; 
 const H2_OB = [[59, 136.6], [23.8, 140], [23.8, 144], [23.8, 148], [23.8, 152], [14.5, 156], [-3.9, 160], [2.6, 164], [7.5, 168], [9.4, 172], [9.4, 176], [9.4, 180], [13.0, 184], [16.8, 188], [18.6, 192], [20.5, 196], [27.3, 200], [29.1, 204], [29.1, 208], [33.1, 212], [36.1, 216], [37.0, 220], [37.0, 224], [37.0, 228], [37.0, 232], [50.1, 236], [50.1, 240], [50.1, 244], [50.1, 248], [50.1, 252], [57.5, 256], [59, 260], [59, 264], [59, 268], [59, 272], [59, 276], [59, 280], [59, 284], [59, 288], [59, 292], [59, 296], [59, 300], [59, 304], [59, 308], [60, 311.4], [60, 108.2]]; 
 const OSL_RUNOFF = { ks: .6, flat: 6, out: 16, holes: { 5: { ang: 35, half: 80, ks: .3, out: 24 } } };  
@@ -364,11 +362,9 @@ const DIAL_ZONE = true;
 const GHOST_WARM = true; 
 const TUFT_KEEP = { mb: 12, wait: 1500, check: /[?&]tuftcheck\b/.test(location.search) };  
 const FESC_WARM = true; 
-const CARD_CPU_BOOT = true;  
 const CARD_KEEP = !/[?&]nocardkeep\b/.test(location.search) ? { mb: 80, px: 131072, wait: 400 } : null; 
 const CARD_BOOT = CARD_KEEP ? { late: true } : null;  
 const CARD_CPU = true; 
-const CARD_WORKER = false;   
 const SLICE_FINE = { ms: 3 }; 
 const CD_BACK_SLICE = 200; 
 const READ_APP = 0; 
