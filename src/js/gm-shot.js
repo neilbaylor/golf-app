@@ -1837,6 +1837,10 @@ function groundAt(cx, cy) { const r = RECT.canvas; raycaster.setFromCamera({ x: 
     for (let k = 0; k < 22; k++) { const m = (t0 + t1) / 2; if (above(m)) t0 = m; else t1 = m; } return { u: o.x + d.x * t1, v: -(o.z + d.z * t1) }; }
   let h = TERRAIN_BASE; for (let i = 0; i < 3; i++) { groundPlane.constant = -h; if (!raycaster.ray.intersectPlane(groundPlane, _hit)) return null; h = groundHW(_hit.x, _hit.z); } return { u: _hit.x, v: -_hit.z }; }
 let aimDrag = null, tap = null;
+const AIM_STILL = { after: 600, tap: 300, putt: .5, other: -.17 }; /* AIM_STILL (v3.09, Neil 26 Dec): see tools/patches/v3_09_aim_still.py. after: ms after a skip tap in which a touch does not aim; tap: a touch lifted within this many ms without moving is a tap; putt / other: the cosine of the angle off the current line past which a shot's first tap is ignored (60 / 100 degrees). null = as v3.08 */
+const AIM1 = { k: '', ff: 0, ig: [] }; /* (k: the shot whose first touch has been had; for ?prof: skips, and the taps ignored) */
+function aimStillOn() { return !!AIM_STILL && CID !== 'tut' && !G.drop; }
+function aimOff(x, y) { /* AIM_STILL 2: does a tap here point way off the current line? */ const g = groundAt(x, y); if (!g) return null; const du = g.u - G.ball.u, dv = g.v - G.ball.v, L = Math.hypot(du, dv); if (L < 1) return null; const c = (du * G.dir.u + dv * G.dir.v) / L; return c < (G.mode === 'putt' ? AIM_STILL.putt : AIM_STILL.other) ? Math.round(Math.acos(clamp(c, -1, 1)) * 180 / Math.PI) : null; }
 // drag the target (or a penalty drop) toward a screen edge and the view slides along with you
 const EDGE = { kind: null, x: 0, y: 0 };
 function edgePanStep(dt) {
@@ -1930,13 +1934,17 @@ __SP.$80fa4d13 = () => { canvas.addEventListener('pointerdown', e => {
   if (G.view === 'swing' && G.aimGoal === 0) { // any touch on the course = aim mode, but never from the control strip at the bottom
     if (e.clientY > (RECT.ctrlT || 1e9) - 16 || (RECT.ctrls || []).some(r => e.clientX > r.left - 22 && e.clientX < r.right + 22 && e.clientY > r.top - 22 && e.clientY < r.bottom + 22)) { ptrs.delete(e.pointerId); return; } // the whole control strip (and near-misses) never opens aim view
     tap = null; audioInit(); { const g = groundAt(e.clientX, e.clientY); if (g) { const du = g.u - G.ball.u, dv = g.v - G.ball.v, L = Math.hypot(du, dv); const tu = G.ball.u + G.dir.u * G.D, tv = G.ball.v + G.dir.v * G.D, off = Math.hypot(g.u - tu, g.v - tv); if (TAP_REAIM !== false && L > 3 && (du * G.dir.u + dv * G.dir.v) / L > .35 && off > Math.max(6, G.D * (TAP_REAIM || .18)) && !(TUT_AIM_KEEP && TUT_ON && CID === 'tut')) dragTarget(e); } } /* the tap that opens aim view only re-aims when it lands somewhere clearly away from the current target (ahead of the ball): a tap on or near the usual spot just opens aim view (Neil) */ enterAim(); ptrs.clear(); return; }
+  if (aimStillOn() && G.view === 'aim') { const now = performance.now(); /* AIM_STILL 1: the camera still moving: the touch plays the move out and does nothing else; nor does one just after such a skip */
+    if (G.camTween && G.camTween.t < 1) { if (!(MP_GLIDE_HOLD && app.classList.contains('mp'))) camFF(); G.skipT = now; AIM1.ff++; ptrs.delete(e.pointerId); return; }
+    if (now - (G.skipT || 0) < AIM_STILL.after) { ptrs.delete(e.pointerId); return; } }
   if (G.view === 'aim' && G.aimT > .9) {
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     if (ptrs.size >= 2) { startPinch(); return; }
     // first finger: hold off ~70ms (or until it really moves) in case a second finger is on its way
     audioInit(); aimDrag = 'pending';
     pend = { t: performance.now(), x: e.clientX, y: e.clientY, last: { clientX: e.clientX, clientY: e.clientY }, dir: { ...G.dir }, D: G.D };
-    pend.to = setTimeout(() => { if (aimDrag === 'pending' && ptrs.size === 1) { aimDrag = 'target'; dragTarget(pend.last); } }, 70);
+    if (aimStillOn()) { const k = CID + '|' + HOLE_N + '|' + G.stroke + '|' + G.mode + '|' + G.ball.u.toFixed(2) + ',' + G.ball.v.toFixed(2); if (AIM1.k !== k) { AIM1.k = k; pend.off = aimOff(e.clientX, e.clientY); } } /* AIM_STILL 2: this shot's first touch: is it way off the line? (pend.off: its angle) */
+    pend.to = setTimeout(() => { if (aimDrag === 'pending' && ptrs.size === 1) { if (pend.off != null) { pend.to = setTimeout(() => { if (aimDrag === 'pending' && ptrs.size === 1) { aimDrag = 'target'; dragTarget(pend.last); } }, AIM_STILL.tap - 70); return; } /* AIM_STILL 2: way off the line: only a held press or a drag places it */ aimDrag = 'target'; dragTarget(pend.last); } }, 70);
   }
 });
 };
@@ -1966,7 +1974,7 @@ __SP.$3b377edd = () => { window.addEventListener('pointerup', e => {
   G.ff = false;
   dropPtr(e); $('#mid').classList.remove('grab');
   if (AUTO_PUNCH && (aimDrag === 'target' || (aimDrag === 'pending' && pend)) && ptrs.size === 0) setTimeout(autoPunchDrag, 0); /* AUTO_PUNCH: once the target is let go */
-  if (aimDrag === 'pending' && pend) { clearTimeout(pend.to); if (ptrs.size === 0) { dragTarget(pend.last); aimDrag = null; } return; } // quick tap still places the target
+  if (aimDrag === 'pending' && pend) { clearTimeout(pend.to); if (ptrs.size === 0) { if (pend.off != null) { if (AIM1.ig.length < 20) AIM1.ig.push(CID + ' ' + HOLE_N + ' ' + G.mode + ' ' + pend.off + ' deg'); } /* AIM_STILL 2: the shot's first tap, way off the line: ignored */ else dragTarget(pend.last); aimDrag = null; } return; } // quick tap still places the target
   if (aimDrag) { if (aimDrag !== 'pinchEnd' || ptrs.size === 0) aimDrag = null; return; }
   if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10 && performance.now() - tap.t < 500) { audioInit(); enterAim(); }
   tap = null;
