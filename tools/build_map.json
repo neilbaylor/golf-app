@@ -41,12 +41,12 @@
   "bytes_src": 383148,
   "bytes": 378997
  },
- "gm-course.dc5c4de81b.js": {
+ "gm-course.b6f6f4304e.js": {
   "src": "src/js/gm-course.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 518696,
-  "bytes": 367928
+  "bytes_src": 518856,
+  "bytes": 368007
  },
  "gm-flags.1f56ece4f0.js": {
   "src": "src/js/gm-flags.js",
