@@ -3759,7 +3759,7 @@ const PROG_PIN = true;
 function pinProgs() { for (const p of renderer.info.programs) if (!p.pin508) { p.pin508 = 1; p.usedTimes++; } } 
 const ASYNC_COMPILE = { wait: 4000, only: true }; 
 const GPU_WAIT = { boot: 20000 }; 
-const GPU_PACE = (() => { try { return /Chrome\/|Chromium\//.test(navigator.userAgent) && !/[?&]nopace\b/.test(location.search) ? { mb: 8, slice: 60, wait: 5000, early: true, fence: true } : null; } catch (e) { return null; } })(); 
+const GPU_PACE = (() => { try { return /Chrome\/|Chromium\//.test(navigator.userAgent) ? { mb: 8, slice: 60, wait: 5000, early: true, fence: true } : null; } catch (e) { return null; } })(); 
 const GPQ = { b: 0, tot: 0, s: null, t: 0, wt: 0, n: 0, ms: 0, max: 0, w: 0, wMs: 0, late: 0, dr: 0, drMs: 0, drMax: 0, drLate: 0, fk: 0, ek: 0, ekMs: 0 }; 
 function gpqFence() {  try { const gl = renderer.getContext(); if (!gl.fenceSync || gl.isContextLost() || (GL_RESTORE && GLR.lost)) return null; const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!s) return null; gl.flush(); return { s, g: GL_RESTORE ? GLR.gen : 0 }; } catch (e) { return null; } }
 function gpqPast(f) {  try { if (!f) return true; const gl = renderer.getContext(); if (gl.isContextLost() || (GL_RESTORE && f.g !== GLR.gen)) return true; if (gl.getSyncParameter(f.s, gl.SYNC_STATUS) !== gl.SIGNALED) return false; gl.deleteSync(f.s); return true; } catch (e) { return true; } }

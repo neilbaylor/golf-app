@@ -10,7 +10,7 @@ const QUIT_SETTLE = true;
 const HOME_CLOUDS_PRE = true; 
 const HOME_SWAP_SETTLE = { ms: 500 }; 
 const AHEAD_ALL = false;  
-const ORDER_NEXT = !/[?&]noorder\b/.test(location.search); 
+const ORDER_NEXT = true;  
 const AHEAD_GPU = true; 
 const TERR_ROW1 = true; 
 const SWAP_SETTLE = { ms: 4000 }; 
@@ -373,14 +373,14 @@ const PR_SOONER = .25;
 const FPS_CAP = null;   
 const SCALE_BACKOFF = { w0: 8000, max: 60000, fail: 20000, stable: 60000, after: 30000, heavy: true, hole: false }; 
 const SCALE_CEIL = { tries: 2, retry: 600000 }; 
-const PR_HOLD = /[?&]noprhold\b/.test(location.search) ? null : { base: 180000, max: 1800000, forget: 43200000, up: 20000, down: 60000, ok: 60000, lf: .2, vis: 3000, back: 1500, gap: 38000 }; 
+const PR_HOLD = { base: 180000, max: 1800000, forget: 43200000, up: 20000, down: 60000, ok: 60000, lf: .2, vis: 3000, back: 1500, gap: 38000 }; 
 const PRH = { on: false, f: {}, lv: 0, at: 0, low: 0, S: 0, sT: 0, sAt: 0, sWhy: '', q: 0, real: 0, menu: null, dn: null, lf: null, undo: null, offAt: -1e9, n: { up: 0, fail: 0, off: 0, ok: 0, undo: 0 } }; 
 function prhInit() { const P = PRH; P.on = true; P.S = PR_SAVED ? Math.min(GLMAX, Math.max(.75, PR_SAVED)) : GLMAX;
   try { const o = JSON.parse(localStorage.getItem('tp_prh') || 'null'); if (o && o.f) for (const k in o.f) { const r = o.f[k]; if (r && r[0] > 0 && Date.now() - r[1] < PR_HOLD.forget) P.f[k] = { n: r[0], t: r[1] }; } if (o && o.s && o.s[0] === P.S) { P.sT = o.s[1] || 0; P.sWhy = o.s[2] || ''; } } catch (e) {}
   try { document.addEventListener('visibilitychange', () => { try { prhVis(); } catch (e) {} }); } catch (e) {} }
 function prhPut() { try { const P = PRH, f = {}; for (const k in P.f) f[k] = [P.f[k].n, P.f[k].t]; localStorage.setItem('tp_prh', JSON.stringify({ f, s: [P.S, P.sT, P.sWhy] })); } catch (e) {} }
 function prhSave(lv, why) { const P = PRH; if (!PR_REMEMBER || P.S === lv) return; P.S = lv; P.sT = Date.now(); P.sAt = performance.now(); P.sWhy = why; try { localStorage.setItem('tp_pr', String(lv)); } catch (e) {} prhPut(); } 
-const PR_ALIGN = !/[?&]nopralign\b/.test(location.search); 
+const PR_ALIGN = true;  
 function prhClear() { SC.hist.length = 0; if (SC.ownH) SC.ownH.length = 0; if (SC.vH) SC.vH.length = 0; }
 function prhTick(now, ft) { const P = PRH, K = PR_HOLD; if (!P.on) prhInit(); 
   const home = !!MENU.on; if (home !== P.menu) { P.menu = home; P.lv = 0; if (home) { prhClear(); P.q = now + K.back; } } 

@@ -1,5 +1,5 @@
 'use strict'; 
-const SHADOW_PLAIN = !/[?&]shadowhatch\b/.test(location.search); 
+const SHADOW_PLAIN = true;  
 const CADDIE_FAST = true; 
 const CADDIE_FAST2 = true; 
 const CADDIE_FREE = { k: .8 }; 
@@ -26,7 +26,7 @@ let DL_LATER = false;
 __SP.$9c9652a9 = () => { if (STRIKE_FAST) try { (0).toLocaleString(); } catch (e) {}
 }; 
 const HUD_FAST3 = true; 
-let LS_LATER = false, HUD_LATER = false; const SWIPE2 = /[?&]noswipe2\b/.test(location.search) ? null : { hud: 1600 };  const HUDQ = { ok: false, ui: false, hud: false, later: true, at: 0, run: false, n: { def: 0, real: 0, quiet: 0, press: 0, play: 0, now: 0 } };  function hudDefer(k) {  if (!SWIPE2 || !SWIPE2.hud || !HUDQ.ok || HUDQ.run || !MENU.on || INTRO.on || BOOT_HOLD) return false; const c = app.classList; if (!c.contains('atHome')) return false; if (k === 'hud') { if (G.lie !== 'tee' || G.mode !== 'full' || G.view === 'flight' || c.contains('putting') || c.contains('onGreen') || c.contains('shortgame') || c.contains('nocurve') || c.contains('hasMode') || shortGame() || noCurve()) return false; HUDQ.later = (HUDQ.hud ? HUDQ.later : true) && HUD_LATER; } HUDQ[k] = true; HUDQ.at = performance.now(); HUDQ.n.def++; return true; } function hudFlush(why) {  if (!HUDQ.ui && !HUDQ.hud) return; const held = HUDQ.hud && CADDIE_FAST2 && HUD_HOLD > 0; if (held && !HUDQ.ui) return; if (held && why !== 'play' && why !== 'now') return; HUDQ.run = true; const l0 = HUD_LATER; try { if (HUDQ.ui) { HUDQ.ui = false; holeUI(); } if (HUDQ.hud && !held) { HUDQ.hud = false; HUD_LATER = HUDQ.later; updateHUD(); } } catch (e) { console.error(e); } finally { HUD_LATER = l0; HUDQ.run = false; } HUDQ.n[why]++; } 
+let LS_LATER = false, HUD_LATER = false; const SWIPE2 = { hud: 1600 };   const HUDQ = { ok: false, ui: false, hud: false, later: true, at: 0, run: false, n: { def: 0, real: 0, quiet: 0, press: 0, play: 0, now: 0 } };  function hudDefer(k) {  if (!SWIPE2 || !SWIPE2.hud || !HUDQ.ok || HUDQ.run || !MENU.on || INTRO.on || BOOT_HOLD) return false; const c = app.classList; if (!c.contains('atHome')) return false; if (k === 'hud') { if (G.lie !== 'tee' || G.mode !== 'full' || G.view === 'flight' || c.contains('putting') || c.contains('onGreen') || c.contains('shortgame') || c.contains('nocurve') || c.contains('hasMode') || shortGame() || noCurve()) return false; HUDQ.later = (HUDQ.hud ? HUDQ.later : true) && HUD_LATER; } HUDQ[k] = true; HUDQ.at = performance.now(); HUDQ.n.def++; return true; } function hudFlush(why) {  if (!HUDQ.ui && !HUDQ.hud) return; const held = HUDQ.hud && CADDIE_FAST2 && HUD_HOLD > 0; if (held && !HUDQ.ui) return; if (held && why !== 'play' && why !== 'now') return; HUDQ.run = true; const l0 = HUD_LATER; try { if (HUDQ.ui) { HUDQ.ui = false; holeUI(); } if (HUDQ.hud && !held) { HUDQ.hud = false; HUD_LATER = HUDQ.later; updateHUD(); } } catch (e) { console.error(e); } finally { HUD_LATER = l0; HUDQ.run = false; } HUDQ.n[why]++; } 
 const CARD_FAST = true; 
 const PRE_WAIT = true; 
 const sayPre = f => { if (PRE_WAIT && CJ.g) { CJ.after = f; return; } f(); }; 
@@ -48,9 +48,9 @@ __SP.$48125821 = () => { if (!HAS_CLASS) try { const N = t => t.replace(/\s+/g, 
 }; 
 const TEXT_DATA = true; 
 function setTxt(el, v) { const t = String(v), c = el.firstChild; if (TEXT_DATA && t && c && c.nodeType === 3 && !c.nextSibling) { if (c.data !== t) c.data = t; } else el.textContent = t; } 
-const BUBBLE_FIT = /[?&]nobubblefit\b/.test(location.search) ? null : { min: 16, pad: 1 }; 
-const BUBBLE_COPY = !/[?&]nobubblecopy\b/.test(location.search); 
-const BUBBLE_STILL = !!BUBBLE_FIT && !/[?&]nobubblestill\b/.test(location.search); 
+const BUBBLE_FIT = { min: 16, pad: 1 };  
+const BUBBLE_COPY = true;  
+const BUBBLE_STILL = !!BUBBLE_FIT;  
 const BUBBLE_FIXED = true; 
 const BUB_RENEW = true; 
 const BUB_WK_OLD = true; 
@@ -103,7 +103,7 @@ const HUD_PAR = true;
 
 
 
-const LEAN_ROUND = /[?&]lean\b/.test(location.search) ? { pill: 24 } : false; 
+const LEAN_ROUND = false;  
 const LEANS = { park: 0, back: 0, log: [], pill: [] }; 
 const BOOT_ALL = true; 
 const H2_OB = [[59, 136.6], [23.8, 140], [23.8, 144], [23.8, 148], [23.8, 152], [14.5, 156], [-3.9, 160], [2.6, 164], [7.5, 168], [9.4, 172], [9.4, 176], [9.4, 180], [13.0, 184], [16.8, 188], [18.6, 192], [20.5, 196], [27.3, 200], [29.1, 204], [29.1, 208], [33.1, 212], [36.1, 216], [37.0, 220], [37.0, 224], [37.0, 228], [37.0, 232], [50.1, 236], [50.1, 240], [50.1, 244], [50.1, 248], [50.1, 252], [57.5, 256], [59, 260], [59, 264], [59, 268], [59, 272], [59, 276], [59, 280], [59, 284], [59, 288], [59, 292], [59, 296], [59, 300], [59, 304], [59, 308], [60, 311.4], [60, 108.2]]; 
@@ -280,7 +280,7 @@ const CD_BLOW = { mph: r => Math.round(8.5 + 13 * Math.pow(r, 1.6)), walk: { ste
 const HOLE_KEEP = { ms: 6000, gap: 1500 }; 
 const MAPC_QUICK = true; 
 const BOOTW = { n: 0, ms: 0, gpu: 0, t: 0, max: 0 }; 
-const BOOT_LINE = (() => { try { return !/[?&]nobootline\b/.test(location.search); } catch (e) { return true; } })(); 
+const BOOT_LINE = true;  
 const PUMP_HOP = (() => { try { return /[?&]pumphop\b/.test(location.search); } catch (e) { return false; } })(); 
 const BLN = { j: {}, p: [], hk: [], fd: null, kf: null, mc: null, mf: null, pump: { n: 0, ms: 0, max: 0, first: 0, in: 0, end: 0, hop: false, g0n: 0, g0: 0, g0x: 0, gin: 0, gi: 0 } }; 
 function blHere(cid) {  try { if (!(window.__late && window.__late[cid])) return true; return cid === 'augusta' ? typeof AUG_HOLES !== 'undefined' : cid === 'osler' ? typeof OSLER_HOLES !== 'undefined' : cid === 'riviera' ? typeof RIV_HOLES !== 'undefined' : cid === 'pinevalley' ? typeof PV_HOLES !== 'undefined' : cid === 'countydown' ? typeof CD_HOLES !== 'undefined' : true; } catch (e) { return true; } }
@@ -314,7 +314,7 @@ function hkFlush() { const go = () => { const e = HK.w.entries().next(); if (e.d
     try { if (cid === 'bush') { const c = w.v.cv, o = new OffscreenCanvas(c.width, c.height), x = o.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0); w.v = { px: x.getImageData(0, 0, c.width, c.height).data }; } else if (!w.v.ht || !w.v.rw || !w.v.rd || w.n !== NINE.first(cid)) return;
       const rq = indexedDB.open('tp-hole', 1); rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains('h')) rq.result.createObjectStore('h'); }; rq.onsuccess = () => { const db = rq.result; try { const t = db.transaction(['h'], 'readwrite'); t.objectStore('h').put(Object.assign({ c: cid, n: w.n, sig: hkSigOf(cid, w.n, 'h') }, w.v), cid); t.onabort = t.onerror = () => db.close(); t.oncomplete = () => { db.close(); if (cid !== 'bush') { KEEPV.cur.hk++; KEEPV.save(); } };  } catch (x) { db.close(); } }; } catch (x) {} };
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }
-const UNPACK = /[?&]nounpack\b/.test(location.search) ? null : { ms: 3, n: 12, max: 2.5e6 }; 
+const UNPACK = { ms: 3, n: 12, max: 2.5e6 };  
 const UNP = { m: new Map(), cur: null, by: 0, st: { hit: 0, made: 0, saved: 0, f: 0, fk: '', w: 0, wk: '', ev: 0, peak: 0 } }; 
 const unpDue = () => !!UNP.cur && performance.now() - UNP.cur.t0 > UNPACK.ms; 
 const unpNow = () => UNP.cur ? UNP.cur.acc + performance.now() - UNP.cur.t0 : performance.now(); 
@@ -326,7 +326,7 @@ function unpAdd(e, by) {  e.by += by; UNP.by += by; if (UNP.cur) UNP.cur.made++;
 function unpHit(ms) { UNP.st.saved += ms || 0; if (UNP.cur) UNP.cur.hit++; }
 function* unpMapG(A, f) { const O = []; for (let i = 0; i < A.length; i++) { if (i && unpDue()) yield; O.push(f(A[i], i)); } return O; } 
 function unpWhy() { const S = UNP.st, f1 = x => (Math.round(x * 10) / 10).toFixed(1); return 'derived hole data (UNPACK): ' + S.hit + ' holes reused from this visit / ' + S.made + ' worked out, about ' + Math.round(S.saved) + ' ms saved; worst first slice ' + f1(S.f) + ' ms' + (S.fk ? ' (' + S.fk + ')' : '') + ', worst slice ' + f1(S.w) + ' ms' + (S.wk ? ' (' + S.wk + ')' : '') + '; kept now: ' + UNP.m.size + ' holes, ' + Math.round(UNP.by / 1024) + ' KB (most ' + Math.round(S.peak / 1024) + ' KB, ' + S.ev + ' dropped)'; }
-const READ_KEEP = /[?&]noreadkeep\b/.test(location.search) ? null : { wait: 2500, max: 3e6 }; 
+const READ_KEEP = { wait: 2500, max: 3e6 };  
 const RDK = { db: null, bad: false, full: false, open: 0, q: [], got: new Map(), w: [], wt: 0, cur: null, ua: '', why: '', log: [], st: { ask: 0, hit: 0, hitMs: 0, was: 0, made: 0, madeMs: 0, hk: 0, off: 0, late: 0, none: 0, old: 0, bad: 0, put: 0, by: 0, err: 0 } }; 
 function rdkSig(cid, n) { const s = hkSigOf(cid, n, 'r'); return (s === hkSig() ? s + '|' + Object.values(window.__later || {}).join() : s) + '|' + (RDK.ua || (RDK.ua = hkHash(navigator.userAgent))); } 
 function rdkOk(r) { return !!r && Array.isArray(r.a) && r.a.length === 4 && r.a[0] instanceof Float32Array && r.a[1] instanceof Float32Array && r.a[2] instanceof Float32Array && r.a[3] instanceof Uint8Array && Array.isArray(r.s) && r.s.length === 2 && r.s.every(x => x instanceof Float32Array && x.length % 6 === 0); }
@@ -351,7 +351,7 @@ function rdkIdle() { const K = RDK, go = () => { K.wt = 0; const w = K.w[0]; if 
     rdkDb(db => { if (!db) { K.wt = 0; K.w = []; return; } try { w.rec.sum = rdkSum(w.rec); const tx = db.transaction(['r'], 'readwrite'); tx.objectStore('r').put(w.rec, w.key); tx.oncomplete = () => { K.wt = 0; K.st.put++; K.st.by += w.by; next(); }; tx.onabort = tx.onerror = () => no('write refused (storage full?)'); } catch (x) { no('write failed'); } }); };
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 0); }
 function rdkWhy() { const S = RDK.st, r = Math.round; 
-  return `\nputt-read grids kept (READ_KEEP; ?noreadkeep = off): ${S.hit} reused (${S.rel || 0} of them worked out under an EARLIER release) in ${r(S.hitMs)} ms (working them out took ${r(S.was)} ms here: ${r(S.was - S.hitMs)} ms saved), ${S.made} worked out in ${r(S.madeMs)} ms, ${S.off} didn't match, ${S.hk} opening holes' from the hole numbers · not reused: ${S.none} not on the device, ${S.old} ${sigAllN('r') ? "with another fingerprint (the hole's grid changed in a release, kept before v2.80, or another browser)" : 'from another release or browser'}, ${S.late} not back in time, ${S.bad} unreadable · written now: ${S.put} (${r(S.by / 1024)} KB)${RDK.w.length ? ', ' + RDK.w.length + ' waiting' : ''}${RDK.why ? ' · store: ' + RDK.why : ''} · signed ${sigAllN('r') ? 'per hole by the result (SIG_ALL: ' + sigAllN('r') + " holes' fingerprints in this release; ?nosigall = by the build)" : SIG_ALL ? 'by the build (this release has no per-hole fingerprints: tools/hk_sig.js was not run)' : 'by the build (?nosigall)'}${RDK.log.length ? '\n  each (ms of script): ' + RDK.log.join(' · ') : ''}`; }
+  return `\nputt-read grids kept (READ_KEEP): ${S.hit} reused (${S.rel || 0} of them worked out under an EARLIER release) in ${r(S.hitMs)} ms (working them out took ${r(S.was)} ms here: ${r(S.was - S.hitMs)} ms saved), ${S.made} worked out in ${r(S.madeMs)} ms, ${S.off} didn't match, ${S.hk} opening holes' from the hole numbers · not reused: ${S.none} not on the device, ${S.old} ${sigAllN('r') ? "with another fingerprint (the hole's grid changed in a release, kept before v2.80, or another browser)" : 'from another release or browser'}, ${S.late} not back in time, ${S.bad} unreadable · written now: ${S.put} (${r(S.by / 1024)} KB)${RDK.w.length ? ', ' + RDK.w.length + ' waiting' : ''}${RDK.why ? ' · store: ' + RDK.why : ''} · signed ${sigAllN('r') ? 'per hole by the result (SIG_ALL: ' + sigAllN('r') + " holes' fingerprints in this release; ?nosigall = by the build)" : SIG_ALL ? 'by the build (this release has no per-hole fingerprints: tools/hk_sig.js was not run)' : 'by the build (?nosigall)'}${RDK.log.length ? '\n  each (ms of script): ' + RDK.log.join(' · ') : ''}`; }
 const MAP_READY_ALL = true; 
 const MAPS_OFF = false;  const ASTC_OFF = true;  
 const MAP_READY = (() => { try { if (MAPS_OFF) { sessionStorage.removeItem('tp_maps'); sessionStorage.removeItem('tp_astc'); return false; } if (/[?&]nomaps\b/.test(location.search)) { sessionStorage.removeItem('tp_maps'); return false; } if (/[?&]maps\b/.test(location.search)) sessionStorage.setItem('tp_maps', '1'); return MAP_READY_ALL || sessionStorage.getItem('tp_maps') === '1'; } catch (e) { return MAP_READY_ALL; } })() ? { wait: 20000, boot: 2000, mb: 300, home: true  } : null;   
@@ -362,13 +362,13 @@ const PLAY_REDEAL = true;
 const QUICK_WARM = { n: 10 }; 
 const DIAL_ZONE = true; 
 const GHOST_WARM = true; 
-const TUFT_KEEP = /[?&]notuftkeep\b/.test(location.search) ? null : { mb: 12, wait: 1500, check: /[?&]tuftcheck\b/.test(location.search) }; 
+const TUFT_KEEP = { mb: 12, wait: 1500, check: /[?&]tuftcheck\b/.test(location.search) };  
 const FESC_WARM = true; 
-const CARD_CPU_BOOT = !/[?&]cardgpu\b/.test(location.search); 
+const CARD_CPU_BOOT = true;  
 const CARD_KEEP = !/[?&]nocardkeep\b/.test(location.search) ? { mb: 80, px: 131072, wait: 400 } : null; 
-const CARD_BOOT = CARD_KEEP && !/[?&]nocardboot\b/.test(location.search) ? { late: !/[?&]cardnolate\b/.test(location.search) } : null; 
+const CARD_BOOT = CARD_KEEP ? { late: true } : null;  
 const CARD_CPU = true; 
-const CARD_WORKER = /[?&]cardworker\b/.test(location.search);  
+const CARD_WORKER = false;   
 const SLICE_FINE = { ms: 3 }; 
 const CD_BACK_SLICE = 200; 
 const READ_APP = 0; 

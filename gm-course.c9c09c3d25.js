@@ -618,7 +618,7 @@ function bandHatch(g, d) {
 
 
 
-__SP.ROUGH_WORKER = () => (!/[?&]rw=0/.test(location.search)); 
+__SP.ROUGH_WORKER = () => (true);  
 let TW_STEP = false; 
 let BUILD_SYNC = false; 
 function roughDraw(g, P) { 
@@ -720,7 +720,7 @@ function tuftKeepWrite() {
 function tuftKeepTrim(db) { try { const K = TUFTK, tx = db.transaction(['d', 'i'], 'readwrite'), I = tx.objectStore('i'), a = I.getAll(), b = I.getAllKeys(); b.onsuccess = () => { const L = b.result.map((k, i) => ({ k, n: a.result[i] && a.result[i].n || 0, t: a.result[i] && a.result[i].t || 0 })).sort((x, y) => x.t - y.t); let sum = L.reduce((s, r) => s + r.n, 0), cnt = L.length; for (const r of L) { if (sum <= TUFT_KEEP.mb * 1048576) break; tx.objectStore('d').delete(r.k); I.delete(r.k); sum -= r.n; cnt--; K.st.cut++; } K.sum = sum; K.cnt = cnt; }; } catch (e) {} }
 function tuftKeepWhy() { 
   const K = TUFTK, S = K.st, r = x => Math.round(x), rd = S.read.slice().sort((a, b) => a - b), kb = x => (x / 1024).toFixed(0) + ' KB', kn = { fes: 'fescue', pin: 'pine straw', ruf: 'rough', str: 'marram' };
-  return `\ntuft placements kept (TUFT_KEEP${TUFT_KEEP.check ? ', ?tuftcheck: worked out anyway and compared' : ''}; ?notuftkeep = off): ${S.hit} reused in ${r(S.hitMs)} ms (working them out took ${r(S.was)} ms on this device: ${r(S.was - S.hitMs)} ms saved; ${kb(S.hitB)} read), ${S.made} worked out in ${r(S.madeMs)} ms · by kind (reused / worked out / ms saved / ms worked out): ${Object.keys(S.kinds).map(k => `${kn[k] || k} ${S.kinds[k][0]} / ${S.kinds[k][1]} / ${r(S.kinds[k][2] - S.kinds[k][3])} / ${r(S.kinds[k][4])}`).join(', ') || '-'} · holes asked for ${S.ask}${rd.length ? `, read in ${rd[0]}-${rd[rd.length - 1]} ms` : ''} · not reused: ${S.miss} none kept, ${S.late} not back in time${S.lateK.length ? ' (' + S.lateK.join('; ') + ')' : ''}, ${S.old} another fingerprint (mismatched: worked out again and kept${S.oldBy ? '; what changed: ' + Object.entries(S.oldBy).map(e => e[0] + ' ' + e[1]).join(', ') : ''}), ${S.off} built without asking, ${S.bad} errors${TUFT_KEEP.check ? ` · compared with what was kept: ${S.same} the same, ${S.diff} DIFFERENT${S.diffK.length ? ' (' + S.diffK.join('; ') + ')' : ''}` : ''} · written ${S.put} holes (${kb(S.putB)}), kept now ${K.sum < 0 ? '?' : K.cnt + ' holes, ' + kb(K.sum)} of ${TUFT_KEEP.mb} MB, dropped for room ${S.cut}${K.bad ? ' · STORE OFF: ' + K.why : K.full ? ' · STORE FULL: ' + K.why : K.why ? ' · ' + K.why : ''}`; }
+  return `\ntuft placements kept (TUFT_KEEP${TUFT_KEEP.check ? ', ?tuftcheck: worked out anyway and compared' : ''}): ${S.hit} reused in ${r(S.hitMs)} ms (working them out took ${r(S.was)} ms on this device: ${r(S.was - S.hitMs)} ms saved; ${kb(S.hitB)} read), ${S.made} worked out in ${r(S.madeMs)} ms · by kind (reused / worked out / ms saved / ms worked out): ${Object.keys(S.kinds).map(k => `${kn[k] || k} ${S.kinds[k][0]} / ${S.kinds[k][1]} / ${r(S.kinds[k][2] - S.kinds[k][3])} / ${r(S.kinds[k][4])}`).join(', ') || '-'} · holes asked for ${S.ask}${rd.length ? `, read in ${rd[0]}-${rd[rd.length - 1]} ms` : ''} · not reused: ${S.miss} none kept, ${S.late} not back in time${S.lateK.length ? ' (' + S.lateK.join('; ') + ')' : ''}, ${S.old} another fingerprint (mismatched: worked out again and kept${S.oldBy ? '; what changed: ' + Object.entries(S.oldBy).map(e => e[0] + ' ' + e[1]).join(', ') : ''}), ${S.off} built without asking, ${S.bad} errors${TUFT_KEEP.check ? ` · compared with what was kept: ${S.same} the same, ${S.diff} DIFFERENT${S.diffK.length ? ' (' + S.diffK.join('; ') + ')' : ''}` : ''} · written ${S.put} holes (${kb(S.putB)}), kept now ${K.sum < 0 ? '?' : K.cnt + ' holes, ' + kb(K.sum)} of ${TUFT_KEEP.mb} MB, dropped for room ${S.cut}${K.bad ? ' · STORE OFF: ' + K.why : K.full ? ' · STORE FULL: ' + K.why : K.why ? ' · ' + K.why : ''}`; }
 const FESCUE_TILE = {}; 
 function fescueTile(g) { 
   tileKept('fescue', FESCUE_TILE); const had = FESCUE_TILE.t; if (had && !(had.x.isContextLost && had.x.isContextLost())) return g.createPattern(had.c, 'repeat');
@@ -1617,7 +1617,7 @@ const HLOOK = { on: null, set(on) { if (!HOME_LOOK) return; if (on) { scene.fog.
   const t = COURSE_TINT && COURSE_TINT[TINT.cid]; scene.fog.color.set(on ? HOME_LOOK.fog : (t ? t.fog : 0xece9dc)); hemiL.color.set(on ? HOME_LOOK.hemi : 0xfff3dc); sun.color.set(on ? HOME_LOOK.sun : 0xffe4b8); sun.intensity = on ? HOME_LOOK.si : 1;
   try { document.documentElement.classList.toggle('hlook', on); } catch (e) {} } };
 const GB_DEFAULT = true; 
-const GROUND_BATCH = /[?&]gb=0\b/.test(location.search) ? false : (GB_DEFAULT || /[?&]gb\b/.test(location.search)) ? { multi: !/[?&]gb=loop\b/.test(location.search), slots: 32, maxV: 65535 } : false; 
+const GROUND_BATCH = GB_DEFAULT ? { multi: true, slots: 32, maxV: 65535 } : false;  
 const GB_VS = ['uniform vec3 gbT[32]; attribute float gbI; ', 'float mo=morph; if(mo<0.0){ vec3 gq=gbT[int(gbI)]; p0.xy+=gq.xy; mo=gq.z; } if(mo<0.9999) p0.z=mix(hc,position.z,mo);']; 
 const GBQ = { cur: null, gl: null, md: null, o: null, fr: null, ps: null, v: null, live: new Set(), pass: 0, sk: 0  }; 
 const GROUND_CULL = true; 
@@ -2305,7 +2305,7 @@ function mgSet(s) { const M = s.mm, im = M.instanceMatrix.array, ic = M.instance
     a.updateRange.count = -1; if (c) c.updateRange.count = -1; e.va = a.version; e.vc = c ? c.version : -1; e.n = n; e.off = off; off += n; o.visible = false; } 
   M.count = off; M.visible = off > 0; if (hi >= lo) { instR(M.instanceMatrix, lo, hi, 16); if (ic) instR(M.instanceColor, lo, hi, 3); } }
 const TB_DEFAULT = true;  
-const TREE_BATCH = /[?&]tb=0\b/.test(location.search) ? false : (TB_DEFAULT || /[?&]tb\b/.test(location.search)) ? { multi: !/[?&]tb=loop\b/.test(location.search) } : false; 
+const TREE_BATCH = TB_DEFAULT ? { multi: true } : false;  
 const TB_UP_MERGE = { gap: 64 }; 
 const TBQ = { cur: null, gl: null, md: null, o: null, max: 64, up: 0, upN: 0 }; 
 const TB_MAT = { MeshToonMaterial: 1, MeshLambertMaterial: 1, MeshBasicMaterial: 0 }; 
