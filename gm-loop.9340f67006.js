@@ -349,7 +349,7 @@ __SP.$c7acc42e = () => { if (BOOT_AHEAD_HOLD && !ROUND.auto && CID !== 'tut') BO
 };
  __SP.$3d4db503 = () => { HOLESYS.boot();
 };
-__SP.$89459918 = () => { BMARK('builds done');
+__SP.$89459918 = () => { BMARK('builds done'); mrLookWarm(); 
 }; 
 __SP.$921190eb = () => { WIND.hole(HOLE_N);
 };
