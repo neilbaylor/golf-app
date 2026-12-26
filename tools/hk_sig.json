@@ -1,5 +1,5 @@
 {
- "src": "1d86dbc3341ff0edf6c4",
+ "src": "2e75d4746ea4fc62871e",
  "sig": {
   "augusta-1": {
    "h": "a6b3b6bcddfb",
@@ -79,12 +79,12 @@
  },
  "inp": {
   "r": {
-   "augusta": "c209aa35ee83",
-   "hunt": "8364c71bf6fc",
-   "osler": "44a7d16c7df1",
-   "riviera": "0172d953e484",
-   "pinevalley": "0ba920c02acc",
-   "countydown": "f36a1a797c41"
+   "augusta": "24a934b7a84e",
+   "hunt": "3d573c3e9c0c",
+   "osler": "b93080bd9f50",
+   "riviera": "cbeae7d6aa79",
+   "pinevalley": "9bb221053583",
+   "countydown": "df1be84f2cd3"
   }
  }
 }
