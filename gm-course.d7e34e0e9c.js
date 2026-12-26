@@ -804,12 +804,12 @@ function pitAdd(B, mx, my, x, y, rx, ry, rot) { if (B.pit) { B.pit(mx, my, x, y,
 const MAP_FB_SLICE = { ms: 8 }; 
 const MAP_WORKER = true; 
 function mapcKeyOf(ns, W, H, M, Q, S, imgH) { 
-  const OL = new Int8Array(64).fill(-1), OPL = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 2, 5: 2, 6: 4, 7: 6, 8: 8, 9: 4, 10: 0, 11: 1, 12: 0, 13: 1, 14: 0, 15: 1, 16: 4, 17: 2, 18: 1, 19: 6, 21: 6, 30: 1, 31: 1, 32: 1, 33: 1, 34: 1, 35: 1, 36: 1, 37: 1, 38: 1, 39: 1, 40: 1, 41: 1, 50: 7, 51: 5, 52: 3, 53: 3, 54: 1, 55: 3, 56: 3, 57: 1, 58: 8, 60: 1 }; for (const k in OPL) OL[k] = 1 + OPL[k]; 
+  const OL = new Int8Array(64).fill(-1), OPL = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 2, 5: 2, 6: 4, 7: 6, 8: 8, 9: 4, 10: 0, 11: 1, 12: 0, 13: 1, 14: 0, 15: 1, 16: 4, 17: 2, 18: 1, 19: 6, 21: 6, 30: 1, 31: 1, 32: 1, 33: 1, 34: 1, 35: 1, 36: 1, 37: 1, 38: 1, 39: 1, 40: 1, 41: 1, 50: 7, 51: 5, 52: 3, 53: 3, 54: 1, 55: 3, 56: 3, 57: 1, 58: 8, 60: 1, 61: 0  }; for (const k in OPL) OL[k] = 1 + OPL[k]; 
   const len = (n, i) => { const op = n[i]; return op === 20 ? 2 + n[i + 1] : op >= 0 && op < 64 && op === (op | 0) ? OL[op] : -1; };
   let mq = -1, mi = -1, nS = 0, pre = false, depth = 0, dirty = false, styled = true, after = false;
   for (let q = 0; q < Q.length; q++) { const n = Q[q], L = n.length; let i = 0;
     while (i < L) { const op = n[i], l = len(n, i); if (l < 0) return null;
-      if (!after) { if (op === 60) { after = true; mq = q; mi = i; nS = n[i + 1]; pre = depth === 0 && !dirty; styled = false; } else if (op === 0) depth++; else if (op === 1) depth--; else if (depth === 0 && (op === 14 || op === 15 || op === 17 || op === 18 || op === 19 || op === 38 || op === 39)) dirty = true; }
+      if (!after) { if (op === 60) { after = true; mq = q; mi = i; nS = n[i + 1]; pre = depth === 0 && !dirty; styled = false; } else if (op === 0) depth++; else if (op === 1) depth--; else if (depth === 0 && (op === 14 || op === 15 || op === 61 || op === 17 || op === 18 || op === 19 || op === 38 || op === 39)) dirty = true; }
       else if (op === 30) styled = true; else if (op === 10 || op === 16) { if (!styled) pre = false; } else if (!(op >= 2 && op <= 9) && op !== 21) pre = false;
       i += l; }
     if (i !== L) return null; }
@@ -832,7 +832,7 @@ function clipPlan(n, W, H, S, CF, C) {
   const G = [], st = [], N = n.length; let i = 0, tr = C ? C.tr : 0, p = -1, y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9, lw = 1, act = null, solid = false, base = !C, by0 = 0, opq = C ? C.opq : true;
   const add = (x, y, r) => { if (x - r < x0) x0 = x - r; if (x + r > x1) x1 = x + r; if (y - r < y0) y0 = y - r; if (y + r > y1) y1 = y + r; };
   while (i < N) { const o = n[i], l = 1 + (o === 20 ? 1 + n[i + 1] : OL[o]);
-    if (base && ((o >= 10 && o <= 15) || (o >= 17 && o <= 19) || o === 38 || o === 39)) base = false; 
+    if (base && ((o >= 10 && o <= 15) || o === 61 || (o >= 17 && o <= 19) || o === 38 || o === 39)) base = false; 
     switch (o) {
       case 0: st.push([tr, lw, null]); break;
       case 1: { const s = st.pop(); if (s) { tr = s[0]; lw = s[1]; if (s[2]) { act = null; if (s[2].ok) { s[2].e = i; G.push(s[2]); } } } break; }
@@ -841,7 +841,7 @@ function clipPlan(n, W, H, S, CF, C) {
       case 7: add(n[i + 1], n[i + 2], n[i + 3]); break; case 8: add(n[i + 1], n[i + 2], Math.max(n[i + 3], n[i + 4])); break; case 9: add(n[i + 1], n[i + 2], 0); add(n[i + 1] + n[i + 3], n[i + 2] + n[i + 4], 0); break;
       case 17: case 18: case 19: tr = 1; break; case 30: solid = /^#[0-9a-f]{6}$/i.test(S[n[i + 1]]); break; case 31: solid = false; break; case 34: lw = n[i + 1]; break;
       case 39: if (/^(copy|xor|destination|source-(in|out))/.test(S[n[i + 1]])) opq = false; break;
-      case 14: case 15: { if (act) { act.ok = 0; break; } const s = st[st.length - 1]; if (!s) break; if (o === 15 || tr || p < 0 || x1 < x0) { s[2] = act = { ok: 0 }; break; } 
+      case 14: case 15: case 61:  { if (act) { act.ok = 0; break; } const s = st[st.length - 1]; if (!s) break; if (o === 15 || o === 61 || tr || p < 0 || x1 < x0) { s[2] = act = { ok: 0 }; break; } 
         const bx = Math.max(0, Math.floor(x0) - 2), by = Math.max(0, Math.floor(y0) - 2), bw = Math.min(W, Math.ceil(x1) + 2) - bx, bh = Math.min(H, Math.ceil(y1) + 2) - by; s[2] = act = { ok: bw > 0 && bh > 0 ? 1 : 0, p, c: i, e: 0, bx, by, bw, bh, r: 0 }; break; }
       case 16: if (base) { if (solid && n[i + 1] <= 0 && n[i + 1] + n[i + 3] >= W && n[i + 2] <= by0) by0 = Math.max(by0, n[i + 2] + n[i + 4]); else base = false; } 
       case 10: case 12: if (act && act.ok) { let a = y0, b = y1, u = x0, v = x1; if (o === 16) { a = n[i + 2]; b = a + n[i + 4]; u = n[i + 1]; v = u + n[i + 3]; } else if (o === 12) { a -= lw / 2; b += lw / 2; u -= lw / 2; v += lw / 2; }
@@ -948,7 +948,7 @@ function mapwWorker() {
         case 8: g.ellipse(n[i], n[i + 1], n[i + 2], n[i + 3], n[i + 4], n[i + 5], n[i + 6], !!n[i + 7]); i += 8; break;
         case 9: g.rect(n[i], n[i + 1], n[i + 2], n[i + 3]); i += 4; break;
         case 10: g.fill(); break; case 11: g.fill(O.get(n[i++])); break; case 12: g.stroke(); break; case 13: g.stroke(O.get(n[i++])); break;
-        case 14: g.clip(); break; case 15: g.clip(O.get(n[i++])); break;
+        case 14: g.clip(); break; case 15: g.clip(O.get(n[i++])); break; case 61: g.clip('evenodd'); break; 
         case 16: g.fillRect(n[i], n[i + 1], n[i + 2], n[i + 3]); i += 4; break;
         case 17: g.translate(n[i], n[i + 1]); i += 2; break; case 18: g.rotate(n[i++]); break;
         case 19: g.setTransform(n[i], n[i + 1], n[i + 2], n[i + 3], n[i + 4], n[i + 5]); i += 6; break;
@@ -987,7 +987,7 @@ class RecCtx {
   rect(x, y, w, h) { this.n.push(9, x, y, w, h); }
   fill(p) { if (p === undefined) this.n.push(10); else if (p instanceof RecPath) this.n.push(11, p.id); else this.fail('fill'); }
   stroke(p) { if (p === undefined) this.n.push(12); else if (p instanceof RecPath) this.n.push(13, p.id); else this.fail('stroke'); }
-  clip(p) { if (p === undefined) this.n.push(14); else if (p instanceof RecPath) this.n.push(15, p.id); else this.fail('clip'); }
+  clip(p) { if (p === undefined || p === 'nonzero') this.n.push(14); else if (p === 'evenodd') this.n.push(61);  else if (p instanceof RecPath) this.n.push(15, p.id); else this.fail('clip'); }
   fillRect(x, y, w, h) { this.n.push(16, x, y, w, h); }
   translate(x, y) { this.n.push(17, x, y); } rotate(a) { this.n.push(18, a); } setTransform(a, b, c, d, e, f) { if (typeof a !== 'number') { this.fail('setTransform'); return; } this.n.push(19, a, b, c, d, e, f); }
   setLineDash(a) { const v = [...a].map(Number); this.st.dash = v; this.n.push(20, v.length, ...v); } getLineDash() { return this.st.dash.slice(); }
@@ -1018,7 +1018,7 @@ function texRun(g, S, O, IMG, n, i0, i1, nd) {
       case 8: g.ellipse(n[i], n[i + 1], n[i + 2], n[i + 3], n[i + 4], n[i + 5], n[i + 6], !!n[i + 7]); i += 8; break;
       case 9: g.rect(n[i], n[i + 1], n[i + 2], n[i + 3]); i += 4; break;
       case 10: if (!nd) g.fill(); break; case 11: if (!nd) g.fill(O.get(n[i])); i++; break; case 12: if (!nd) g.stroke(); break; case 13: if (!nd) g.stroke(O.get(n[i])); i++; break;
-      case 14: g.clip(); break; case 15: g.clip(O.get(n[i++])); break;
+      case 14: g.clip(); break; case 15: g.clip(O.get(n[i++])); break; case 61: g.clip('evenodd'); break; 
       case 16: if (!nd) g.fillRect(n[i], n[i + 1], n[i + 2], n[i + 3]); i += 4; break;
       case 17: g.translate(n[i], n[i + 1]); i += 2; break; case 18: g.rotate(n[i++]); break;
       case 19: g.setTransform(n[i], n[i + 1], n[i + 2], n[i + 3], n[i + 4], n[i + 5]); i += 6; break;
@@ -1043,7 +1043,7 @@ function texRun(g, S, O, IMG, n, i0, i1, nd) {
       default: throw new Error('op ' + op); } } }
 class TexRec extends RecCtx { 
   constructor(job) { super(job); Object.assign(this.st, { font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic' }); this.tx = -1; this.im = -1; this.cl = -1; this.fonts = new Set(); }
-  clip(p) { if (this.cl < 0) this.cl = this.n.length; super.clip(p); }
+  clip(p) { if (this.cl < 0) this.cl = this.n.length; if (typeof p === 'string') { this.fail('clip'); return; }  super.clip(p); }
   clearRect(x, y, w, h) { this.n.push(70, x, y, w, h); } scale(x, y) { this.n.push(71, x, y); }
   set font(v) { this.st.font = String(v); this.n.push(72, this.s(v)); } get font() { return this.st.font; }
   set textAlign(v) { this.st.textAlign = String(v); this.n.push(73, this.s(v)); } get textAlign() { return this.st.textAlign; }

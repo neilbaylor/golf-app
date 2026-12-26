@@ -27,7 +27,7 @@ const evOf = cid => EV6.find(e => e.cid === cid), lastEv = i => i === EV.length 
 const PAY = [200000, 120000, 80000, 60000, 40000];
 const FLAVOR = { 
     hunt: ['Old trees, quick greens, and the wind off the hill', 'Nine holes, no breathing room. You\'d better start fast here', 'The greens here are tiny, and they run like glass when it\'s dry', 'Short course, big trouble. The trees eat anything left'],
-    osler: ['It\'s a driver\'s course. Miss the fairway here and you\'re scrambling all day', 'You have to drive it well here. The fairways are tighter than they look', 'They call it a brook. It feels like an ocean when you\'re over it', 'It gets breezy by the afternoon. The early groups love it'],
+    osler: ['It\'s a driver\'s course. Miss the fairway here and you\'re scrambling all day', 'You have to drive it well here. The fairways are tighter than they look', 'The brook winds through half the holes. It finds a lot of golf balls', 'It gets breezy by the afternoon. The early groups love it'],
     pinevalley: ['Tall pines, sandy waste areas, and nowhere to hide', 'Islands of fairway in a sea of sand. Miss and you\'re digging', 'The pines here are older than the tour. They don\'t move for anybody', 'No easy holes. Not one. Just ask anyone who\'s played it'],
     riviera: ['Kikuyu rough, barrancas, and that ocean air', 'That kikuyu grabs the club. Ask anyone who\'s been in it', 'The barranca cuts right through the place. Bring your nerve', 'Sea breeze in the morning, firm greens by the afternoon'],
     countydown: ['Dunes, gorse, and the wind straight off the sea', 'The bunkers here have beards. You don\'t want to be in one', 'Blind shots, big bounces, and mountains right behind it', 'The wind makes the rules here. You just try to keep up'], 
