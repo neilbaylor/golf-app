@@ -717,7 +717,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
 
   
   const CARD = (() => { const C = el('mpCard'); let shownAt = 0, auto = 0;
-    function show(R) { const done = R.phase === 'done', n = R.hole, pars = R.pars.slice(0, done ? R.pars.length : n), rows = []; for (let k = 0; k < pars.length; k += 9) rows.push([k, pars.slice(k, k + 9)]);
+    function show(R) { if (typeof scFit === 'function') setTimeout(scFit, 500);  const done = R.phase === 'done', n = R.hole, pars = R.pars.slice(0, done ? R.pars.length : n), rows = []; for (let k = 0; k < pars.length; k += 9) rows.push([k, pars.slice(k, k + 9)]);
       const nPl = done ? R.pars.length : n, late = p => { for (let i = 0; i < nPl; i++) if (!(p.scores || [])[i]) return 1; return 0; }, joined = p => (p.scores || []).findIndex(Boolean); 
       const P = R.players.slice().sort((a, b) => (late(a) - late(b)) || (sum(a) - sum(b)) || a.seat - b.seat), full = P.filter(p => !late(p)), lead = full.length ? sum(full[0]) : P.length && sum(P[0]), isLead = p => (full.length ? !late(p) : true) && sum(p) === lead;
       const jt = p => p.out ? '<small class="mpJoin">Left</small>' : late(p) && joined(p) > 0 ? `<small class="mpJoin">Joined hole ${hn(joined(p))}</small>` : ''; 
@@ -768,7 +768,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
       if (MP_CD_BTN) { const g = C.querySelector('.mpcB .btn.cdB'); if (g) { const L = g.querySelector('.cdL'), bar = g.querySelector('.cdBar'); if (L && L._s !== s) { L._s = s; L.textContent = `Next hole in ${s}`; } if (bar && C._tot) { const w = (Math.max(0, Math.min(1, (auto - now) / C._tot)) * 100).toFixed(1) + '%'; if (bar.style.width !== w) bar.style.width = w; } if (t && t.textContent) t.textContent = ''; return; } } 
       if (t && t._s !== s) { t._s = s; t.textContent = `next hole in ${s}s`; } }
     if (MP_CARD_TOSS) { const nx = () => C.querySelector('.mpcB [data-c="next"]:not([disabled])'); new MutationObserver(() => { if (!C.hidden) { C.style.transition = C.style.transform = C.style.opacity = ''; C.style.touchAction = nx() ? 'none' : ''; } }).observe(C, { attributes: true, attributeFilter: ['hidden'] }); 
-      const go = () => { if (typeof REC === 'undefined' || !REC.fling) { setTimeout(go, 400); return; } REC.fling(C, () => (C.hidden || !nx() ? null : C), () => { const b = nx(); if (!b) return; b.click(); C.hidden = true; return 'keep'; }); }; go(); } 
+      const go = () => { if (typeof REC === 'undefined' || !REC.fling) { setTimeout(go, 400); return; } REC.fling(C, () => { if (typeof scFit === 'function') scFit();  return C.hidden || !nx() ? null : C; }, () => { const b = nx(); if (!b) return; b.click(); C.hidden = true; return 'keep'; }); }; go(); } 
     if (MP_CARD_NOHUD) try { const f = () => app.classList.toggle('mpCardUp', !C.hidden); new MutationObserver(f).observe(C, { attributes: true, attributeFilter: ['hidden'] }); f(); } catch (e) {} 
     return { show, hide() { C.hidden = true; auto = 0; }, done: () => C.hidden || performance.now() - shownAt > 400, tick }; })();
 

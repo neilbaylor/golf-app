@@ -1235,6 +1235,7 @@ html.mpChatTog #app.mp.mpMine.mpComp #mpChatBtn.mpFloat{display:flex;position:ab
 .mpAuto{display:inline-block;margin-left:6px;vertical-align:middle;font:11px/1 var(--font-display);letter-spacing:.06em;color:#fff;text-shadow:none;background:var(--ink);border-radius:6px;padding:4px 6px 2px;transform:rotate(-4deg)}
 /* the group scorecard */
 #app.mpCardUp #bottom{transform:translateY(135%);pointer-events:none}#app.mpCardUp :is(#mpPanel,#mpChatBtn,.mpBub){opacity:0!important;pointer-events:none!important} /* MP_CARD_NOCHAT (v922): no chat while the shared card is up */ /* MP_CARD_NOHUD (v917; v918: as gameplay moves them - the swing controls slide down, the top HUD goes as in the fly-over) */
+#mpCard{touch-action:none}#mpCard.scr{touch-action:pan-y} /* v2.97 (scFit) */
 #mpCard{position:absolute;z-index:20;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-.8deg);width:min(360px,calc(100% - 24px));max-height:calc(100% - 40px);overflow:auto;padding:12px 12px 12px;box-sizing:border-box;animation:drop .5s cubic-bezier(.3,1.6,.5,1)}
 .mpcT{font:28px/1 var(--font-display);text-align:center;color:var(--sun);text-shadow:2.5px 0 0 var(--ink),-2.5px 0 0 var(--ink),0 2.5px 0 var(--ink),0 -2.5px 0 var(--ink),2px 2px 0 var(--ink),-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),3px 4px 0 var(--ink);margin:2px 0 10px}
 .mpcL{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
@@ -1392,7 +1393,7 @@ html.uiS #app #flyUI .fbug .recPace{transform-origin:0 100%}
 #result.round .recSign .recOff{margin:2px 0 0;font-size:15px;line-height:1.15;opacity:.75} /* REC_LATER (v902) */
 .mpCodeCard{touch-action:none}
 #quitUI.tossQ .qcard{touch-action:none;animation-fill-mode:backwards}
-#result.final:not(.round){touch-action:none}#result.final .sc{touch-action:pan-y}
+#result.final:not(.round){touch-action:none}#result.final .sc{touch-action:none}#result.final .sc.scr{touch-action:pan-y} /* v2.97: only a list that scrolls; else its drags throw the card (Android took them as a scroll). none said on the list itself: it is a scroll container, so the card's own none does not reach into it */
 </style>
 <style id="six6css">/* SIX_ROW (Neil 22 Dec 10:24, "reduce padding top a bit"): --up: how far the card reaches up behind the row: 13 px over the picked crest */
 html.csel6.cselCard #boot .courses.cs2 .cinfo.cinfo{--up:calc(12px + (clamp(37px,11.7vw,47px) + clamp(47px,14.8vw,59px)) / 2);margin-top:calc(-1 * var(--up));padding-top:calc(var(--up) + 28px);background-position:14px calc(var(--up) + 18px)}
@@ -1662,7 +1663,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; if (!__late.pinevalley) document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (window.__cdPub /* SIX: in every boot, like the others */ || /^#countydown(?:-hole-\d+)?$/.test(h || at)) { window.__cdBoot = true; if (!__late.countydown) document.write('<script src="' + __splitN.countydown + '" onerror="__splitFail()"><\/script>'); } })(); /* CD_ON: Course 6's data, only on its own link */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v2.96';
+const BOOT = { on: true }, BUILD = 'v2.97';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */ try { window.__blS.push(['course data run', performance.now()]); } catch (e) {} /* BOOT_LINE */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>
