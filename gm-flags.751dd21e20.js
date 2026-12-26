@@ -282,7 +282,6 @@ const MAPC_QUICK = true;
 const BOOTW = { n: 0, ms: 0, gpu: 0, t: 0, max: 0 }; 
 const BOOT_LINE = (() => { try { return !/[?&]nobootline\b/.test(location.search); } catch (e) { return true; } })(); 
 const PUMP_HOP = (() => { try { return /[?&]pumphop\b/.test(location.search); } catch (e) { return false; } })(); 
-const KICK_FIRST = (() => { try { return /[?&]kickfirst\b/.test(location.search); } catch (e) { return false; } })(); 
 const BLN = { j: {}, p: [], hk: [], fd: null, kf: null, mc: null, mf: null, pump: { n: 0, ms: 0, max: 0, first: 0, in: 0, end: 0, hop: false, g0n: 0, g0: 0, g0x: 0, gin: 0, gi: 0 } }; 
 function blHere(cid) {  try { if (!(window.__late && window.__late[cid])) return true; return cid === 'augusta' ? typeof AUG_HOLES !== 'undefined' : cid === 'osler' ? typeof OSLER_HOLES !== 'undefined' : cid === 'riviera' ? typeof RIV_HOLES !== 'undefined' : cid === 'pinevalley' ? typeof PV_HOLES !== 'undefined' : cid === 'countydown' ? typeof CD_HOLES !== 'undefined' : true; } catch (e) { return true; } }
 function blSeg(b, a, z, y) { if (!(z > a)) return; b.wt[y] = (b.wt[y] || 0) + z - a; const l = b.iv[b.iv.length - 1]; if (l && l[2] === y && a - l[1] < .01) l[1] = z; else if (b.iv.length < 400) b.iv.push([a, z, y]); }
@@ -298,7 +297,6 @@ function blFd0() {  try { const gl = renderer.getContext(), D = BLN.fd = { t0: p
   const wrap = (n, f) => { const o = gl[n]; if (typeof o !== 'function') return; const g = function () { const t = performance.now(); try { return o.apply(this, arguments); } finally { f(performance.now() - t, arguments); } }; D.w[n] = g; D.o[n] = Object.prototype.hasOwnProperty.call(gl, n) ? o : null; gl[n] = g; }, tex = (d, a) => { D.tx++; D.txms += d; const v = a[a.length - 1]; D.txb += v && v.byteLength ? v.byteLength : v && v.width ? v.width * v.height * 4 : 0; };
   wrap('getProgramParameter', d => { D.q++; D.qms += d; }); wrap('texImage2D', tex); wrap('texSubImage2D', tex); wrap('generateMipmap', d => { D.mm++; D.mmms += d; }); } catch (e) {} }
 function blFd1() { const D = BLN.fd; if (!D || D.t1) return; try { const gl = renderer.getContext(); for (const n in D.w) if (gl[n] === D.w[n]) { if (D.o[n]) gl[n] = D.o[n]; else delete gl[n]; }  D.w = {}; D.o = {}; D.t1 = performance.now(); D.p1 = renderer.info.programs.length; } catch (e) {} }
-function blKick() {  try { const t0 = performance.now(), al = acKick(scene); BLN.kf = { n: al ? al.length : -1, ms: performance.now() - t0, L: al }; } catch (e) { console.error(e); } }
 const HK = { s: '', w: new Map(), to: 0, st: { used: 0, made: 0, off: 0 } }; 
 const hkSig = () => HK.s || (HK.s = BUILD + '|' + Object.values(window.__splitN || {}).join()); 
 const hkHash = t => { let a = 0x811c9dc5 | 0, b = 0x9747b28c | 0; for (let i = 0; i < t.length; i++) { a = Math.imul(a ^ t.charCodeAt(i), 16777619); b = Math.imul(b ^ t.charCodeAt(i), 0x5bd1e995); b ^= b >>> 15; } return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36); };

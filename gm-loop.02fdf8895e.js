@@ -4,7 +4,6 @@ const PREWARM_CALM = true;
 
 const BUILD_ADAPT = { k: .5 }; 
 const BUILD_BUSY = true; 
-const BUSY_FLOOR = (() => { const m = /[?&]busyfloor=([0-9.]+)/.exec(location.search); return m && +m[1] > 0 ? { ms: Math.min(4, +m[1]) } : null; })(); 
 const BUILD_BUSY_GPU = true; 
 const WAIT_SLICE = true; 
 const QUIT_SETTLE = true; 
@@ -12,7 +11,6 @@ const HOME_CLOUDS_PRE = true;
 const HOME_SWAP_SETTLE = { ms: 500 }; 
 const AHEAD_ALL = false;  
 const ORDER_NEXT = !/[?&]noorder\b/.test(location.search); 
-const NEXT_CATCH = (() => { const m = /[?&]catchup(?:=([0-9.]+))?(?:&|$)/.exec(location.search); return m ? { ms: Math.min(4, +m[1] > 0 ? +m[1] : 2), at: .3, hole: 20000, late: .02, n: 60, settle: true } : null; })(); 
 const AHEAD_GPU = true; 
 const TERR_ROW1 = true; 
 const SWAP_SETTLE = { ms: 4000 }; 
@@ -51,12 +49,11 @@ __SP.HOLESYS = () => ((() => {
   addEventListener('pointerdown', () => { down++; lastPtr = performance.now(); }, true); addEventListener('pointerup', () => { down = Math.max(0, down - 1); lastPtr = performance.now(); }, true); addEventListener('pointercancel', () => { down = 0; }, true);
   const keyOf = (cid, i) => cid + ':' + i;
   function ordNext() {  if (!cur || MENU.on || INTRO.on) return null; for (let k = 1; k <= AHEAD; k++) { const j = jobs.get(keyOf(cur.cid, cur.i + k)); if (j && !j.ready) return j; } return null; }
-  const OR = { t0: 0, st: -1, h: [0, 0, 0, 0, 0], ia: 0, ig: false, idP: 0, idG: 0, j: {}, on: 0, om: 0, cf: 0, cm: 0, dn: -1, pc: -1, ab: [[0, 0], [0, 0], [0, 0]], cx: 0 }; 
+  const OR = { t0: 0, st: -1, h: [0, 0, 0, 0, 0], ia: 0, ig: false, idP: 0, idG: 0, j: {}, on: 0, om: 0, dn: -1 }; 
   function ordHeld(HD, W, r) { if (!SWAPP || W) return; const N = ordNext(); if (N && (N === HD || r === 4)) OR.h[r]++; }
   function ordRan(HD, W, d, now) { if (!SWAPP) return; const N = W ? null : ordNext(), e = OR.j[HD.key] || (OR.j[HD.key] = [0, 0, 0]); e[0]++; e[1] += d; if (HD.idle) e[2]++; if (HD.ready && N === null && !W && cur && HD.key === keyOf(cur.cid, cur.i + 1) && OR.dn < 0) OR.dn = performance.now() - OR.t0;
     if (N && N !== HD) { OR.on++; OR.om += d; OR.h[4]++; } if (N === HD || (!W && HD.ready && OR.ia && OR.ik === HD.key)) { if (OR.st < 0) OR.st = performance.now() - OR.t0; if (HD.idle && !HD.ready) { if (!OR.ia) { OR.ia = performance.now(); OR.ig = !!HD.gpu; OR.ik = HD.key; } } else if (OR.ia) { OR[OR.ig ? 'idG' : 'idP'] += performance.now() - OR.ia; OR.ia = 0; } } }
-  function ordTake() { const t = performance.now(); if (OR.ia) { OR[OR.ig ? 'idG' : 'idP'] += t - OR.ia; OR.ia = 0; } const o = { s: (t - OR.t0) / 1000, st: OR.st, dn: OR.dn, h: OR.h.slice(), idP: OR.idP, idG: OR.idG, j: OR.j, on: OR.on, om: OR.om, cf: OR.cf, cm: OR.cm, ab: OR.ab.map(a => a.slice()), first: !OR.t0, pj: OR.idP >= 300 ? PJL.L.filter(e => e[4] >= OR.t0 && e[4] - e[2] >= 100).sort((a, b) => (b[4] - b[2]) - (a[4] - a[2])).slice(0, 8) : null  }; OR.t0 = t; OR.st = -1; OR.dn = -1; OR.h = [0, 0, 0, 0, 0]; OR.idP = OR.idG = 0; OR.j = {}; OR.on = OR.om = OR.cf = OR.cm = 0; return o; }
-  function catchB(now) {  const C = NEXT_CATCH, A = OR.ab; if (FB.hold > 0 || FB.scale < .7) return 0; if (A[2][0] >= C.n && A[2][1] / A[2][0] > (A[0][0] > 50 ? A[0][1] / A[0][0] : 0) + C.late) { if (++OR.cx % 300 === 0) { A[2][0] /= 2; A[2][1] /= 2; } return 0; }  let green = false; try { green = !!G.ball && (G.mode === 'putt' || G.lie === 'green'); } catch (e) {} const u = green ? 1 : clamp(((now - AHEAD_DELAY.at) / C.hole - C.at) / (1 - C.at), 0, 1); return u > 0 || green ? Math.max(1, C.ms * u) : 0; }
+  function ordTake() { const t = performance.now(); if (OR.ia) { OR[OR.ig ? 'idG' : 'idP'] += t - OR.ia; OR.ia = 0; } const o = { s: (t - OR.t0) / 1000, st: OR.st, dn: OR.dn, h: OR.h.slice(), idP: OR.idP, idG: OR.idG, j: OR.j, on: OR.on, om: OR.om, first: !OR.t0, pj: OR.idP >= 300 ? PJL.L.filter(e => e[4] >= OR.t0 && e[4] - e[2] >= 100).sort((a, b) => (b[4] - b[2]) - (a[4] - a[2])).slice(0, 8) : null  }; OR.t0 = t; OR.st = -1; OR.dn = -1; OR.h = [0, 0, 0, 0, 0]; OR.idP = OR.idG = 0; OR.j = {}; OR.on = OR.om = 0; return o; }
   function warmAll() { 
     if (!FULL_WARM) return true; if (HOME_FLAG_PRE && !warmAll.cf) { warmAll.cf = true; homeFlagPre(); }  const HD = [...jobs.values()].find(j => j.ready && !j.err && !j.full && j !== cur && j.v && j.v.HS && j.v.HS.group && !(COURSE_DEF[j.cid] || {}).dev && j.i === NINE.first(j.cid)); if (!HD) return true; HD.full = true;
     const cg = HS.group, cv = cg.visible, p0 = camera.position.clone(), q0 = camera.quaternion.clone(), f0 = camera.fov, t0 = performance.now();
@@ -258,22 +255,22 @@ __SP.HOLESYS = () => ((() => {
   function tick(now) {
     if (GL_RESTORE && GLR.busy) return; 
     if (DISPOSE_LATER && disQ.length) disposeTick();  if (LEAN_ROUND && PKQ.length) parkTick(); 
-    const ol0 = FB.st.late; if (fbOn) fbStart(now);  if (NEXT_CATCH) { if (OR.pc >= 0) { const a = OR.ab[OR.pc]; a[0]++; if (FB.st.late > ol0) a[1]++; if (a[0] > 600) { a[0] /= 2; a[1] /= 2; } } OR.pc = !want && cur && busyOK(now) && !calm(now) ? 0 : -1; }  const wr0 = !!(want && want.HD.ready); 
+    if (fbOn) fbStart(now);  const wr0 = !!(want && want.HD.ready); 
     if (INTRO_PRE && INTRO.fill) return; 
     if (HOME_SWAP_SETTLE && !want && now - homeSwapAt < HOME_SWAP_SETTLE.ms) return; 
     if (prewarm(now)) return; if (TUT_PRE && MENU.on && !INTRO.on && !want && !down && now - lastPtr > 400 && now >= (INTRO.calm || 0) && now - TPT.at > 250) { TPT.at = now; if (tutPrep() || tutPre()) return; } 
     const W = want && want.HD, HD = W && !W.ready ? W : W ? null : LEAN_ROUND ? leanNext() : (ORDER_NEXT && ordNext())  || [...jobs.values()].find(j => !j.ready); 
     if (MR_SWAP && !W && !HD && mrSwapTick(now)) return; 
     if (MAP_ASTC) { if (W || HD) ASTCM.q[2]++; else if (astcTick(now)) { ASTCM.q[0]++; return; } else ASTCM.q[1]++; } 
-    if (HD) { if (AHEAD_GPU && SWAP_SETTLE && !W && HD.gpu && !HD.ready && !MENU.on && !INTRO.on && now - AHEAD_DELAY.at < Math.max(SWAP_SETTLE.ms, AHEAD_DELAY.ms)) { ordHeld(HD, W, 1); return; }  if (!W && AHEAD_DELAY && !MENU.on && !INTRO.on && now - AHEAD_DELAY.at < (SWAP_SETTLE && ((AHEAD_DELAY.w && !(NEXT_CATCH && NEXT_CATCH.settle))  || AHEAD_ALL) ? Math.max(SWAP_SETTLE.ms, AHEAD_DELAY.ms) : AHEAD_DELAY.ms)) { ordHeld(HD, W, 0); return; }    const cm = !W && calm(now), hm = !W && !cm && (MENU.on || INTRO.on) && !down && now - lastPtr > 400 && now > (INTRO.calm || 0), bz = !W && !cm && !hm && BUILD_ADAPT && BUILD_BUSY && busyOK(now); 
+    if (HD) { if (AHEAD_GPU && SWAP_SETTLE && !W && HD.gpu && !HD.ready && !MENU.on && !INTRO.on && now - AHEAD_DELAY.at < Math.max(SWAP_SETTLE.ms, AHEAD_DELAY.ms)) { ordHeld(HD, W, 1); return; }  if (!W && AHEAD_DELAY && !MENU.on && !INTRO.on && now - AHEAD_DELAY.at < (SWAP_SETTLE && (AHEAD_DELAY.w || AHEAD_ALL) ? Math.max(SWAP_SETTLE.ms, AHEAD_DELAY.ms) : AHEAD_DELAY.ms)) { ordHeld(HD, W, 0); return; }    const cm = !W && calm(now), hm = !W && !cm && (MENU.on || INTRO.on) && !down && now - lastPtr > 400 && now > (INTRO.calm || 0), bz = !W && !cm && !hm && BUILD_ADAPT && BUILD_BUSY && busyOK(now); 
       if (!W && !cm && !hm && !bz) { ordHeld(HD, W, 2); return; } if (bz && HD.gpu && !BUILD_BUSY_GPU) return; let budget = !W ? (HOME_BG_WARM && (MENU.on || (PRE_FAST && INTRO.on)) ? BUDGET.home : BUDGET.calm) : MENU.on && !want.card ? BUDGET.home : BUDGET.wait;  
-      if (BUILD_ADAPT && (cm || bz)) budget = adaptB(cm); else if (WAIT_SLICE && W && budget === BUDGET.wait) budget = waitB(); if (BUSY_FLOOR && bz && !HD.gpu && FB.scale >= 1 && FB.hold <= 0 && G.view === 'flight') budget = Math.max(budget, BUSY_FLOOR.ms);  else if (WAIT_SLICE && budget === BUDGET.home) budget = WAIT_HOME_PILL && W && MENU.on && want.pill ? waitB() : Math.min(BUDGET.home, waitB());   if (INTRO_WAIT_ALL && INTRO.hold && !W) budget = Math.max(budget, waitB()); 
+      if (BUILD_ADAPT && (cm || bz)) budget = adaptB(cm); else if (WAIT_SLICE && W && budget === BUDGET.wait) budget = waitB(); if (WAIT_SLICE && budget === BUDGET.home) budget = WAIT_HOME_PILL && W && MENU.on && want.pill ? waitB() : Math.min(BUDGET.home, waitB());   if (INTRO_WAIT_ALL && INTRO.hold && !W) budget = Math.max(budget, waitB()); 
       if (BUILD_DEADLINE && !W && (cm || bz) && !MENU.on && G.ball && (G.mode === 'putt' || G.lie === 'green')) budget = Math.max(budget, BUILD_DEADLINE.k * FB.iv - ownMs()); 
-      if (LEAN_ROUND && W && HD.lean && MENU.on && want.pill) budget = Math.max(budget, LEAN_ROUND.pill);  let cb0 = 0; if (NEXT_CATCH && bz && !HD.gpu && HD === ordNext()) { const f = catchB(now); if (f > budget) { cb0 = budget > .5 ? budget : .01; budget = f; } }  if (budget < .5) { ordHeld(HD, W, 3); return; } const one = bz && HD.gpu, t0 = performance.now(); 
+      if (LEAN_ROUND && W && HD.lean && MENU.on && want.pill) budget = Math.max(budget, LEAN_ROUND.pill);  if (budget < .5) { ordHeld(HD, W, 3); return; } const one = bz && HD.gpu, t0 = performance.now(); 
       if (BUILD_FIT && !W) { let ls = 0; UPC.b = 0; do { const s0 = performance.now(); step(HD); ls = performance.now() - s0; } while (!HD.ready && !HD.idle && !one && (hm || !upFull())  && performance.now() - t0 + ls < budget); } 
       else do step(HD); while (!HD.ready && !HD.idle && !one && performance.now() - t0 < budget);
       if (LEAN_ROUND && HD.lean && HD.idle && !HD.ready) for (const J of [...jobs.values()].filter(j => j.lean && !j.ready && !j.parked && j !== HD).sort((a, b) => a.rk - b.rk)) { if (performance.now() - t0 >= budget) break; do step(J); while (!J.ready && !J.idle && performance.now() - t0 < budget); } 
-      if (fbOn) { const d = performance.now() - t0, k = W ? 'wait' : bz ? 'busy' : 'calm'; FB.bt += d; FB.st[k]++; FB.st[k + 'Ms'] += d; ordRan(HD, W, d, now); if (cb0) { OR.cf++; OR.cm += Math.max(0, d - cb0); } if (NEXT_CATCH && OR.pc === 0 && bz) OR.pc = cb0 ? 2 : 1;  }
+      if (fbOn) { const d = performance.now() - t0, k = W ? 'wait' : bz ? 'busy' : 'calm'; FB.bt += d; FB.st[k]++; FB.st[k + 'Ms'] += d; ordRan(HD, W, d, now);  }
       if (W && want.pill) PILL.set(HD.n / est); }
     if (want && want.pill) PILL.net(!want.HD.ready && ltrOut(want.HD.cid, want.HD.i)); 
     if (want && want.HD.ready && now >= (want.at || 0) && !(WAIT_DONE_NEXT && fbOn && !wr0 && FB.bt > WAIT_DONE_NEXT.ms)) { const w = want;  want = null; PILL.hide(); if (w.HD.err) { console.error('hole build failed', w.HD.key); drop(w.HD); return; } w.done(); } }
@@ -352,7 +349,7 @@ __SP.$c7acc42e = () => { if (BOOT_AHEAD_HOLD && !ROUND.auto && CID !== 'tut') BO
 };
  __SP.$3d4db503 = () => { HOLESYS.boot();
 };
-__SP.$89459918 = () => { BMARK('builds done'); if (KICK_FIRST) blKick(); 
+__SP.$89459918 = () => { BMARK('builds done');
 }; 
 __SP.$921190eb = () => { WIND.hole(HOLE_N);
 };
@@ -695,7 +692,7 @@ __SP.$0129ef4f = () => { for (const a of [tracer.geometry.attributes.position, t
 __SP.$24b8b0ba = () => { (function warmUp() { 
   const saved = []; scene.traverse(o => { saved.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
   try { cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); renderer.render(grain.sc, grain.cam); } catch (e) {}
-  finally { for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; } renderer.setScissorTest(false); renderer.clear(); } })(); if (KICK_FIRST && BLN.kf && BLN.kf.L) try { acDone(BLN.kf.L); } catch (e) {}  if (BOOT_LINE) blFd1(); if (/[?&]prof\b/.test(location.search)) BMARK('first draw'); 
+  finally { for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; } renderer.setScissorTest(false); renderer.clear(); } })(); if (BOOT_LINE) blFd1(); if (/[?&]prof\b/.test(location.search)) BMARK('first draw'); 
 };
 __SP.$df48ef19 = () => { requestAnimationFrame(frame);
 };
