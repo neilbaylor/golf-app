@@ -695,7 +695,7 @@ function tuftProbe() {
   const K = TUFTK, pk = CID + '|' + HOLE.n + '|' + PIN.u + ',' + PIN.v + '|' + (HS && HS.group ? HS.group.uuid : ''); if (K.pk === pk) return K.p; const Rq = rng(977), o = [MAP.U0, MAP.U1, MAP.V0, MAP.V1, GREEN && GREEN.c ? GREEN.c : [PIN.u, PIN.v]]; 
   for (let i = 0; i < 48; i++) { const u = MAP.U0 + Rq() * (MAP.U1 - MAP.U0), v = MAP.V0 + Rq() * (MAP.V1 - MAP.V0); o.push(lieAt(u, v), groundHeight(u, v)); } K.pk = pk; return K.p = hkHash(JSON.stringify(o)); }
 function tuftKeepSig(kind, d) { 
-  const K = TUFTK; if (!K.rel) K.rel = [Object.entries(window.__splitN || {}).filter(e => !/^(crew|season|gm-prof|gm-mp)$/.test(e[0])).map(e => e.join()).join() + '|' + Object.keys(window.__laterN || {}).join() , location.search.slice(1).split('&').filter(q => q && !/^(prof|black|noflickfix|tutdimall|maps|nomaps|cardkeep|nocardkeep|swipe|nine|quickstart|pumpearly|prsettle|lean|lanes|pumphop|nolaneaware|nomapswap|nomapfirst|notilekeep|tuftcheck)\b/.test(q)).sort().join('&') , navigator.userAgent].map(q => hkHash(q)).join('|'); const fp = sigAllOf(CID, HOLE.n, 't');  return 'tk3|' + kind + '|' + (fp ? 'r1.' + fp + K.rel.slice(K.rel.indexOf('|')) : K.rel) + '|' + hkHash(JSON.stringify(d)) + '|' + tuftProbe(); }
+  const K = TUFTK; if (!K.rel) K.rel = [Object.entries(window.__splitN || {}).filter(e => !/^(crew|season|gm-prof|gm-mp)$/.test(e[0])).map(e => e.join()).join() + '|' + Object.keys(window.__laterN || {}).join() , location.search.slice(1).split('&').filter(q => q && !/^(prof|black|noflickfix|tutdimall|maps|nomaps|nocardkeep|lanes|nolaneaware|nomapswap|nomapfirst|notilekeep|tuftcheck)\b/.test(q)).sort().join('&') , navigator.userAgent].map(q => hkHash(q)).join('|'); const fp = sigAllOf(CID, HOLE.n, 't');  return 'tk3|' + kind + '|' + (fp ? 'r1.' + fp + K.rel.slice(K.rel.indexOf('|')) : K.rel) + '|' + hkHash(JSON.stringify(d)) + '|' + tuftProbe(); }
 function tuftTick(R) { const t = performance.now(); R.ms += t - Math.max(R.t, Math.min(STEP_T0, t)); R.t = t; } 
 function tuftRng(seed, kind) { 
   const r = rng(seed), R = { f: null, r, n: 0, ms: 0, t: 0, on: false, kind, key: '', sig: '', chk: null }; R.f = () => { if ((++R.n & 63) === 0 && R.on) tuftTick(R); return r(); }; return R; }
@@ -1056,7 +1056,7 @@ class TexRec extends RecCtx {
   txt(op, t, x, y, mw) { if (mw !== undefined) { this.fail('maxWidth'); return; } if (this.tx < 0) this.tx = this.n.length; this.fonts.add(this.st.font); this.n.push(op, this.s(t), x, y); }
   fillText(t, x, y, mw) { this.txt(75, t, x, y, mw); } strokeText(t, x, y, mw) { this.txt(76, t, x, y, mw); }
   drawImage(im, a, b, c, d) { const L = arguments.length; if (L !== 3 && L !== 5) { this.fail('drawImage ' + L); return; } const k = this.job.img(im); if (k == null) { this.fail('picture'); return; } if (this.im < 0) this.im = this.n.length; if (L === 3) this.n.push(78, k, a, b); else this.n.push(77, k, a, b, c, d); } }
-const MAP_LANES = (() => { try { const q = /[?&]lanes=([1-4])\b/.exec(location.search);  if (q) return +q[1];  const n = navigator.hardwareConcurrency || 2; return n >= 8 ? 3 : n >= 4 ? 2 : 1; } catch (e) { return 1; } })(); 
+const MAP_LANES = (() => { try { const q = /[?&]lanes=([1-4])\b/.exec(location.search);  if (q) return +q[1];  const n = navigator.hardwareConcurrency || 2; return n >= 8 ? 4  : n >= 4 ? 2 : 1; } catch (e) { return 1; } })(); 
 const LANE_AWARE = !/[?&]nolaneaware\b/.test(location.search) ? { ms: 120 } : null; 
 const PJL = { k: '', L: [] }; 
 const MWL = { L: [], tm: 0, n: 0 }; 

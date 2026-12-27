@@ -299,8 +299,6 @@ function memRestore() { const n = memAll(MEMF.g) + (HS && HS.ud ? memAll(HS.ud.m
 const GREEN_WORKER = true; 
 let MAP = null, GREENTEX = null, courseTex = null, CUPMESH = null, HS = null, AUGCAM = null, homePath = null; 
 const HOME_BG_WARM = true; 
-const NINE_EARLY = /[?&]nine\b/.test(location.search) && !/[?&]nonine\b/.test(location.search) ? { ltr: true } : null;  
-const NE_ST = { pr: null, log: [], n: 0, drop: 0, back: 0 }; 
 const NINE_BG_STAY = true; 
 const NINE_OVERLAP = 'all';
  __SP.$add904f2 = () => { try { document.documentElement.classList.toggle('nineOv', !!NINE_OVERLAP); document.documentElement.classList.toggle('nineOvAll', NINE_OVERLAP === 'all'); } catch (e) {}

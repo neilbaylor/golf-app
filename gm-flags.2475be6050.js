@@ -280,7 +280,6 @@ const HOLE_KEEP = { ms: 6000, gap: 1500 };
 const MAPC_QUICK = true; 
 const BOOTW = { n: 0, ms: 0, gpu: 0, t: 0, max: 0 }; 
 const BOOT_LINE = true;  
-const PUMP_HOP = (() => { try { return /[?&]pumphop\b/.test(location.search); } catch (e) { return false; } })(); 
 const BLN = { j: {}, p: [], hk: [], fd: null, kf: null, mc: null, mf: null, pump: { n: 0, ms: 0, max: 0, first: 0, in: 0, end: 0, hop: false, g0n: 0, g0: 0, g0x: 0, gin: 0, gi: 0 } }; 
 function blHere(cid) {  try { if (!(window.__late && window.__late[cid])) return true; return cid === 'augusta' ? typeof AUG_HOLES !== 'undefined' : cid === 'osler' ? typeof OSLER_HOLES !== 'undefined' : cid === 'riviera' ? typeof RIV_HOLES !== 'undefined' : cid === 'pinevalley' ? typeof PV_HOLES !== 'undefined' : cid === 'countydown' ? typeof CD_HOLES !== 'undefined' : true; } catch (e) { return true; } }
 function blSeg(b, a, z, y) { if (!(z > a)) return; b.wt[y] = (b.wt[y] || 0) + z - a; const l = b.iv[b.iv.length - 1]; if (l && l[2] === y && a - l[1] < .01) l[1] = z; else if (b.iv.length < 400) b.iv.push([a, z, y]); }
@@ -289,7 +288,7 @@ function blStep(J, step) {
   if (J.idle) { let y = 'painter'; try { y = !blHere(J.cid) ? 'file' : GPU_PACE && GPQ.wt >= t0 ? 'chip' : 'painter'; } catch (e) {} blSeg(b, b.i0 || t0, t1, y); b.i0 = t1; b.why = y; } else { if (b.i0) blSeg(b, b.i0, t0, b.why); b.i0 = 0; b.w += t1 - t0; b.n++; } if (J.ready && !b.r) b.r = t1; }
 function blPumpIn() { const Q = BLN.pump, t = performance.now(); if (!Q.first) Q.first = t; if (Q.end) { const g = t - Q.end; if (Q.hop) { Q.g0n++; Q.g0 += g; if (g > Q.g0x) Q.g0x = g; } else { Q.gin++; Q.gi += g; } } Q.hop = false; Q.in = t; }
 function blPumpOut() { const Q = BLN.pump, t = performance.now(); Q.n++; Q.ms += t - Q.in; if (t - Q.in > Q.max) Q.max = t - Q.in; Q.end = t; }
-function blHop(fn) {  BLN.pump.hop = true; if (!PUMP_HOP || typeof MessageChannel === 'undefined') { setTimeout(fn, 0); return; } if (!BLN.mc) { BLN.mc = new MessageChannel(); BLN.mc.port1.onmessage = () => { const f = BLN.mf; BLN.mf = null; if (f) f(); }; } BLN.mf = fn; BLN.mc.port2.postMessage(0); }
+function blHop(fn) {  BLN.pump.hop = true; setTimeout(fn, 0); }
 function blPaint(j, po, x) {  if (BLN.p.length >= 48) return; let own = false; try { own = !po && !!(HS && HS.ud && HS.ud.mapLate && HS.ud.mapLate.own); } catch (e) {} const e = j.bl = { c: CID + ':' + HOLE_N, k: po ? 'green' : own ? 'own map' : 'map', x: x ? 1 : 0, o: performance.now(), e: 0, a: 0, t: 0 }; j.cb = () => { e.a = performance.now(); }; BLN.p.push(e); }
 function blQuick(q0, ok, x) { if (BLN.p.length < 48) BLN.p.push({ c: CID + ':' + HOLE_N, k: ok ? 'map by its key' : 'map by its key: not there', x: x ? 1 : 0, o: q0, e: q0, a: 0, t: performance.now() }); }
 function blFd0() {  try { const gl = renderer.getContext(), D = BLN.fd = { t0: performance.now(), t1: 0, p0: renderer.info.programs ? renderer.info.programs.length : 0, p1: 0, q: 0, qms: 0, tx: 0, txms: 0, txb: 0, mm: 0, mmms: 0, w: {}, o: {} };
