@@ -342,7 +342,7 @@ function prhInit() { const P = PRH; P.on = true; P.S = PR_SAVED ? Math.min(GLMAX
   try { const o = JSON.parse(localStorage.getItem('tp_prh') || 'null'); if (o && o.f) for (const k in o.f) { const r = o.f[k]; if (r && r[0] > 0 && Date.now() - r[1] < PR_HOLD.forget) P.f[k] = { n: r[0], t: r[1] }; } if (o && o.s && o.s[0] === P.S) { P.sT = o.s[1] || 0; P.sWhy = o.s[2] || ''; } } catch (e) {}
   try { document.addEventListener('visibilitychange', () => { try { prhVis(); } catch (e) {} }); } catch (e) {} }
 function prhPut() { try { const P = PRH, f = {}; for (const k in P.f) f[k] = [P.f[k].n, P.f[k].t]; localStorage.setItem('tp_prh', JSON.stringify({ f, s: [P.S, P.sT, P.sWhy] })); } catch (e) {} }
-const PR_NOSAVE = /[?&]black\b/.test(location.search); 
+const PR_NOSAVE = /[?&](black|probe)\b/.test(location.search); 
 function prhSave(lv, why) { const P = PRH; if (!PR_REMEMBER || P.S === lv || PR_NOSAVE) return; P.S = lv; P.sT = Date.now(); P.sAt = performance.now(); P.sWhy = why; try { localStorage.setItem('tp_pr', String(lv)); } catch (e) {} prhPut(); } 
 const PR_ALIGN = true;  
 function prhClear() { SC.hist.length = 0; if (SC.ownH) SC.ownH.length = 0; if (SC.vH) SC.vH.length = 0; }
