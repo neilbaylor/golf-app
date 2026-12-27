@@ -13,12 +13,12 @@
   "bytes_src": 2631450,
   "bytes": 887429
  },
- "crew.2d3e83820b.js": {
+ "crew.5bba3e39ba.js": {
   "src": "src/js/crew.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 769440,
-  "bytes": 768886
+  "bytes_src": 762336,
+  "bytes": 761782
  },
  "game.bd4a7652b8.js": {
   "src": "src/js/game.js",
@@ -34,12 +34,12 @@
   "bytes_src": 252093,
   "bytes": 173706
  },
- "gm-cdat.23950067db.js": {
+ "gm-cdat.c250f14bc9.js": {
   "src": "src/js/gm-cdat.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 383148,
-  "bytes": 378997
+  "bytes_src": 385018,
+  "bytes": 380867
  },
  "gm-course.3446eb06dc.js": {
   "src": "src/js/gm-course.js",
@@ -55,19 +55,19 @@
   "bytes_src": 126903,
   "bytes": 48223
  },
- "gm-holes.b2d09d2112.js": {
+ "gm-holes.4743aa317d.js": {
   "src": "src/js/gm-holes.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 415893,
-  "bytes": 259129
+  "bytes_src": 429439,
+  "bytes": 272570
  },
- "gm-home.6ef3fc6e9b.js": {
+ "gm-home.166ae76457.js": {
   "src": "src/js/gm-home.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 201574,
-  "bytes": 131837
+  "bytes_src": 201570,
+  "bytes": 131833
  },
  "gm-loop.5e9c83db43.js": {
   "src": "src/js/gm-loop.js",
@@ -83,12 +83,12 @@
   "bytes_src": 183269,
   "bytes": 121529
  },
- "gm-prof.00be10a803.js": {
+ "gm-prof.79752a08d3.js": {
   "src": "src/js/gm-prof.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 124116,
-  "bytes": 114513
+  "bytes_src": 124120,
+  "bytes": 114517
  },
  "gm-scenery.7e30485564.js": {
   "src": "src/js/gm-scenery.js",
@@ -97,7 +97,7 @@
   "bytes_src": 721511,
   "bytes": 570396
  },
- "gm-shot.4d4403e1a3.js": {
+ "gm-shot.038671f821.js": {
   "src": "src/js/gm-shot.js",
   "same_lines": true,
   "slimmed": true,
@@ -146,12 +146,12 @@
   "bytes_src": 2272989,
   "bytes": 719335
  },
- "season.e2d95b3f39.js": {
+ "season.4674964b5f.js": {
   "src": "src/js/season.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 326309,
-  "bytes": 284307
+  "bytes_src": 326308,
+  "bytes": 284306
  },
  "tut.aaa18bed19.js": {
   "src": "src/js/tut.js",
