@@ -1,0 +1,40 @@
+'use strict'; /* Tee Party: the caddie's set-up in a worker. Made by tools/caddie_worker/gen.js from src/ (this file is its frame: do not edit the output) */
+self.window = self;
+const __CW = { log: [], hits: {}, hit(n) { const c = this.hits[n] = (this.hits[n] || 0) + 1; if (c === 1) this.log.push('cut point reached: ' + n); }, el(s) { if (s !== '#windArrow') { this.hit('$ ' + s); return null; } return { setAttribute() {} }; }, quat() { const q = { clone: () => q, copy: () => q }; return q; } };
+const THREE = { Vector3: class Vector3 { /* the few sums the set-up does with three's vectors, written as r128 writes them */
+  constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; } set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } clone() { return new THREE.Vector3(this.x, this.y, this.z); } copy(v) { this.x = v.x; this.y = v.y; this.z = v.z; return this; }
+  lerp(v, a) { this.x += (v.x - this.x) * a; this.y += (v.y - this.y) * a; this.z += (v.z - this.z) * a; return this; } } };
+/* the course in play and its data: in the worker's own address (?d=), so it is there before the code below runs. One course a worker: a new course is a new worker */
+const __D = JSON.parse(new URLSearchParams(location.search).get('d') || '{}'); window.__later = __D.later || {}; window.__laterN = __D.laterN || {};
+for (const f of __D.files || []) importScripts(f); if (__D.course !== 'hunt') { self.HUNT_HOLES = {}; self.HUNT_COAST = {}; self.HUNT_H1D = null; self.HUNT_T23_D = {}; self.REAL_H = null; } /* (the Hunt's names, read as the code starts) */
+/*%%CORE%%*/
+/* ---- the messages ----
+   the worker's address: caddie-core.js?d={ course, files: [its data script's url], later: { course: url }, laterN: { url: length } } (JSON, encoded)
+   { t: 'hole', id, cid, n, S: { the per-hole variables, all in one message so shared objects stay shared }, own: [those that are the page's AUGD's own], audit, box }
+   { t: 'shot', id, u, v, lie, G: { every copyable field }, S: { PIN ... }, wind: WIND.base, ball: { p: [x, y, z], restY }, cam: { p, look }, tables: what the page's carry tables were made from, made: F2.n, sp: PL.sp (short carries by a rounded key: the first one worked out stands, so the page's own have to come along) }
+   -> { t, id, ms, ... } or { t: 'err', id, m } */
+const __setHole = /*%%SETHOLE%%*/, __setShot = /*%%SETSHOT%%*/, __outV = /*%%OUTV%%*/, __audit = /*%%AUDIT%%*/;
+const __same = (a, b) => { if (Object.is(a, b)) return true; if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false; const k = Object.keys(a), j = Object.keys(b); return k.length === j.length && k.every(x => x in b && __same(a[x], b[x])); };
+/* an answer has to be copyable: a tree goes as its place in TREES, functions are left out (the page builds the one plan it shows itself) */
+function __enc(v, T, S = new Map()) { if (typeof v === 'function') return '[fn]'; if (v === null || typeof v !== 'object') return v; if (T.has(v)) return { __tree: T.get(v) }; if (S.has(v)) return { __ref: S.get(v) }; S.set(v, S.size); if (ArrayBuffer.isView(v)) return v; if (Array.isArray(v)) return v.map(x => __enc(x, T, S)); if (v instanceof Map) return { __map: [...v].map(([k, x]) => [__enc(k, T, S), __enc(x, T, S)]) }; if (v instanceof Set) return { __set: [...v].map(x => __enc(x, T, S)) }; if (v instanceof WeakMap || v instanceof WeakSet) return '[weak]'; const o = {}; for (const k of Object.keys(v)) o[k] = __enc(v[k], T, S); return o; } /* (__ref: an object met before: the plans point at each other) */
+const __encG = (g, T) => { const o = {}; for (const k of Object.keys(g)) o[k] = __enc(g[k], T); return o; };
+const __trees = () => { const T = new Map(); TREES.forEach((t, i) => T.set(t, i)); T.set(AUGD, 'AUGD').set(HOLE, 'HOLE').set(TREES, 'TREES').set(GREEN, 'GREEN'); T.delete(null); return T; }; /* (and the hole's own objects, by name) */
+function __plan() { const p = planShot(); return { key: p.key, yaw: p.yaw, yawc: p.yawc, speed: p.speed, speedMul: p.speedMul, cf: p.cf, launchL: p.launchL, tiltL: p.tiltL, spin: p.spin, spinMul: p.spinMul, tree: p.tree ? { x: p.tree.x, y: p.tree.y, z: p.tree.z } : p.tree, end: p.track[p.track.length - 1], n: p.track.length }; }
+function __clear() { planCache = { key: '' }; tableCache = { key: '' }; PLAN_TREE = null; PT_PL = null; F2.tab.clear(); F2.plan.clear(); F2.ctx = null; }
+/* the page's GREEN is its AUGD.GREEN itself (psHole asks exactly that), and so on: linked here as they are there. The trees and bushes are the page's (the drawing fills their crowns in), the rest this hole's own */
+function __link(own) { for (const k of own) if (k === 'TREES') AUGD.TREES = TREES; else if (k === 'BUSHES') AUGD.BUSHES = BUSHES; else __setHole({ [k]: AUGD[k] }); }
+function __ground(b) { const h = [], l = []; for (let j = 0; j < 70; j++) for (let i = 0; i < 45; i++) { const u = b[0] + (b[1] - b[0]) * (i + .37) / 45, v = b[2] + (b[3] - b[2]) * (j + .37) / 70; h.push(groundHeight(u, v)); l.push(lieAt(u, v)); } for (let j = 0; j < 50; j++) for (let i = 0; i < 50; i++) { const u = GREEN.c[0] - 25 + i, v = GREEN.c[1] - 25 + j; h.push(groundHeight(u, v)); l.push(lieAt(u, v)); } return { h, l }; }
+const __ownT = k => { const T = ['TREES', 'AUGD', 'HOLE', 'GREEN'].includes(k) ? new Map() : __trees(); return T; };
+const __do = {
+  hole(m) { if (m.cid !== __D.course) throw new Error('not carried: ' + m.cid); __setHole(m.S); __clear(); AUGD = holeAUGD(m.cid, m.n); __link(m.own || []); return m.audit ? { ground: __ground(m.box),  audit: Object.fromEntries(Object.entries(__audit).map(([k, f]) => { let v; try { v = __enc(f(), __ownT(k)); } catch (e) { v = '[err ' + e.message + ']'; } return [k, v]; })) } : {}; },
+  shot(m) { for (const k of Object.keys(G)) delete G[k]; Object.assign(G, m.G); __setShot(m.S); WIND.base = m.wind; ball.position.set(...m.ball.p); ball.userData.restY = m.ball.restY; camera.position.set(...m.cam.p); camLook.set(...m.cam.look); if (m.fresh) __clear(); if (m.sp) PL.sp = m.sp; const t0 = performance.now(); if (m.tables) __seed(m.tables); F2.n = m.made;
+    const T = __trees(), was = __encG(G, T), t1 = performance.now(); setupShot(m.u, m.v, m.lie); const t2 = performance.now(); const g = {}, gone = []; for (const k of Object.keys(G)) { const x = __enc(G[k], T); if (!(k in was) || !__same(was[k], x)) g[k] = x; } for (const k of Object.keys(was)) if (!(k in G)) gone.push(k); return { seed: t1 - t0, work: t2 - t1, G: g, gone, out: __outV(), plan: m.plan ? __plan() : null }; } };
+/* the page's carry tables (F2.tab, and the one in hand): planShot keeps one for any shot in the same 15 yd / 5 deg bucket, or for the same launch and spin on a level plane, so which one it meets
+   depends on the shots before. They hold functions, so each comes as what it was made from (its key in F2.tab has the launch and spin in full) and is made again here; its rows are flown only when read */
+function __seed(L) { const g0 = { ball: G.ball, lie: G.lie, dir: G.dir }, y = ball.userData.restY, p0 = ball.position.clone(); F2.ctx = [TREES, AUGD, HOLE, PIN.u, PIN.v, null, G.who, GREEN];
+  for (const t of L) { const k = t.k2.split('|'), at = [HOLE, ...t.at]; G.ball = { u: t.at[0], v: t.at[1] }; G.lie = t.at[2]; G.dir = t.mp.dir; placeBall(); let p = { x: t.at[0], y: ball.userData.restY - BALL_R, z: -t.at[1] }, yaw = Math.atan2(t.mp.dir.u, t.mp.dir.v), gP = groundHW;
+    if (k[9]) { const q = k[9].split(',').map(Number); p = { x: q[0], y: q[1], z: q[2] }; yaw = q[3]; } else { const h = groundHW(p.x, p.z); gP = () => h; }
+    const T = { key: t.key, tbl: PHYS.carryTableL({ p, yaw, launch: +k[7], spin: +k[8], tilt: k[4] * 5 }, gP), mp: t.mp, id: t.id, at }; if (t.tab) F2.tab.set(t.k2, T); if (t.hand) tableCache = T; }
+  Object.assign(G, g0); ball.userData.restY = y; ball.position.copy(p0); }
+self.onmessage = e => { const m = e.data, t0 = performance.now(); try { const r = __do[m.t](m); postMessage({ t: m.t, id: m.id, ms: performance.now() - t0, log: __CW.log.splice(0), ...r }); } catch (x) { postMessage({ t: 'err', id: m.id, m: String(x && x.stack || x) }); } };
+postMessage({ t: 'up', ms: performance.now() });

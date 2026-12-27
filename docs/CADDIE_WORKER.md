@@ -39,3 +39,20 @@ on the slow tablet. The advice must stay identical, shot for shot.
 
 Open questions: memory of a second copy of the course data in the worker (load only the course in play);
 Safari worker start-up cost; the golfer's skills and settings the set-up reads (through G and store).
+
+## 27 Dec: steps 1 and 2 done (tools only; nothing in the game)
+
+- `tools/caddie_worker/gen.js` (+ `runtime.js`, its frame) makes the worker script from `src/`:
+  `NODE_PATH=<acorn, eslint-scope, estraverse> node --stack-size=8000 tools/caddie_worker/gen.js /tmp/cw/caddie-core.js --report`
+  707 KB (263 KB gzipped) + the course's data file; one worker a course; 21 cut points.
+- `tools/caddie_worker/same.js <port> [core.js]` is the proof (the page's as-played set-up against the worker's, every `G` field written,
+  the tempo values and the final plan): 887 of 888 spots the same over the six courses (6 holes each, all lies; golfer and wind varied);
+  438 of 438 with the worker given the spots in another order; 282 of 282 with the page's caches emptied. The one mismatch (Peach 10,
+  a pitch from near the fairway): `G.caddieFl`'s inner memo only; club, aim and distance the same. Re-run on v3.24: 117 of 118, the same spot.
+- Times on the build machine (no GPU, 2 cores): a set-up 12 ms on the page, 16 ms in the worker (medians), but **there and back 86 ms**
+  (median; worst 691): the messages cost more than the set-up. On the slow tablet the caddie's slices cost the game's frames about
+  0.0-0.3 ms each (the `caddie` column of ?prof), so a worker would not raise the frame rate; whether the advice would arrive sooner
+  is open (set-up work 15-120 ms there, 70-450 ms to finish today; the message cost on the tablet is not measured).
+- Not wired in. If it is taken further: first a shadow run behind a link (the page plays as today and also asks the worker; ?prof
+  lists the worker's time, the there-and-back time, the page's own cost of sending, and whether the advice was the same), then decide.
+  What step 3 needs is listed in the agent's notes at the top of `same.js` and in `runtime.js` (the messages).
