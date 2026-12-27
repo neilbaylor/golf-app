@@ -863,6 +863,8 @@ html.coachNote #coach::after{content:"\2193";background:none;border:0;width:auto
 @keyframes drop{from{transform:translateX(-50%) translateY(-40px) rotate(-8deg);opacity:0}}
 #resWord{font:24px/1 var(--font-display);text-align:center;color:var(--sun);text-shadow:2.5px 0 0 var(--ink),-2.5px 0 0 var(--ink),0 2.5px 0 var(--ink),0 -2.5px 0 var(--ink),2px 2px 0 var(--ink),-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),3px 4px 0 var(--ink)}
 #resSub{text-align:center;font-size:12px;margin:2px 0 5px}
+#result.final:not(.round)::after{content:"";position:absolute;left:12px;top:10px;width:70px;height:53px;background:var(--rcrest,none) left top/contain no-repeat;pointer-events:none}
+#result.final.wideW #resWord{font-size:31px;padding-left:62px;margin:9px 0 6px;white-space:nowrap}#result.final.wideW #resSub{padding-left:50px} /* v3.30 (Neil 27 Dec): the course's crest, top left of the after-hole card */
 #resBody{display:grid;grid-template-columns:62px minmax(0,1fr);gap:5px;margin-bottom:7px}
 #resSwing{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 7px;border:2px dashed rgba(29,42,26,.35);border-radius:var(--wob2);background:#3f7c33}
 #resSwing.good{border-style:solid;border-color:var(--ink)}
@@ -1665,7 +1667,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; if (!__late.pinevalley) document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (window.__cdPub /* SIX: in every boot, like the others */ || /^#countydown(?:-hole-\d+)?$/.test(h || at)) { window.__cdBoot = true; if (!__late.countydown) document.write('<script src="' + __splitN.countydown + '" onerror="__splitFail()"><\/script>'); } })(); /* CD_ON: Course 6's data, only on its own link */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v3.29';
+const BOOT = { on: true }, BUILD = 'v3.30';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */ try { window.__blS.push(['course data run', performance.now()]); } catch (e) {} /* BOOT_LINE */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>
