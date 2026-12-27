@@ -879,6 +879,7 @@ html.coachNote #coach::after{content:"\2193";background:none;border:0;width:auto
 #result.round .rc{color:var(--ink)}
 #result.round .rtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 14px}
 #result.round .rwho{font-size:16px;line-height:1.15;min-width:0}
+#result.round .rcr{height:50px;width:auto;flex:none;margin-right:-1px}#result.round .rcr+.rwho{flex:1 1 auto;text-align:left} /* v3.31: the course's crest left of the title */
 #result.round .rwho b{display:block;font:22px/1 var(--font-display);margin-bottom:3px}
 #result.round .rtot{display:flex;align-items:baseline;gap:6px;flex:none}
 #result.round .rtot b{font:64px/.9 var(--font-display);color:var(--sun);-webkit-text-stroke:3px var(--ink);paint-order:stroke;text-shadow:3px 4px 0 var(--ink)}
@@ -1260,7 +1261,9 @@ html.mpChatTog #app.mp.mpMine.mpComp #mpChatBtn.mpFloat{display:flex;position:ab
 /* MP_ROUNDCARD: the end-of-round modal in the single-player round card's look */
 #mpCard.round{width:min(380px,calc(100% - 20px));padding:14px}
 #mpCard.round .mpcT{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 12px;font:inherit;color:var(--ink);text-shadow:none;text-align:left}
-#mpCard.round .rwho{font-size:15px;line-height:1.15;min-width:0}#mpCard.round .rwho b{display:block;font:24px/1 var(--font-display);margin-bottom:3px}
+#mpCard.round .rwho{font-size:15px;line-height:1.15;min-width:0}
+#mpCard.round .rwho.cr{display:grid;grid-template-columns:auto 1fr;column-gap:12px}#mpCard.round .rwho.cr .mcr{grid-row:1;grid-column:1;height:34px;width:auto;align-self:end;margin:-10px 0 3px}#mpCard.round .rwho.cr b{grid-row:1;grid-column:2}#mpCard.round .rwho.cr span{grid-row:2;grid-column:2}
+#mpCard:not(.round) .mpcT{position:relative}#mpCard .mcrh{position:absolute;left:2px;bottom:3px;height:34px;width:auto} /* v3.31: the course's crest on the room's cards, on the title's baseline */#mpCard.round .rwho b{display:block;font:24px/1 var(--font-display);margin-bottom:3px}
 #mpCard.round .rtot{display:flex;align-items:baseline;gap:6px;flex:none}#mpCard.round .rtot b{font:52px/.9 var(--font-display);color:var(--sun);-webkit-text-stroke:3px var(--ink);paint-order:stroke;text-shadow:3px 4px 0 var(--ink)}#mpCard.round .rtot span{font:24px/1 var(--font-display);color:var(--pink);-webkit-text-stroke:1.5px var(--ink);paint-order:stroke}
 #mpCard.round .mpcL{gap:5px;margin-bottom:12px}#mpCard.round .mpcR{padding:3px 8px}#mpCard.round .mpcR .mpFace{width:32px;height:32px}
 #mpCard.round .rct{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;margin-bottom:8px;font-size:14px;text-align:center;background:rgba(29,42,26,.035);border:2px solid rgba(29,42,26,.18);border-radius:10px;overflow:hidden}
@@ -1667,7 +1670,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; if (!__late.pinevalley) document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (window.__cdPub /* SIX: in every boot, like the others */ || /^#countydown(?:-hole-\d+)?$/.test(h || at)) { window.__cdBoot = true; if (!__late.countydown) document.write('<script src="' + __splitN.countydown + '" onerror="__splitFail()"><\/script>'); } })(); /* CD_ON: Course 6's data, only on its own link */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v3.30';
+const BOOT = { on: true }, BUILD = 'v3.31';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */ try { window.__blS.push(['course data run', performance.now()]); } catch (e) {} /* BOOT_LINE */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>
