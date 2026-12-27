@@ -271,7 +271,7 @@ __SP.CRESTB = () => (new Map());
 
 const CREST_BG = true;
 __SP.CREST_AR = () => ({ hunt: 360 / 300, augusta: 320 / 294, osler: 1, countydown: 720 / 600,  ...(PV_CREST ? { pinevalley: 285 / 320 } : {}) });  
-function crestBg(c, src) { const p = c.id === 'riviera' ? 101 : PV_CREST && c.id === 'pinevalley' ? 84 :  c.id === 'hunt' ? 96 :  c.thin ? 85 : 82,   a = CREST_AR[c.id] || 1; return `background-image:url(${src});background-size:${a >= 1 ? p + '% auto' : 'auto ' + p + '%'}` + (PV_CREST && c.id === 'pinevalley' ? ';background-position:50% 74%' : ''); } 
+function crestBg(c, src) { const p = c.id === 'riviera' ? 101 : PV_CREST && c.id === 'pinevalley' ? 84 :  c.id === 'hunt' ? 96 :  c.thin ? 85 : 82,   a = CREST_AR[c.id] || 1; return `background-image:url(${src});background-size:${a >= 1 ? p + '% auto' : 'auto ' + p + '%'}` + (PV_CREST && c.id === 'pinevalley' ? ';background-position:50% 74%' : c.id === 'augusta' ? ';background-position:calc(50% - 1px) 50%'  : ''); } 
 function crestSrc(c) { if (!CREST_BAKE) return c.logo; const key = c.id + (c.thin ? 't' : ''), b = CRESTB.get(key); if (b) return b === 1 ? c.logo : b; CRESTB.set(key, 1);
   const im = new Image(), bake = () => { try { const w = im.naturalWidth, h = im.naturalHeight; if (!w || !h) return; const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.beginPath(); g.arc(w / 2, h / 2, (c.thin ? .67 : .605) * Math.max(w, h) * .99, 0, 6.2832); g.clip(); g.drawImage(im, 0, 0);
     if (CREST_BAKE_CHECK) { const d = g.getImageData(0, 0, w, h).data; let a = 0; for (let i = 3; i < d.length; i += 64) a += d[i]; if (a < 255 * 8) return; } 
