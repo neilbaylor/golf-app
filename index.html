@@ -674,7 +674,7 @@ html.nineOv #boot #mpLobby .course .nineBtns,html.nineOvAll #boot .course .nineB
 @keyframes ftagIn{from{opacity:0;translate:0 -8px}to{opacity:1;translate:0 0}}
 #app.droning #top,#app.droning #say,#app.droning #pinMk,#app.droning #aimLbl,#app.droning #mid,#app.droning #aimTip,#app.droning #ballView,#app.droning #coach,#app.droning #slopeKey,#app.droning #trail,#app.droning #trTop{opacity:0!important;pointer-events:none}
 #app.droning #bottom{transform:translateY(135%)}
-#app.droning.flyHud #top{opacity:1!important}#app.droning.flyHud #top>:not(#player){visibility:hidden} /* FLY_HUD (Neil 11-16): from the round's second hole on, your golfer and score stay up through the fly-over */
+#app.droning.flyHud #top{opacity:1!important}#app.droning.flyHud #top>:is(#dist,#tr){visibility:hidden} /* v3.33: was #top>:not(#player), whose bare :not() made every change of droning / flyHud restyle all of #app; #top's other two children by name */ /* FLY_HUD (Neil 11-16): from the round's second hole on, your golfer and score stay up through the fly-over */
 #app.settling :is(#coach,#aimTip,#ffTip){opacity:0!important;visibility:hidden}
 #app.notrans > :not(#boot),#app.notrans > :not(#boot) *,#app > .ntk:not(#boot),#app > .ntk:not(#boot) *{transition:none!important} /* switching straight from the menu into the fly-over: the HUD must not slide or fade out on screen */
 #dropUI{position:absolute;z-index:9;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(370px,calc(100% - 20px));box-sizing:border-box;transform:translateX(-50%) rotate(-1deg);padding:9px 10px 10px;display:flex;gap:10px;align-items:center;animation:drop .5s cubic-bezier(.3,1.6,.5,1)}
@@ -1670,7 +1670,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; if (!__late.pinevalley) document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (window.__cdPub /* SIX: in every boot, like the others */ || /^#countydown(?:-hole-\d+)?$/.test(h || at)) { window.__cdBoot = true; if (!__late.countydown) document.write('<script src="' + __splitN.countydown + '" onerror="__splitFail()"><\/script>'); } })(); /* CD_ON: Course 6's data, only on its own link */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v3.32';
+const BOOT = { on: true }, BUILD = 'v3.33';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */ try { window.__blS.push(['course data run', performance.now()]); } catch (e) {} /* BOOT_LINE */</script>
 <script src="hunt.ea5b281788.js" onerror="__splitFail()"></script>
 <script src="crew.5bba3e39ba.js" onerror="__splitFail()"></script>
