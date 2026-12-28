@@ -473,6 +473,7 @@ function ibHold() { const at = () => { const tl = document.timeline.currentTime;
 function ibCalmOff() { for (const [a] of IBP) { if (a.playState === 'paused') try { a.play(); } catch (e) {} } IBP.clear(); IBP.held = false; } 
 function homeFlagPre() { if (!FLAG_PRE || !HS || !HS.ud || HS.ud.flag) return; const P = flag.pre(); if (!P) return; HS.ud.flag = P; try { renderer.initTexture(P.ft); renderer.initTexture(P.ftB); } catch (e) {} } 
 const NOTRANS_KIDS = true; 
+function grainDraw() { const G0 = GRAIN_IN; if (G0) { const c = renderer.domElement, r = grain.tex.repeat; G0.k.value.set(r.x / c.width, r.y / c.height); if (G0.on) return; } renderer.render(grain.sc, grain.cam); } 
 function noTrans(on) { if (!NOTRANS_KIDS) { app.classList.toggle('notrans', on); return; } for (const k of app.children) if (k.id !== 'boot') k.classList.toggle('ntk', on); } 
 const TP = { n: 0, any: false }; 
 function titlePark() { 
@@ -612,7 +613,7 @@ function frame(now) {
     if (_hd) {  
     if (SHADER_WARM_PLAY && SWP.q) swpFrame(!HOLESYS.busy); 
     const _bg = scene.background; if (_bg && _bg.isTexture && skyHidden()) scene.background = null;
-    try { renderer.clear(); renderer.render(scene, camera); renderer.render(grain.sc, grain.cam); } finally { scene.background = _bg; } }
+    try { renderer.clear(); renderer.render(scene, camera); grainDraw(); } finally { scene.background = _bg; } }
     HUDQ.ok = true; if (SWIPE2 && (HUDQ.ui || HUDQ.hud) && !MENU.hold) { const _pt = !!(PLAY_TX && PTX.busy); if (_pt || (!CJ.g && performance.now() - HUDQ.at >= SWIPE2.hud)) hudFlush(_pt ? 'press' : 'quiet'); }  HOLESYS.fend(); if (HOME_RATE) hrNext(now, _cvr); else requestAnimationFrame(frame); return; }  
   if (COVER_PARK && _cov.on) { _cov.on = false; cpWake(); } 
   if (HBC.on) { HBC.on = false; HBC.key++; HBW.dirty = true; } 
@@ -643,7 +644,7 @@ function frame(now) {
   if (SHADER_WARM_PLAY && SWP.q) swpFrame(!HOLESYS.busy && G.view !== 'flight' && SW.phase === 'idle' && !FLY.on && !G.camTween && !G.drop); 
   const _bg = scene.background; if (_bg && _bg.isTexture && skyHidden()) scene.background = null; 
   if (SWING_DRAWS && SWING_DRAWS.sky && scene.background) skyLast(); 
-  try { renderer.clear(); renderer.render(scene, camera); SKYL.on = false; renderer.render(grain.sc, grain.cam); if (FLICK_FIX) FLICK_FIX.d = false;  } finally { scene.background = _bg; SKYL.on = false; } if (LOD_FADE || FLY_LOD) lodTick(renderer.info.render.triangles + GBQ.sk);  
+  try { renderer.clear(); renderer.render(scene, camera); SKYL.on = false; grainDraw(); if (FLICK_FIX) FLICK_FIX.d = false;  } finally { scene.background = _bg; SKYL.on = false; } if (LOD_FADE || FLY_LOD) lodTick(renderer.info.render.triangles + GBQ.sk);  
   edgePanStep(dt); if (DL_LATER) setDistLbl(null); if (LS_LATER) fitLieSlope();  updateOverlays(); drawTrTop(); if (G.drop) DROP.update();
   fpsAcc += Math.min(rawDt, 1); fpsN++; perfT += Math.min(rawDt, 1); 
   scaler(now); HOLESYS.fend(); 
@@ -655,7 +656,7 @@ __SP.$0129ef4f = () => { for (const a of [tracer.geometry.attributes.position, t
 }; 
 __SP.$24b8b0ba = () => { (function warmUp() { 
   const saved = []; scene.traverse(o => { saved.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
-  try { cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); renderer.render(grain.sc, grain.cam); } catch (e) {}
+  try { cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); grainDraw(); } catch (e) {}
   finally { for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; } renderer.setScissorTest(false); renderer.clear(); } })(); if (BOOT_LINE) blFd1(); if (/[?&]prof\b/.test(location.search)) BMARK('first draw'); 
 };
 __SP.$df48ef19 = () => { requestAnimationFrame(frame);

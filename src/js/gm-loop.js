@@ -473,6 +473,7 @@ function ibHold() { const at = () => { const tl = document.timeline.currentTime;
 function ibCalmOff() { for (const [a] of IBP) { if (a.playState === 'paused') try { a.play(); } catch (e) {} } IBP.clear(); IBP.held = false; } /* INTRO_BOARD_PARK: calm comes off: they bob on from that pose (as calm's removal resumes them) */
 function homeFlagPre() { if (!FLAG_PRE || !HS || !HS.ud || HS.ud.flag) return; const P = flag.pre(); if (!P) return; HS.ud.flag = P; try { renderer.initTexture(P.ft); renderer.initTexture(P.ftB); } catch (e) {} } /* HOME_FLAG_PRE: the hole whose variables are current gets its own pair of flag faces (upload()'s step for a prebuilt hole) */
 const NOTRANS_KIDS = true; /* homeperf3 (traced at 4x CPU, Play from the home screen: 1.15 s into the fly-over, a 69 ms style recalculation of all 3,944 elements of the page, with no change to any of them): the fly-over's start sets #app.notrans for two frames (no HUD slide or fade on screen: '#app.notrans > :not(#boot), #app.notrans > :not(#boot) * {transition:none}') and takes it off again; a class on #app under a rule ending in '*' makes Chrome restyle everything inside #app, the home board in #boot too (its ~3,500 elements, still laid out while it fades), though the rule leaves #boot alone. The same switch now goes on each of #app's children but #boot (class ntk, the same rule: '#app > .ntk, #app > .ntk *'), so only those are restyled: the same elements lose their transitions for the same two frames. false = as v855 */
+function grainDraw() { const G0 = GRAIN_IN; if (G0) { const c = renderer.domElement, r = grain.tex.repeat; G0.k.value.set(r.x / c.width, r.y / c.height); if (G0.on) return; } renderer.render(grain.sc, grain.cam); } /* GRAIN_IN (v3.43, ?grainin): the grain's own pass; with the link the materials carry it (its scale kept in step with the canvas here) */
 function noTrans(on) { if (!NOTRANS_KIDS) { app.classList.toggle('notrans', on); return; } for (const k of app.children) if (k.id !== 'boot') k.classList.toggle('ntk', on); } /* NOTRANS_KIDS: #app.notrans, as the children it styles */
 const TP = { n: 0, any: false }; /* INTRO_TITLE_PARK */
 function titlePark() { /* INTRO_TITLE_PARK: once a frame; parks under the intro's cover (re-checked every 10 frames: the letters start when the home class goes on), wakes when the cover is gone */
@@ -612,7 +613,7 @@ function frame(now) {
     if (_hd) { /* COVER_SKIP: nothing of the fly-over can show under the lobby or the finished sky dip */ /* (HOME_FPS: a refresh skipped keeps the last picture on screen) */
     if (SHADER_WARM_PLAY && SWP.q) swpFrame(!HOLESYS.busy); /* SHADER_WARM_PLAY (home: before this frame's draw) */
     const _bg = scene.background; if (_bg && _bg.isTexture && skyHidden()) scene.background = null;
-    try { renderer.clear(); renderer.render(scene, camera); renderer.render(grain.sc, grain.cam); } finally { scene.background = _bg; } }
+    try { renderer.clear(); renderer.render(scene, camera); grainDraw(); } finally { scene.background = _bg; } }
     HUDQ.ok = true; if (SWIPE2 && (HUDQ.ui || HUDQ.hud) && !MENU.hold) { const _pt = !!(PLAY_TX && PTX.busy); if (_pt || (!CJ.g && performance.now() - HUDQ.at >= SWIPE2.hud)) hudFlush(_pt ? 'press' : 'quiet'); } /* SWIPE2: the hidden HUD's put-off refresh, once the switch is over (or Play was pressed) */ HOLESYS.fend(); if (HOME_RATE) hrNext(now, _cvr); else requestAnimationFrame(frame); return; } /* (BUILD_ADAPT: the frame's own work) */ /* HOME_RATE */
   if (COVER_PARK && _cov.on) { _cov.on = false; cpWake(); } /* COVER_PARK: never held into a round */
   if (HBC.on) { HBC.on = false; HBC.key++; HBW.dirty = true; } /* HOME_BAND_CULL: never into a round */
@@ -643,7 +644,7 @@ function frame(now) {
   if (SHADER_WARM_PLAY && SWP.q) swpFrame(!HOLESYS.busy && G.view !== 'flight' && SW.phase === 'idle' && !FLY.on && !G.camTween && !G.drop); /* SHADER_WARM_PLAY (play: a still moment, before this frame's draw) */
   const _bg = scene.background; if (_bg && _bg.isTexture && skyHidden()) scene.background = null; /* sky fully hidden by the ground: skip its pass */
   if (SWING_DRAWS && SWING_DRAWS.sky && scene.background) skyLast(); /* SWING_DRAWS.sky: the sky after the opaque pass */
-  try { renderer.clear(); renderer.render(scene, camera); SKYL.on = false; renderer.render(grain.sc, grain.cam); if (FLICK_FIX) FLICK_FIX.d = false; /* FLICK_FIX: a whole draw */ } finally { scene.background = _bg; SKYL.on = false; } if (LOD_FADE || FLY_LOD) lodTick(renderer.info.render.triangles + GBQ.sk); /* (GROUND_CULL: the budgets as before) */ /* LOD_FADE (room), FLY_LOD */
+  try { renderer.clear(); renderer.render(scene, camera); SKYL.on = false; grainDraw(); if (FLICK_FIX) FLICK_FIX.d = false; /* FLICK_FIX: a whole draw */ } finally { scene.background = _bg; SKYL.on = false; } if (LOD_FADE || FLY_LOD) lodTick(renderer.info.render.triangles + GBQ.sk); /* (GROUND_CULL: the budgets as before) */ /* LOD_FADE (room), FLY_LOD */
   edgePanStep(dt); if (DL_LATER) setDistLbl(null); if (LS_LATER) fitLieSlope(); /* STRIKE_FAST / HUD_FAST3: labels set this frame (or since the last), fitted before it is painted */ updateOverlays(); drawTrTop(); if (G.drop) DROP.update();
   fpsAcc += Math.min(rawDt, 1); fpsN++; perfT += Math.min(rawDt, 1); // real frame times, not the capped game step
   scaler(now); HOLESYS.fend(); /* BUILD_ADAPT: the frame's own work (the build's taken out) */
@@ -655,7 +656,7 @@ __SP.$0129ef4f = () => { for (const a of [tracer.geometry.attributes.position, t
 }; /* rewritten per frame: stream hint, no GPU wait */
 __SP.$24b8b0ba = () => { (function warmUp() { /* compile + draw every material once (hidden ones too) into a 1-px scissor, then clear: first uses never hitch */
   const saved = []; scene.traverse(o => { saved.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
-  try { cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); renderer.render(grain.sc, grain.cam); } catch (e) {}
+  try { cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); grainDraw(); } catch (e) {}
   finally { for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; } renderer.setScissorTest(false); renderer.clear(); } })(); if (BOOT_LINE) blFd1(); if (/[?&]prof\b/.test(location.search)) BMARK('first draw'); /* PROF_HOME_PIC (v2.69, ?prof only) */
 };
 __SP.$df48ef19 = () => { requestAnimationFrame(frame);

@@ -428,7 +428,7 @@ const HOME_NO_BLANK = { on: true, d: false, n: 0 }; /* HOME_NO_BLANK (Neil 23 De
 const FLICK_FIX = /[?&]noflickfix\b/.test(location.search) ? null : { d: false, q: false, n: 0, L: [] }; /* v3.12: see tools/patches/v3_12b_flick_fix.py. d: touched since the last whole draw; q: a check is waiting; n, L: redraws made (for ?prof) */
 function flkCheck() { const F = FLICK_FIX; F.q = false; if (!F.d) return; F.d = false; try { if (MENU.on || BOOT.on || BOOT_HOLD || INTRO.on || !G.view) return; /* play only: the home screen has HOME_NO_BLANK, the covers hide the rest */
     if (SWING_DRAWS && SWING_DRAWS.sky && scene.background) skyLast(); const bg = scene.background; if (bg && bg.isTexture && skyHidden()) scene.background = null;
-    try { renderer.clear(); renderer.render(scene, camera); SKYL.on = false; renderer.render(grain.sc, grain.cam); } finally { scene.background = bg; SKYL.on = false; }
+    try { renderer.clear(); renderer.render(scene, camera); SKYL.on = false; grainDraw(); } finally { scene.background = bg; SKYL.on = false; }
     F.d = false; F.n++; if (F.L.length < 12) F.L.push([Math.round(performance.now()), G.view]); } catch (e) {} }
 const cvTouched = () => { HOME_NO_BLANK.d = true; const F = FLICK_FIX; if (F) { F.d = true; if (!F.q) { F.q = true; Promise.resolve().then(flkCheck); } } };
 const hfpsOK = now => { if (!HOME_FPS) return true; const B = HOME_NO_BLANK, due = now - hfpsOK.t >= 1000 / HOME_FPS - 2; if (!due && !(B.on && B.d)) return false; if (!due) B.n++; B.d = false; hfpsOK.t = now; return true; };
