@@ -1210,6 +1210,7 @@ const TRACER_WET = true;
 const PUTT_LINE_LBL = true; 
 const CONFETTI_SCALE = true; 
 const PUTT_LEN = true; 
+const PERFECT_MORE = { k: 1.35 }; 
 const HARDER = { pure: .85, tempo: .93, cup: .85, cupOff: .022 }; 
 const PUTT_LF = { near: 2, far: 10, hi: 1.25, lo: .6 }; 
 __SP.PUTT_HELP_K = () => (HARDER ? HARDER.cup : .95); 
