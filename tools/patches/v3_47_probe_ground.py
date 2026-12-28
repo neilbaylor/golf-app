@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+r"""v3.47 (?prof&probe=ground; nothing changes without the link. Neil 27 Dec 23:56 'Go do it': the ground's shading,
+the biggest single layer on his Adreno tablet at 2.8-3.3 ms, about 2 of it the colouring): the ground's fragment shader
+does three things a pixel that could each be the cost, and only a real chip can say which: (1) up to three texture
+reads, each sharpened 4x at grazing angles (the painted map, the green's painting near the green, the grass detail
+within 70 yd); (2) the grass detail itself; (3) a colour grade worked out per pixel from the course's tint uniforms.
+With =ground the probe times the frame with the ground hidden, in one flat colour, and with one of those taken out of
+the ground's shader at a time: no detail read; no colour grade; every ground texture read plain (sharpening 1x, set on
+the chip for the probe draw only and put back). The picture on screen is always the real draw. Idempotent."""
+import re, os
+R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src')
+p = os.path.join(R, 'js', 'gm-prof.js'); s = open(p, encoding='utf-8').read()
+def sub(a, b, n=1):
+    global s
+    if b in s: return
+    assert s.count(a) == n, (a[:70], s.count(a)); s = s.replace(a, b)
+sub("const PRB_CFG = PRB_OTHER ? ['all', 'empty'].concat(PRB_O, 'other', 'all') : [",
+    "const PRB_GROUND = /[?&]probe=ground\\b/.test(location.search), PRB_G = ['g_nodetail', 'g_nograde', 'g_aniso1']; /* v3.47 (?prof&probe=ground): what in the ground's shader costs */\n"
+    "function prbVar(m, kind) { const B = PRB, M = B.vars || (B.vars = new Map()), key = kind + m.uuid; let f = M.get(key); if (f === undefined) { f = null; try { if (m.isShaderMaterial && !m.isRawShaderMaterial && m.vertexShader && m.fragmentShader) { let fs = m.fragmentShader; const n0 = fs.length; if (kind === 'g_nodetail') fs = fs.replace('if(k>0.002){', 'if(false){'); else fs = fs.replace('if(gx!=vec3(1.0,1.0,0.0)||smul!=vec3(1.0)||gall!=vec3(1.0)){', 'if(false){').replace('else if(gmul!=vec3(1.0)){', 'else if(false){'); if (fs.length !== n0) { if (M.size > 24) { for (const x of M.values()) if (x) x.dispose(); M.clear(); } f = new THREE.ShaderMaterial({ uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: fs }); THREE.Material.prototype.copy.call(f, m); f.defines = Object.assign({}, m.defines); f.extensions = Object.assign({}, m.extensions); f.fog = m.fog; f.lights = m.lights; } } } catch (e) { f = null; } M.set(key, f); } return f; } /* (as prbFlat: the material's own uniforms and vertex shader; one step of its colouring switched off) */\n"
+    "function prbAniso(texs, one) { try { const gl = renderer.getContext(), ex = renderer.extensions.get('EXT_texture_filter_anisotropic'); if (!ex) return 0; let n = 0; for (const t of texs) { const w = renderer.properties.get(t).__webglTexture; if (!w) continue; renderer.state.bindTexture(gl.TEXTURE_2D, w); gl.texParameterf(gl.TEXTURE_2D, ex.TEXTURE_MAX_ANISOTROPY_EXT, one ? 1 : Math.max(1, Math.min(t.anisotropy || 1, renderer.capabilities.getMaxAnisotropy()))); n++; } return n; } catch (e) { return 0; } } /* (the chip's own setting, for the probe's draws; three's value on the texture is untouched) */\n"
+    "const PRB_CFG = PRB_GROUND ? ['all', 'empty', 'ground', 'flat'].concat(PRB_G, 'all') : PRB_OTHER ? ['all', 'empty'].concat(PRB_O, 'other', 'all') : [")
+sub("I.triangles, I.points, I.lines], sk0 = GBQ.sk, bg = scene.background, n = PRB_CFG.length, k = PRB_CFG[R.round % 2 ? n - 1 - R.i : R.i], hid = [], mats = []; let vp = null;",
+    "I.triangles, I.points, I.lines], sk0 = GBQ.sk, bg = scene.background, n = PRB_CFG.length, k = PRB_CFG[R.round % 2 ? n - 1 - R.i : R.i], hid = [], mats = [], atex = new Set(); let vp = null, nsw = 0;")
+sub("{ const want = k === 'flat' ? 'ground' : k; scene.traverse(o => { if (!o.material || !(o.isMesh || o.isSprite || o.isPoints || o.isLine) || (k.charCodeAt(1) === 95 ? prbLayer2(o) : prbLayer(o)) !== want) return; if (k === 'flat') { const f = prbFlat(o.material); if (f) { mats.push([o, o.material]); o.material = f; } } else { hid.push([o, o.layers.mask]); o.layers.mask = 0; } }); }",
+    "{ const gv = k === 'g_nodetail' || k === 'g_nograde', want = k === 'flat' || gv || k === 'g_aniso1' ? 'ground' : k; scene.traverse(o => { if (!o.material || !(o.isMesh || o.isSprite || o.isPoints || o.isLine) || (k.charCodeAt(0) === 111 && k.charCodeAt(1) === 95 ? prbLayer2(o) : prbLayer(o)) !== want) return; if (k === 'flat' || gv) { const f = gv ? prbVar(o.material, k) : prbFlat(o.material); if (f) { mats.push([o, o.material]); o.material = f; nsw++; } } else if (k === 'g_aniso1') { const U = o.material.uniforms || {}; for (const q of ['map', 'detail', 'gmap']) if (U[q] && U[q].value && U[q].value.isTexture) atex.add(U[q].value); } else { hid.push([o, o.layers.mask]); o.layers.mask = 0; } }); if (atex.size) nsw = prbAniso(atex, true); }")
+sub("const S = R.S[k] || (R.S[k] = { tot: [], cpu: [], tri: 0, calls: 0 });", "const S = R.S[k] || (R.S[k] = { tot: [], cpu: [], tri: 0, calls: 0, sw: 0 }); S.sw = nsw;")
+sub("  } finally { for (const [o, m] of hid) o.layers.mask = m; for (const [o, m] of mats) o.material = m;", "  } finally { if (atex.size) prbAniso(atex, false); for (const [o, m] of hid) o.layers.mask = m; for (const [o, m] of mats) o.material = m;")
+sub("'sprites', 'other', 'flat'].concat(PRB_O)) { if (!R.S[k])", "'sprites', 'other', 'flat'].concat(PRB_O, PRB_G)) { if (!R.S[k])")
+sub("  if (PRB_OTHER) { const nm = {",
+    "  if (PRB_GROUND) { const nm = { ground: 'ground hidden', flat: 'one flat colour', g_nodetail: 'no grass-detail read', g_nograde: 'no colour grade', g_aniso1: 'plain texture reads (1x)' }, kk = ['ground', 'flat'].concat(PRB_G); let gr = '?'; try { let U = null; scene.traverse(o => { if (!U && o.material && o.material.uniforms && o.material.uniforms.gx && prbLayer(o) === 'ground') U = o.material.uniforms; }); if (U) { const e = (v, a) => v && v.toArray().every((x, i) => Math.abs(x - a[i]) < 1e-6); gr = !e(U.gx.value, [1, 1, 0]) || !e(U.smul.value, [1, 1, 1]) || !e(U.gall.value, [1, 1, 1]) ? 'the full grade runs on this hole' : !e(U.gmul.value, [1, 1, 1]) ? 'only the short green tint runs on this hole' : 'no grade runs on this hole'; } } catch (e) {} /* v3.47 */\n"
+    "    L.push('  ?probe=ground: ms saved by taking one thing out of the ground (bigger = it costs more). ground hidden = all of it; one flat colour = its colouring (vertex work kept); then one step of the colouring at a time. In brackets: ground meshes or textures changed for that draw (0 = it did not apply, read the ms as noise) · colour grade: ' + gr);\n"
+    "    for (const R of B.runs) { const o = R.o; L.push(`  ${p('@' + ((R.t - t0) / 1000).toFixed(0) + 's', 6)} ${R.key.padEnd(20).slice(0, 20)} ${R.vw.padEnd(15).slice(0, 15)} ${p(+(R.pr || 0).toFixed(2), 5)} full ${p(f(o.all), 5)} read ${p(f(o.emp), 4)} | ` + kk.map(k => `${nm[k]} ${f(o.g[k])}${k === 'ground' ? '' : ' [' + (R.S[k] ? R.S[k].sw : 0) + ']'}`).join(' · ') + ` | spread ${f(o.spread)} rounds ${R.round}${R.why ? ' (cut short: ' + R.why + ')' : ''}`); }\n"
+    "    const md2 = fn => prbMed(B.runs.map(fn).filter(isFinite)); L.push('  across the stands (medians): full ' + f(md2(R => R.o.all)) + ' ms · ' + kk.map(k => `${nm[k]} ${f(md2(R => R.o.g[k]))}`).join(' · ')); return; }\n"
+    "  if (PRB_OTHER) { const nm = {")
+open(p, 'w', encoding='utf-8').write(s)
+p = os.path.join(R, 'index.html'); h = open(p, encoding='utf-8').read(); m = re.search(r"BUILD = 'v([0-9.]+)'", h)
+if float(m.group(1)) < 3.47: open(p, 'w', encoding='utf-8').write(re.sub(r"BUILD = 'v[0-9.]+'", "BUILD = 'v3.47'", h, count=1))
+print('ok')
