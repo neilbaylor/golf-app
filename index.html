@@ -721,7 +721,7 @@ html.introOn #app #ver{display:block} /* v947: the version only while the intro 
 #boot.slow .ldr{opacity:1}
 #boot .ball{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--ink);animation:bootHop .5s cubic-bezier(.3,.05,.7,1) infinite alternate}
 #boot .sh{width:22px;height:5px;border-radius:50%;background:rgba(29,42,26,.22);animation:bootSh .5s cubic-bezier(.3,.05,.7,1) infinite alternate}
-#boot .ldr .bcap{position:relative;overflow:hidden;font-size:20px;padding:6px 24px 9px;min-width:150px;text-align:center;margin-top:2px}#boot .bcf{position:absolute;inset:0;overflow:hidden;background:#ff5fa2;color:#fff;transform:translateX(-100%)}#boot .bcf::after{content:"";position:absolute;top:0;bottom:0;right:0;width:2.5px;background:var(--ink)}#boot .bcf .bct{position:absolute;inset:0;padding:6px 24px 9px;text-align:center;transform:translateX(100%)} /* BOOT_BAR (v3.57: the label is the bar; pink fill, white words) */
+#boot .ldr .bcap{position:relative;overflow:hidden;font-size:18px;padding:2px 24px 5px;min-width:150px;text-align:center;margin-top:0}#boot .bcf{position:absolute;inset:0;overflow:hidden;background:#ff5fa2;color:#fff;transform:translateX(-100%)}#boot .bcf::after{content:"";position:absolute;top:0;bottom:0;right:0;width:2.5px;background:var(--ink)}#boot .bcf .bct{position:absolute;inset:0;padding:2px 24px 5px;text-align:center;transform:translateX(100%)} /* BOOT_BAR (v3.57: the label is the bar; pink fill, white words) */
 #boot .bcap{font:17px/1 var(--font-hand);margin-top:-1px;background:var(--paper);border:2.5px solid var(--ink);border-radius:var(--wob2);padding:1px 11px 4px;box-shadow:2px 2px 0 var(--ink)}
 @keyframes bootHop{from{transform:translateY(0)}to{transform:translateY(-24px)}}
 @keyframes bootSh{from{transform:scaleX(1)}to{transform:scaleX(.5);opacity:.45}}
@@ -1673,7 +1673,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (true /* PV_PUBLIC + BOOT_ALL: in every boot, like the others */) { window.__pvBoot = true; if (!__late.pinevalley) document.write('<script src="' + __splitN.pinevalley + '" onerror="__splitFail()"><\/script>'); } })(); /* Pine Valley: in the boot only on its own boot (else on demand, __pvLoad) */
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (window.__cdPub /* SIX: in every boot, like the others */ || /^#countydown(?:-hole-\d+)?$/.test(h || at)) { window.__cdBoot = true; if (!__late.countydown) document.write('<script src="' + __splitN.countydown + '" onerror="__splitFail()"><\/script>'); } })(); /* CD_ON: Course 6's data, only on its own link */</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v3.57';
+const BOOT = { on: true }, BUILD = 'v3.58';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */ try { window.__blS.push(['course data run', performance.now()]); } catch (e) {} /* BOOT_LINE */</script>
 <script src="hunt.ea5b281788.js" onerror="__splitFail()"></script>
 <script src="crew.5bba3e39ba.js" onerror="__splitFail()"></script>
