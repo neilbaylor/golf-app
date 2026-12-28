@@ -1023,7 +1023,7 @@ function launch(sw) {
   { const L = LIES[G.lie]; if (L.r) { const k = SAND_CUT && G.lie === 'sand' && G.mode !== 'sand' ? clamp(.25 + .75 * (terr - PERFECT) / .2, .25, 1) : 1; G.lieRoll = 1 - Math.random() * k * L.r / L.f; carry *= G.lieRoll; } else G.lieRoll = 1; } /* SAND_CUT: out of sand the cut follows the strike (a perfect tempo loses at most a quarter of the range, the whole range is back by an off one) */ // bad lie: comes out anywhere in its range (shown number = top)
   const hs = G.lefty ? -1 : 1; let lat = 0;
   if (terr > PERFECT) lat += (quick ? -1 : 1) * hs * Math.min(1, terr - PERFECT) * .078 * risk / att('aim', 'acc') * D * (sgT ? sgT.side : 1);
-  let th = sw.curveDeg; const pureW = pureWin(tight), pure = Math.abs(th) < pureW; th = pure ? 0 : clamp((th - Math.sign(th) * pureW) * (1 + (risk - 1) * .6), -25, 25);
+  let th = sw.curveDeg; const pureW = pureWin(tight), pure = Math.abs(th) < pureW || !!(PERFECT_MORE && tq === 'perfect' && Math.abs(th) < pureW * PERFECT_MORE.k) /* PERFECT_MORE (v3.41): with perfect tempo the pure window is k x wider, and the shot flies pure; any other swing as before */; th = pure ? 0 : clamp((th - Math.sign(th) * pureW) * (1 + (risk - 1) * .6), -25, 25);
   // path physics (face square to target): ball starts a little along the path, then curves the OTHER way.
   // swipe right = in-to-out for a righty -> draw; swipe left = out-to-in -> fade/slice. Mirrored for lefties automatically.
   const pathStart = th * .00425 * D, pathCurve = -th * .016 * D; lat += pathStart + pathCurve; const smk = shapeMissK(lat, fullSw); /* SHAPE_MISS */
@@ -1077,7 +1077,7 @@ function launch(sw) {
   G.shot = { fl: { sp: speedA, yc: yawc, ws }, sinkT, P, holed: !!gnd.holed, tEnd: 1, dur, t: 0, phase: 'air', land, rd, roll: rollY, end, endLie, lieLand, hitT: hitI >= 0 ? 1 : null, apex, lk: liftK(), carry: carryY, B, tq, ratio: sw.ratio, pinHigh, pure, th, puffAcc: 0, rollT: 0, gnd, ev: 0, spin: Math.round(spin), axis: fl.axis, q, shape: shapeName(), shapeAct: PP_WORD ? actShape(th, smk, startDeg, hs) : null, /* v0.95 PP_WORD */ lieLoss: G.mode === 'sand' ? 0 : Math.round(carry / (G.lieRoll || 1) - carry), air };
   if (PIN_CAM) PC.arm(G.shot, fullSw); /* PIN_CAM */ G.shot.fromTop = G.aimT > .5; /* struck from the overhead view */ G.view = 'flight'; G.aimGoal = 0; G.aimT = 0; aimFrame = null; aimDrag = null; app.classList.add('flying'); peg.visible = false; tracer.visible = tracerInk.visible = trShadow.visible = false; rings.visible = false; if (SREF_FLY) straightRef.visible = false; /* SREF_FLY (v909) */
   const msgs = []; if (pinHigh) msgs.push(POWER_COPY || (!PH_RULE || Math.hypot(B.u + d.u * D - PIN.u, B.v + d.v * D - PIN.v) <= PH_RULE.pinYd ? 'PIN HIGH' : 'ON THE NUMBER')); if (tq === 'perfect') msgs.push('PERFECT TEMPO'); if (pure) msgs.push('PURE');
-  G.mood = (tq === 'perfect' && (pure || pinHigh || (PERFECT_MORE && Math.abs(sw.curveDeg) < pureW * PERFECT_MORE.k))) /* PERFECT_MORE: the verdict only */ ? 'perfect' : (tq === 'off' || Math.abs(th) > 10) ? 'bad' : null; G.moodT = 2.4;
+  G.mood = (tq === 'perfect' && (pure || pinHigh)) ? 'perfect' : (tq === 'off' || Math.abs(th) > 10) ? 'bad' : null; G.moodT = 2.4;
   if (G.mood === 'perfect') AV.setMood('proud', 1.6); else if (G.mood === 'bad') AV.setMood('oops', 1.6);
   if (SZ.start(G.shot, !flub && p <= 1 && G.mood === 'perfect', msgs)) { /* a PERFECT strike past SZ_YD: the sizzle sticker stands in for the stamp */ }
   else if (flub) showStamp(flub === 'blade' ? 'BLADED!' : 'CHUNKED!', `tempo ${sw.ratio.toFixed(1)} : 1`);
