@@ -54,7 +54,9 @@ def hk_sig():
     print('HOLE_SIG: the sources changed since tools/hk_sig.json: node tools/hk_sig.js, then build again (without it devices work the opening holes out again after this release)'); return 'null'
 
 def build(check=False):
-    page = open(os.path.join(SRC, 'index.html'), encoding='utf-8').read(); page = page.replace('%%hk-sig%%', hk_sig())
+    sig = hk_sig()
+    if check and sig == 'null': sys.exit('build check FAILED: no per-hole fingerprints for these sources (HOLE_SIG null). Run: python3 tools/build.py && node tools/hk_sig.js --quick && python3 tools/build.py. Do not ship without them (v3.43 did, 27 Dec: every device worked its kept hole data out again).')
+    page = open(os.path.join(SRC, 'index.html'), encoding='utf-8').read(); page = page.replace('%%hk-sig%%', sig)
     out = {}; smap = {}; dats = {}; lj = os.path.join(ROOT, 'tools', 'later.json')
     for fn in sorted(os.listdir(os.path.join(SRC, 'js'))):
         if not fn.endswith('.js'): continue
