@@ -773,7 +773,7 @@ const ROUGH_SPLIT = true;
    functions, needleDraw / fescueDraw, run there on an OffscreenCanvas), asked for right after the boot; every build that needs one waits for it (its slice ends while it waits) and
    copies the bitmap 1:1 into the same 384-px canvas. The same tile bytes (compared in the same browser against the tiles drawn here). No worker, an error or 8 s: drawn here as before.
    false = as v736 */
-const BMARK = k => { try { (window.__BM || (window.__BM = [])).push([k, Math.round(performance.now())]); } catch (e) {} };
+const BMARK = k => { try { (window.__BM || (window.__BM = [])).push([k, Math.round(performance.now())]); if (window.__bp) window.__bp(k); /* BOOT_BAR (v3.55): the loader's bar follows the stages */ } catch (e) {} };
 __SP.$8cf92e82 = () => { BMARK('game script');
 }; /* BOOT_MARKS (Neil 1 Dec 07:24, "it's still kinda slow overall, what do we do in that initial startup before it says warming up"): the start-up's stages, timed from the page's start, listed at the top of ?prof's map-worker section */
 const TILE_WORKER = true;

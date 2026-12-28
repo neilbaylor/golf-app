@@ -773,7 +773,7 @@ const ROUGH_SPLIT = true;
 
 
 
-const BMARK = k => { try { (window.__BM || (window.__BM = [])).push([k, Math.round(performance.now())]); } catch (e) {} };
+const BMARK = k => { try { (window.__BM || (window.__BM = [])).push([k, Math.round(performance.now())]); if (window.__bp) window.__bp(k);  } catch (e) {} };
 __SP.$8cf92e82 = () => { BMARK('game script');
 }; 
 const TILE_WORKER = true;
