@@ -5,7 +5,7 @@ const GRAIN_IN = !/[?&]nograinin\b/.test(location.search) ? (() => {
   const wrap = u => { let w = W.get(u); if (!w) { w = function (sh, r) { if (u !== base) u.call(this, sh, r); src(this, sh); }; w.toString = () => u.toString(); w.__u = u; W.set(u, w); } return w; };
   Object.defineProperty(P, 'onBeforeCompile', { configurable: true, get() { return wrap(Object.prototype.hasOwnProperty.call(this, '_obc') && typeof this._obc === 'function' ? this._obc : base); }, set(f) { Object.defineProperty(this, '_obc', { value: f && f.__u ? f.__u : f, writable: true, configurable: true, enumerable: false }); } });
   return G0; })() : null;
-const TINT_FAST = /[?&]tintfast\b/.test(location.search); 
+const TINT_FAST = !/[?&]notintfast\b/.test(location.search); 
 const SWP_EARLY = !/[?&]noswpearly\b/.test(location.search); 
 const SHADOW_PLAIN = true;  
 const CADDIE_FAST = true; 
