@@ -221,6 +221,7 @@ const TUT_OK_MATCH = true;
 const TUT_HOST = true; 
 const TUT_CAM_HOLD = true; 
 const TUT_DIM_LEAN = !/[?&]tutdimall\b/.test(location.search); 
+const TUT_REH = /[?&]tutreh\b/.test(location.search) ? { fr: 10, ms: 220, max: 2000, op: .012, wipe: 1800 } : null; 
 const TUT_SPOT_EASE = { first: .6, rest: .35 }; 
 const TUT_DIP_HUD = true; 
 const TUT_HOST_LIVE = true; 
