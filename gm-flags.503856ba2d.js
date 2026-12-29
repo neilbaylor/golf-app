@@ -7,7 +7,6 @@ const GRAIN_IN = !/[?&]nograinin\b/.test(location.search) ? (() => {
   return G0; })() : null;
 const TINT_FAST = !/[?&]notintfast\b/.test(location.search); 
 const SHOT_WARM = /[?&]noshotwarm\b/.test(location.search) ? null : { n: 8 }; 
-const GREEN_FIRST = /[?&]greenfirst\b/.test(location.search); const GREEN_ASKED = {}; 
 const SWP_EARLY = !/[?&]noswpearly\b/.test(location.search); 
 const SHADOW_PLAIN = true;  
 const CADDIE_FAST = true; 
