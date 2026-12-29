@@ -1840,7 +1840,7 @@ function groundAt(cx, cy) { const r = RECT.canvas; raycaster.setFromCamera({ x: 
   let h = TERRAIN_BASE; for (let i = 0; i < 3; i++) { groundPlane.constant = -h; if (!raycaster.ray.intersectPlane(groundPlane, _hit)) return null; h = groundHW(_hit.x, _hit.z); } return { u: _hit.x, v: -_hit.z }; }
 let aimDrag = null, tap = null;
 const AIM_STILL = { after: 600, tap: 300, putt: .5, other: -.17 }; 
-const AIM_BACK = { near: 28, pad: 22, putt: 0, other: -.5, band: 110 }; 
+const AIM_BACK = { near: 30, pad: 22, putt: 0, other: -.5, band: 110 }; 
 function aimBack(x, y) {  if (!AIM_BACK) return 0; const T = RECT.ctrlT || 1e9; if (y > T - AIM_BACK.near || (RECT.ctrls || []).some(r => r.height > 0 && x > r.left - AIM_BACK.pad && x < r.right + AIM_BACK.pad && y > r.top - AIM_BACK.pad && y < r.bottom + AIM_BACK.pad)) return 1; const g = groundAt(x, y); if (!g) return 0; const du = g.u - G.ball.u, dv = g.v - G.ball.v, L = Math.hypot(du, dv); if (L < .5) return 0; const c = (du * G.dir.u + dv * G.dir.v) / L; return G.mode === 'putt' ? (c < AIM_BACK.putt ? 2 : 0) : (c < AIM_BACK.other && y > T - AIM_BACK.band ? 2 : 0); }
 const AIM1 = { k: '', ff: 0, ig: [], bk: [0, 0, 0] }; 
 function aimStillOn() { return !!AIM_STILL && CID !== 'tut' && !G.drop; }
