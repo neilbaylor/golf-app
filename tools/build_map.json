@@ -153,11 +153,11 @@
   "bytes_src": 327702,
   "bytes": 285490
  },
- "tut.aaa18bed19.js": {
+ "tut.98501729dc.js": {
   "src": "src/js/tut.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 108284,
-  "bytes": 108053
+  "bytes_src": 108424,
+  "bytes": 108193
  }
 }
