@@ -586,7 +586,7 @@ function puttCamLook(S, dt) {
   if (k >= 1 && hh > 1e-6) { U.set(dx / hh, 0, dz / hh); camera.lookAt(camLook); return; } 
   if (k > 0 && hh > 1e-6) { const a = 1 - Math.pow(1 - k, Math.max(0, dt) * 60); U.x += (dx / hh - U.x) * a; U.z += (dz / hh - U.z) * a; const l = Math.hypot(U.x, U.z); if (l > 1e-6) { U.x /= l; U.z /= l; } else U.set(dx / hh, 0, dz / hh); } 
   camera.up.copy(U); camera.lookAt(camLook); camera.up.set(0, 1, 0); }
-const PUTT_STEADY = { on: /[?&]puttsteady\b/.test(location.search) }; 
+const PUTT_STEADY = { on: !/[?&]noputtsteady\b/.test(location.search) }; 
 function puttHead(S, fd) { if (S.phd) return S.phd; const u = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), l = camera.getWorldDirection(new THREE.Vector3()); u.y = 0; l.y = 0; const v = u.lengthSq() > l.lengthSq() ? u : l; if (v.lengthSq() < 1e-6) v.copy(fd); return S.phd = v.normalize(); } 
 function updateFlight(dt) {
   const S = G.shot; const pos = _pos; if (PIN_CAM && S.pc) dt = PC.rate(S, dt); 
@@ -1098,7 +1098,14 @@ function startPreview() {
   G.preview = { t: 0, r: 1.4, h: 1.05, f: 1.3, w: 0, pos, look };
 }
 function previewRetarget() { const P = G.preview; if (!PREVIEW_AIM || !P || P.cancel || pinDist() <= 30) return; P.to = previewPose(G.dir); } 
-function camFF() { if (!TAP_FF || !G.camTween || G.camTween.t >= 1) return false; const T = G.camTween, left = (1 - T.t) * T.dur; if (left > TAP_FF.s) T.dur = TAP_FF.s / (1 - T.t); return true; } 
+const TAP_SOFT = { on: /[?&]softskip\b/.test(location.search), min: .25, max: .85, deg: 150, yd: 70 }; 
+function camSoft(T) { 
+  const left = (1 - T.t) * T.dur, k0 = T.k || 0, D = T.dst; if (T.ff || !D || left <= TAP_SOFT.min) return; const hd = (p, l) => Math.atan2(l.z - p.z, l.x - p.x); let tn = T.orb ? Math.abs(T.orb.d) * (1 - k0) : Math.abs(hd(D.p, D.l) - hd(camera.position, camLook)) % (2 * Math.PI); if (tn > Math.PI) tn = 2 * Math.PI - tn;
+  const s = Math.min(left, clamp(Math.max(tn * 180 / Math.PI / TAP_SOFT.deg, camera.position.distanceTo(D.p) / TAP_SOFT.yd), TAP_SOFT.min, TAP_SOFT.max)); T.ff = { s, t: 0, k0, v: Math.min((T.kv || 0) * s, 2.5 * (1 - k0)), t0: T.t }; }
+function camK(T, dt, ease) { 
+  const X = T.ff; let k; if (X) { X.t += dt; const q = Math.min(1, X.t / X.s), r = 1 - q; T.t = q >= 1 ? 1 : X.t0 + (1 - X.t0) * q; k = 1 - r * r * (1 - X.k0) * (1 + 2 * q) + X.v * q * r * r; k = Math.min(1, k); } else { T.t += dt / T.dur; k = ease(clamp(T.t, 0, 1)); }
+  T.kv = dt > 0 ? (k - (T.k || 0)) / dt : 0; T.k = k; return k; }
+function camFF() { if (!TAP_FF || !G.camTween || G.camTween.t >= 1) return false; if (TAP_SOFT.on) { camSoft(G.camTween); return true; } const T = G.camTween, left = (1 - T.t) * T.dur; if (left > TAP_FF.s) T.dur = TAP_FF.s / (1 - T.t); return true; } 
 function startCamTween(dur, noHop) { G.camTween = { from: camera.position.clone(), fromLook: camLook.clone(), t: 0, dur, noHop: !!noHop, piv: CAM_ORBIT ? camPivot() : null }; }
 function camPivot() { const b = ball.position.clone(); if (typeof PIN === 'undefined' || !PIN || G.drop) return b; const gd = Math.hypot(PIN.u - G.ball.u, PIN.v - G.ball.v); if (gd > 40) return b; const p = new THREE.Vector3(PIN.u, groundHeight(PIN.u, PIN.v), -PIN.v); return p.lerp(b, .35); } 
 const CAM_ORBIT_LATE = .6;
@@ -1134,9 +1141,9 @@ function updateCamera(dt) {
   const ctl = _cc.copy(s.pos).lerp(a.pos, .18); ctl.y = lerp(s.pos.y, a.pos.y, .78);
   const u = 1 - e, pos = _cp.set(u * u * s.pos.x + 2 * u * e * ctl.x + e * e * a.pos.x, u * u * s.pos.y + 2 * u * e * ctl.y + e * e * a.pos.y, u * u * s.pos.z + 2 * u * e * ctl.z + e * e * a.pos.z);
   const look = _cl.copy(s.look).lerp(a.look, Math.pow(e, .8));
-  if (G.camTween && CAM_ORBIT && G.camTween.piv && !G.camTween.orb) camOrbitInit(G.camTween, pos, look); 
-  if (G.camTween && G.camTween.orb) { const T = G.camTween; T.t += dt / T.dur; const k = smoother(clamp(T.t, 0, 1)); camOrbitAt(T, pos, look, k); if (T.t >= 1) { G.camTween = null; if (!G.aimGoal) G.camEndT = performance.now(); } } 
-  else if (G.camTween) { const T = G.camTween; T.t += dt / T.dur; const k = easeIO(clamp(T.t, 0, 1)); const hop = T.noHop ? 0 : Math.min(8, T.from.distanceTo(pos) * .3); pos.lerpVectors(T.from, pos, k).y += Math.sin(k * Math.PI) * hop;  look.lerpVectors(T.fromLook, look, k); if (T.t >= 1) { G.camTween = null; if (!G.aimGoal) G.camEndT = performance.now(); } } 
+  if (G.camTween && CAM_ORBIT && G.camTween.piv && !G.camTween.orb && !G.camTween.ff) camOrbitInit(G.camTween, pos, look);  if (TAP_SOFT.on && G.camTween) { const D = G.camTween.dst || (G.camTween.dst = { p: new THREE.Vector3(), l: new THREE.Vector3() }); D.p.copy(pos); D.l.copy(look); } 
+  if (G.camTween && G.camTween.orb) { const T = G.camTween, k = camK(T, dt, smoother); camOrbitAt(T, pos, look, k); if (T.t >= 1) { G.camTween = null; if (!G.aimGoal) G.camEndT = performance.now(); } } 
+  else if (G.camTween) { const T = G.camTween, k = camK(T, dt, easeIO); const hop = T.noHop ? 0 : Math.min(8, T.from.distanceTo(pos) * .3); pos.lerpVectors(T.from, pos, k).y += Math.sin(k * Math.PI) * hop;  look.lerpVectors(T.fromLook, look, k); if (T.t >= 1) { G.camTween = null; if (!G.aimGoal) G.camEndT = performance.now(); } } 
   if (G.preview) { const P = G.preview; P.t += dt;
     if (P.to) { const k = 1 - Math.exp(-dt * 4.5); P.pos.lerp(P.to.pos, k); P.look.lerp(P.to.look, k); } 
     if (G.aimGoal || SW.phase === 'back' || SW.phase === 'down') P.cancel = true; 
@@ -1802,6 +1809,9 @@ function lblLine(lp, k, tagW) {
   const spot = f => { const y = Math.max(A.y + (B.y - A.y) * f, top), a = X(y - H * .3), b = X(y + H * .3), c = X(y + H / 2 + ch); let x0 = Math.max(a, b, ch ? c - (W - 15 * k - cw) - 5 * k : -1e9) + g, l = x0 + W > Wd - (OV.ll ? 14 : 5) * k; if (l) x0 = Math.min(a, b, c) - g - W; return { l, x0, y }; }; 
   const hit = q => OV.hp && h.x > q.x0 - m && h.x < q.x0 + W + m && h.y > q.y - H / 2 - up - m && h.y < q.y + H / 2 + ch + m; let f = LBL_LINE.at; while (f > LBL_LINE.low && hit(spot(f))) f -= .01; if (f <= LBL_LINE.low) f = LBL_LINE.at;
   const n = performance.now(), d = (n - (OV.lfT || 0)) / 1000; OV.lf = d > .25 || OV.lf == null ? f : OV.lf + (f - OV.lf) * (1 - Math.exp(-d / LBL_LINE.tau)); OV.lfT = n; const q = spot(OV.lf); OV.ll = q.l; return { l: q.l, x: q.l ? q.x0 + W + 30 * k : q.x0 - 30 * k, y: q.y }; }
+const LBL_SWING = true; 
+function lblSwing() { 
+  if (!LBL_SWING) return false; if (G.camTween && G.camTween.orb) { OV.sw = 1; OV.sq = null; return true; } if (!OV.sw) return false; const q = camera.quaternion, p = OV.sq; OV.sq = q.clone(); if (p && !G.camTween && Math.abs(p.dot(q)) > .9999995) { OV.sw = 0; OV.sq = null; return false; } return true; }
 function updateOverlays() {
   const on = G.view === 'aim' && G.aimT > .92 && !G.drop;
   if (!on && !OV.on) return;
@@ -1817,12 +1827,12 @@ function updateOverlays() {
     if (off) OV.pin.style.setProperty('--pa', `${(Math.atan2(pp.y - y, pp.x - x) * 57.3 + 90).toFixed(0)}deg`);
     const big = !off && flag.g.visible && pinDist() < 150.5;  
     OV.pin.classList.toggle('big', big); OV.pin.classList.toggle('rt', big && !!OV.lft);  OV.pin.classList.toggle('off', off); OV.pin.classList.toggle('pair', pair); OV.pin.classList.toggle('on', on); if (ANIM_PARK_PLAY && on) pparkRings(true);  const tx = `PIN · ${Math.round(pinDist())} YDS`; if (OV.pinTxt.textContent !== tx) OV.pinTxt.textContent = tx; OV.pq = on ? { x, y, big, off, pair, rt: big && !!OV.lft } : null; }
-  let lftH = lp.x > RECT.canvas.width - (LBL_PUTT_R && G.mode === 'putt' ? Math.max(38 * k + (OV.pw || 92) * k, tagW + 64 * k) : Math.max(190 * k, tagW + 64 * k));  const lq = LBL_LINE && on && G.mode === 'putt' ? lblLine(lp, k, tagW) : null; if (lq) { lftH = lq.l; lp.x = lq.x; lp.y = lq.y; }  else if (LBL_HOLE && on) { const q = lblHole(lp, k, tagW, lftH); lftH = q[0]; lp.y += q[1]; } 
-  const lt = `translate(${lp.x.toFixed(1)}px,${lp.y.toFixed(1)}px)`; if (on && lt !== OV.lt) { OV.lbl.style.transform = lt; OV.lt = lt; } 
-  OV.lbl.classList.toggle('on', on && lp.z < 1); { const lft = lftH; if (on && lft !== OV.lft) { OV.lbl.classList.toggle('lft', lft); OV.lft = lft; } }
+  let lftH = lp.x > RECT.canvas.width - (LBL_PUTT_R && G.mode === 'putt' ? Math.max(38 * k + (OV.pw || 92) * k, tagW + 64 * k) : Math.max(190 * k, tagW + 64 * k));  const lon = on && !lblSwing();  const lq = LBL_LINE && lon && G.mode === 'putt' ? lblLine(lp, k, tagW) : null; if (lq) { lftH = lq.l; lp.x = lq.x; lp.y = lq.y; }  else if (LBL_HOLE && on) { const q = lblHole(lp, k, tagW, lftH); lftH = q[0]; lp.y += q[1]; } 
+  const lt = `translate(${lp.x.toFixed(1)}px,${lp.y.toFixed(1)}px)`; if (lon && lt !== OV.lt) { OV.lbl.style.transform = lt; OV.lt = lt; } 
+  OV.lbl.classList.toggle('on', lon && lp.z < 1); { const lft = lftH; if (lon && lft !== OV.lft) { OV.lbl.classList.toggle('lft', lft); OV.lft = lft; } }
   const mp = project(G.mode === 'putt' ? trPts[TR.segs >> 1] : shPts[TR.segs >> 1]); const mt = `translate(${mp.x.toFixed(1)}px,${mp.y.toFixed(1)}px)`; if (mt !== OV.mt) { OV.mid.style.transform = mt; OV.mt = mt; }
   OV.mid.classList.toggle('on', on && mp.z < 1);
-  if (on && ELEV_HUD.includes('b')) placeElevChip(lp, mp);
+  if (lon && ELEV_HUD.includes('b')) placeElevChip(lp, mp);
   OV.tip.classList.toggle('on', on && !G.aimUsed && !TIPS_OFF);  OV.bv.classList.toggle('on', on); if (!on) BVL.n = 0; if (on && BV_ALIGN && (!BV_LAZY || bvDue())) bvAlign(OV.bv);  if (HAS_CLASS) app.classList.toggle('bvOn', on);  app.classList.toggle('aiming', on);
 }
 function placeElevChip(lp, mp) { 
