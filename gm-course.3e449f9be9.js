@@ -310,7 +310,7 @@ function sampleAt(pts, t) {
 
 __SP.canvas = () => ($('#gl'));
 const RECT = { app: null, canvas: null, dialTop: 0 };
-__SP.renderer = () => (new THREE.WebGLRenderer({ canvas, antialias: !NO_AA , powerPreference: 'high-performance' }));
+__SP.renderer = () => (new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
 const INST_SPARSE = null;  
 const ISP = new WeakMap(); 
 function ispMk(a, st) { let r = ISP.get(a); if (!r) { r = { st, mk: new Uint8Array((a.length / st) | 0) }; ISP.set(a, r); } return r.mk; } 
@@ -333,7 +333,7 @@ function glrDone() { glrShow(); if (!GLR.busy) return; GLR.busy = false; if (SHA
 function glrFail(why) { if (GLR.failing) return; GLR.failing = true; clearTimeout(GLR.to); glrNote(why); try { if (GLR.noSwap || GLR.swaps >= 3) throw new Error(GLR.noSwap ? 'off (test)' : 'three fresh canvases already'); glrSwap(); } catch (er) { glrNote('fresh canvas failed: ' + (er && er.message)); glrReload(); } finally { GLR.failing = false; } }
 function glrSwap() { 
   const top = renderer.domElement, prev = GLR.cv !== top ? GLR.cv : null, c2 = document.createElement('canvas'); c2.setAttribute('aria-hidden', 'true'); c2.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; c2.style.visibility = top.style.visibility; top.parentNode.insertBefore(c2, top); 
-  let nr; try { nr = new THREE.WebGLRenderer({ canvas: c2, antialias: !NO_AA , powerPreference: 'high-performance' }); if (nr.getContext().isContextLost()) throw new Error('born lost'); } catch (er) { c2.remove(); throw er; }
+  let nr; try { nr = new THREE.WebGLRenderer({ canvas: c2, antialias: true, powerPreference: 'high-performance' }); if (nr.getContext().isContextLost()) throw new Error('born lost'); } catch (er) { c2.remove(); throw er; }
   glrInstall(c2); const sz = renderer.getSize(new THREE.Vector2()); nr.setPixelRatio(renderer.getPixelRatio()); nr.setSize(sz.x, sz.y, false);
   for (const k of ['autoClear', 'autoClearColor', 'autoClearDepth', 'autoClearStencil', 'sortObjects', 'localClippingEnabled', 'physicallyCorrectLights', 'outputEncoding', 'toneMapping', 'toneMappingExposure', 'gammaFactor', 'clippingPlanes']) if (k in renderer) nr[k] = renderer[k];
   nr.debug.checkShaderErrors = renderer.debug.checkShaderErrors; nr.info.autoReset = renderer.info.autoReset; nr.shadowMap.enabled = renderer.shadowMap.enabled; nr.shadowMap.type = renderer.shadowMap.type; if (GLR.cc !== null) nr.setClearColor(GLR.cc, GLR.ca);

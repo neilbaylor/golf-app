@@ -310,7 +310,7 @@ function sampleAt(pts, t) { // pts sorted by t
 /* ================= RENDERER ================= */
 __SP.canvas = () => ($('#gl'));
 const RECT = { app: null, canvas: null, dialTop: 0 };
-__SP.renderer = () => (new THREE.WebGLRenderer({ canvas, antialias: !NO_AA /* v3.71 */, powerPreference: 'high-performance' }));
+__SP.renderer = () => (new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
 const INST_SPARSE = null; /* v924 (Neil 12 Dec 18:46, Low Power Mode still slower): rolled back; was { gap: 32 } */ /* INST_SPARSE (perf2 agent, Neil's v876 tablet log: fly-over frames uploading 0.4-0.5 MB of buffers): a culled group's instance buffers (matrices, colours) upload only the slots fsPass rewrote, not the whole range from the first to the last (fly-over, Peach National 1: 142 KB a frame for ~90 changed slots). Runs of changed slots closer than gap slots go up as one call. The GPU buffers hold exactly what they did before. WebGL2 only. null = as before */
 const ISP = new WeakMap(); /* INST_SPARSE: instance array -> { st: floats a slot, mk: a mark per slot written since its last upload } */
 function ispMk(a, st) { let r = ISP.get(a); if (!r) { r = { st, mk: new Uint8Array((a.length / st) | 0) }; ISP.set(a, r); } return r.mk; } /* INST_SPARSE */
@@ -333,7 +333,7 @@ function glrDone() { glrShow(); if (!GLR.busy) return; GLR.busy = false; if (SHA
 function glrFail(why) { if (GLR.failing) return; GLR.failing = true; clearTimeout(GLR.to); glrNote(why); try { if (GLR.noSwap || GLR.swaps >= 3) throw new Error(GLR.noSwap ? 'off (test)' : 'three fresh canvases already'); glrSwap(); } catch (er) { glrNote('fresh canvas failed: ' + (er && er.message)); glrReload(); } finally { GLR.failing = false; } }
 function glrSwap() { /* GL_RESTORE fallback: a fresh canvas and renderer under the old canvas (left on top, see-through, for touches); `renderer` stays the same object, its methods and fields now the new one's */
   const top = renderer.domElement, prev = GLR.cv !== top ? GLR.cv : null, c2 = document.createElement('canvas'); c2.setAttribute('aria-hidden', 'true'); c2.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; c2.style.visibility = top.style.visibility; top.parentNode.insertBefore(c2, top); /* (top: the page's own #gl, kept on top for touches; prev: an earlier fresh canvas, replaced) */
-  let nr; try { nr = new THREE.WebGLRenderer({ canvas: c2, antialias: !NO_AA /* v3.71 */, powerPreference: 'high-performance' }); if (nr.getContext().isContextLost()) throw new Error('born lost'); } catch (er) { c2.remove(); throw er; }
+  let nr; try { nr = new THREE.WebGLRenderer({ canvas: c2, antialias: true, powerPreference: 'high-performance' }); if (nr.getContext().isContextLost()) throw new Error('born lost'); } catch (er) { c2.remove(); throw er; }
   glrInstall(c2); const sz = renderer.getSize(new THREE.Vector2()); nr.setPixelRatio(renderer.getPixelRatio()); nr.setSize(sz.x, sz.y, false);
   for (const k of ['autoClear', 'autoClearColor', 'autoClearDepth', 'autoClearStencil', 'sortObjects', 'localClippingEnabled', 'physicallyCorrectLights', 'outputEncoding', 'toneMapping', 'toneMappingExposure', 'gammaFactor', 'clippingPlanes']) if (k in renderer) nr[k] = renderer[k];
   nr.debug.checkShaderErrors = renderer.debug.checkShaderErrors; nr.info.autoReset = renderer.info.autoReset; nr.shadowMap.enabled = renderer.shadowMap.enabled; nr.shadowMap.type = renderer.shadowMap.type; if (GLR.cc !== null) nr.setClearColor(GLR.cc, GLR.ca);
