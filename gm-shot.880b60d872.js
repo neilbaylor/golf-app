@@ -586,6 +586,8 @@ function puttCamLook(S, dt) {
   if (k >= 1 && hh > 1e-6) { U.set(dx / hh, 0, dz / hh); camera.lookAt(camLook); return; } 
   if (k > 0 && hh > 1e-6) { const a = 1 - Math.pow(1 - k, Math.max(0, dt) * 60); U.x += (dx / hh - U.x) * a; U.z += (dz / hh - U.z) * a; const l = Math.hypot(U.x, U.z); if (l > 1e-6) { U.x /= l; U.z /= l; } else U.set(dx / hh, 0, dz / hh); } 
   camera.up.copy(U); camera.lookAt(camLook); camera.up.set(0, 1, 0); }
+const PUTT_STEADY = { on: /[?&]puttsteady\b/.test(location.search) }; 
+function puttHead(S, fd) { if (S.phd) return S.phd; const u = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), l = camera.getWorldDirection(new THREE.Vector3()); u.y = 0; l.y = 0; const v = u.lengthSq() > l.lengthSq() ? u : l; if (v.lengthSq() < 1e-6) v.copy(fd); return S.phd = v.normalize(); } 
 function updateFlight(dt) {
   const S = G.shot; const pos = _pos; if (PIN_CAM && S.pc) dt = PC.rate(S, dt); 
   if (S.phase === 'air') {
@@ -658,12 +660,13 @@ function updateFlight(dt) {
   if (CAM_SMART) { const mk = ballMark, f = CAM_BALL_MARK && S.lcam ? ws * (S.phase === 'air' ? smoother(clamp((tau - CAM_LOOK_T0) / (1 - CAM_LOOK_T0), 0, 1)) : 1) : 0; mk.visible = f > .01; if (mk.visible) { mk.position.copy(ball.position); mk.material.opacity = f; mk.scale.setScalar(CAM_MARK_PX * 128 / 40 * camD * Math.tan(camera.fov * Math.PI / 360) / (RECT.canvas.height / 2)); } } 
   if (CAM_SMART && S.lcam && !S.rcm && ws > 0) { const k = (1 - Math.exp(-dt * 7)) * (S.fromTop ? smoother(clamp((S.age || 0) / .45, 0, 1)) : 1); lookFollow.addScaledVector(_lcd.subVectors(S.lcam.ref, pos), S.lcam.a * ws * (S.phase === 'air' ? smoother(clamp((tau - CAM_LOOK_T0) / (1 - CAM_LOOK_T0), 0, 1)) : 1) * k / (1 - k)); } 
   if (CAM_SMART && CAM_LEAD && S.lcam) { if (S.lpv) lookFollow.addScaledVector(_lpv.subVectors(pos, S.lpv), S.phase === 'air' ? smoother(clamp((tau - .25) / .25, 0, 1)) : 1); (S.lpv || (S.lpv = new THREE.Vector3())).copy(pos); } 
-  if (S.putt) { chase.copy(pos).addScaledVector(fd, -.75); chase.y = groundHW(pos.x, pos.z) + 6.6; }
+  if (S.putt) { chase.copy(pos).addScaledVector(PUTT_STEADY.on ? puttHead(S, fd) : fd, -.75); chase.y = groundHW(pos.x, pos.z) + 6.6; }
   if (cliff) { const lim = bluffU(-chase.z) - 3; if (chase.x > lim) chase.x = lim; chase.y = Math.max(chase.y, TERRAIN_BASE + 7); } 
   const ein = S.fromTop ? smoother(clamp((S.age = (S.age || 0) + dt) / .45, 0, 1)) : 1; 
   const k1 = (1 - Math.exp(-dt * (S.phase === 'air' ? (S.rcm ? 5 : 2.6 + ws * 1.5) : tree ? .6 : S.rcm ? 4 : 2))) * ein; camFollow.lerp(chase, k1);  if (S.ctk && S.ctk.snap) camFollow.copy(chase); 
   _lk.copy(pos); _lk.y -= hb * .22 * (1 - ws); lookFollow.lerp(_lk, (1 - Math.exp(-dt * 7)) * ein);  if (S.ctk && S.ctk.cut === 1) { S.ctk.cut = 2; lookFollow.copy(_lk); }  else if (S.ctk && S.ctk.go && S.phase === 'air') lookFollow.lerp(_lk.setY(_lk.y + hb * .1 * (1 - ws)), smoother(clamp((tau - S.ctk.s0) * S.dur / .4, 0, 1))); 
   S.kick = Math.max(0, (S.kick ?? (S.putt ? 0 : 7)) - dt * 9); S.fx = Math.max(0, (S.fx ?? Math.max(0, camera.fov - 52 - S.kick)) - dt * 4); camera.fov = 52 + S.kick * ein + S.fx; camera.updateProjectionMatrix();
+  if (PUTT_STEADY.on && S.putt) { const h = puttHead(S, fd), e = (lookFollow.x - camFollow.x) * -h.z + (lookFollow.z - camFollow.z) * h.x; camFollow.x -= h.z * e; camFollow.z += h.x * e; } 
   if (PIN_CAM && S.pc) PC.cam(S, pos, dt); 
   camera.position.copy(camFollow); camLook.copy(lookFollow); if (CAM_UP) camAim(camLook);  else if (PUTT_CAM_UP && S.fromTop) puttCamLook(S, dt); else camera.lookAt(camLook);
   if (S.sz) SZ.shake(S, dt); 
@@ -1784,6 +1787,7 @@ __SP.$e829e1d6 = () => { $('#ballView').addEventListener('click', () => exitAim(
 };
 function project(p) { _v.copy(p).project(camera); const r = RECT.canvas; return { x: (_v.x * .5 + .5) * r.width, y: (-_v.y * .5 + .5) * r.height, z: _v.z }; }
 const LBL_HOLE = { pad: 12, keep: 8 }; 
+const LBL_PUTT_R = true; 
 function lblHole(lp, k, tagW, edge) { 
   const h = project(_w.set(PIN.u, groundHeight(PIN.u, PIN.v), -PIN.v)), r = RECT.canvas; OV.hp = h.z < 1 ? h : null; if (!OV.hp) { OV.lh = false; return [edge, 0]; }
   const W = Math.max(OV.pw || 92, tagW ? 17 + tagW / k : 0) * k, H = (OV.ph || 40) * k, T = tagW ? 26 * k : 0, g = 30 * k, m = (LBL_HOLE.pad + (OV.lh ? LBL_HOLE.keep : 0)) * k;
@@ -1805,12 +1809,12 @@ function updateOverlays() {
     if (off) OV.pin.style.setProperty('--pa', `${(Math.atan2(pp.y - y, pp.x - x) * 57.3 + 90).toFixed(0)}deg`);
     const big = !off && flag.g.visible && pinDist() < 150.5;  
     OV.pin.classList.toggle('big', big); OV.pin.classList.toggle('rt', big && !!OV.lft);  OV.pin.classList.toggle('off', off); OV.pin.classList.toggle('pair', pair); OV.pin.classList.toggle('on', on); if (ANIM_PARK_PLAY && on) pparkRings(true);  const tx = `PIN · ${Math.round(pinDist())} YDS`; if (OV.pinTxt.textContent !== tx) OV.pinTxt.textContent = tx; OV.pq = on ? { x, y, big, off, pair, rt: big && !!OV.lft } : null; }
-  let lftH = lp.x > RECT.canvas.width - Math.max(190 * k, tagW + 64 * k);  if (LBL_HOLE && on) { const q = lblHole(lp, k, tagW, lftH); lftH = q[0]; lp.y += q[1]; } 
-  const lt = `translate(${lp.x.toFixed(1)}px,${lp.y.toFixed(1)}px)`; if (lt !== OV.lt) { OV.lbl.style.transform = lt; OV.lt = lt; }
-  OV.lbl.classList.toggle('on', on && lp.z < 1); { const lft = lftH; if (lft !== OV.lft) { OV.lbl.classList.toggle('lft', lft); OV.lft = lft; } }
+  let lftH = lp.x > RECT.canvas.width - (LBL_PUTT_R && G.mode === 'putt' ? Math.max(38 * k + (OV.pw || 92) * k, tagW + 64 * k) : Math.max(190 * k, tagW + 64 * k));  if (LBL_HOLE && on) { const q = lblHole(lp, k, tagW, lftH); lftH = q[0]; lp.y += q[1]; } 
+  const lt = `translate(${lp.x.toFixed(1)}px,${lp.y.toFixed(1)}px)`; if (on && lt !== OV.lt) { OV.lbl.style.transform = lt; OV.lt = lt; } 
+  OV.lbl.classList.toggle('on', on && lp.z < 1); { const lft = lftH; if (on && lft !== OV.lft) { OV.lbl.classList.toggle('lft', lft); OV.lft = lft; } }
   const mp = project(G.mode === 'putt' ? trPts[TR.segs >> 1] : shPts[TR.segs >> 1]); const mt = `translate(${mp.x.toFixed(1)}px,${mp.y.toFixed(1)}px)`; if (mt !== OV.mt) { OV.mid.style.transform = mt; OV.mt = mt; }
   OV.mid.classList.toggle('on', on && mp.z < 1);
-  if (ELEV_HUD.includes('b')) placeElevChip(lp, mp);
+  if (on && ELEV_HUD.includes('b')) placeElevChip(lp, mp);
   OV.tip.classList.toggle('on', on && !G.aimUsed && !TIPS_OFF);  OV.bv.classList.toggle('on', on); if (!on) BVL.n = 0; if (on && BV_ALIGN && (!BV_LAZY || bvDue())) bvAlign(OV.bv);  if (HAS_CLASS) app.classList.toggle('bvOn', on);  app.classList.toggle('aiming', on);
 }
 function placeElevChip(lp, mp) { 

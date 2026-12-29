@@ -97,12 +97,12 @@
   "bytes_src": 722121,
   "bytes": 570790
  },
- "gm-shot.3b3fcaf4f0.js": {
+ "gm-shot.880b60d872.js": {
   "src": "src/js/gm-shot.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 388172,
-  "bytes": 263482
+  "bytes_src": 389555,
+  "bytes": 264224
  },
  "gm-swing.ceb6292bb6.js": {
   "src": "src/js/gm-swing.js",
