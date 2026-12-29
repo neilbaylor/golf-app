@@ -1783,6 +1783,13 @@ __SP.OV = () => ({ on: true, lt: '', mt: '', pt: '', lbl: $('#aimLbl'), mid: $('
 __SP.$e829e1d6 = () => { $('#ballView').addEventListener('click', () => exitAim());
 };
 function project(p) { _v.copy(p).project(camera); const r = RECT.canvas; return { x: (_v.x * .5 + .5) * r.width, y: (-_v.y * .5 + .5) * r.height, z: _v.z }; }
+const LBL_HOLE = { pad: 12, keep: 8 }; /* LBL_HOLE (v3.75, Neil 29 Dec 11:20; tools/patches/v3_75_label_off_hole.py): the distance pill never covers the hole. pad: px kept clear round the hole's middle; keep: px more before a moved pill goes back. null = as v3.74 */
+function lblHole(lp, k, tagW, edge) { /* LBL_HOLE: [left side?, px moved down]. edge: the side it takes anyway (true = left, near the right edge) */
+  const h = project(_w.set(PIN.u, groundHeight(PIN.u, PIN.v), -PIN.v)), r = RECT.canvas; OV.hp = h.z < 1 ? h : null; if (!OV.hp) { OV.lh = false; return [edge, 0]; }
+  const W = Math.max(OV.pw || 92, tagW ? 17 + tagW / k : 0) * k, H = (OV.ph || 40) * k, T = tagW ? 26 * k : 0, g = 30 * k, m = (LBL_HOLE.pad + (OV.lh ? LBL_HOLE.keep : 0)) * k;
+  const x0 = l => l ? lp.x - g - W : lp.x + g, hit = l => h.x > x0(l) - m && h.x < x0(l) + W + m && h.y > lp.y - H / 2 - T - m && h.y < lp.y + H / 2 + m;
+  if (!hit(edge)) { OV.lh = false; return [edge, 0]; } OV.lh = true; if (edge ? x0(false) + W < r.width - 4 : x0(true) > 4) return [!edge, 0]; /* the other side of the line, if it fits there */
+  const top = (RECT.hudB || 140) - r.top + 4 * k, bot = (RECT.ctrlT || r.height * .65) - r.top - 4 * k, c = LBL_HOLE.pad * k, up = h.y - c - H / 2 - lp.y, dn = h.y + c + H / 2 + T - lp.y, upOk = lp.y + up - H / 2 - T > top, dnOk = lp.y + dn + H / 2 < bot; return [edge, dnOk && (!upOk || Math.abs(dn) <= Math.abs(up)) ? dn : upOk ? up : 0]; } /* else above or below the hole */
 function updateOverlays() {
   const on = G.view === 'aim' && G.aimT > .92 && !G.drop;
   if (!on && !OV.on) return;
@@ -1798,8 +1805,9 @@ function updateOverlays() {
     if (off) OV.pin.style.setProperty('--pa', `${(Math.atan2(pp.y - y, pp.x - x) * 57.3 + 90).toFixed(0)}deg`);
     const big = !off && flag.g.visible && pinDist() < 150.5; /* inside 150 the real flag reads clearly, so the marker is just its label */ /* the real flag reads clearly (chipping): drop the icon, keep the label */
     OV.pin.classList.toggle('big', big); OV.pin.classList.toggle('rt', big && !!OV.lft); /* the aim pill flipped left: the pin label goes right */ OV.pin.classList.toggle('off', off); OV.pin.classList.toggle('pair', pair); OV.pin.classList.toggle('on', on); if (ANIM_PARK_PLAY && on) pparkRings(true); /* ANIM_PARK_PLAY */ const tx = `PIN · ${Math.round(pinDist())} YDS`; if (OV.pinTxt.textContent !== tx) OV.pinTxt.textContent = tx; OV.pq = on ? { x, y, big, off, pair, rt: big && !!OV.lft } : null; }
+  let lftH = lp.x > RECT.canvas.width - Math.max(190 * k, tagW + 64 * k); /* flip left early enough that a wide lie tag stays on screen */ if (LBL_HOLE && on) { const q = lblHole(lp, k, tagW, lftH); lftH = q[0]; lp.y += q[1]; } /* LBL_HOLE */
   const lt = `translate(${lp.x.toFixed(1)}px,${lp.y.toFixed(1)}px)`; if (lt !== OV.lt) { OV.lbl.style.transform = lt; OV.lt = lt; }
-  OV.lbl.classList.toggle('on', on && lp.z < 1); { const lft = lp.x > RECT.canvas.width - Math.max(190 * k, tagW + 64 * k); /* flip left early enough that a wide lie tag stays on screen */ if (lft !== OV.lft) { OV.lbl.classList.toggle('lft', lft); OV.lft = lft; } }
+  OV.lbl.classList.toggle('on', on && lp.z < 1); { const lft = lftH; if (lft !== OV.lft) { OV.lbl.classList.toggle('lft', lft); OV.lft = lft; } }
   const mp = project(G.mode === 'putt' ? trPts[TR.segs >> 1] : shPts[TR.segs >> 1]); const mt = `translate(${mp.x.toFixed(1)}px,${mp.y.toFixed(1)}px)`; if (mt !== OV.mt) { OV.mid.style.transform = mt; OV.mt = mt; }
   OV.mid.classList.toggle('on', on && mp.z < 1);
   if (ELEV_HUD.includes('b')) placeElevChip(lp, mp);
@@ -1811,11 +1819,12 @@ function placeElevChip(lp, mp) { /* ELEV_HUD 'b': the chip sits under the pill's
     const q = OV.pq, key = OV.pill.textContent + '|' + (q ? OV.pinTxt.textContent : ''); if (key !== OV.ek) { if (ELEV_RO && elevLater(key, lp, mp)) return; /* ELEV_RO: sized and placed once this frame's layout is done */ OV.ek = key; OV.pw = OV.pill.offsetWidth; OV.ph = OV.pill.offsetHeight; OV.cw = ch.offsetWidth; OV.ch = ch.offsetHeight; OV.nw = OV.pinTxt.offsetWidth; OV.nh = OV.pinTxt.offsetHeight; }
     c = elevPick(lp.x, lp.y, mp.x, mp.y, elevNow(q)); }
   if (c !== OV.ep) { for (const k of ['eL', 'eT', 'eS']) OV.lbl.classList.toggle(k, c === k); OV.ep = c; } }
-function elevNow(q) { return { lft: OV.lft, mid: OV.mid.classList.contains('on') && !app.classList.contains('nocurve'), q, tagW: OV.lie._w || 0, Wc: RECT.canvas.width, hudY: (RECT.hudB || 140) - RECT.canvas.top + 4 }; } /* what the chip's spot depends on besides the sizes and the two screen spots */
+function elevNow(q) { return { lft: OV.lft, mid: OV.mid.classList.contains('on') && !app.classList.contains('nocurve'), q, tagW: OV.lie._w || 0, Wc: RECT.canvas.width, hudY: (RECT.hudB || 140) - RECT.canvas.top + 4, h: LBL_HOLE ? OV.hp : null /* LBL_HOLE */ }; } /* what the chip's spot depends on besides the sizes and the two screen spots */
 function elevPick(lx, ly, mx, my, E) { /* the chip's spot (class '' / eL / eT / eS) from the sizes in OV (placeElevChip's arithmetic, unchanged) */
   const q = E.q, PW = OV.pw, PH = OV.ph, CW = OV.cw, CH = OV.ch, x0 = E.lft ? lx - 30 - PW : lx + 30, y0 = ly - PH / 2, ob = []; let c = '';
   if (E.mid) ob.push([mx - 35, my - 48, mx + 35, my - 26], [mx - 19, my - 19, mx + 19, my + 19], [mx - 46, my + 8, mx + 46, my + 34]); /* the CURVE label (above the handle), the ring and the arc under it */
   if (q && OV.nw) { const W = OV.nw, H = OV.nh + 2, py = q.pair ? 4 : 0; ob.push(q.off ? [q.x - W / 2, q.y, q.x + W / 2, q.y + H] : q.big ? (q.rt ? [q.x + 12, q.y - H / 2 + py, q.x + 12 + W, q.y + H / 2 + py] : [q.x - 12 - W, q.y - H / 2 + py, q.x - 12, q.y + H / 2 + py]) : [q.x - Math.max(W, 34) / 2, q.y - .9 * (H + 44), q.x + Math.max(W, 34) / 2, q.y + .1 * (H + 44)]); } /* the pin marker: label only (big; 4px lower when paired with the pill), label + flag, or the edge arrow chip */
+  if (E.h) ob.push([E.h.x - 9, E.h.y - 9, E.h.x + 9, E.h.y + 9]); /* LBL_HOLE: the chip keeps off the hole too */
   const tagW = E.tagW, Wc = E.Wc, hudY = E.hudY; if (tagW) ob.push([x0 + 17, y0 - 26, x0 + 17 + tagW, y0 - 1]); /* the lie tag on the pill's top left */
   const bad = (x, y) => { let a = (x < 2 ? 2 - x : 0) + (x + CW > Wc - 2 ? x + CW - Wc + 2 : 0) + (y < hudY ? hudY - y : 0); for (const o of ob) { const w = Math.min(x + CW + 3, o[2]) - Math.max(x - 3, o[0]), h = Math.min(y + CH + 3, o[3]) - Math.max(y - 3, o[1]); if (w > 0 && h > 0) a += w * h; } return a; }; /* overlap area with the obstacles, plus how far it pokes off screen or up under the HUD */
   const xr = x0 + PW - 15 - CW, yb = y0 + PH + 16 - CH, cand = [['', xr, yb], ['eL', x0 + 15, yb], ['eT', xr, y0 - 16], ['eS', E.lft ? x0 - 3 - CW : x0 + PW + 3, y0 + (PH - CH) / 2]]; /* under the right end (home), under the left end, above the right end, beside the pill's outer end */
