@@ -1098,7 +1098,7 @@ function startPreview() {
   G.preview = { t: 0, r: 1.4, h: 1.05, f: 1.3, w: 0, pos, look };
 }
 function previewRetarget() { const P = G.preview; if (!PREVIEW_AIM || !P || P.cancel || pinDist() <= 30) return; P.to = previewPose(G.dir); } /* PREVIEW_AIM: the caddie's aim is in: ease the look-out round onto it */
-const TAP_SOFT = { on: /[?&]softskip\b/.test(location.search), min: .25, max: .85, deg: 150, yd: 70 }; /* ?softskip test link (v3.80, Neil 29 Dec 13:29; tools/patches/v3_80_putt_steady_on.py): a skipped glide takes min..max s: what is left to turn at deg a second, or to travel at yd a second, whichever is longer */
+const TAP_SOFT = { on: !/[?&]nosoftskip\b/.test(location.search), min: .25, max: .85, deg: 150, yd: 70 }; /* on for everyone since v3.81 (Neil 29 Dec 14:07; ?nosoftskip = off) (v3.80, Neil 29 Dec 13:29; tools/patches/v3_80_putt_steady_on.py): a skipped glide takes min..max s: what is left to turn at deg a second, or to travel at yd a second, whichever is longer */
 function camSoft(T) { /* TAP_SOFT: the rest of the glide from the speed it has, eased to a stop */
   const left = (1 - T.t) * T.dur, k0 = T.k || 0, D = T.dst; if (T.ff || !D || left <= TAP_SOFT.min) return; const hd = (p, l) => Math.atan2(l.z - p.z, l.x - p.x); let tn = T.orb ? Math.abs(T.orb.d) * (1 - k0) : Math.abs(hd(D.p, D.l) - hd(camera.position, camLook)) % (2 * Math.PI); if (tn > Math.PI) tn = 2 * Math.PI - tn;
   const s = Math.min(left, clamp(Math.max(tn * 180 / Math.PI / TAP_SOFT.deg, camera.position.distanceTo(D.p) / TAP_SOFT.yd), TAP_SOFT.min, TAP_SOFT.max)); T.ff = { s, t: 0, k0, v: Math.min((T.kv || 0) * s, 2.5 * (1 - k0)), t0: T.t }; }
