@@ -1729,6 +1729,7 @@ function* greenTexG(ck) { if (GREEN_WORKER && ck && GREEN_STYLE && mapwOn() && !
 function* greenTexW() { 
   if (!(MAP_DIRECT && MAP_STRIPS && renderer.capabilities.isWebGL2)) return null; const fp = elPts(FRINGE, 128, 1.04); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [u, v] of fp) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
   const S = 1024, ppy = S / Math.max(u1 - u0, v1 - v0), W = Math.ceil((u1 - u0) * ppy), H = Math.ceil((v1 - v0) * ppy), mx = renderer.capabilities.maxTextureSize; if (!(W > 0 && H > 0 && W <= mx && H <= mx)) return null;
+  if (PJL.k) GREEN_ASKED[PJL.k] = 1; 
   let ph = null; for (let k = 0; ; k++) { ph = yield* (BOOT_WIDE ? mapwLane(true) : MAPW).paint((chunk, wcv, wg) => greenTexG0(chunk, wcv, wg), W, H, true, { direct: true, noMini: true });  if (ph || !(MAPW_LIVE && MAPW.st.again && k < MAPW_LIVE.retry && mapwOn())) break; MAPW.st.retried++; }  if (!ph || !ph.__direct || ph.width !== W || ph.height !== H) return null;
   const tex = new THREE.CanvasTexture(ph); tex.anisotropy = Math.min(4, maxAniso); return { tex, box: new THREE.Vector4(u0, -v1, u1 - u0, v1 - v0) }; } 
 function* greenTexG0(ck, wcv = null, wg = null) { if (!GREEN_STYLE) return null;  const S4 = BUILD_SLICE4 && ck && S4_BG;  
