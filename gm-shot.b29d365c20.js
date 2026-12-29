@@ -1794,6 +1794,14 @@ function lblHole(lp, k, tagW, edge) {
   const x0 = l => l ? lp.x - g - W : lp.x + g, hit = l => h.x > x0(l) - m && h.x < x0(l) + W + m && h.y > lp.y - H / 2 - T - m && h.y < lp.y + H / 2 + m;
   if (!hit(edge)) { OV.lh = false; return [edge, 0]; } OV.lh = true; if (edge ? x0(false) + W < r.width - 4 : x0(true) > 4) return [!edge, 0]; 
   const top = (RECT.hudB || 140) - r.top + 4 * k, bot = (RECT.ctrlT || r.height * .65) - r.top - 4 * k, c = LBL_HOLE.pad * k, up = h.y - c - H / 2 - lp.y, dn = h.y + c + H / 2 + T - lp.y, upOk = lp.y + up - H / 2 - T > top, dnOk = lp.y + dn + H / 2 < bot; return [edge, dnOk && (!upOk || Math.abs(dn) <= Math.abs(up)) ? dn : upOk ? up : 0]; } 
+const LBL_LINE = { at: .72, gap: 9, pad: 8, low: .25, min: 60, tau: .07 }; 
+
+function lblLine(lp, k, tagW) { 
+  const t = targetUV(), B = project(_w.set(t.u, groundHeight(t.u, t.v), -t.v)), A = project(_w.set(G.ball.u, groundHeight(G.ball.u, G.ball.v), -G.ball.v)), h = project(_w.set(PIN.u, groundHeight(PIN.u, PIN.v), -PIN.v)); if (A.z >= 1 || B.z >= 1 || A.y - B.y < LBL_LINE.min * k) return null; OV.hp = h.z < 1 ? h : null; const hr = Math.abs(project(_w.set(PIN.u, groundHeight(PIN.u, PIN.v), -PIN.v).addScaledVector((OV.vr || (OV.vr = new THREE.Vector3())).setFromMatrixColumn(camera.matrixWorld, 0), CUP.R)).x - h.x); 
+  const Wd = RECT.canvas.width, W = Math.max(OV.pw || 92, tagW ? 17 + tagW / k : 0) * k, H = (OV.ph || 40) * k, up = tagW ? 26 * k : 0, ch = OV.elev.firstChild ? 17 * k : 0, cw = (OV.cw || 44) * k, g = LBL_LINE.gap * k, m = LBL_LINE.pad * k + hr, sl = (B.x - A.x) / (B.y - A.y), X = y => A.x + sl * (clamp(y, B.y, A.y) - A.y), top = lp.y; 
+  const spot = f => { const y = Math.max(A.y + (B.y - A.y) * f, top), a = X(y - H * .3), b = X(y + H * .3), c = X(y + H / 2 + ch); let x0 = Math.max(a, b, ch ? c - (W - 15 * k - cw) - 5 * k : -1e9) + g, l = x0 + W > Wd - (OV.ll ? 14 : 5) * k; if (l) x0 = Math.min(a, b, c) - g - W; return { l, x0, y }; }; 
+  const hit = q => OV.hp && h.x > q.x0 - m && h.x < q.x0 + W + m && h.y > q.y - H / 2 - up - m && h.y < q.y + H / 2 + ch + m; let f = LBL_LINE.at; while (f > LBL_LINE.low && hit(spot(f))) f -= .01; if (f <= LBL_LINE.low) f = LBL_LINE.at;
+  const n = performance.now(), d = (n - (OV.lfT || 0)) / 1000; OV.lf = d > .25 || OV.lf == null ? f : OV.lf + (f - OV.lf) * (1 - Math.exp(-d / LBL_LINE.tau)); OV.lfT = n; const q = spot(OV.lf); OV.ll = q.l; return { l: q.l, x: q.l ? q.x0 + W + 30 * k : q.x0 - 30 * k, y: q.y }; }
 function updateOverlays() {
   const on = G.view === 'aim' && G.aimT > .92 && !G.drop;
   if (!on && !OV.on) return;
@@ -1809,7 +1817,7 @@ function updateOverlays() {
     if (off) OV.pin.style.setProperty('--pa', `${(Math.atan2(pp.y - y, pp.x - x) * 57.3 + 90).toFixed(0)}deg`);
     const big = !off && flag.g.visible && pinDist() < 150.5;  
     OV.pin.classList.toggle('big', big); OV.pin.classList.toggle('rt', big && !!OV.lft);  OV.pin.classList.toggle('off', off); OV.pin.classList.toggle('pair', pair); OV.pin.classList.toggle('on', on); if (ANIM_PARK_PLAY && on) pparkRings(true);  const tx = `PIN · ${Math.round(pinDist())} YDS`; if (OV.pinTxt.textContent !== tx) OV.pinTxt.textContent = tx; OV.pq = on ? { x, y, big, off, pair, rt: big && !!OV.lft } : null; }
-  let lftH = lp.x > RECT.canvas.width - (LBL_PUTT_R && G.mode === 'putt' ? Math.max(38 * k + (OV.pw || 92) * k, tagW + 64 * k) : Math.max(190 * k, tagW + 64 * k));  if (LBL_HOLE && on) { const q = lblHole(lp, k, tagW, lftH); lftH = q[0]; lp.y += q[1]; } 
+  let lftH = lp.x > RECT.canvas.width - (LBL_PUTT_R && G.mode === 'putt' ? Math.max(38 * k + (OV.pw || 92) * k, tagW + 64 * k) : Math.max(190 * k, tagW + 64 * k));  const lq = LBL_LINE && on && G.mode === 'putt' ? lblLine(lp, k, tagW) : null; if (lq) { lftH = lq.l; lp.x = lq.x; lp.y = lq.y; }  else if (LBL_HOLE && on) { const q = lblHole(lp, k, tagW, lftH); lftH = q[0]; lp.y += q[1]; } 
   const lt = `translate(${lp.x.toFixed(1)}px,${lp.y.toFixed(1)}px)`; if (on && lt !== OV.lt) { OV.lbl.style.transform = lt; OV.lt = lt; } 
   OV.lbl.classList.toggle('on', on && lp.z < 1); { const lft = lftH; if (on && lft !== OV.lft) { OV.lbl.classList.toggle('lft', lft); OV.lft = lft; } }
   const mp = project(G.mode === 'putt' ? trPts[TR.segs >> 1] : shPts[TR.segs >> 1]); const mt = `translate(${mp.x.toFixed(1)}px,${mp.y.toFixed(1)}px)`; if (mt !== OV.mt) { OV.mid.style.transform = mt; OV.mt = mt; }
