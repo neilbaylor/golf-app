@@ -2049,6 +2049,7 @@ const BIRD_POOL = { n: 4, warm: true };
 const SND_TOGGLE = true; 
 const WIND_SOFT = { lvl: .032, air: .05, idle: true }; 
 const LEAVES_SOFT = { g: .65, f0: 2800, f1: 4200, q: .7 }; 
+const AMB_VOL = .75; 
 const BIRD_BAL = { chick: .85, trill: 1.6, sparrow: 1.25, towhee: 1.15 }; 
 const LAND_PHONE = { g: 1.1, f: 640 }; 
 const SND_BAL = { putt: 1.4, sand: .72, water: .72, lip: 1.4 }; 

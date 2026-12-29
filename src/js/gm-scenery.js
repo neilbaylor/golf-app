@@ -3099,7 +3099,7 @@ __SP.SND = () => ((() => {
   }
   const seaUp = () => { if (!SND_SEA_QUIET) return false; if (document.documentElement.classList.contains('seaOpen')) return true; const e = document.getElementById('season'); return !!e && !e.hidden; }; /* SND_SEA_QUIET: a tour screen is up */
   const playing = () => { try { return !MENU.on && !BOOT.on && !INTRO.on && !seaUp(); } catch (e) { return false; } };
-  function ambGate() { if (!amb || !ac) return; let w = 0; try { w = on && playing() ? 1 : 0; } catch (e) {} if (w === ambW) return; ambW = w; try { const t = ac.currentTime, A = amb.gain; A.cancelScheduledValues(t); A.setValueAtTime(A.value, t); A.setTargetAtTime(w, t, w ? .03 : .08); } catch (e) {} } /* SND_SEA_QUIET: open on a hole, shut (whatever's still sounding fades in ~0.3 s) under a tour screen or the menu */ /* on a hole (not the home screen, the MP lobby over it, or the intro) */
+  function ambGate() { if (!amb || !ac) return; let w = 0; try { w = on && playing() ? 1 : 0; } catch (e) {} if (w === ambW) return; ambW = w; try { const t = ac.currentTime, A = amb.gain; A.cancelScheduledValues(t); A.setValueAtTime(A.value, t); A.setTargetAtTime(w * (AMB_VOL || 1), t, w ? .03 : .08); /* AMB_VOL (v3.67): the ambience 25% quieter */ } catch (e) {} } /* SND_SEA_QUIET: open on a hole, shut (whatever's still sounding fades in ~0.3 s) under a tour screen or the menu */ /* on a hole (not the home screen, the MP lobby over it, or the intro) */
   function birdTick() { /* every few seconds; quiet when the home screen is up, the page is hidden or the ball is in the air */
     birdTO = 0; if (!ac || !SND_BIRDS) return; ambGate();
     const live = on && !document.hidden && playing(); if (live && SND_POOL) pFill(); /* SND_POOL: stock up in a round */

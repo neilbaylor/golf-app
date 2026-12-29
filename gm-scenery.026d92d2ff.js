@@ -3099,7 +3099,7 @@ __SP.SND = () => ((() => {
   }
   const seaUp = () => { if (!SND_SEA_QUIET) return false; if (document.documentElement.classList.contains('seaOpen')) return true; const e = document.getElementById('season'); return !!e && !e.hidden; }; 
   const playing = () => { try { return !MENU.on && !BOOT.on && !INTRO.on && !seaUp(); } catch (e) { return false; } };
-  function ambGate() { if (!amb || !ac) return; let w = 0; try { w = on && playing() ? 1 : 0; } catch (e) {} if (w === ambW) return; ambW = w; try { const t = ac.currentTime, A = amb.gain; A.cancelScheduledValues(t); A.setValueAtTime(A.value, t); A.setTargetAtTime(w, t, w ? .03 : .08); } catch (e) {} }  
+  function ambGate() { if (!amb || !ac) return; let w = 0; try { w = on && playing() ? 1 : 0; } catch (e) {} if (w === ambW) return; ambW = w; try { const t = ac.currentTime, A = amb.gain; A.cancelScheduledValues(t); A.setValueAtTime(A.value, t); A.setTargetAtTime(w * (AMB_VOL || 1), t, w ? .03 : .08);  } catch (e) {} }  
   function birdTick() { 
     birdTO = 0; if (!ac || !SND_BIRDS) return; ambGate();
     const live = on && !document.hidden && playing(); if (live && SND_POOL) pFill(); 
