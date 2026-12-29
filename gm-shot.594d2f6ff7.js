@@ -2098,6 +2098,7 @@ const MUS_BED_WARM = true;
 const MUS_FIX = true; 
 const SND_POOL = { n: { g: 32, s: 20, b: 22, o: 10, w: 3, p: 3 }, step: 8, gap: 40 }; 
 const MUS_NEED = true; 
+const MUS_EARLY = !/[?&]nomusearly\b/.test(location.search); 
 const MUSIC_PRE = { wait: 10000 }; 
 const SND_TICK = { v: .45, gap: 28 };
 const SND_TPTV = { v: .5 };  

@@ -3022,7 +3022,7 @@ __SP.SND = () => ((() => {
   function musHalt() { /* MUS_FIX: the song's element paused (its place kept) and the loop stopped now, not on musDrop's timer (iOS holds a hidden page's timers) */
     if (!MUS_FIX) return; try { const o = musOwn; if (o && musEl) { if (!musEl.paused) musPos[o.n] = musEl.currentTime; musEl.pause(); musOwn = null; } const m = musCur; if (m && m.src) { m.src.onended = null; m.src.stop(); m.src = null; } } catch (e) {} }
   function musPlay(m) { try { const p = m.el.play(); if (p && p.catch) p.catch(() => { m.blocked = true; }); } catch (e) { m.blocked = true; } }
-  function musSong(n, T, fin) { const url = musUrl(n); if (!url) return null;
+  function musSong(n, T, fin) { let url = musUrl(n); if (!url) return null; url = musFrom(n, url); /* MUS_EARLY */
     if (!musEl) { try { musEl = new Audio(); musEl.preload = 'auto'; musEl.setAttribute('playsinline', ''); musElN = ac.createMediaElementSource(musEl); } catch (e) { musEl = null; return null; } }
     let g0 = null; if (musOwn) { const o = musOwn; musOwn = null; if (MUS_FIX) try { if (!musEl.paused && musEl.currentTime > 0) { musPos[o.n] = musEl.currentTime; if (o.n === n) g0 = Math.min(T.v, o.g.gain.value); } } catch (e) {} musDrop(o, true); } /* (one element: a song still fading out stops at once; MUS_FIX: it keeps its place, and the same song picked again carries on from where it is, at the level it had faded to) */
     const g = ac.createGain(); g.gain.value = T.v; g.connect(musOut()); try { musElN.disconnect(); } catch (e) {} musElN.connect(g);
@@ -3058,6 +3058,11 @@ __SP.SND = () => ((() => {
   const musSeaOn = () => { try { return localStorage.getItem('tp_season_on') !== '0' && (localStorage.getItem('tp_sea_seen') === '1' || !!localStorage.getItem('tp_season')); } catch (e) { return false; } };
   const musList = () => (on ? ['home', ...(musSeaOn() ? ['bed', 'board', 'moneyleader', 'seasonover', 'payday', ...(typeof CD_PUBLIC !== 'undefined' && CD_PUBLIC ? ['coastal'] : []), 'peach'] : [])] : []).filter(k => !musGot.has(k) && musUrl(k) && !(MUS_SKIP_OFF && window.__musOff && window.__musOff[k]));
   const musHolesLeft = () => { try { return navigator.onLine !== false && Object.keys(window.__later || {}).some(k => COURSE_DEF[k] && !COURSE_DEF[k].dev && ltrOf(k) && !LTR.d[k]); } catch (e) { return false; } };
+  let musE = null; /* MUS_EARLY: { c: its AbortController, u: its address in memory once it's all here } */
+  function musEarly() { if (!MUS_EARLY || !MUSIC || !on || musE || musGot.has('home')) return; const url = musUrl('home'); if (!url || typeof AbortController !== 'function') return;
+    const E = musE = { c: new AbortController(), u: '' }, sw = !!(navigator.serviceWorker && navigator.serviceWorker.controller); if (sw) musGot.add('home');
+    fetch(url, { priority: 'low', signal: E.c.signal }).then(r => r.ok ? r.blob() : null).then(b => { if (b && b.size && !E.off) E.u = URL.createObjectURL(b.type === 'audio/mp4' ? b : new Blob([b], { type: 'audio/mp4' })); else musGot.delete('home'); E.c = null; }).catch(() => { E.c = null; musGot.delete('home'); }); }
+  function musFrom(n, url) { /* the song's address: in memory if the early download is done; if it's still coming, stop it and stream */ if (n !== 'home' || !musE || (musEl && musEl.getAttribute('src') === url)) return url; if (musE.u) return musE.u; if (musE.c) { musE.off = true; try { musE.c.abort(); } catch (e) {} } return url; }
   function musAhead() { /* MUS_NEED: one at a time, low priority; the service worker keeps each */
     if (!MUSIC || !MUSIC_PRE || musRun) return; musRun = true; let w = 0; const next = () => { const k = musList()[0]; if (!k) { musRun = false; return; } if (!musTour() && musHolesLeft() && w++ < 40) { setTimeout(next, 1500); return; } musGot.add(k); fetch(musUrl(k), { priority: 'low' }).then(r => r.arrayBuffer()).catch(() => {}).then(() => setTimeout(next, 400)); }; next(); }
   if (MUSIC && MUSIC_PRE) (function musPre(n) { setTimeout(() => { let busy = true; try { const bt = document.getElementById('boot'); busy = (BOOT.on && !(bt && bt.classList.contains('home'))) || (typeof HOLESYS !== 'undefined' && HOLESYS.busy); /* (the home screen counts as loaded: BOOT.on stays up under it) */ } catch (e) {} if (busy && n < 60) return musPre(n + 1); /* v934 MUSIC_PRE: after start-up, in an idle moment */
@@ -3134,7 +3139,7 @@ __SP.SND = () => ((() => {
   const rav = (u, v) => { try { return ravAt(u, v); } catch (e) { return false; } };
   const surf = (L, u, v) => L === 'water' ? (rav(u, v) ? 'scrub' : 'water') : L === 'sand' || L === 'green' ? L : onPath(u, v) ? 'path' : L;
   return {
-    unlock,
+    unlock, early() { try { musEarly(); } catch (e) {} }, /* MUS_EARLY */
     prewarm() { try { if (AUDIO_PREWARM && SOUND && on && !ac) sndMk(); } catch (e) { ac = null; } }, /* AUDIO_PREWARM */
     get pool() { return PO.c === ac ? Object.fromEntries(Object.keys(SND_POOL ? SND_POOL.n : {}).map(k => [k, PO[k].length])) : null; }, /* SND_POOL (tests) */
     get on() { return on; }, get n() { return { ...N, state: ac ? ac.state : 'none' }; },

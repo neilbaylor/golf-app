@@ -566,6 +566,7 @@ function introHush(el, t0, k) { /* HAND_OFF: the titles' animations whose square
 function introGone(el) { /* HAND_OFF: true when nothing of the titles can be seen any more (frame, backdrop, Skip, every square and tag at zero) */
   try { const g = el.querySelector('.ig'); if (!g || getComputedStyle(g).boxShadow !== 'none' || (HAND_OFF2 && getComputedStyle(g, '::before').opacity !== '0')) return false; for (const e of el.querySelectorAll('.ibg, .iskip, .c')) if (getComputedStyle(e).opacity !== '0') return false; HANDOFF_ST.og = 1; return true; } catch (e) { return false; } }
 async function runIntro() {
+  try { SND.early(); } catch (e) {} /* MUS_EARLY */
   const el = $('#intro'), grid = $('#introGrid'); if (!el || !grid) return;
   if (RM) { el.remove(); return; }
   const I = INK, sky = `<rect width="100" height="100" fill="#8fd3ff"/>`, hill = `<path d="M0 78 Q30 66 52 74 T100 70 V100 H0Z" fill="#5fae3c" stroke="${I}" stroke-width="2.5"/>`;
