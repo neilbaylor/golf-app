@@ -79,10 +79,12 @@ try { const now = Date.now(); for (const [k, t] of JSON.parse(fs.readFileSync(RE
 const recIp = req => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
 const recRate = (k, max, ms) => { const now = Date.now(), a = (REC_RATE.get(k) || []).filter(t => now - t < ms); a.push(now); REC_RATE.set(k, a); return a.length <= max; };
 setInterval(() => { const now = Date.now(); let tk = 0; for (const [k, t] of REC_TOK) if (now - t.t0 > recLife(t)) { REC_TOK.delete(k); tk++; } if (tk) recTokSave(); for (const [k, a] of REC_RATE) if (!a.length || now - a[a.length - 1] > 3600e3) REC_RATE.delete(k); }, 600e3).unref();
+const recSame = (a, b) => { if (typeof a !== 'string') return false; const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); }; /* bytes, not characters: timingSafeEqual throws on unequal lengths */
+const recHas = (c, f) => typeof c === 'string' && typeof f === 'string' && Object.prototype.hasOwnProperty.call(REC_PAR, c) && Object.prototype.hasOwnProperty.call(REC_PAR[c], f); /* a real course and format (not 'constructor') */
 const recJson = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
 const recName = n => [...String(n || '').normalize('NFC').replace(/[^\p{L}\p{N} .'\-_!&]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 10).join('').trim();
 function recRound(t, id, x, end) { /* REC_LATER: one queued round's checks (as a single round's, from its own start a) */
-  if (!x || typeof x !== 'object') return { err: 'shape' }; const { c, f, h, a } = x; if (typeof c !== 'string' || typeof f !== 'string' || !REC_PAR[c] || !REC_PAR[c][f]) return { err: 'course' };
+  if (!x || typeof x !== 'object') return { err: 'shape' }; const { c, f, h, a } = x; if (!recHas(c, f)) return { err: 'course' };
   const need = f === '18' ? 18 : 9; if (!Array.isArray(h) || h.length !== need || !Number.isInteger(a) || a < 0) return { err: 'shape' }; if (!REC_FAST && a < end) return { err: 'overlap' };
   const ns = new Set(); let prev = a, tot = 0;
   for (const y of h) { if (!Array.isArray(y) || y.length !== 3) return { err: 'hole' }; const [hn, st, dt] = y;
@@ -93,7 +95,7 @@ function recRound(t, id, x, end) { /* REC_LATER: one queued round's checks (as a
   const g = typeof x.g === 'string' ? x.g : ''; if (!/^[a-z]{2,12}$/.test(g)) return { err: 'golfer' };
   const raw = typeof x.n === 'string' ? x.n : '', nm = recName(raw); if (!nm) return { err: 'name' };
   const want = crypto.createHmac('sha256', Buffer.from(t.k, 'hex')).update([id, c, f, g, raw, a, h.map(y => y.join('.')).join(',')].join('|')).digest('hex');
-  if (typeof x.sig !== 'string' || x.sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(x.sig), Buffer.from(want))) return { err: 'signature' };
+  if (!recSame(x.sig, want)) return { err: 'signature' };
   return { c, f, g, nm, tot, end: prev, d: recDay(Math.min(now, t.t0 + prev)), late: now - (t.t0 + prev) > 120e3 }; }
 function recApi(req, res, url) {
   if (url === '/api/rec' && (req.method === 'GET' || req.method === 'HEAD')) return recJson(res, 200, { b: REC_B });
@@ -101,7 +103,7 @@ function recApi(req, res, url) {
   let n = 0; const ch = []; req.on('data', d => { n += d.length; if (n > 32768) req.destroy(); else ch.push(d); }); /* (v902: room for 10 queued rounds) */
   req.on('end', () => { if (n > 32768) return; let q; try { q = JSON.parse(Buffer.concat(ch).toString('utf8')); } catch (e) { return recJson(res, 400, { err: 'bad request' }); }
     if (!q || typeof q !== 'object') return recJson(res, 400, { err: 'bad request' }); const ip = recIp(req);
-    if (url === '/api/rec/start') { const sp = q.spare === 1, c = q.c, f = q.f; if (!sp && (typeof c !== 'string' || typeof f !== 'string' || !REC_PAR[c] || !REC_PAR[c][f])) return recJson(res, 400, { err: 'course' }); /* REC_LATER: a spare has no course */
+    if (url === '/api/rec/start') { const sp = q.spare === 1, c = q.c, f = q.f; if (!sp && !recHas(c, f)) return recJson(res, 400, { err: 'course' }); /* REC_LATER: a spare has no course */
       if (!recRate('s' + ip, 60, 3600e3)) return recJson(res, 429, { err: 'slow down' });
       const id = crypto.randomBytes(12).toString('base64url'), k = crypto.randomBytes(24).toString('hex'); REC_TOK.set(id, sp ? { k, t0: Date.now() } : { c, f, k, t0: Date.now() }); while (REC_TOK.size > 50000) REC_TOK.delete(REC_TOK.keys().next().value); recTokSave(); return recJson(res, 200, { id, k }); }
     const no = why => { console.log('[rec] refused:', why); return recJson(res, 400, { err: 'refused' }); };
@@ -115,7 +117,7 @@ function recApi(req, res, url) {
         L.splice(pos, 0, { n: v.nm, g: v.g, s: v.tot, d: v.d }); if (L.length > 3) L.length = 3; ch = true; ranks.push(pos + 1); console.log('[rec]', v.c, v.f, v.tot, v.nm, v.g, '-> #' + (pos + 1), v.late ? '(sent later)' : ''); }
       if (ch) recSave(); return recJson(res, 200, { ok: true, ranks, b: REC_B }); }
     const { c, f } = t, need = f === '18' ? 18 : 9, h = q.h;
-    if (q.c !== c || q.f !== f || !Array.isArray(h) || h.length !== need) return no('shape');
+    if (!recHas(c, f) || q.c !== c || q.f !== f || !Array.isArray(h) || h.length !== need) return no('shape');
     const ns = new Set(); let prev = 0, tot = 0;
     for (const x of h) { if (!Array.isArray(x) || x.length !== 3) return no('hole'); const [hn, st, dt] = x;
       if (!Number.isInteger(hn) || hn < 1 || hn > 18 || ns.has(hn) || !Number.isInteger(st) || st < 1 || st > 15 || !Number.isInteger(dt)) return no('hole');
@@ -125,7 +127,7 @@ function recApi(req, res, url) {
     const g = typeof q.g === 'string' ? q.g : ''; if (!/^[a-z]{2,12}$/.test(g)) return no('golfer');
     const raw = typeof q.n === 'string' ? q.n : '', nm = recName(raw); if (!nm) return no('name');
     const want = crypto.createHmac('sha256', Buffer.from(t.k, 'hex')).update([q.id, c, f, g, raw, h.map(x => x.join('.')).join(',')].join('|')).digest('hex');
-    if (typeof q.sig !== 'string' || q.sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(q.sig), Buffer.from(want))) return no('signature');
+    if (!recSame(q.sig, want)) return no('signature');
     const L = REC_B[c][f], pos = L.filter(e => e.s <= tot).length; /* ties: the earlier score keeps its place */
     if (pos >= 3) return recJson(res, 200, { ok: true, rank: null, b: REC_B });
     L.splice(pos, 0, { n: nm, g, s: tot, d: recToday() }); if (L.length > 3) L.length = 3; recSave(); console.log('[rec]', c, f, tot, nm, g, '-> #' + (pos + 1));
@@ -230,7 +232,7 @@ const MP = (() => {
   const rid = n => crypto.randomBytes(n).toString('base64').replace(/[^A-Za-z0-9]/g, '').slice(0, n);
 
   /* ---------- RFC 6455: handshake, frames (text, close, ping/pong, continuation), masked from clients, unmasked from us ---------- */
-  function upgrade(req, sock) {
+  function upgrade(req, sock) { sock.on('error', () => {}); /* a reset on a refused connection must not end the process */
     const url = (req.url || '').split('?')[0], key = req.headers['sec-websocket-key'];
     if (url !== '/mp' || !key || String(req.headers.upgrade || '').toLowerCase() !== 'websocket') { sock.end('HTTP/1.1 400 Bad Request\r\n\r\n'); return; }
     const acc = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
