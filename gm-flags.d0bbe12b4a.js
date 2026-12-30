@@ -5,6 +5,13 @@ const GRAIN_IN = !/[?&]nograinin\b/.test(location.search) ? (() => {
   const wrap = u => { let w = W.get(u); if (!w) { w = function (sh, r) { if (u !== base) u.call(this, sh, r); src(this, sh); }; w.toString = () => u.toString(); w.__u = u; W.set(u, w); } return w; };
   Object.defineProperty(P, 'onBeforeCompile', { configurable: true, get() { return wrap(Object.prototype.hasOwnProperty.call(this, '_obc') && typeof this._obc === 'function' ? this._obc : base); }, set(f) { Object.defineProperty(this, '_obc', { value: f && f.__u ? f.__u : f, writable: true, configurable: true, enumerable: false }); } });
   return G0; })() : null;
+const GRAIN_UNIT = GRAIN_IN && /[?&]grainunit\b/.test(location.search) ? { u: 15, f: 0, lf: -1, t: null, v: -1, n: 0, sk: 0, bd: 0 } : null; 
+function grainUnit() { 
+  const G = GRAIN_UNIT; if (!G || G.on) return; G.on = true; G.u = Math.min(16, renderer.capabilities.maxTextures) - 1; const r0 = renderer.render; renderer.render = function () { G.f++; return r0.apply(this, arguments); };
+  const fix = U => { const q = U && U.map && U.map.tpGrain; if (!q || q.__gu) return; q.__gu = 1; const old = q.setValue; G.n++;
+    q.setValue = function (gl, v, tx) { if (!v || !tx) return old.call(this, gl, v, tx); if (this.cache[0] !== G.u) { gl.uniform1i(this.addr, G.u); this.cache[0] = G.u; } if (G.lf === G.f && G.t === v && G.v === v.version) { G.sk++; return; } tx.safeSetTexture2D(v, G.u); G.lf = G.f; G.t = v; G.v = v.version; G.bd++; }; };
+  const hook = p => { if (p.__gu) return; p.__gu = 1; const g = p.getUniforms; p.getUniforms = function () { const U = g.call(p); fix(U); p.getUniforms = g; return U; }; };
+  const L = renderer.info.programs; for (const p of L) hook(p); L.push = function (p) { hook(p); return Array.prototype.push.call(this, p); }; }
 const PROBE_OFF = !/[?&]nolightlean\b/.test(location.search) ? (() => { 
   const C = THREE.ShaderChunk; let n = 0; for (const [k, L] of [['lights_fragment_begin', ['irradiance += getLightProbeIrradiance( lightProbe, geometry );']], ['lights_lambert_vertex', ['vIndirectFront += getLightProbeIrradiance( lightProbe, geometry );', 'vIndirectBack += getLightProbeIrradiance( lightProbe, backGeometry );']]]) for (const l of L) if (typeof C[k] === 'string' && C[k].includes(l)) { C[k] = C[k].replace(l, ''); n++; } return n; })() : 0;
 const GB_JOIN = !/[?&]nogbjoin\b/.test(location.search); 
@@ -258,7 +265,7 @@ const LAB_COURSE = true;
 const TUT_BOOT = true; 
 const TUT_INPLACE = true;
  __SP.TUT_ON = () => (!!TUT_M); 
-const MATRIX_SKIP = true; 
+const MATRIX_SKIP = !/[?&]nomatskip\b/.test(location.search);  
 const MSK = { umw: THREE.Object3D.prototype.updateMatrixWorld, rm: THREE.Object3D.prototype.remove, clr: THREE.Object3D.prototype.clear, on: false, own: 0 }; 
 const MSK_UM = THREE.Object3D.prototype.updateMatrix; 
 function mskNe(a, b) { return a !== b || (a === 0 && 1 / a !== 1 / b); } 
