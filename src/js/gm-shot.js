@@ -834,7 +834,7 @@ __SP.$3dce150c = () => { $('#resBtns').addEventListener('click', e => {
   if (a === 'finish') { try { if (REC_ON) REC.hole(HOLE.n, G.stroke); } catch (e) {} /* COURSE_RECORDS */ ROUND.holes.push(holeStats(G.log)); try { const H = ROUND.holes; tpa('round_end', { course: CID, holes: H.length, strokes: H.reduce((t, h) => t + h.strokes, 0), to_par: H.reduce((t, h) => t + h.strokes - h.par, 0), mins: TPH.r ? Math.round((Date.now() - TPH.r) / 6e3) / 10 : null }); TPH.r = 0; } catch (e) {} showRoundCard(); return; }
   if (a === 'newround') { if (HOLE_N !== NINE.first(CID)) { HOLELOAD.go(NINE.first(CID), [], true); return; } ROUND.holes = []; } if (a !== 'next') G.preview = null;
   $('#result').hidden = true; app.classList.remove('resulting');
-  if (a === 'next') { G.stroke++; newWind(); const g1 = GREEN_ONE_LINE && !LINES2 /* (the first putt gets its read) */ && G.greenSaid === G.stroke - 1 && G.lie === 'green'; G.greenSaid = null; if (!g1) setTimeout(() => sayPre(() => readLate(() => AV.say(preShotLine(), { pre: true }))), 900); } /* GREEN_ONE_LINE: the card's green line is enough */ /* (PRE_WAIT) */ /* (pre: PRE_LINE_LIVE) */
+  if (a === 'next') { G.stroke++; newWind(); const g1 = GREEN_ONE_LINE && !LINES2 /* (the first putt gets its read) */ && G.greenSaid === G.stroke - 1 && G.lie === 'green'; G.greenSaid = null; if (!g1) setTimeout(() => sayPre(() => readLate(() => { if (preMine()) AV.say(preShotLine(), { pre: true }); })), 900); } /* GREEN_ONE_LINE: the card's green line is enough */ /* (PRE_WAIT) */ /* (pre: PRE_LINE_LIVE) */
   else if (a === 'retry') { G.stroke -= G.gimmeAdd || 0; if (G.log) { G.log.pop(); if (G.gimmeAdd && G.log.length) G.log.pop(); } G.gimmeAdd = 0; restorePrev(); startCamTween(1.1); AV.say(line('mulligan')); }
   else if (a === 'penalty') { G.stroke += 2; if (G.log && G.log.length) G.log[G.log.length - 1].pen = 1; }
   else if (a === 'drop') { G.stroke += 2; if (G.log && G.log.length) G.log[G.log.length - 1].pen = 1; DROP.open(); return; }
@@ -952,7 +952,7 @@ __SP.DROP = () => ((() => {
   function finish(a) {
     if (DROP_DRAG) { flush(); settle(); } /* DROP_DRAG: anything the drag left pending first */
     const P = st && st.P; close(); aimFrame = null; G.view = 'swing'; G.aimGoal = 0; rings.visible = true; tracer.visible = tracerInk.visible = true;
-    if (a === 'drop' && P) { setupShotSliced(P.u, P.v, lieAt(P.u, P.v)); newWind(); setTimeout(() => sayPre(() => AV.say(preShotLine(), { pre: true })), 700); } /* (PRE_WAIT) */
+    if (a === 'drop' && P) { setupShotSliced(P.u, P.v, lieAt(P.u, P.v)); newWind(); setTimeout(() => sayPre(() => { if (preMine()) AV.say(preShotLine(), { pre: true }); }), 700); } /* (PRE_WAIT) */
     else { restorePrev(); AV.say(line('mulligan')); }
     if (DROP_CAM) G.aimT = G.aimGoal; /* DROP_CAM: glide straight from the overhead to the ball view (no second blend under the tween) */
     startCamTween(1.1, DROP_CAM); updateHUD(); tracerDirty = true; puttView();

@@ -227,6 +227,7 @@ const MP = (() => {
   const COURSES = { hunt: 'The Fox Nine', augusta: 'Peach National', osler: 'Turtle Bay', riviera: 'Palisade Country Club', pinevalley: 'Coniferous Club', countydown: 'Clover Links' /* SIX */ }; /* PV_PUBLIC (Neil 7 Dec): Coniferous Club (pinevalley) in rooms */ /* PAL_PUBLIC (Neil 4 Dec): Palisade (riviera) in rooms */ /* OSLER_PUBLIC (Neil 11-22): OslerBrook for everyone */
   const RATE = { aim: [20, 30], chat: [1.2, 3], react: [5, 8], typing: [2, 4], ff: [6, 10], flyff: [6, 10], act: [2, 4], who: [2, 4], course: [2, 4], hello: [1, 3], '*': [60, 90] }; /* per second, burst */
   const ENDED = new Map(); let endedN = 0; /* MP_EMPTY_END: code -> the ended round's sids and ids (15 min), so its phones are told rather than seated in a ghost room */
+  Object.setPrototypeOf(COURSES, null); Object.setPrototypeOf(COURSE_N, null); /* only real courses are found in them */
   const rooms = new Map(), socks = new Set(); let msgsIn = 0, msgsOut = 0, bytesIn = 0, bytesOut = 0, bpSkip = 0, bpCut = 0, restoredN = 0;
   const now = () => Date.now();
   const rid = n => crypto.randomBytes(n).toString('base64').replace(/[^A-Za-z0-9]/g, '').slice(0, n);
@@ -296,7 +297,7 @@ const MP = (() => {
   const wasEnded = (code, m) => { const e = ENDED.get(code); if (!e) return false; if (now() - e.at > 900000) { ENDED.delete(code); return false; } return !!((m.sid && e.sids.has(String(m.sid))) || (typeof m.you === 'string' && e.ids.has(m.you))); };
   function restore(code, m) { /* MP_RESTORE: a room rebuilt from a returning phone's last copy of it, every field checked */
     const s = m.snap, you = typeof m.you === 'string' ? m.you : null;
-    if (!s || typeof s !== 'object' || String(s.code || '').toUpperCase() !== code || !['play', 'hole', 'done'].includes(s.phase) || !Array.isArray(s.players) || !s.players.length || s.players.length > T.MAX) return null;
+    if (!s || typeof s !== 'object' || String(s.code || '').toUpperCase() !== code || !['play', 'hole', 'done'].includes(s.phase) || !Array.isArray(s.players) || !s.players.length || s.players.length > T.MAX * 3 || s.players.filter(q => q && !q.out).length > T.MAX) return null; /* (removed golfers' rows come on top) */
     if (!Array.isArray(s.pars) || !s.pars.length || s.pars.length > 36 || !s.pars.every(x => num(x, 2, 7)) || !you || !s.players.some(q => q && q.id === you)) return null;
     const R = room(code), np = s.pars.length; R.restored = now(); R.course = COURSES[s.course] ? s.course : 'hunt'; R.phase = s.phase; R.pars = s.pars.map(x => Math.round(x)); R.hole = int(s.hole, 1, np, 1); if (num(s.seed, 0, 4294967295)) R.seed = s.seed >>> 0; R.shotN = int(s.shotN, 0, 1e6, 0);
     if (NINES_PICK) R.nine = NINES.includes(s.nine) ? s.nine : '18'; /* NINES_PICK: the round's nine comes back with the room */
@@ -314,15 +315,18 @@ const MP = (() => {
     const code = String(m.code || '').toUpperCase(); if (!/^[A-Z0-9]{1,10}$/.test(code)) return send(c, { t: 'err', code: 'code', msg: 'Room codes are 1 to 10 letters or numbers' });
     if (c.room && c.room.code === code) leave(c, true); /* the same room again: a plain rejoin */
     let R0 = rooms.get(code); const dev = DEV_SEAT && typeof m.dev === 'string' && /^[A-Za-z0-9]{8,32}$/.test(m.dev) ? m.dev : null, wd = m.who, devSeat = R => dev ? R.players.find(q => q.dev === dev && !q.out && q.who === wd && (DEV_SEAT_LIVE || !q.c)) || R.players.find(q => q.dev === dev && !q.out && !q.c) : null; /* DEV_SEAT: this device's own seat: its golfer's (live or not), else a dropped one of this device's (a second tab with another golfer keeps its own seat) */
-    const seat = R => (m.sid && R.players.some(q => q.sid === String(m.sid))) || (MP_RESTORE && typeof m.you === 'string' && R.players.some(q => q.sid === null && q.id === m.you)) || !!devSeat(R);
+    const seat = R => (m.sid && R.players.some(q => q.sid === String(m.sid))) || (MP_RESTORE && typeof m.you === 'string' && R.players.some(q => q.sid === null && !q.out && q.id === m.you)) || !!devSeat(R);
     if (REJOIN_GONE && m.rejoin && !m.snap && !(R0 && seat(R0))) return send(c, T.EMPTY_END && wasEnded(code, m) ? { t: 'ended', msg: 'This round ended' } : { t: 'err', code: 'gone', msg: '' }); /* REJOIN_GONE: nothing here is theirs any more */
+    if (R0 && R0.phase === 'done' && !m.snap && !m.rejoin && R0.players.every(q => !q.c && (q.out || longGone(q)))) { for (const k in R0.timers) clearT(R0, k); rooms.delete(code); R0 = null; } /* DONE_KEEP: the code typed again after everyone has left a finished round: a fresh lobby, as before */
     if (T.EMPTY_END && R0 && (R0.phase === 'play' || R0.phase === 'hole') && !R0.players.some(q => q.c) && !seat(R0)) { endRoom(R0); R0 = null; } /* MP_EMPTY_END: a newcomer to a round nobody is in: it ends, a fresh lobby under the code */
     if (!R0 && MP_RESTORE && !(T.EMPTY_END && wasEnded(code, m))) R0 = restore(code, m); /* (never rebuild a round that ended for want of players) */
-    const want = /^[a-z]{2,16}$/.test(m.who || '') ? m.who : 'neil'; let p0 = R0 && ((m.sid && R0.players.find(q => q.sid === String(m.sid))) || (MP_RESTORE && typeof m.you === 'string' && R0.players.find(q => q.sid === null && q.id === m.you)) || devSeat(R0)); /* (DEV_SEAT: or the seat this device holds: a lost 'leave', an app closed and opened again) */
+    if (T.KICK && m.snap && typeof m.you === 'string' && R0 && R0.players.some(q => q.out && q.id === m.you)) return send(c, { t: 'removed', msg: 'You were removed from the room' }); /* OUT_TELL: removed while offline, and reconnecting by itself (it sends its copy of the room; typing the code doesn't) */
+    const want = /^[a-z]{2,16}$/.test(m.who || '') ? m.who : 'neil'; let p0 = R0 && ((m.sid && R0.players.find(q => q.sid === String(m.sid))) || (MP_RESTORE && typeof m.you === 'string' && R0.players.find(q => q.sid === null && !q.out && q.id === m.you)) || devSeat(R0)); /* (DEV_SEAT: or the seat this device holds: a lost 'leave', an app closed and opened again) */
     if (TAKE_BACK && R0 && !p0 && !m.rejoin) { const t = R0.players.find(q => q.who === want && !q.out && !q.c); if (t && (t.left || (t.discAt && now() - t.discAt > T.TAKE_MIN))) { p0 = t; t.sid = m.sid ? String(m.sid).slice(0, 32) : rid(16); t.left = false; if (t.ball && t.ball.left) delete t.ball.left; } } /* TAKE_BACK: their own empty seat */
     if (T.EMPTY_END && !p0 && wasEnded(code, m)) return send(c, { t: 'ended', msg: 'This round ended' }); /* one of the ended round's phones, back */
     if (p0 && p0.sid === null) p0.sid = m.sid ? String(m.sid).slice(0, 32) : rid(16); /* MP_RESTORE: a seat from a rebuilt room, taken back by its own player */
     if (R0 && !p0) { const t = R0.players.find(q => q.who === want && !q.out); if (t) return send(c, { t: 'err', code: 'taken', who: want, by: t.name, taken: R0.players.map(q => ({ who: q.who, name: q.name })), msg: 'That golfer is taken' }); } /* golfers are unique per room: first come, first served */
+    if (R0 && !p0 && R0.phase === 'done' && R0.players.filter(q => !q.out).length >= T.MAX) { const g = R0.players.find(q => !q.out && longGone(q)); if (g) R0.players = R0.players.filter(q => q !== g); } /* DONE_KEEP: a newcomer needs the seat */
     if (R0 && !p0 && R0.players.filter(q => !q.out).length >= T.MAX) return send(c, { t: 'err', code: 'full', msg: 'That room is full (4 players)' });
     if (c.room) leave(c, true); /* switching rooms from the lobby: the old seat is only given up once the new room has said yes */
     const R = room(code); clearT(R, 'empty'); clearT(R, 'end');
@@ -351,14 +355,17 @@ const MP = (() => {
   }
   function joinHole(R, p) { p.ball = { u: 0, v: 0, lie: 'tee', stroke: 1, toPin: 1e4, done: false, holed: false }; const sc = p.scores[R.hole - 1]; if (sc && sc.pu) p.scores.length = R.hole - 1; }
   function leave(c, quiet) { const R = c.room; if (!R) return; const p = P(R, c.pid); c.room = null; c.pid = null; if (!p) return;
-    if (R.phase === 'lobby' || R.phase === 'done') R.players = R.players.filter(q => q !== p); else { p.c = null; p.discAt = now(); if (p.ball) p.ball.left = true; if (TAKE_BACK) p.left = true; }
+    if (R.phase === 'lobby') R.players = R.players.filter(q => q !== p); else { p.c = null; p.discAt = now(); if (p.ball) p.ball.left = true; if (TAKE_BACK) p.left = true; }
     if (!quiet) send(c, { t: 'left' }); after(R); }
   function gone(c) { socks.delete(c); if (c.closed !== true) c.closed = true; const R = c.room; if (!R) return; const p = P(R, c.pid); c.room = null; if (!p || p.c !== c) return;
-    p.c = null; p.discAt = now(); if (MP_GONE_NEXT) p.goneAt = now(); if (R.phase === 'lobby' || R.phase === 'done') setT(R, 'drop:' + p.id, T.LOBBY_DROP, () => { if (!p.c) { R.players = R.players.filter(q => q !== p); after(R); } }); after(R); }
+    p.c = null; p.discAt = now(); if (MP_GONE_NEXT) p.goneAt = now(); if (R.phase === 'lobby') dropLater(R, p); after(R); }
+  const longGone = p => !p.c && (!!p.left || now() - (p.discAt || 0) >= T.LOBBY_DROP); /* quit, or gone past the lobby's wait */
+  function dropLater(R, p) { setT(R, 'drop:' + p.id, (p.discAt || 0) + T.LOBBY_DROP - now(), () => { if (!p.c && R.phase === 'lobby') { R.players = R.players.filter(q => q !== p); after(R); } }); } /* LOBBY_LATE: only while the room is still in its lobby */
+  function toLobby(R) { R.phase = 'lobby'; R.players = R.players.filter(p => !p.out && !longGone(p)); for (const p of R.players) if (!p.c) dropLater(R, p); } /* DONE_KEEP: from the round's card back to the lobby: whoever has gone leaves here (MP_KICK: and removed golfers' rows) */
   function after(R) { /* someone left or dropped */
     if (!R.players.some(p => p.c)) { setT(R, 'empty', T.EMPTY_GRACE, () => { for (const k in R.timers) clearT(R, k); rooms.delete(R.code); });
       if (T.EMPTY_END && (R.phase === 'play' || R.phase === 'hole')) setT(R, 'end', T.EMPTY_END, () => { if (!R.players.some(p => p.c) && rooms.get(R.code) === R) endRoom(R); }); } /* MP_EMPTY_END: nobody left in the round */
-    if (!R.players.length) { for (const k in R.timers) clearT(R, k); rooms.delete(R.code); return; }
+    if (!R.players.length || (R.phase === 'done' && R.players.every(p => !p.c && (p.left || p.out)))) { for (const k in R.timers) clearT(R, k); rooms.delete(R.code); return; }
     sync(R); if (R.phase === 'play') timers(R); }
 
   /* ---------- the round ---------- */
@@ -366,11 +373,10 @@ const MP = (() => {
     const pars = Array.isArray(m.pars) ? m.pars.slice(0, 18).map(x => Math.round(+x)).filter(x => x >= 3 && x <= 6) : [];
     if (!pars.length || (R.phase !== 'lobby' && R.phase !== 'done')) return;
     R.pars = pars; R.phase = 'play'; R.hole = 0; R.seed = crypto.randomBytes(4).readUInt32BE(0); for (const p of R.players) { p.scores = []; p.pu = false; p.wait = false; }
-    R.players = R.players.filter(p => !p.out && (p.c || now() - (p.discAt || 0) < T.LOBBY_DROP)); R.away = null; startHole(R, 1); }
-  const unout = R => { R.players = R.players.filter(p => !p.out); }; /* MP_KICK: back to the lobby: removed golfers' rows go */
+    for (const p of R.players) clearT(R, 'drop:' + p.id); /* LOBBY_LATE */ R.players = R.players.filter(p => !p.out && !longGone(p)); R.away = null; startHole(R, 1); }
   function startHole(R, n) {
     R.hole = n; R.phase = 'play'; R.cardAt = null; clearT(R, 'card'); R.flyskip = 0; /* (FLY_SKIP_ALL: a new hole, a new fly-over) */
-    for (const p of R.players) { p.wait = false; /* late joiners are in from this hole */ if (p.out) { p.ball = { u: 0, v: 0, lie: 'tee', stroke: 1, done: true, holed: false, out: true }; continue; } /* MP_KICK: removed: no more holes (blank on the card) */ if (!p.c && p.discAt && R.hole > 1) p.pu = true; /* still gone at the end of the last hole: picked up from here on */
+    for (const p of R.players) { p.wait = false; /* late joiners are in from this hole */ if (p.out) { p.ball = { u: 0, v: 0, lie: 'tee', stroke: 1, done: true, holed: false, out: true }; continue; } /* MP_KICK: removed: no more holes (blank on the card) */ if (p.c) p.pu = false; /* PU_BACK */ else if (p.discAt && R.hole > 1) p.pu = true; /* still gone at the end of the last hole: picked up from here on */
       p.ball = p.pu ? { u: 0, v: 0, lie: 'tee', stroke: 1, done: true, holed: false, puNow: true } : { u: 0, v: 0, lie: 'tee', stroke: 1, toPin: 1e4, done: false, holed: false };
       if (p.pu) p.scores[n - 1] = { s: R.pars[n - 1] + T.PU_OVER, par: R.pars[n - 1], pu: true }; }
     R.turn = null; nextTurn(R); }
@@ -453,12 +459,12 @@ const MP = (() => {
     if ((m.t === 'shot' || m.t === 'next') && typeof m.id === 'string') { const seen = R.seen || (R.seen = []); if (seen.includes(m.id)) return; seen.push(m.id.slice(0, 40)); if (seen.length > 64) seen.shift(); } /* a shot (or its result) resent after a reconnect counts once */
     switch (m.t) {
       case 'leave': return leave(c);
-      case 'nine': if (NINES_PICK && NINES.includes(m.v) && (R.phase === 'lobby' || R.phase === 'done')) { R.nine = m.v; if (R.phase === 'done') { R.phase = 'lobby'; unout(R); } sync(R); } /* (MP_KICK: back in the lobby, removed golfers' rows go, as for 'lobby' / 'course') */ return; /* NINES_PICK: F9 / B9 / 18 on an 18-hole course, for the whole room (like 'course': anyone in the room, between rounds) */
+      case 'nine': if (NINES_PICK && NINES.includes(m.v) && (R.phase === 'lobby' || R.phase === 'done')) { R.nine = m.v; if (R.phase === 'done') toLobby(R); sync(R); } /* (MP_KICK: back in the lobby, removed golfers' rows go, as for 'lobby' / 'course') */ return; /* NINES_PICK: F9 / B9 / 18 on an 18-hole course, for the whole room (like 'course': anyone in the room, between rounds) */
       case 'who': if (/^[a-z]{2,16}$/.test(m.who || '') && (R.phase === 'lobby' || R.phase === 'done')) { const t = R.players.find(q => q !== p && q.who === m.who); if (t) return send(c, { t: 'err', code: 'taken', who: m.who, by: t.name, taken: R.players.filter(q => q !== p).map(q => ({ who: q.who, name: q.name })), msg: 'That golfer is taken' });
         p.who = m.who; p.name = nameFor(R, p, m.who, m.name); p.lefty = !!m.lefty; sync(R); } return;
-      case 'course': if (COURSES[m.id] && (R.phase === 'lobby' || R.phase === 'done')) { R.course = m.id; if (R.phase === 'done') { R.phase = 'lobby'; unout(R); } sync(R); } return;
-      case 'lobby': if (R.phase === 'done') { R.phase = 'lobby'; unout(R); sync(R); } return;
-      case 'teeoff': if (R.players.filter(q => !q.out).length < T.MIN_PLAYERS && (R.phase === 'lobby' || R.phase === 'done')) return send(c, { t: 'err', code: 'min2', msg: 'Waiting for a friend to join' }); /* MP_MIN2 (an older phone just sees the message) */
+      case 'course': if (COURSES[m.id] && (R.phase === 'lobby' || R.phase === 'done')) { R.course = m.id; if (R.phase === 'done') toLobby(R); sync(R); } return;
+      case 'lobby': if (R.phase === 'done') { toLobby(R); sync(R); } return;
+      case 'teeoff': if (R.players.filter(q => !q.out && !longGone(q)).length < T.MIN_PLAYERS && (R.phase === 'lobby' || R.phase === 'done')) return send(c, { t: 'err', code: 'min2', msg: 'Waiting for a friend to join' }); /* MP_MIN2 (an older phone just sees the message) */
         if (TEE_CHECK && (R.phase === 'lobby' || R.phase === 'done') && (m.course != null ? m.course !== R.course || (NINES_PICK && m.nine != null && m.nine !== (R.nine || '18')) : Array.isArray(m.pars) && m.pars.length > (COURSE_N[R.course] || 18))) { sync(R); return send(c, { t: 'err', code: 'stale', msg: 'The course just changed. Tap Tee off again' }); } /* TEE_CHECK */
         return teeoff(R, m);
       case 'nexthole': if (R.phase === 'hole') startHole(R, R.hole + 1); return;
