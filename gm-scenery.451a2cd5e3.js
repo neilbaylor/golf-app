@@ -3501,6 +3501,7 @@ function setHoleVars(o) { ({ CID, HOLES, HOLE_N, HOLE, COURSE_LOGO, COURSE_NAME,
 
 
 
+const FLY_HOLD = /[?&]noflyhold\b/.test(location.search) ? 0 : 4; 
 const FLY_SETTLE = true, FLY_SETTLE_MS = 1200;
 let FLY_CALM_AT = 0;
 const MAP_STRIPS = 192; 

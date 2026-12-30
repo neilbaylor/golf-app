@@ -311,7 +311,7 @@ function sampleAt(pts, t) {
 __SP.canvas = () => ($('#gl'));
 const RECT = { app: null, canvas: null, dialTop: 0 };
 __SP.renderer = () => (new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
-const INST_SPARSE = null;  
+const INST_SPARSE = /[?&]sparse\b/.test(location.search) ? { gap: 32 } : null;   
 const ISP = new WeakMap(); 
 function ispMk(a, st) { let r = ISP.get(a); if (!r) { r = { st, mk: new Uint8Array((a.length / st) | 0) }; ISP.set(a, r); } return r.mk; } 
 const GL_DEDUPE = true; 

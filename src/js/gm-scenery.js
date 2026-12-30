@@ -3501,6 +3501,7 @@ function setHoleVars(o) { ({ CID, HOLES, HOLE_N, HOLE, COURSE_LOGO, COURSE_NAME,
    frame the fly-over's glide back to the tee ended was the first calm one, so its first heavy steps (data hole, course geometry, hole map, paint, terrain: tens of ms each on a phone)
    landed right on the hand-off, with the greet bubble popping (+650 ms) and the tips fading in (+250 ms). true: after a fly-over the build waits FLY_SETTLE_MS more before its first step.
    Nothing is built or drawn differently; it starts 1.2 s later. false = it starts on the first calm frame (v353). */
+const FLY_HOLD = /[?&]noflyhold\b/.test(location.search) ? 0 : 4; /* v3.90 FLY_HOLD: the fly-over's clock stands still for a new hole's first frames (its first draw is slow on a slow phone). 0 = off (?noflyhold) */
 const FLY_SETTLE = true, FLY_SETTLE_MS = 1200;
 let FLY_CALM_AT = 0;
 const MAP_STRIPS = 192; /* perf508: a prebuilt hole's painted map (one canvas of 2-7 million pixels: OslerBrook 1843x3910, Augusta 12 1920x3238) went to the GPU in one call, the biggest single slice of the background build (?prof 'upload map texture': 92 ms on OslerBrook 2, 55 on Augusta 12 on this desktop; several times that on a phone, in a calm moment on the tee). Now three makes the texture (filters, wrap, anisotropy) and its pixels go up this many rows per slice (read from the CPU canvas, the same bytes, flipped as three flips them), then its mip chain is made as three makes it. WebGL2 only (else as before). 0 = in one go, as v508 */

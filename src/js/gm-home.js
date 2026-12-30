@@ -292,7 +292,7 @@ __SP.FLY = () => ((() => {
       L = cv([[cu(55), 55, 0], [cu(125), 125, 0], [cu(195), 195, 0], [cu(250), 250, 0], [C.u, C.v - 22, 0], [C.u, C.v, 0]]); }
     const E = P.getPointAt(1), gy0 = groundHeight(C.u, C.v);
     let Ho; if (AUGCAM) { const a0 = Math.atan2(E.x - C.u, -E.z - C.v), R0 = Math.hypot(E.x - C.u, -E.z - C.v); Ho = 42; for (let i = 0; i <= 16; i++) { const k = i / 16, a = a0 - 1.1 * k, R = lerp(R0, 46, k); Ho = Math.max(Ho, AUGCAM.clear(C.u + Math.sin(a) * R, C.v + Math.cos(a) * R, 10) - gy0 + 8); } } /* the turn over the green stays above the trees round it */
-    S = { t: 0, P, L, C, gy0, Ho, a0: Math.atan2(E.x - C.u, -E.z - C.v), R0: Math.hypot(E.x - C.u, -E.z - C.v), H0: E.y - gy0, from: camera.position.clone(), fromLook: camLook.clone(), fov: 52, vel: new THREE.Vector3() };
+    S = { t: 0, fh: FLY_HOLD, P, L, C, gy0, Ho, a0: Math.atan2(E.x - C.u, -E.z - C.v), R0: Math.hypot(E.x - C.u, -E.z - C.v), H0: E.y - gy0, from: camera.position.clone(), fromLook: camLook.clone(), fov: 52, vel: new THREE.Vector3() };
     app.classList.toggle('flyHud', FLY_HUD && (FLY_HUD1 || HOLE_N !== NINE.first(CID) || (MP_FLY_HUD1 && app.classList.contains('mp')))); /* MP_FLY_HUD1 */ app.classList.add('droning'); noTrans(true); requestAnimationFrame(() => requestAnimationFrame(() => noTrans(false))); /* NOTRANS_KIDS (was: app.classList.add('notrans', 'droning'), removed two frames on) */ $('#flyUI .flogo').src = COURSE_LOGO; $('#flyUI .flogo').classList.toggle('thin', CID === 'augusta'); $('#flyUI .fcl').classList.toggle('noglint', CID === 'augusta'); $('#flyUI .fpin').classList.remove('out'); $('#flyUI').hidden = false; try { if (REC_ON) REC.fly(); } catch (e) {} /* COURSE_RECORDS */ tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = false; straightRef.visible = false; treeMk.visible = false;
     return true;
   }
@@ -321,7 +321,7 @@ __SP.FLY = () => ((() => {
       _p.set(m * B.pos.x + k * pos.x, y, m * B.pos.z + k * pos.z);
       const kl = .5 - .5 * Math.cos(Math.PI * Math.min(1, x * 1.08)); _l.copy(B.look).lerp(look, kl); pos.copy(_p); look.copy(_l); S.fov = lerp(B.fov, 52, k);
       if (B.t >= B.dur) done(); return; }
-    S.t += PLAY_TX ? dt * PTX.rate() : dt; const t = S.t, { C } = S;
+    if (S.fh > 0) { S.fh--; if (!(PLAY_TX && PTX.busy)) dt = 0; } /* FLY_HOLD */ S.t += PLAY_TX ? dt * PTX.rate() : dt; const t = S.t, { C } = S;
     const O = 2.6, t0 = T_RUN - O; /* the turn starts while the drone is still flying in, and takes over smoothly: no stop, no pause */
     { const r = Math.min(1, t / T_RUN), e = r * r * (3 - 2 * r) * .6 + r * .4; S.P.getPointAt(e, _p); S.L.getPointAt(e, _l); S.fov = 52; }
     if (t > t0) { const xo = clamp((t - t0) / T_ORB, 0, 1), k = FLY_RETURN ? xo * (.4 + xo * (2.2 - 1.6 * xo)) : .4 * xo + .6 * (.5 - .5 * Math.cos(Math.PI * xo)); /* FLY_RETURN: the same start, but the turn now comes to rest instead of stopping dead at the end */ /* already moving as it starts, easing out at the end */

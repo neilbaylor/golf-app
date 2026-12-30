@@ -380,12 +380,7 @@ function stView() { try { if (MENU.on) return 'home'; if (FLY.on) return 'fly'; 
 function stLate(n) { const H = SC.hist, O = SC.ownH, lim = SC.budget * 1.3; let l = 0, c = 0; for (let i = Math.max(0, H.length - n); i < H.length; i++) { if (O && O[i]) continue; c++; if (H[i] > lim) l++; } return c >= 10 ? l / c : -1; } 
 function stHeld(now) { const h = SC.hold; if (!h || glPR > h.pr) return false; if (now > h.until) { SC.hold = null; return false; } const lf = stLate(90); if (!(lf >= SCALE_STEADY.worse)) { h.e0 = 0; return true; } 
   const H = SC.hist, O = SC.ownH, V = SC.vH || [], Lp = SC.vs && SC.vs[glPR] || {}; let c = 0, x = 0; for (let i = Math.max(0, H.length - 90); i < H.length; i++) { if (O && O[i]) continue; const e = Lp[V[i]]; c++; x += e && e[1] >= SCALE_STEADY.min ? e[0] / e[1] : h.lf; } if (!(lf >= x / Math.max(1, c) + .2)) { h.e0 = 0; return true; } if (!h.e0) h.e0 = now; return now - h.e0 < SCALE_STEADY.esc; } 
-const PR_AB = /[?&]prab\b/.test(location.search) ? { lv: [1, .75], ms: 7000 } : null; 
-function prabTick(now) { const A = PR_AB, ft = SC.prev ? now - SC.prev : 16.7; SC.prev = now; if (document.hidden || ft > 200 || MENU.on) return; 
-  SC.hist.push(ft); if (SC.hist.length > 90) SC.hist.shift(); if (SC.hist.length >= 60 && (SC.n = (SC.n || 0) + 1) % 30 === 0) { const q = SC.hist.slice().sort((a, b) => a - b), best = q[Math.floor(q.length * .1)]; SC.budget = best < 9.5 ? 8.33 : best < 12.5 ? 11.1 : 16.7; } 
-  A.at = (A.at || 0) + ft; if (A.lv.indexOf(glPR) >= 0 && (A.at < A.ms || !scCalm())) return; if (!scCalm()) return; SC.pending = glPR === A.lv[0] ? A.lv[1] : A.lv[0]; A.at = 0; A.n = (A.n || 0) + 1; }
 function scaler(now) {
-  if (PR_AB && !PR_FORCE) return prabTick(now); 
   if (PR_FORCE) return; 
   const ft = SC.prev ? now - SC.prev : 16.7; SC.prev = now; if (document.hidden || ft > 200) return;
   if (PR_HOLD && prhTick(now, ft)) return; 
