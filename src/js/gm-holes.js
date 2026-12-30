@@ -938,12 +938,15 @@ __SP.PINS = () => ((() => {
     let lo = 1e9, hi = -1e9; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ta = dot(P[j], f), tb = dot(P[i], f); if ((ta - d) * (tb - d) <= 0 && ta !== tb) { const x = dot(P[j], r) + (dot(P[i], r) - dot(P[j], r)) * (d - ta) / (tb - ta); lo = Math.min(lo, x); hi = Math.max(hi, x); } } /* across the green at that depth */
     const x = sd < 0 ? lo + S : hi - S, q = inset(E, f[0] * d + r[0] * x, f[1] * d + r[1] * x); return { u: q.u, v: q.v, third: third(P, f, q.u, q.v) }; }
   function slopeAt(u, v) { const e = .3, h = (a, b) => terrainH(a, b) + greenH(a, b); return Math.hypot(h(u + e, v) - h(u - e, v), h(u, v + e) - h(u, v - e)) / (2 * e); } /* the green's own slope (inside the green the collar doesn't apply) */
+  const RD12 = [[2, 0], [0, 2], [-2, 0], [0, -2], [3.7, 0], [2.6, 2.6], [0, 3.7], [-2.6, 2.6], [-3.7, 0], [-2.6, -2.6], [0, -3.7], [2.6, -2.6]];
+  function slopeRound(P, u, v) { /* PIN_ROUND: the steepest green slope at 12 points within 4 yds of a spot */
+    let m = 0; for (const d of RD12) { const a = u + d[0], b = v + d[1]; if (inPoly(a, b, P)) m = Math.max(m, slopeAt(a, b)); } return Math.round(m * 1e4); }
   function sandNear(E) { /* PIN_ROT_MORE: the bunkers inside (or touching) the green, as outlines */
-    if (!PIN_ROT_MORE.includes(CID) || typeof BUNKERS === 'undefined') return null; const L = []; for (const b of BUNKERS) { const P = b.sm || b.poly || elPts(b, 32); if (P && P.length > 2 && P.some(p => edgeD(E.sm, p[0], p[1]) > .5)) L.push(P); } return L.length ? L : null; }
+    if (!PIN_ROT_MORE.includes(CID) || typeof BUNKERS === 'undefined') return null; const L = [], [x0, x1] = span(E.sm, [1, 0]), [y0, y1] = span(E.sm, [0, 1]); for (const b of BUNKERS) { const P = b.sm || b.poly || elPts(b, 32); if (P && P.length > 2 && P.some(p => p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1 && edgeD(E.sm, p[0], p[1]) > .5)) L.push(P); } return L.length ? L : null; }
   function rot(i, E, f) { /* the Hunt: hole i's third in the rotation, a random flat-ish spot in it */
     const seed = sd(), R0 = rng(seed ^ 0x5f3759df), k = (Math.floor(R0() * 3) + i - 1) % 3, R = rng((seed * 31 + i * 977) | 0), P = E.sm, [a, b] = span(P, f), lo = a + k * (b - a) / 3, hi = lo + (b - a) / 3;
     const r = [f[1], -f[0]], [s0, s1] = span(P, r); /* across the green, square to the line of play */
-    const SN = sandNear(E), clear = (u, v) => !SN || SN.every(Q => edgeD(Q, u, v) <= -M); /* PIN_ROT_MORE: at least 3 yd off a bunker in the green */
+    const SN = sandNear(E), SB = SN && SN.map(Q => [span(Q, [1, 0]), span(Q, [0, 1])]), clear = (u, v) => !SN || SN.every((Q, i) => { const [x, y] = SB[i]; return u < x[0] - M || u > x[1] + M || v < y[0] - M || v > y[1] + M || edgeD(Q, u, v) <= -M; }); /* PIN_ROT_MORE: at least 3 yd off a bunker in the green */
     let C = []; for (const m of [M, 2.5, 2, 1, .3]) { /* (a third too thin for 3 yds: the deepest spots it has) */
       for (let k = 0; k < 240 && C.length < 16; k++) { const t = lo + R() * (hi - lo), s = s0 + R() * (s1 - s0), u = f[0] * t + r[0] * s, v = f[1] * t + r[1] * s; if (edgeD(P, u, v) >= m && clear(u, v)) C.push({ u, v }); } /* seeded random spots in the third (bounded work: a big green used to cost 60 ms+ in one build step) */
       if (C.length) break; }
@@ -954,6 +957,9 @@ __SP.PINS = () => ((() => {
       if (PIN_NEAR && !ok.length) { const dir = k === 2 ? -1 : 1, st = (b - a) / 10; let near = dir > 0 ? hi : lo; /* PIN_NEAR */
         for (let g = 0; g < 7 && !ok.length; g++, near += dir * st) for (let j = 0; j < 160 && ok.length < 8; j++) { const t = near + dir * R() * st, s = s0 + R() * (s1 - s0), u = f[0] * t + r[0] * s, v = f[1] * t + r[1] * s; if (edgeD(P, u, v) < 2 || !clear(u, v)) continue; const q = { u, v, s: Math.round(slopeAt(u, v) * 1e4) }; C.push(q); if (q.s <= cap) ok.push(q); } }
       if (ok.length) C = ok; else { C.sort((p, q) => p.s - q.s); C = C.slice(0, 1); } } /* (still none: the flattest spot found) */
+    if (PIN_ROUND && PIN_ROUND.max && !late.on) { const K = PIN_ROUND, cap = K.max * 1e4; for (const c of C) c.n = slopeRound(P, c.u, c.v); const C0 = Math.max(cap + 1, C.reduce((m, c) => Math.min(m, c.n), 1e9)); let ok = C.filter(c => c.n <= cap);
+      for (let j = 0, n = 0; j < 90 && n < K.more && ok.length < K.keep; j++) { const t = lo + R() * (hi - lo), s = s0 + R() * (s1 - s0), u = f[0] * t + r[0] * s, v = f[1] * t + r[1] * s; if (!inPoly(u, v, P) || edgeD(P, u, v) < M) continue; n++; const q = { u, v, s: Math.round(slopeAt(u, v) * 1e4) }; if (PIN_SLOPE_MAX && q.s > PIN_SLOPE_MAX * 1e4) continue; q.n = slopeRound(P, u, v); if (q.n < C0 && clear(u, v)) { C.push(q); if (q.n <= cap) ok.push(q); } } /* (too few: up to 'more' further spots in the same third) */
+      if (ok.length) C = ok; else { C.sort((p, q) => p.n - q.n); C = C.slice(0, 3); } } /* PIN_ROUND */
     C.sort((p, q) => p.s - q.s); C = C.slice(0, Math.max(1, Math.ceil(C.length / 2))); /* the flatter half */
     const c = C[Math.floor(R() * C.length)]; return { u: c.u, v: c.v, third: THIRDS[k] }; }
   function lineIn() { /* the line of play into the green: from ~75 yds short of it (along the hole line; the tee on a par 3) to its middle */
