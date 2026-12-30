@@ -311,9 +311,6 @@ function sampleAt(pts, t) {
 __SP.canvas = () => ($('#gl'));
 const RECT = { app: null, canvas: null, dialTop: 0 };
 __SP.renderer = () => (new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
-const INST_SPARSE = /[?&]sparse\b/.test(location.search) ? { gap: 32 } : null;   
-const ISP = new WeakMap(); 
-function ispMk(a, st) { let r = ISP.get(a); if (!r) { r = { st, mk: new Uint8Array((a.length / st) | 0) }; ISP.set(a, r); } return r.mk; } 
 const GL_DEDUPE = true; 
 const GL_RESTORE = { wait: 3000 }; 
 const GLR = { cv: null, lost: false, busy: false, hold: false, gen: 0, at: 0, vt: 0, to: 0, n: 0, ms: [], swaps: 0, rw: null, cc: null, ca: 1, st: null, on: [], log: [], full: [], failing: false, nr: null, noSwap: false, sx: null }; 
@@ -363,11 +360,6 @@ __SP.$f5884f4f = () => { if (GL_DEDUPE) try { const gl = renderer.getContext(); 
   gl.bufferData = function (t) { if (t === AB) flush(); return oBD.apply(this, arguments); }; gl.bufferSubData = function (t) { if (t === AB) flush(); return oBS.apply(this, arguments); }; gl.getBufferParameter = function (t) { if (t === AB) flush(); return oGBP.apply(this, arguments); };
   if (oGBS) gl.getBufferSubData = function (t) { if (t === AB) flush(); return oGBS.apply(this, arguments); }; if (oCBS) gl.copyBufferSubData = function (a, b) { if (a === AB || b === AB) flush(); return oCBS.apply(this, arguments); }; gl.getParameter = function (p) { if (p === 34964) flush(); return oGP.apply(this, arguments); };
   canvas.addEventListener('webglcontextlost', () => { want = have = vao = null; dflt = []; rec = dflt; vs = new WeakMap(); }); } } catch (e) { console.error('GL_DEDUPE', e); }
-  if (INST_SPARSE) try { const gl = renderer.getContext(); if (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) { const oBS = gl.bufferSubData, oBD = gl.bufferData, G = INST_SPARSE.gap; 
-    gl.bufferSubData = function (t, dst, src, so, len) { const r = src && src.BYTES_PER_ELEMENT ? ISP.get(src) : undefined; if (r === undefined) return oBS.apply(this, arguments);
-      const st = r.st, mk = r.mk; if (arguments.length < 5) { mk.fill(0); return oBS.apply(this, arguments); } if (so % st || len % st || dst !== so * src.BYTES_PER_ELEMENT) return oBS.apply(this, arguments); 
-      const s1 = (so + len) / st, B = src.BYTES_PER_ELEMENT * st; for (let s = so / st; s < s1; s++) { if (!mk[s]) continue; let e = s; mk[s] = 0; for (let k = s + 1; k < s1 && k - e <= G; k++) if (mk[k]) { e = k; mk[k] = 0; } oBS.call(this, t, s * B, src, s * st, (e - s + 1) * st); s = e; } };
-    gl.bufferData = function (t, src) { if (src && src.BYTES_PER_ELEMENT) { const r = ISP.get(src); if (r !== undefined) r.mk.fill(0); } return oBD.apply(this, arguments); }; } } catch (e) { console.error('INST_SPARSE', e); }
   try { if (PROF_MEM && /[?&]prof\b/.test(location.search)) pmemInstall(renderer.getContext()); } catch (e) { console.error('PROF_MEM', e); } 
   if (GL_RESTORE) try { glrInstall(canvas); glrResume(); } catch (e) { console.error('GL_RESTORE', e); } 
 };
@@ -2393,8 +2385,7 @@ function fsPass(C, V, nv, F, im, ic, A, Cc, fim, fic, cx, cy, cz, FD2) {
   fsPack(Z, V, nv); let lo = FSR._lo, hi = FSR._hi;
   if (gsv) for (let s = 0; s < Z.cnt; s++) { const i = Z.at[s], g = gsv[i]; if (g < 1 || Z.sc[s]) { Z.dt[s] = 1; if (s < lo) lo = s; if (s > hi) hi = s; } } 
   const GA = C.gpuG && hi >= lo ? C.m.geometry.attributes : null, gca = GA && GA.aGc.array, gfa = GA && GA.aGf.array, GL0 = C.lead || C, gFar = GL0.far, gFarA = GL0.farA; 
-  const mk = INST_SPARSE && hi >= lo ? ispMk(im, 16) : null, mkc = mk && ic ? ispMk(ic, 3) : null, mga = mk && GA ? ispMk(gca, 4) : null, mgf = mk && GA ? ispMk(gfa, 1) : null; 
-  for (let s = lo; s <= hi; s++) { if (!Z.dt[s]) continue; Z.dt[s] = 0; if (mk) { mk[s] = 1; if (mkc) mkc[s] = 1; if (mga) { mga[s] = 1; mgf[s] = 1; } } const i = Z.at[s], s0 = i * 16, d0 = s * 16, gk = gsv ? gsv[i] : 1; if (GA) { const S = GL0.sph, j = i * 4, q = s * 4; gca[q] = S[j]; gca[q + 1] = S[j + 1]; gca[q + 2] = S[j + 2]; gca[q + 3] = S[j + 3]; gfa[s] = CULL_GC ? (gFarA ? gFarA[i] : gFar) : GL0.farA ? GL0.farA[i] : GL0.far; }  if (gk < 1) { for (let e = 0; e < 16; e++) im[d0 + e] = (e < 11 && e % 4 !== 3) ? A[s0 + e] * gk : A[s0 + e]; Z.sc[s] = 1; } else { for (let e = 0; e < 16; e++) im[d0 + e] = A[s0 + e]; Z.sc[s] = 0; } if (ic) { const s1 = i * 3, d1 = s * 3; ic[d1] = Cc[s1]; ic[d1 + 1] = Cc[s1 + 1]; ic[d1 + 2] = Cc[s1 + 2]; } }
+  for (let s = lo; s <= hi; s++) { if (!Z.dt[s]) continue; Z.dt[s] = 0; const i = Z.at[s], s0 = i * 16, d0 = s * 16, gk = gsv ? gsv[i] : 1; if (GA) { const S = GL0.sph, j = i * 4, q = s * 4; gca[q] = S[j]; gca[q + 1] = S[j + 1]; gca[q + 2] = S[j + 2]; gca[q + 3] = S[j + 3]; gfa[s] = CULL_GC ? (gFarA ? gFarA[i] : gFar) : GL0.farA ? GL0.farA[i] : GL0.far; }  if (gk < 1) { for (let e = 0; e < 16; e++) im[d0 + e] = (e < 11 && e % 4 !== 3) ? A[s0 + e] * gk : A[s0 + e]; Z.sc[s] = 1; } else { for (let e = 0; e < 16; e++) im[d0 + e] = A[s0 + e]; Z.sc[s] = 0; } if (ic) { const s1 = i * 3, d1 = s * 3; ic[d1] = Cc[s1]; ic[d1 + 1] = Cc[s1 + 1]; ic[d1 + 2] = Cc[s1 + 2]; } }
   if (GA) { instR(GA.aGc, lo, hi, 4); instR(GA.aGf, lo, hi, 1); } 
   FSR.k = Z.cnt; FSR.ch = hi >= lo; FSR.lo = lo; FSR.hi = hi; FSR.kf = 0; FSR.chf = false; FSR.flo = 1e9; FSR.fhi = -1;
-  if (ZF) { fsPack(ZF, V, nv); const fl = FSR._lo, fh = FSR._hi, fmk = INST_SPARSE && fh >= fl ? ispMk(fim, 16) : null, fmkc = fmk && fic ? ispMk(fic, 3) : null;  for (let s = fl; s <= fh; s++) { if (!ZF.dt[s]) continue; ZF.dt[s] = 0; if (fmk) { fmk[s] = 1; if (fmkc) fmkc[s] = 1; } const i = ZF.at[s], s0 = i * 16, d0 = s * 16; for (let e = 0; e < 16; e++) fim[d0 + e] = A[s0 + e]; if (fic) { const s1 = i * 3, d1 = s * 3; fic[d1] = Cc[s1]; fic[d1 + 1] = Cc[s1 + 1]; fic[d1 + 2] = Cc[s1 + 2]; } } FSR.kf = ZF.cnt; FSR.chf = fh >= fl; FSR.flo = fl; FSR.fhi = fh; } }
+  if (ZF) { fsPack(ZF, V, nv); const fl = FSR._lo, fh = FSR._hi; for (let s = fl; s <= fh; s++) { if (!ZF.dt[s]) continue; ZF.dt[s] = 0; const i = ZF.at[s], s0 = i * 16, d0 = s * 16; for (let e = 0; e < 16; e++) fim[d0 + e] = A[s0 + e]; if (fic) { const s1 = i * 3, d1 = s * 3; fic[d1] = Cc[s1]; fic[d1 + 1] = Cc[s1 + 1]; fic[d1 + 2] = Cc[s1 + 2]; } } FSR.kf = ZF.cnt; FSR.chf = fh >= fl; FSR.flo = fl; FSR.fhi = fh; } }
