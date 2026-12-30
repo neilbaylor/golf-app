@@ -128,7 +128,7 @@ __SP.SZ = () => ((() => {
     S0 = S; acc = 0; prev.copy(ball.position);
     sub.textContent = msgs.filter(m => m !== 'PERFECT TEMPO').join(' · ');
     clearTimeout(stampTO); $('#stamp').classList.remove('go'); $('#stamp')._off = performance.now(); 
-    el.classList.remove('go'); restyle(el); el.classList.add('go'); clearTimeout(stTO); stTO = setTimeout(() => el.classList.remove('go'), 950);
+    const on = el.classList.contains('go') || performance.now() - (el._off || 0) < 50; el.classList.remove('go'); if (on || !LAY_LEAN) restyle(el);  el.classList.add('go'); clearTimeout(stTO); stTO = setTimeout(() => { el.classList.remove('go'); el._off = performance.now(); }, 950);
     return true;
   }
   function shake(S, dt) { 

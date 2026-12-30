@@ -3487,7 +3487,7 @@ __SP.grain = () => ((() => {
   const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, blending: THREE.MultiplyBlending, transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true }));
   m.position.set(.5, .5, 0); sc.add(m);
-  if (GRAIN_IN) { const wt = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat); wt.needsUpdate = true; GRAIN_IN.u.value = tex; GRAIN_IN.wu.value = wt; if (GRAIN_UNIT) grainUnit(); } /* GRAIN_IN (v3.43) */
+  if (GRAIN_IN) { const wt = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat); wt.needsUpdate = true; GRAIN_IN.u.value = tex; GRAIN_IN.wu.value = wt; } /* GRAIN_IN (v3.43) */
   return { sc, cam, tex, size(w, h) { tex.repeat.set(w / 180, h / 180); } };
 })());
 __SP.$ae51ba5d = () => { renderer.autoClear = false;

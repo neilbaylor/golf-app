@@ -128,7 +128,7 @@ __SP.SZ = () => ((() => {
     S0 = S; acc = 0; prev.copy(ball.position);
     sub.textContent = msgs.filter(m => m !== 'PERFECT TEMPO').join(' · ');
     clearTimeout(stampTO); $('#stamp').classList.remove('go'); $('#stamp')._off = performance.now(); /* the PERFECT sticker owns the spot */
-    el.classList.remove('go'); restyle(el); el.classList.add('go'); clearTimeout(stTO); stTO = setTimeout(() => el.classList.remove('go'), 950);
+    const on = el.classList.contains('go') || performance.now() - (el._off || 0) < 50; el.classList.remove('go'); if (on || !LAY_LEAN) restyle(el); /* (v4.05, as showStamp's: not up: nothing to restart) */ el.classList.add('go'); clearTimeout(stTO); stTO = setTimeout(() => { el.classList.remove('go'); el._off = performance.now(); }, 950);
     return true;
   }
   function shake(S, dt) { /* after the chase camera has placed itself: a decaying wobble of the view only, so camFollow / lookFollow smoothing never sees it */
