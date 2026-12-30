@@ -30,6 +30,7 @@ __SP.$6c4312ad = () => { for (const k of PL_K1.concat(PL_K2)) { const all = PL_K
 __SP.F2 = () => ({ tab: new Map(), plan: new Map(), n: 0, ctx: null, put(M, k, v, max) { M.delete(k); M.set(k, v); if (M.size > max) M.delete(M.keys().next().value); } }); 
 __SP._pIdx = () => (new WeakMap()); 
 const STRIKE_FAST = true; 
+const LAY_LEAN = !/[?&]nolaylean\b/.test(location.search); 
 const restyle = el => { if (STRIKE_FAST) void getComputedStyle(el).animationName; else void el.offsetWidth; }; 
 let DL_LATER = false; 
 __SP.$9c9652a9 = () => { if (STRIKE_FAST) try { (0).toLocaleString(); } catch (e) {}

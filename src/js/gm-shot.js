@@ -127,7 +127,7 @@ __SP.SZ = () => ((() => {
     S.sz = { tA: clamp(A[ia].t / A[A.length - 1].t, .2, 1), amp: (SZ_SHAKE_LO + (SZ_SHAKE_HI - SZ_SHAKE_LO) * f * f) * Math.PI / 180, age: 0 };
     S0 = S; acc = 0; prev.copy(ball.position);
     sub.textContent = msgs.filter(m => m !== 'PERFECT TEMPO').join(' · ');
-    clearTimeout(stampTO); $('#stamp').classList.remove('go'); /* the PERFECT sticker owns the spot */
+    clearTimeout(stampTO); $('#stamp').classList.remove('go'); $('#stamp')._off = performance.now(); /* the PERFECT sticker owns the spot */
     el.classList.remove('go'); restyle(el); el.classList.add('go'); clearTimeout(stTO); stTO = setTimeout(() => el.classList.remove('go'), 950);
     return true;
   }
@@ -2063,7 +2063,7 @@ function callLie(S, L, at) { /* the caddie's call and the big stamp for where th
   if (PC_NO_GREEN && L === 'green' && S.pc && S.pc.word && S.pc.landed) return; /* (v0.45: also when fast-forwarded: the sticker still shows) */ /* PC_NO_GREEN: the pin cam already said Dart! (or Stuffed! / Kick in!) */
   showStamp(rv ? ravWord(at.u, at.v) : L === 'water' ? hzSplash(at.u, at.v) : L === 'trees' ? 'TIMBER!' : (LIES[L] ? LIES[L].name : L).toUpperCase() + '!', '');
 }
-function showStamp(big, small) { const s = $('#stamp'); s.innerHTML = big + (small ? `<small>${small}</small>` : ''); s.classList.remove('go'); restyle(s); s.classList.add('go'); clearTimeout(stampTO); stampTO = setTimeout(() => s.classList.remove('go'), 1600); }
+function showStamp(big, small) { const s = $('#stamp'); s.innerHTML = big + (small ? `<small>${small}</small>` : ''); const on = s.classList.contains('go') || performance.now() - (s._off || 0) < 50; s.classList.remove('go'); if (on || !LAY_LEAN) restyle(s); /* (LAY_LEAN: not up: nothing to restart) */ s.classList.add('go'); clearTimeout(stampTO); stampTO = setTimeout(() => { s.classList.remove('go'); s._off = performance.now(); }, 1600); }
 /* ================= SOUND (Neil 16 Nov: "bring sounds back, but just when you hit the ball or when it lands, and some subtle nature bird sounds ... more like real golf") =================
    Everything is synthesized in Web Audio (no files): each sound is a handful of short-lived oscillators and filtered noise bursts scheduled on the audio clock,
    built when it plays and left for the GC once it stops. No per-frame work: birds are a setTimeout every few seconds. The old cartoon pops/ticks/whooshes stay silent. */

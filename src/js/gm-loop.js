@@ -269,7 +269,7 @@ const TPH = { t: 0, r: 0 }; /* ANALYTICS: when the hole and the round began */
 __SP.$c1dc3b8f = () => { if (window.TPA) TPA.st = () => { const o = { phase: TPA.ready ? 'playing' : 'loading' }; try { if (TPA.ready) o.phase = TUT_ON ? 'tutorial' : MENU.on ? 'home' : 'playing'; if (o.phase !== 'home' && o.phase !== 'loading') { o.course = CID; o.hole = HOLE.n; o.stroke = G.stroke; o.holes_done = (ROUND.holes || []).length; o.hole_secs = TPH.t ? Math.round((Date.now() - TPH.t) / 1000) : null; o.round_mins = TPH.r ? Math.round((Date.now() - TPH.r) / 6e3) / 10 : null; o.mp = !!window.__mpIn; } } catch (e) {} return o; };
 };
 function tpaHole() { try { if (REC_ON) REC.tee(); } catch (e) {} /* COURSE_RECORDS */ if (!TP_AN || CID === 'tut') return; try { const mp = !!window.__mpIn, first = mp ? HOLE_N === NINE.first(CID) : !(ROUND.holes || []).length, now = Date.now(); if (first || !TPH.r) { TPH.r = now; tpa('round_start', { course: CID, first_hole: HOLE.n, mp, golfer: G.who }); } TPH.t = now; tpa('hole_start', { course: CID, hole: HOLE.n, par: HOLE.par, mp, holes_done: (ROUND.holes || []).length }); } catch (e) {} }
-function playHole() { tpaHole(); if (!window.__mpIn) shotCut(); /* SHOT_CUT (a room keeps its own order) */ G.parPend = null;
+function playHole() { if (LAY_LEAN) $('#result').hidden = true; /* LAY_LEAN: gone before REC.tee, which measured it to place it */ tpaHole(); if (!window.__mpIn) shotCut(); /* SHOT_CUT (a room keeps its own order) */ G.parPend = null;
   clearTimeout(G.resTO); if (G.drop) DROP.close(); FLY.stop();
   $('#result').hidden = true; $('#result').classList.remove('final'); app.classList.remove('resulting', 'flying', 'previewing', 'swinging', 'settling');
   G.preview = null; G.camTween = null; if (PC_HANDOFF) PC.hstop(); /* (PC_HANDOFF) */ G.stroke = 1; G.log = []; G.gimmeAdd = 0; G.view = 'swing'; G.aimGoal = 0; G.aimT = 0; aimFrame = null;
@@ -596,6 +596,7 @@ function frame(now) {
   if (HOME_NEAR) { const nn = MENU.on ? HOME_NEAR : .3; if (camera.near !== nn) { camera.near = nn; camera.updateProjectionMatrix(); } } /* HOME_NEAR */
   if (INK_MIN) { INKU.uInkMin.value = MENU.on ? INK_MIN.px : PLAY_TX ? INK_MIN.px * PTX.hcl() : 0; INKU.uPxView.value = RECT.canvas ? 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, RECT.canvas.height * glPR) : 0; } /* INK_MIN (the camera's fov from last frame: close enough) */
   if (MPX && MP_BUBBLE_RECT) MPX.pre(); /* MP_BUBBLE_RECT: the chat bubbles' anchors read first, while the layout is clean */
+  if (FITQ.on) { FITQ.on = false; try { if (DL_LATER) setDistLbl(null); if (LS_LATER) fitLieSlope(); if (FITQ.row) { FITQ.row = false; fitLieRow(true); } } catch (e) { console.error(e); } } /* LAY_LEAN: a fly-over's labels fitted while the layout is clean */
   if (_parFitQ) { _parFitQ = false; try { hudPar(); } catch (e) {} } /* PAR_FIT_PRE: the score line's fit, on a clean layout */
   const _rest = seaRest(); /* SEA_REST */ if (ANIM_PARK && !_rest) try { animPark(); } catch (e) {} /* ANIM_PARK */ if (INTRO_TITLE_PARK) try { titlePark(); } catch (e) {} /* INTRO_TITLE_PARK */ if (HOP_GATE) try { hopGate(); } catch (e) {} /* HOP_GATE */ if (DIAL_PARK) try { dialPark(); } catch (e) {} /* DIAL_PARK */
   if (DROP_DRAG && G.drop) try { DROP.flush(); } catch (e) { console.error(e); } /* DROP_DRAG: the drag's latest move, before this frame's work */
@@ -645,7 +646,7 @@ function frame(now) {
   const _bg = scene.background; if (_bg && _bg.isTexture && skyHidden()) scene.background = null; /* sky fully hidden by the ground: skip its pass */
   if (SWING_DRAWS && SWING_DRAWS.sky && scene.background) skyLast(); /* SWING_DRAWS.sky: the sky after the opaque pass */
   try { renderer.clear(); renderer.render(scene, camera); SKYL.on = false; grainDraw(); if (FLICK_FIX) FLICK_FIX.d = false; /* FLICK_FIX: a whole draw */ } finally { scene.background = _bg; SKYL.on = false; } if (LOD_FADE || FLY_LOD) lodTick(renderer.info.render.triangles + GBQ.sk); /* (GROUND_CULL: the budgets as before) */ /* LOD_FADE (room), FLY_LOD */
-  edgePanStep(dt); if (DL_LATER) setDistLbl(null); if (LS_LATER) fitLieSlope(); /* STRIKE_FAST / HUD_FAST3: labels set this frame (or since the last), fitted before it is painted */ updateOverlays(); drawTrTop(); if (G.drop) DROP.update();
+  edgePanStep(dt); if (LAY_LEAN && FLY.on && (DL_LATER || LS_LATER)) FITQ.on = true; /* LAY_LEAN: at the next frame's start */ else { if (DL_LATER) setDistLbl(null); if (LS_LATER) fitLieSlope(); } /* STRIKE_FAST / HUD_FAST3: labels set this frame (or since the last), fitted before it is painted */ updateOverlays(); drawTrTop(); if (G.drop) DROP.update();
   fpsAcc += Math.min(rawDt, 1); fpsN++; perfT += Math.min(rawDt, 1); // real frame times, not the capped game step
   scaler(now); HOLESYS.fend(); /* BUILD_ADAPT: the frame's own work (the build's taken out) */
   if (perfT > .5 && now > FARLOD.noteT) { const i = renderer.info.render; setTxt($('#perf'), `${Math.round(fpsN / fpsAcc)}/${Math.round(1000 / SC.budget)} fps · ${+glPR.toFixed(2)}×`); /* TEXT_DATA */ fpsAcc = fpsN = perfT = 0; }

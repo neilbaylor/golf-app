@@ -269,7 +269,7 @@ const TPH = { t: 0, r: 0 };
 __SP.$c1dc3b8f = () => { if (window.TPA) TPA.st = () => { const o = { phase: TPA.ready ? 'playing' : 'loading' }; try { if (TPA.ready) o.phase = TUT_ON ? 'tutorial' : MENU.on ? 'home' : 'playing'; if (o.phase !== 'home' && o.phase !== 'loading') { o.course = CID; o.hole = HOLE.n; o.stroke = G.stroke; o.holes_done = (ROUND.holes || []).length; o.hole_secs = TPH.t ? Math.round((Date.now() - TPH.t) / 1000) : null; o.round_mins = TPH.r ? Math.round((Date.now() - TPH.r) / 6e3) / 10 : null; o.mp = !!window.__mpIn; } } catch (e) {} return o; };
 };
 function tpaHole() { try { if (REC_ON) REC.tee(); } catch (e) {}  if (!TP_AN || CID === 'tut') return; try { const mp = !!window.__mpIn, first = mp ? HOLE_N === NINE.first(CID) : !(ROUND.holes || []).length, now = Date.now(); if (first || !TPH.r) { TPH.r = now; tpa('round_start', { course: CID, first_hole: HOLE.n, mp, golfer: G.who }); } TPH.t = now; tpa('hole_start', { course: CID, hole: HOLE.n, par: HOLE.par, mp, holes_done: (ROUND.holes || []).length }); } catch (e) {} }
-function playHole() { tpaHole(); if (!window.__mpIn) shotCut();  G.parPend = null;
+function playHole() { if (LAY_LEAN) $('#result').hidden = true;  tpaHole(); if (!window.__mpIn) shotCut();  G.parPend = null;
   clearTimeout(G.resTO); if (G.drop) DROP.close(); FLY.stop();
   $('#result').hidden = true; $('#result').classList.remove('final'); app.classList.remove('resulting', 'flying', 'previewing', 'swinging', 'settling');
   G.preview = null; G.camTween = null; if (PC_HANDOFF) PC.hstop();  G.stroke = 1; G.log = []; G.gimmeAdd = 0; G.view = 'swing'; G.aimGoal = 0; G.aimT = 0; aimFrame = null;
@@ -596,6 +596,7 @@ function frame(now) {
   if (HOME_NEAR) { const nn = MENU.on ? HOME_NEAR : .3; if (camera.near !== nn) { camera.near = nn; camera.updateProjectionMatrix(); } } 
   if (INK_MIN) { INKU.uInkMin.value = MENU.on ? INK_MIN.px : PLAY_TX ? INK_MIN.px * PTX.hcl() : 0; INKU.uPxView.value = RECT.canvas ? 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, RECT.canvas.height * glPR) : 0; } 
   if (MPX && MP_BUBBLE_RECT) MPX.pre(); 
+  if (FITQ.on) { FITQ.on = false; try { if (DL_LATER) setDistLbl(null); if (LS_LATER) fitLieSlope(); if (FITQ.row) { FITQ.row = false; fitLieRow(true); } } catch (e) { console.error(e); } } 
   if (_parFitQ) { _parFitQ = false; try { hudPar(); } catch (e) {} } 
   const _rest = seaRest();  if (ANIM_PARK && !_rest) try { animPark(); } catch (e) {}  if (INTRO_TITLE_PARK) try { titlePark(); } catch (e) {}  if (HOP_GATE) try { hopGate(); } catch (e) {}  if (DIAL_PARK) try { dialPark(); } catch (e) {} 
   if (DROP_DRAG && G.drop) try { DROP.flush(); } catch (e) { console.error(e); } 
@@ -645,7 +646,7 @@ function frame(now) {
   const _bg = scene.background; if (_bg && _bg.isTexture && skyHidden()) scene.background = null; 
   if (SWING_DRAWS && SWING_DRAWS.sky && scene.background) skyLast(); 
   try { renderer.clear(); renderer.render(scene, camera); SKYL.on = false; grainDraw(); if (FLICK_FIX) FLICK_FIX.d = false;  } finally { scene.background = _bg; SKYL.on = false; } if (LOD_FADE || FLY_LOD) lodTick(renderer.info.render.triangles + GBQ.sk);  
-  edgePanStep(dt); if (DL_LATER) setDistLbl(null); if (LS_LATER) fitLieSlope();  updateOverlays(); drawTrTop(); if (G.drop) DROP.update();
+  edgePanStep(dt); if (LAY_LEAN && FLY.on && (DL_LATER || LS_LATER)) FITQ.on = true;  else { if (DL_LATER) setDistLbl(null); if (LS_LATER) fitLieSlope(); }  updateOverlays(); drawTrTop(); if (G.drop) DROP.update();
   fpsAcc += Math.min(rawDt, 1); fpsN++; perfT += Math.min(rawDt, 1); 
   scaler(now); HOLESYS.fend(); 
   if (perfT > .5 && now > FARLOD.noteT) { const i = renderer.info.render; setTxt($('#perf'), `${Math.round(fpsN / fpsAcc)}/${Math.round(1000 / SC.budget)} fps · ${+glPR.toFixed(2)}×`);  fpsAcc = fpsN = perfT = 0; }

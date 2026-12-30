@@ -3255,7 +3255,7 @@ const BUBFIT = { c: new Map(), ep: 0, p: false, iw: 0, dirty: false, late: false
   kick(all) { if (all) { this.ep++; this.c.clear(); this.rm.clear(); this.cx.clear(); } this.dirty = true; },
   busy() { try { const p = SW.phase; return p !== 'idle' && !(p === 'release' && SW.rel > .3); } catch (e) { return false; } }, 
   pick(el, t, o) { const S = this.S, P = app.classList.contains('putting'), read = P && !!(o && o.pre), keep = !!(o && o.keep), k = t + '\u0001' + this.iw + (P ? read ? 'r' : 'p' : 'f') + (keep ? 'k' : '') + '|' + el.style.maxWidth + '|' + this.ep; this.p = P; this.dirty = this.late = false; S.fit++;
-    let r = this.c.get(k); if (r) { S.hit++; return r; } if (this.busy()) { if (BUBBLE_STILL) { r = this.est(el, t, P, read, keep); if (r) { S.arith++; return r; } }  S.sw++; this.late = true; return null; }
+    let r = this.c.get(k); if (r) { S.hit++; return r; } if (LAY_LEAN && BUBBLE_STILL && G.view === 'flight' && !this.busy()) { r = this.est(el, t, P, read, keep); if (r) { S.arith++; return r; } }  if (this.busy()) { if (BUBBLE_STILL) { r = this.est(el, t, P, read, keep); if (r) { S.arith++; return r; } }  S.sw++; this.late = true; return null; }
     const t0 = performance.now(); try { r = this.work(el, t, P, read, keep); } catch (e) { r = { t, w: '', fs: '', wide: false, n: 0 }; } const d = performance.now() - t0; S.meas++; S.ms += d; if (d > S.max) S.max = d;
     if (r.fs) S.shr++; if (r.t !== t) S.alt++; if (r.wide) S.wide++; if (r.n > 2) { S.over++; S.last = r.t; } if (this.c.size > 400) this.c.clear(); this.c.set(k, r); return r; },
   lig(M, R, px) { if (this.Lx) return this.Lx.map(g => [g[0], g[1] * px / this.base]); if (this.Le !== this.ep) { this.L = new Map(); this.Le = this.ep; } let L = this.L.get(px); if (L) return L; L = []; const w = () => { R.selectNodeContents(M); return R.getBoundingClientRect().width; }; 
@@ -3268,7 +3268,7 @@ const BUBFIT = { c: new Map(), ep: 0, p: false, iw: 0, dirty: false, late: false
       if (r.n > 2 && !r.w) { this.fin = true; try { r = this.lay(M, R, r.t, parseInt(r.fs) || 0, r.wide); } finally { this.fin = false; } } 
     } finally { M.remove(); } delete r.q; return r; },
   lay(M, R, t, fs, wide) { const s = M.style, o = { t, w: '', fs: fs ? fs + 'px' : '', wide: !!wide, n: 1 }; this.S.lay++; s.width = ''; s.fontSize = o.fs; if (!!M._w !== o.wide) { M._w = o.wide; M.classList.toggle('bwide', o.wide); } 
-    const two = this.two; let G = two ? this.lig(M, R, fs || this.base) : null, max = null; if (G && !G.length) G = null; const cs = getComputedStyle(M), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), bb = cs.boxSizing === 'border-box', edge = pad + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth), box = bb ? edge : 0, inner = () => { const w = parseFloat(cs.width) || 0; return bb ? w - edge : w; }; 
+    const two = this.two; let G = two ? this.lig(M, R, fs || this.base) : null, max = null; if (G && !G.length) G = null; const cs = getComputedStyle(M), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), bb = cs.boxSizing === 'border-box', edge = pad + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth), box = bb ? edge : 0; o.eg = edge; const inner = () => { const w = parseFloat(cs.width) || 0; return bb ? w - edge : w; }; 
     if (two || BUBBLE_STILL) { const key = this.ck + (o.wide ? 'w' : ''); max = this.rm.get(key); if (max == null) { M.textContent = 'W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W'; max = inner(); this.rm.set(key, max); } if (BUBBLE_STILL) this.cx.set(key, { max, edge, bb }); } 
     M.textContent = t; const nd = M.firstChild; if (!nd) return o; const cw = inner(), k = (cw > 0 && M.getBoundingClientRect().width / (cw + edge)) || 1, room = (max != null ? max : cw) - (two ? .3 : 0); 
     const rows = () => { R.selectNodeContents(M); const Q = R.getClientRects(), A = []; for (let i = 0; i < Q.length; i++) { const q = Q[i], a = A[A.length - 1]; if (!q.width) continue; if (a && q.top < a.t + q.height * .5) { if (q.left < a.l) a.l = q.left; if (q.right > a.r) a.r = q.right; } else A.push({ t: q.top, l: q.left, r: q.right, h: q.height, g: 0 }); } return A; }, A = rows(); if (!A.length) return o; 
@@ -3284,10 +3284,15 @@ const BUBFIT = { c: new Map(), ep: 0, p: false, iw: 0, dirty: false, late: false
     if (o.n > 2) { if (ok) o.q = split;  if (!this.fin) return o; }
     const best = o.n === 2 && b2 ? b2 : nat; if (set(Math.min(best, room)) || (best < nat && set(Math.min(nat, room)))) o.w = s.width; else s.width = ''; if (o.n === 2 && tight && !b2) o.n = 3; return o; }, 
   words(px) { if (this.We !== this.ep) { this.wd = new Map(); this.We = this.ep; } let C = this.wd.get(px); if (!C) this.wd.set(px, C = { m: new Map(), sp: 0 }); if (C.m.size > 4000) C.m.clear(); return C; }, 
+  learn(el, who) { 
+    if (this.lw !== who + '|' + this.ep) { this.lw = who + '|' + this.ep; const W = new Set(), all = v => { if (typeof v === 'string') { for (const w of v.match(/\S+/g) || []) if (w.indexOf('{') < 0) W.add(w); } else if (v && typeof v === 'object') for (const x of Object.values(v)) all(x); }; all(VOICE.neil); all(VOICE[who]); try { all(HAZ_K.lines); } catch (e) {} this.lq = [...W]; }
+    if (!this.lq || !this.lq.length) return; const first = !this.cx.has(this.ep + '|' + this.iw + (app.classList.contains('putting') ? 'p' : 'f') + el.style.maxWidth + '|') || !this.words(this.base).sp, L = first ? [] : this.lq.splice(0, 25), M = el.cloneNode(false), s = M.style, R = document.createRange(); M.hidden = false; M.removeAttribute('aria-live'); M.classList.remove('short', 'bwide', 'bstill'); s.whiteSpace = s.textIndent = s.textAlign = ''; s.visibility = 'hidden'; s.animation = 'none'; s.scale = 'none'; s.width = ''; s.fontSize = ''; el.parentNode.insertBefore(M, el.nextSibling);
+    try { const base = this.base = Math.round(parseFloat(getComputedStyle(M).fontSize)) || 18; this.two = !BUBT.ok(); this.ck = this.ep + '|' + this.iw + (app.classList.contains('putting') ? 'p' : 'f') + el.style.maxWidth + '|'; const C = this.words(base); if (first) { this.lay(M, R, 'on the green', 0, false); if (!C.sp || !this.cx.has(this.ck)) this.lq = []; return; } 
+      M.textContent = L.join(' '); const nd = M.firstChild, k = M.getBoundingClientRect().width / (M.offsetWidth || 1) || 1; let i = 0, h0 = 0; for (const w of L) { R.setStart(nd, i); R.setEnd(nd, i + w.length); i += w.length + 1; const q = R.getBoundingClientRect(); if (!h0 || q.height < h0) h0 = q.height; if (q.width && q.height < h0 * 1.5) C.m.set(w, q.width / k); } } catch (e) { this.lq = []; console.error(e); } finally { M.remove(); } },
   est(el, t, P, read, keep) { const two = !BUBT.ok(), px = this.base, C = this.We === this.ep ? this.wd.get(px) : null, G = !two ? [] : this.L && this.Le === this.ep ? this.L.get(px) : null; if (!C || !C.sp || !G) return null; 
     const I = this.cx.get(this.ep + '|' + this.iw + (P ? 'p' : 'f') + el.style.maxWidth + '|'), ws = t.match(/\S+/g); if (!I || !ws) return null; const W = [], Gp = [], N = ws.length, sp = C.sp, room = I.max - (two ? .3 : 0); let tot = sp * (N - 1), gAll = 0;
     for (const w of ws) { const v = C.m.get(w); if (v == null) return null; let d = 0; for (const g of G) if (g[1] > d && w.indexOf(g[0]) >= 0) d = g[1]; W.push(v); Gp.push(d); tot += v; if (d > gAll) gAll = d; }
-    const o = { t, w: '', fs: '', wide: false, n: 1 }, pin = w => { o.cw = Math.ceil(w + .02) + (BUBBLE_FIT.pad || 0); o.w = (o.cw + (I.bb ? I.edge : 0)) + 'px'; };
+    const o = { t, w: '', fs: '', wide: false, n: 1, eg: I.edge }, pin = w => { o.cw = Math.ceil(w + .02) + (BUBBLE_FIT.pad || 0); o.w = (o.cw + (I.bb ? I.edge : 0)) + 'px'; };
     if (tot + gAll <= room - 1) { pin(tot + gAll); o.tw = tot; if (two && o.cw + I.edge < 78) o.ti = Math.max(0, Math.min((78 - I.edge - tot) / 2, 78 - I.edge - tot - gAll - .5)); return o; }
     if (tot <= room + 1 || /\S[-\/\u2014\u2026]\S/.test(t)) return null; 
     let n = 1, cur = 0; for (let i = 0; i < N; i++) { const a = cur ? cur + sp + W[i] : W[i]; if (!cur || a <= room - 1) cur = a; else if (a <= room + 1) return null; else { n++; cur = W[i]; } } if (n !== 2) return null;
@@ -3376,9 +3381,9 @@ __SP.AV = () => ((() => {
     st.park = null; if (GREEN_READ && opts.pre && G.mode === 'putt' && !opts.parked) { st.park = { text, opts: Object.assign({}, opts, { force: true, parked: true }), ball: G.ball, t: performance.now() }; if (camSettling()) return; st.park = null; opts = Object.assign({}, opts, { force: true }); } 
     if (st.hold && !opts.hold && !bubble.hidden) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } 
     if (st.text && st.shown < st.text.length && !opts.force) { if (st.queue.length < 1) st.queue.push([text, opts]); return; }
-    st.hold = !!opts.hold;  const bf = BUBBLE_FIT && !(BUBFIT.off = !!opts.tut) ? BUBFIT.pick(bubble, text, opts) : null; if (BUBBLE_STILL && !bf && !BUBFIT.off && BUBFIT.late) { BUBFIT.late = false; BUBFIT.S.held++; st.wait = [text, opts]; if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; }  st.wait = null; BUBFIT.id++; if (bf) text = bf.t;  st.cps = opts.cps || 0; st.text = text; st.pre = !!opts.pre; st.shown = 0; st.typeAcc = 0; st.hideT = 0; bubble.hidden = false; st.bt = BUBT.set(bubble, text);  if (!st.bt) { if (bubble.firstChild !== sayA || bubble.lastChild !== sayB) { bubble.textContent = ''; bubble.append(sayA, sayB); } sayA.textContent = ''; sayB.textContent = text; } st.mirror = st.bt && opts.mirror || null;  if (st.mirror) BUBT.show(st.mirror, 0); st.drawn = 0; if (BUBBLE_FIT) BUBFIT.apply(bubble, bf);  if (BUB_FIT) { bubble.classList.remove('short'); bubble.classList.toggle('short', bubble.offsetWidth < 78); }  if (!SAY_LEAN) app.style.setProperty('--sayH', (bubble.offsetHeight + 12) + 'px');  setTalking(true);
-    if (SAY_DODGE) { st.rect = null; const c = RECT.canvas; if (c) { const r = bubble.getBoundingClientRect(), m = 16; st.rect = { l: r.left - c.left - m, r: r.right - c.left + m, t: r.top - c.top - m, b: r.bottom - c.top + m }; } if (holeUnder()) { hush(); if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } } 
-    bubble.style.animation = 'none'; restyle(bubble); bubble.style.animation = '';
+    const hid = LAY_LEAN && bubble.hidden && st.hidF;  st.hold = !!opts.hold;  const bf = BUBBLE_FIT && !(BUBFIT.off = !!opts.tut) ? BUBFIT.pick(bubble, text, opts) : null; if (BUBBLE_STILL && !bf && !BUBFIT.off && BUBFIT.late) { BUBFIT.late = false; BUBFIT.S.held++; st.wait = [text, opts]; if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; }  st.wait = null; BUBFIT.id++; if (bf) text = bf.t;  st.cps = opts.cps || 0; st.text = text; st.pre = !!opts.pre; st.shown = 0; st.typeAcc = 0; st.hideT = 0; bubble.hidden = false; st.bt = BUBT.set(bubble, text);  if (!st.bt) { if (bubble.firstChild !== sayA || bubble.lastChild !== sayB) { bubble.textContent = ''; bubble.append(sayA, sayB); } sayA.textContent = ''; sayB.textContent = text; } st.mirror = st.bt && opts.mirror || null;  if (st.mirror) BUBT.show(st.mirror, 0); st.drawn = 0; if (BUBBLE_FIT) BUBFIT.apply(bubble, bf);  if (BUB_FIT) { const bw = LAY_LEAN && BUBBLE_STILL && bf && bf.w && bf.cw && bf.eg != null ? Math.round(bf.cw + bf.eg) : -1; bubble.classList.remove('short'); bubble.classList.toggle('short', (bw >= 0 ? bw : bubble.offsetWidth) < 78); }   if (!SAY_LEAN) app.style.setProperty('--sayH', (bubble.offsetHeight + 12) + 'px');  setTalking(true);
+    if (SAY_DODGE) { st.rect = null; if (!LAY_LEAN) sayRect(); if (holeUnder()) { hush(); if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } } 
+    if (!hid) { bubble.style.animation = 'none'; restyle(bubble); bubble.style.animation = ''; } 
     if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5);
   }
   const camSettling = () => !!G.camTween || Math.abs((G.aimGoal || 0) - (G.aimT || 0)) > .02; 
@@ -3389,12 +3394,13 @@ __SP.AV = () => ((() => {
   function glance(x, y, dur = 1.1) { st.lookT = { x, y }; st.glanceT = dur; }
   function focus(on) { st.focus = on; if (on) { bubble.hidden = true; st.text = ''; setTalking(false); } }
   const _sd = new THREE.Vector3();
+  function sayRect() { const c = RECT.canvas; if (!c) return; const r = bubble.getBoundingClientRect(), m = 16; st.rect = { l: r.left - c.left - m, r: r.right - c.left + m, t: r.top - c.top - m, b: r.bottom - c.top + m }; }
   function holeUnder() { 
-    if (!st.rect || G.mode !== 'putt' || typeof PIN !== 'object' || !PIN) return false; _sd.set(PIN.u, groundHeight(PIN.u, PIN.v), -PIN.v); const q = project(_sd), r = st.rect;
+    if (G.mode !== 'putt' || typeof PIN !== 'object' || !PIN) return false; if (!st.rect && LAY_LEAN) sayRect(); if (!st.rect) return false;  _sd.set(PIN.u, groundHeight(PIN.u, PIN.v), -PIN.v); const q = project(_sd), r = st.rect;
     return q.z < 1 && q.x > r.l && q.x < r.r && q.y > r.t && q.y < r.b; }
   function hush() { st.park = null; st.wait = null; st.hold = false; bubble.hidden = true; st.text = ''; st.pre = false; st.queue.length = 0; setTalking(false); } 
   function dodge() { if (st.text && !bubble.hidden && holeUnder()) hush(); } 
-  function update(dt, t) {
+  function update(dt, t) { st.hidF = bubble.hidden; 
     
     let talking = false;
     if (st.text) {
@@ -3408,7 +3414,7 @@ __SP.AV = () => ((() => {
         if (st.hideT > 1.9 + st.text.length * .02) { if (st.queue.length) { const [tx, o] = st.queue.shift(); st.text = ''; say(tx, o); } else { bubble.hidden = true; st.text = ''; setTalking(false); } }
       }
     }
-    if (st.park) parked();  if (st.wait && !BUBFIT.busy()) { const w = st.wait; st.wait = null; if (!(w[1] && w[1].pre && (G.view === 'flight' || SW.phase === 'release'))) say(w[0], w[1]); }  if (BUBBLE_FIT && st.text && !bubble.hidden) BUBFIT.watch(bubble, st); 
+    if (LAY_LEAN && BUBBLE_FIT && BUBBLE_STILL && BUBFIT.on && G.view === 'swing' && SW.phase === 'idle' && !G.camTween && !MENU.on && !FLY.on && !INTRO.on && !CJ.g) BUBFIT.learn(bubble, G.who);  if (st.park) parked();  if (st.wait && !BUBFIT.busy()) { const w = st.wait; st.wait = null; if (!(w[1] && w[1].pre && (G.view === 'flight' || SW.phase === 'release'))) say(w[0], w[1]); }  if (BUBBLE_FIT && st.text && !bubble.hidden) BUBFIT.watch(bubble, st); 
     if (SAY_DODGE) dodge();
     
     if (st.moodT > 0) { st.moodT -= dt; if (st.moodT <= 0) st.mood = 'neutral'; }
