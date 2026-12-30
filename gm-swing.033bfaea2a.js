@@ -653,7 +653,9 @@ const PULL_FROM_HOME = true;
 const PULL_REACH = true; 
 const pullFrom = y => { if (!PULL_FROM_HOME) return y; const d = dial.getBoundingClientRect(); return d.height > 0 ? d.top + d.height * HOME / 220 : y; };
 let lastTickSide = 0;
+const swOther = e => (SW.phase === 'back' || SW.phase === 'down') && e.pointerId !== SW.id; 
 __SP.$77ebc744 = () => { dial.addEventListener('pointerdown', e => {
+  if (swOther(e) && dial.hasPointerCapture(SW.id)) { e.preventDefault(); return; } 
   caddieSync(); 
   if ((G.view !== 'swing' && G.view !== 'aim') || !$('#result').hidden) return;
   aimDrag = null;
@@ -665,7 +667,7 @@ __SP.$77ebc744 = () => { dial.addEventListener('pointerdown', e => {
 });
 };
 __SP.$4c3b255f = () => { dial.addEventListener('pointermove', e => {
-  if (SW.phase !== 'back' && SW.phase !== 'down') return;
+  if (SW.phase !== 'back' && SW.phase !== 'down') return; if (swOther(e)) return; 
   const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
   for (const c of (ev.length ? ev : [e])) swingSample(c.clientX, c.clientY, performance.now());
   if (STRIKE_ONCE && SW.hit) { const h = SW.hit; SW.hit = null; impact(h[0], h[1]); } 
@@ -696,7 +698,7 @@ function swingSample(x, y, t) {
     if (y <= SW.y0) { const a = SW.pts[SW.pts.length - 2]; const f = a && a.y !== y ? clamp((a.y - SW.y0) / (a.y - y), 0, 1) : 1; if (STRIKE_ONCE) SW.hit = [a ? lerp(a.t, t, f) : t, x]; else impact(a ? lerp(a.t, t, f) : t, x); } 
   }
 }
-function endSwing(e) {
+function endSwing(e) { if (swOther(e)) return; 
   if (SW.phase === 'back') { cancelSwing(SW.max > .05 ? 'Flick back up to hit!' : null); return; }
   if (SW.phase !== 'down') return;
   const now = performance.now(), recent = SW.pts.filter(p => now - p.t < 60); const a = recent[0], b = SW.pts[SW.pts.length - 1];
@@ -707,7 +709,7 @@ function endSwing(e) {
 }
 __SP.$ee262a4e = () => { dial.addEventListener('pointerup', endSwing);
 };
-__SP.$524acf18 = () => { dial.addEventListener('pointercancel', () => cancelSwing());
+__SP.$524acf18 = () => { dial.addEventListener('pointercancel', e => { if (!swOther(e)) cancelSwing(); }); 
 };
 function cancelSwing(msg) { AV.focus(false); if (SW.max > .05) AV.setMood('nervous', 1.4); SW.phase = 'idle'; SW.visV = 0; app.classList.remove('swinging'); if (msg) { const c = $('#coach'); c.textContent = msg; c.classList.remove('off'); setTimeout(() => c.classList.add('off'), 1800); } trailFade(); }
 function impact(tImpact, xImpact) {

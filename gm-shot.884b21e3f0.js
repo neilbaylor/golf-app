@@ -616,7 +616,7 @@ function updateFlight(dt) {
     if (sp > 1e-5) { mv.divideScalar(sp); ball.rotateOnWorldAxis(_fwd.crossVectors(_UP, mv).normalize(), sp / BALL_R * (S.putt ? 3.6 : 1.8)); } 
     setDist(HUD_PIN_DIST ? Math.hypot(pos.x - PIN.u, -pos.z - PIN.v) : Math.hypot(pos.x - S.B.u, -pos.z - S.B.v), _bic);
     if (S.callPending && S.rollT >= T - 1 * 1.25) { S.callPending = false; if (!S.holed) callLie(S, S.endLie, S.end); } 
-    if (S.rollT >= T && S.phase !== 'done') { S.phase = 'done'; setTimeout(finishShot, 650 + (PIN_CAM && PIN_CAM2 && S.pc && S.pc.on && !S.pc.skip ? (S.pc.nv ? S.pc.nv.hold : PIN_CAM2.hold + (PIN_CAM_ORBIT && S.pc.ob ? PIN_CAM_ORBIT.hold : 0)) : 0) + (PC_GIMME_WAIT && S.pc && S.pc.on && pcGimmeEnd(S) ? PC_GIMME_WAIT : 0)); }   
+    if (S.rollT >= T && S.phase !== 'done') { S.phase = 'done'; G.finTO = setTimeout(() => { G.finTO = 0; finishShot(); }, 650 + (PIN_CAM && PIN_CAM2 && S.pc && S.pc.on && !S.pc.skip ? (S.pc.nv ? S.pc.nv.hold : PIN_CAM2.hold + (PIN_CAM_ORBIT && S.pc.ob ? PIN_CAM_ORBIT.hold : 0)) : 0) + (PC_GIMME_WAIT && S.pc && S.pc.on && pcGimmeEnd(S) ? PC_GIMME_WAIT : 0)); }   
     if (CARD_PREBUILD && S.holed && S.phase === 'done') cardPreStep(S); else if (CARD_SHOT && !S.holed && S.phase === 'done') cardShotStep(S);  
   }
   if (S.phase !== 'air') { const cm = comet.material, ci = cometInk.material; cm.opacity = ci.opacity = Math.max(0, (cm.opacity ?? 1) - dt * 2.2); cm.transparent = ci.transparent = true; if (cm.opacity <= 0) comet.visible = cometInk.visible = false; }
@@ -731,6 +731,7 @@ function wspSplit(S, holed, water, tdip, tcard, tHole) { return !!water && !hole
 function cspDefer(S, f) { const k = ++CSP.tok; CSP.f = f; CSP.S = S; requestAnimationFrame(() => setTimeout(() => { if (CSP.tok === k) cardSplitFlush(); }, 0)); } 
 function cspRel() { if (!CSP.held) return; CSP.held = false; G.camHold = false; HUD_HOLD = Math.max(0, HUD_HOLD - 1); } 
 function cardSplitFlush() { const f = CSP.f; if (!f) return; CSP.f = null; if (G.shot !== CSP.S || G.view !== 'result' || MENU.on) { cspRel(); return; } try { f(); } catch (e) { cspRel(); console.error(e); } } 
+function shotCut() { if (!G.finTO) return; clearTimeout(G.finTO); G.finTO = 0; try { cardPreEnd(); if (PIN_CAM) PC.off(); } catch (e) { console.error(e); } } 
 function finishShot() {
   const S = G.shot; const ob = S.endLie === 'ob' && S.lieLand !== 'water', water = S.endLie === 'water' || S.lieLand === 'water' || ob; 
   const endU = S.end.u, endV = S.end.v; const toPin = Math.hypot(PIN.u - endU, PIN.v - endV);
@@ -828,7 +829,7 @@ __SP.$f1a62d11 = () => { { let eat = 0;
   window.addEventListener('click', e => { if (CARD_TAP_FIX && !e.isTrusted) return;  const fresh = eat && performance.now() - eat < 700; eat = 0; if (fresh) { e.stopPropagation(); e.preventDefault(); } }, true); }
 }; 
 __SP.$3dce150c = () => { $('#resBtns').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; if (CARD_SPLIT) cardSplitFlush();  if (TUT_SHOT_CARD && a === 'next' && tutCardGo()) return;  sfx('pop'); if (WATER_HOLD && G.wHold) { G.wHold = false; if (a !== 'drop') startCamTween(a === 'penalty' ? 1.3 : 1.1); }  if (PAR_AT_CARD && (a === 'retry' || a === 'newround') && G.parPend) { G.parPend = null; try { hudPar(); } catch (er) {} }  try { if (REC_ON && (a === 'quit' || a === 'newround')) REC.flush(); } catch (e) {}  if (a === 'quit') { if (ROUND_HOME_DIRECT && $('#result').classList.contains('round')) QUIT.home(); else QUIT.ask(); return; } clearTimeout(G.resTO);
+  const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; if (CARD_SPLIT) cardSplitFlush();  if (TUT_SHOT_CARD && a === 'next' && tutCardGo()) return;  sfx('pop'); if (WATER_HOLD && G.wHold) { G.wHold = false; if (a !== 'drop') startCamTween(a === 'penalty' ? 1.3 : 1.1); }  if (PAR_AT_CARD && (a === 'retry' || a === 'newround' || a === 'restart') && G.parPend) { G.parPend = null; try { hudPar(); } catch (er) {} }  try { if (REC_ON && (a === 'quit' || a === 'newround')) REC.flush(); } catch (e) {}  if (a === 'quit') { if (ROUND_HOME_DIRECT && $('#result').classList.contains('round')) QUIT.home(); else QUIT.ask(); return; } clearTimeout(G.resTO);
   if (a === 'nexthole') { try { if (REC_ON) REC.hole(HOLE.n, G.stroke); } catch (e) {}  HOLELOAD.go(HOLE_N + 1, ROUND.holes.concat([holeStats(G.log)])); return; }
   if (a === 'finish') { try { if (REC_ON) REC.hole(HOLE.n, G.stroke); } catch (e) {}  ROUND.holes.push(holeStats(G.log)); try { const H = ROUND.holes; tpa('round_end', { course: CID, holes: H.length, strokes: H.reduce((t, h) => t + h.strokes, 0), to_par: H.reduce((t, h) => t + h.strokes - h.par, 0), mins: TPH.r ? Math.round((Date.now() - TPH.r) / 6e3) / 10 : null }); TPH.r = 0; } catch (e) {} showRoundCard(); return; }
   if (a === 'newround') { if (HOLE_N !== NINE.first(CID)) { HOLELOAD.go(NINE.first(CID), [], true); return; } ROUND.holes = []; } if (a !== 'next') G.preview = null;
@@ -909,7 +910,7 @@ __SP.DROP = () => ((() => {
     
     const bu = -f.u, bv = -f.v, w = .32, dash = [], ink = [];
     const onCourse = (u, v) => u > MAP.U0 + 4 && u < MAP.U1 - 4 && v > MAP.V0 + 4 && v < MAP.V1 - 4, lineOK = (u, v) => onCourse(u, v) && !wet(u, v) && lieAt(u, v) !== 'ob'; 
-    let L = 0, nd = 0; const dMax = DROP_LINE_CAP && st.prev && st.prev.u != null ? Math.max(0, Math.min(140, Math.hypot(PIN.u - st.prev.u, PIN.v - st.prev.v) - dX)) : 140;  for (let d = 0; d <= dMax; d += .3) { const u = X.u + bu * d, v = X.v + bv * d; if (!onCourse(u, v)) break; if (lineOK(u, v)) { c.push({ u, v, k: 'l', d }); L = d; } if (++nd % 60 === 0) yield; }
+    let L = 0, nd = 0; const dMax = DROP_LINE_CAP && st.prev && st.prev.u != null && c.length  ? Math.max(0, Math.min(140, Math.hypot(PIN.u - st.prev.u, PIN.v - st.prev.v) - dX)) : 140;  for (let d = 0; d <= dMax; d += .3) { const u = X.u + bu * d, v = X.v + bv * d; if (!onCourse(u, v)) break; if (lineOK(u, v)) { c.push({ u, v, k: 'l', d }); L = d; } if (++nd % 60 === 0) yield; }
     if (!c.some(q => q.k === 'l' && q.d > CL)) { for (let i = c.length - 1; i >= 0; i--) if (c[i].k === 'l') c.splice(i, 1); L = 0; } 
     const nu = -bv, nv = bu, seg = (d0, d1, ww) => { const a = [X.u + bu * d0, X.v + bv * d0], b = [X.u + bu * d1, X.v + bv * d1]; return [[a[0] + nu * ww, a[1] + nv * ww], [b[0] + nu * ww, b[1] + nv * ww], [b[0] - nu * ww, b[1] - nv * ww], [a[0] - nu * ww, a[1] - nv * ww]]; };
     const wetD = [];
@@ -931,7 +932,7 @@ __SP.DROP = () => ((() => {
   let pre = null; 
   function prep() { 
     if (!DROP_PREP) return; pre = null; const S = G.shot; if (!S) return; let P0;
-    try { const X = crossing(S), L = Math.hypot(PIN.u - X.u, PIN.v - X.v) || 1, s0 = { X, f: { u: (PIN.u - X.u) / L, v: (PIN.v - X.v) / L }, prev: null }; P0 = pre = { S, st: s0, it: buildG(s0), done: false }; } catch (e) { pre = null; return; }
+    try { const X = crossing(S), L = Math.hypot(PIN.u - X.u, PIN.v - X.v) || 1, s0 = { X, f: { u: (PIN.u - X.u) / L, v: (PIN.v - X.v) / L }, prev: G.prev ? { ...G.prev } : null  }; P0 = pre = { S, st: s0, it: buildG(s0), done: false }; } catch (e) { pre = null; return; }
     const warm = () => { const top = scene.children.map(o => [o, o.visible]), rt = new THREE.WebGLRenderTarget(1, 1); for (const o of scene.children) if (!o.isLight && o !== grp) o.visible = false; grp.visible = true; 
       try { renderer.setRenderTarget(rt); renderer.render(scene, camera); } catch (e) {} finally { renderer.setRenderTarget(null); rt.dispose(); for (const [o, v] of top) o.visible = v; grp.visible = false; } };
     const run = () => { if (pre !== P0 || P0.done) return; const t0 = performance.now(); try { while (performance.now() - t0 < 4) if (P0.it.next().done) { P0.done = true; if (!G.drop) warm(); return; } } catch (e) { console.error(e); if (pre === P0) pre = null; return; } setTimeout(run, 0); }; setTimeout(run, 0); }

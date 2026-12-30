@@ -115,6 +115,7 @@ __SP.REC = () => ((() => {
       if (REC_LATER) { const t = pick(); if (t) { s0.id = t.id; s0.k = t.k; s0.at = t.at; s0.a = Math.max(0, Date.now() - t.at); s0.q = 1; save(); spare(); send(); return; } } save(); 
       fetch('/api/rec/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(REC_LATER ? { spare: 1 } : { c, f }) }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.id && st === s0) { s0.id = j.id; s0.k = j.k; s0.at = Date.now(); if (REC_LATER) { s0.a = 0; s0.q = 1; } save(); if (REC_LATER) spare(); } }).catch(() => {}); return; }
     if (st && (st.c !== c || st.f !== f)) { st = null; save(); } }
+  function fill(H) { const k = H.length - 1, L = H[k]; if (st && st.id && st.c === CID && k >= 0 && st.h.length === k && H.every((h, i) => i === k || (st.h[i][0] === h.n && st.h[i][1] === h.strokes))) hole(L.n, L.strokes); } 
   function hole(n, s) { if (!st || !st.id || st.c !== CID || st.h.some(x => x[0] === n)) return; st.h.push([n, s, Math.max(0, Date.now() - st.at)]); save(); }
   function fly() { 
     const ui = $('#flyUI'); let rf = ui.querySelector('.recFly'), rp = ui.querySelector('.recPace'); if (rf) rf.hidden = true; if (rp) rp.hidden = true;
@@ -172,7 +173,7 @@ __SP.REC = () => ((() => {
   if (TOSS_SHEETS) for (const id of ['clubSheet', 'strikeSheet']) try { const sh = document.getElementById(id); if (sh) fling(sh, e => (sh.hidden || (e.target.closest && e.target.closest('#bigBall')) ? null : sh), () => { closeSheets(); }); } catch (e) {} 
   if (TOSS_QUIT) try { const qu = $('#quitUI'), qc = qu && qu.querySelector('.qcard'); if (qc) { qu.classList.add('tossQ'); fling(qc, () => (qu.hidden ? null : qc), () => { const k = qu.querySelector('[data-q="stay"]'); if (k) k.click(); }); } } catch (e) {}  
   if (REC_ON) setTimeout(load, window.__recP ? 0 : 300);
-  return { load, home, open, close, tee, hole, fly, cardHtml, wire, flush, mid, midCalc, midSet,  fling,  get st() { return st; }, get B() { return B; } };
+  return { load, home, open, close, tee, hole, fill, fly, cardHtml, wire, flush, mid, midCalc, midSet,  fling,  get st() { return st; }, get B() { return B; } };
 })()); 
 
 function makeAugCam() { return !AUGD ? null : (() => { 
@@ -406,6 +407,7 @@ __SP.QUIT = () => ((() => {
     try { setHome(true); } catch (e) { console.error(e); } if (QUIT_SETTLE) try { HOLESYS.settle(); } catch (e) {} 
     if (QUIT_HOME_FIX && el && !el.classList.contains('home')) { try { el.classList.add('home'); BOARD.home(); } catch (e) { console.error(e); } } 
     const step = f => { try { f(); } catch (e) { console.error(e); } }; 
+    step(() => { shotCut(); G.parPend = null; }); 
     step(() => { clearTimeout(G.resTO); if (G.drop) DROP.close(); FLY.stop(); FLY.reset(); }); 
     step(() => { $('#result').hidden = true; $('#result').classList.remove('final'); app.classList.remove('resulting', 'flying', 'previewing', 'swinging', 'settling'); G.preview = null; G.camTween = null; });
     step(() => { if (G.lefty !== handFor(G.who)) { G.lefty = handFor(G.who); setHand(false); G.curve = curveDefault(); } G.stroke = 1; G.log = []; G.gimmeAdd = 0; G.view = 'swing'; G.aimGoal = 0; G.aimT = 0; aimFrame = null; newWind(); quitSetup(); updateHUD(); tracerDirty = true; });

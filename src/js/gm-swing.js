@@ -653,7 +653,9 @@ const PULL_FROM_HOME = true;
 const PULL_REACH = true; /* Neil 17 Nov (v405): "still harder to get max power with the golf club control than the slingshot": a driver's big head sits BELOW the knob's resting spot, so a finger on it started lower and PULL_FROM_HOME's fixed pull ran past the bottom of the screen (100% out of reach). Now the pull is never longer than the room left under the finger: grab anywhere, 100% is at the same spot near the bottom (14 px up) at worst; a grab at or above the resting spot is unchanged. false = as v404 */
 const pullFrom = y => { if (!PULL_FROM_HOME) return y; const d = dial.getBoundingClientRect(); return d.height > 0 ? d.top + d.height * HOME / 220 : y; };
 let lastTickSide = 0;
+const swOther = e => (SW.phase === 'back' || SW.phase === 'down') && e.pointerId !== SW.id; /* SW_ONE (v3.89): a finger that isn't the swing's */
 __SP.$77ebc744 = () => { dial.addEventListener('pointerdown', e => {
+  if (swOther(e) && dial.hasPointerCapture(SW.id)) { e.preventDefault(); return; } /* SW_ONE (the swing's finger still down) */
   caddieSync(); /* CADDIE_SLICE: a swing starts on the final pick */
   if ((G.view !== 'swing' && G.view !== 'aim') || !$('#result').hidden) return;
   aimDrag = null;
@@ -665,7 +667,7 @@ __SP.$77ebc744 = () => { dial.addEventListener('pointerdown', e => {
 });
 };
 __SP.$4c3b255f = () => { dial.addEventListener('pointermove', e => {
-  if (SW.phase !== 'back' && SW.phase !== 'down') return;
+  if (SW.phase !== 'back' && SW.phase !== 'down') return; if (swOther(e)) return; /* SW_ONE */
   const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
   for (const c of (ev.length ? ev : [e])) swingSample(c.clientX, c.clientY, performance.now());
   if (STRIKE_ONCE && SW.hit) { const h = SW.hit; SW.hit = null; impact(h[0], h[1]); } /* STRIKE_ONCE: one strike a swing, with the last sample past the line: the very values the last of the old repeated strikes used */
@@ -696,7 +698,7 @@ function swingSample(x, y, t) {
     if (y <= SW.y0) { const a = SW.pts[SW.pts.length - 2]; const f = a && a.y !== y ? clamp((a.y - SW.y0) / (a.y - y), 0, 1) : 1; if (STRIKE_ONCE) SW.hit = [a ? lerp(a.t, t, f) : t, x]; else impact(a ? lerp(a.t, t, f) : t, x); } /* STRIKE_ONCE: noted; struck once the event's samples are all in */
   }
 }
-function endSwing(e) {
+function endSwing(e) { if (swOther(e)) return; /* SW_ONE */
   if (SW.phase === 'back') { cancelSwing(SW.max > .05 ? 'Flick back up to hit!' : null); return; }
   if (SW.phase !== 'down') return;
   const now = performance.now(), recent = SW.pts.filter(p => now - p.t < 60); const a = recent[0], b = SW.pts[SW.pts.length - 1];
@@ -707,7 +709,7 @@ function endSwing(e) {
 }
 __SP.$ee262a4e = () => { dial.addEventListener('pointerup', endSwing);
 };
-__SP.$524acf18 = () => { dial.addEventListener('pointercancel', () => cancelSwing());
+__SP.$524acf18 = () => { dial.addEventListener('pointercancel', e => { if (!swOther(e)) cancelSwing(); }); /* SW_ONE */
 };
 function cancelSwing(msg) { AV.focus(false); if (SW.max > .05) AV.setMood('nervous', 1.4); SW.phase = 'idle'; SW.visV = 0; app.classList.remove('swinging'); if (msg) { const c = $('#coach'); c.textContent = msg; c.classList.remove('off'); setTimeout(() => c.classList.add('off'), 1800); } trailFade(); }
 function impact(tImpact, xImpact) {

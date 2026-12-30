@@ -249,14 +249,14 @@ __SP.HOLESYS = () => ((() => {
 function tutRestart() { 
   const T = TUTOR; TUTOR = null; window.__TUTOR = null; try { T && T.stop(); } catch (e) { console.error(e); } TUT_ON = true;
   if (TUT_AGAIN_INPLACE && CID === 'tut') try { 
-    clearTimeout(G.resTO); $('#result').hidden = true; app.classList.remove('resulting'); if (CARD_TAP_FIX) { G.tutCard = null; app.classList.remove('flying'); }  G.preview = null; G.stroke = 1; G.log = []; G.gimmeAdd = 0; G.parPend = null; G.camHold = false;
+    shotCut();  clearTimeout(G.resTO); $('#result').hidden = true; app.classList.remove('resulting'); if (CARD_TAP_FIX) { G.tutCard = null; app.classList.remove('flying'); }  G.preview = null; G.stroke = 1; G.log = []; G.gimmeAdd = 0; G.parPend = null; G.camHold = false;
     try { TURF.wipe(); } catch (e) { console.error(e); } try { GEESE.reset(); } catch (e) { console.error(e); } try { if (FLY.on) FLY.stop(); } catch (e) { console.error(e); } FLY.reset();
     window.__tutAgainNow = true; TUTOR = TUTOR_MK(); window.__TUTOR = TUTOR;
     setupShot(0, 0, 'tee'); G.view = 'swing'; rings.visible = true; tracer.visible = tracerInk.visible = true; updateHUD(); tracerDirty = true; puttView(); startCamTween(1.2); settleTips(1300); return; } catch (e) { console.error(e); window.__tutAgainNow = false; }
   HOLESYS.go('tut', 1, [], () => { window.__tutAgainNow = true; try { TUTOR = TUTOR_MK(); window.__TUTOR = TUTOR; } catch (err) { console.error(err); history.replaceState(null, '', location.pathname + location.search + '#tutorial-hole'); location.reload(); return; } try { if (FLY.on) FLY.stop(); } catch (e) { console.error(e); } FLY.reset(); if (TUT_SCENE) try { placeBall(); } catch (e) { console.error(e); } startCamTween(1.2); settleTips(1300); }, { pill: true, fresh: true }); }  
 function tutExit() { 
   const c = COURSE_DEF[store.get('course', 'hunt')] ? store.get('course', 'hunt') : 'hunt', f = NINE.first(c), T = TUTOR; TUT_ON = false; TUTOR = null; window.__TUTOR = null; try { T && T.stop(); } catch (e) { console.error(e); } try { $('#playBtn').textContent = 'Play'; } catch (e) {} 
-  G.stroke = 1; G.log = []; G.gimmeAdd = 0; HOLESYS.go(c, f, [], () => { FLY.reset(); playHole(); }, { pill: true }); }
+  shotCut();  G.stroke = 1; G.log = []; G.gimmeAdd = 0; HOLESYS.go(c, f, [], () => { FLY.reset(); playHole(); }, { pill: true }); }
 __SP.$007f4ee3 = () => { if (TUT_INPLACE) addEventListener('load', () => (window.requestIdleCallback || setTimeout)(() => { if (!tutWanted()) return; const go = () => { if (tutDefine()) try { HOLESYS.ahead(); } catch (e) {} }; if (tutDefine()) go(); else if (window.__tutLoad) window.__tutLoad(go); }, { timeout: 2500 }));
 }; 
 __SP.PILL = () => ((() => { const el = $('#holePill'), bar = el.querySelector('s'), hp = el.querySelector('.hpl'), sub = el.querySelector('.hr span'); let to = 0, was = null; 
@@ -269,7 +269,7 @@ const TPH = { t: 0, r: 0 };
 __SP.$c1dc3b8f = () => { if (window.TPA) TPA.st = () => { const o = { phase: TPA.ready ? 'playing' : 'loading' }; try { if (TPA.ready) o.phase = TUT_ON ? 'tutorial' : MENU.on ? 'home' : 'playing'; if (o.phase !== 'home' && o.phase !== 'loading') { o.course = CID; o.hole = HOLE.n; o.stroke = G.stroke; o.holes_done = (ROUND.holes || []).length; o.hole_secs = TPH.t ? Math.round((Date.now() - TPH.t) / 1000) : null; o.round_mins = TPH.r ? Math.round((Date.now() - TPH.r) / 6e3) / 10 : null; o.mp = !!window.__mpIn; } } catch (e) {} return o; };
 };
 function tpaHole() { try { if (REC_ON) REC.tee(); } catch (e) {}  if (!TP_AN || CID === 'tut') return; try { const mp = !!window.__mpIn, first = mp ? HOLE_N === NINE.first(CID) : !(ROUND.holes || []).length, now = Date.now(); if (first || !TPH.r) { TPH.r = now; tpa('round_start', { course: CID, first_hole: HOLE.n, mp, golfer: G.who }); } TPH.t = now; tpa('hole_start', { course: CID, hole: HOLE.n, par: HOLE.par, mp, holes_done: (ROUND.holes || []).length }); } catch (e) {} }
-function playHole() { tpaHole();
+function playHole() { tpaHole(); if (!window.__mpIn) shotCut();  G.parPend = null;
   clearTimeout(G.resTO); if (G.drop) DROP.close(); FLY.stop();
   $('#result').hidden = true; $('#result').classList.remove('final'); app.classList.remove('resulting', 'flying', 'previewing', 'swinging', 'settling');
   G.preview = null; G.camTween = null; if (PC_HANDOFF) PC.hstop();  G.stroke = 1; G.log = []; G.gimmeAdd = 0; G.view = 'swing'; G.aimGoal = 0; G.aimT = 0; aimFrame = null;
