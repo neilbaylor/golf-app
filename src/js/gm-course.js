@@ -205,7 +205,7 @@ function fineBefore(r, sc, cam) { /* FINE_CULL: (the mesh's onBeforeRender) near
     for (let j = 0; j < L.by; j++) { const ya = y0 - j * Q * s, yb = y0 - Math.min(L.ny, j * Q + Q) * s, q = (j * L.bx + i) * 2; let out = 31;
       for (let v = 0; v < 8 && out; v++) { const x = v & 1 ? xb : xa, y = v & 2 ? yb : ya, z = L.B[q + (v >> 2)], W = m[3] * x + m[7] * y + m[11] * z + m[15], cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cz = m[2] * x + m[6] * y + m[10] * z + m[14]; out &= (cx < -W ? 1 : 0) | (cx > W ? 2 : 0) | (cy < -W ? 4 : 0) | (cy > W ? 8 : 0) | (cz < -W ? 16 : 0); }
       if (!out) { if (a < 0) a = j; b = j; } }
-    if (a >= 0) { const f = a * Q, e = Math.min(L.ny, b * Q + Q), n = (e - f) * wd * 6; L.c[k] = n; L.o[k++] = (L.at[i] + f * wd * 6) * L.sz; idx += n; } }
+    if (a >= 0) { const f = a * Q, e = Math.min(L.ny, b * Q + Q), n = (e - f) * wd * 6, st = (L.at[i] + f * wd * 6) * L.sz; if (GB_JOIN && k && L.o[k - 1] + L.c[k - 1] * L.sz === st) L.c[k - 1] += n; else { L.c[k] = n; L.o[k++] = st; } idx += n; } }
   L.k = k; L.idx = idx; GBQ.cur = L; } /* (three's next drawElements is this mesh's: gbHook; gbAfter puts the triangle count right) */
 function* cdFineMeshG(cm) { /* CD_FINE: the green's step-yd mesh over its fine grid + edge yd, laid out as a ground tile (a PlaneGeometry grid turned flat: CUP_DRAPE drapes the cup on it), heights groundHeight's own */
   const g = AUGD.GFD, FC = AUGD.GFC || CD_FINE, s = FC.step, E = FC.edge, ua = g.u0 - E, va = g.v0 - E, nx = Math.round((g.u1 - g.u0 + 2 * E) / s), ny = Math.round((g.v1 - g.v0 + 2 * E) / s), Wr = nx * s, Hr = ny * s, cu = ua + Wr / 2, cv = va + Hr / 2, W = MAP.U1 - MAP.U0, Hh = MAP.V1 - MAP.V0;
@@ -1623,12 +1623,12 @@ function gbBlocks(u, X) { /* GROUND_CULL: one tile's triangles in the batch in s
   for (let j = 0; j < by; j++) for (let i = 0; i < bx; i++) { let lo = Infinity, hi = -Infinity; for (let t = j * Q, te = Math.min(ny, t + Q); t <= te; t++) for (let c = i * Q, ce = Math.min(nx, c + Q); c <= ce; c++) { const k = t * n1 + c, h = P[k * 3 + 2]; if (h < lo) lo = h; if (h > hi) hi = h; if (H) { const y = H[k]; if (y < lo) lo = y; if (y > hi) hi = y; } } B[(j * bx + i) * 2] = lo - .1; B[(j * bx + i) * 2 + 1] = hi + .1; }
   u.bl = { Q, nx, ny, bx, by, B, at, sx: P0.width / nx, sy: P0.height / ny, x0: u.m.position.x - P0.width / 2, z0: u.m.position.z - P0.height / 2 }; }
 function gbStrips(u, F, L, k) { /* GROUND_CULL: a tile in view: its strips, each from its first to its last block in the frustum, onto the draw list; how many ranges it has now */
-  const b = u.bl, Q = b.Q, PL = F.planes, B = b.B; let sum = 0;
+  const b = u.bl, Q = b.Q, PL = F.planes, B = b.B, k0 = k; let sum = 0;
   for (let i = 0; i < b.bx; i++) { const xa = b.x0 + i * Q * b.sx, wd = Math.min(Q, b.nx - i * Q), xb = xa + wd * b.sx; let a = -1, z = -1;
     for (let j = 0; j < b.by; j++) { const za = b.z0 + j * Q * b.sy, zb = b.z0 + Math.min(b.ny, j * Q + Q) * b.sy, q = (j * b.bx + i) * 2, lo = B[q], hi = B[q + 1]; let inn = true;
       for (let p = 0; p < 6; p++) { const n = PL[p].normal; if (n.x * (n.x > 0 ? xb : xa) + n.y * (n.y > 0 ? hi : lo) + n.z * (n.z > 0 ? zb : za) + PL[p].constant < 0) { inn = false; break; } }
       if (inn) { if (a < 0) a = j; z = j; } }
-    if (a >= 0) { const f = a * Q, n = (Math.min(b.ny, z * Q + Q) - f) * wd * 6; L.c[k] = n; L.o[k++] = (b.at[i] + f * wd * 6) * 2; sum += n; } }
+    if (a >= 0) { const f = a * Q, n = (Math.min(b.ny, z * Q + Q) - f) * wd * 6, st = (b.at[i] + f * wd * 6) * 2; if (GB_JOIN && k > k0 && L.o[k - 1] + L.c[k - 1] * 2 === st) L.c[k - 1] += n; else { L.c[k] = n; L.o[k++] = st; } sum += n; } }
   L.idx += sum; L.sk += u.ic - sum; return k; }
 function gbMat(src) { /* GROUND_BATCH: the batches' material: the hole ground's own uniform objects (map, green art, tint, fog follow it), its own morph (-1: the batch path) and the tile table; the same shader text, so the same program */
   const U = Object.assign({}, src.uniforms, { morph: { value: -1 }, gbT: { value: new Float32Array(GROUND_BATCH.slots * 3) } }), m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: src.vertexShader, fragmentShader: src.fragmentShader });

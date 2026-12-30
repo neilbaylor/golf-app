@@ -5,6 +5,9 @@ const GRAIN_IN = !/[?&]nograinin\b/.test(location.search) ? (() => {
   const wrap = u => { let w = W.get(u); if (!w) { w = function (sh, r) { if (u !== base) u.call(this, sh, r); src(this, sh); }; w.toString = () => u.toString(); w.__u = u; W.set(u, w); } return w; };
   Object.defineProperty(P, 'onBeforeCompile', { configurable: true, get() { return wrap(Object.prototype.hasOwnProperty.call(this, '_obc') && typeof this._obc === 'function' ? this._obc : base); }, set(f) { Object.defineProperty(this, '_obc', { value: f && f.__u ? f.__u : f, writable: true, configurable: true, enumerable: false }); } });
   return G0; })() : null;
+const PROBE_OFF = !/[?&]nolightlean\b/.test(location.search) ? (() => { 
+  const C = THREE.ShaderChunk; let n = 0; for (const [k, L] of [['lights_fragment_begin', ['irradiance += getLightProbeIrradiance( lightProbe, geometry );']], ['lights_lambert_vertex', ['vIndirectFront += getLightProbeIrradiance( lightProbe, geometry );', 'vIndirectBack += getLightProbeIrradiance( lightProbe, backGeometry );']]]) for (const l of L) if (typeof C[k] === 'string' && C[k].includes(l)) { C[k] = C[k].replace(l, ''); n++; } return n; })() : 0;
+const GB_JOIN = !/[?&]nogbjoin\b/.test(location.search); 
 const TINT_FAST = !/[?&]notintfast\b/.test(location.search); 
 const SHOT_WARM = /[?&]noshotwarm\b/.test(location.search) ? null : { n: 8 }; 
 const SWP_EARLY = !/[?&]noswpearly\b/.test(location.search); 
