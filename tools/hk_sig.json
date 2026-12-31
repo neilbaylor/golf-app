@@ -1,5 +1,5 @@
 {
- "src": "c507f6e89f880073d5ce",
+ "src": "3b259c600eebcd33ec7e",
  "sig": {
   "augusta-1": {
    "h": "a6b3b6bcddfb",
@@ -87,20 +87,20 @@
  },
  "inp": {
   "r": {
-   "augusta": "c6092cec44cb",
-   "hunt": "58ff977e6fee",
-   "osler": "9d47acbe54db",
-   "riviera": "200bb8395a9f",
-   "pinevalley": "635c157648b7",
-   "countydown": "205e28ab8e82"
+   "augusta": "5823114f03fa",
+   "hunt": "2e48764d9fa7",
+   "osler": "cae1dff901fc",
+   "riviera": "65d74b7d7f88",
+   "pinevalley": "d6ba8ce4a98b",
+   "countydown": "87a0736c05a9"
   },
   "t": {
-   "augusta": "c6092cec44cb",
-   "hunt": "58ff977e6fee",
-   "osler": "9d47acbe54db",
-   "riviera": "200bb8395a9f",
-   "pinevalley": "635c157648b7",
-   "countydown": "205e28ab8e82"
+   "augusta": "5823114f03fa",
+   "hunt": "2e48764d9fa7",
+   "osler": "cae1dff901fc",
+   "riviera": "65d74b7d7f88",
+   "pinevalley": "d6ba8ce4a98b",
+   "countydown": "87a0736c05a9"
   }
  }
 }
