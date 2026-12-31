@@ -731,7 +731,7 @@ function* labSawSceneryG() { /* LAB (Sawgrass 17; Neil 3 Dec, his photos: "the w
       const sz = .34 + Rf() * .16, p = W(u, v, groundHeight(u, v) + .05 + Rf() * .25); ef.set(0, Rf() * 3, 0); qf.setFromEuler(ef); items.push({ p, m: new THREE.Matrix4().compose(p, qf, new THREE.Vector3(sz, sz, sz)), c: new THREE.Color(pal[(Rf() * pal.length) | 0]), r: .5 }); }
     if (items.length) cullInst(fg, new THREE.MeshBasicMaterial({ map: tex, alphaTest: .5, side: THREE.DoubleSide }), items, { ud: { tuft: true }, hideBeyond: 260 }); } }
 const LTR = { d: {}, st: {}, done: new Set(), on: null, t: 0, log: [], need: '' }; /* LATER_DATA: each course's later strings (d), their fetch (st), the holes filled in, for ?prof */
-const LTR_LEAN = /[?&]leantext\b/.test(location.search) && !!window.caches; /* (a test link: ?leantext) */ /* LTR_LEAN: only the course in hand's later text stays in memory; the others' is on this device (LTR.st[c].kept: seen there whole) */
+const LTR_LEAN = !/[?&]noleantext\b/.test(location.search) && !!window.caches; /* (on for everyone since v4.15) */ /* LTR_LEAN: only the course in hand's later text stays in memory; the others' is on this device (LTR.st[c].kept: seen there whole) */
 const ltrKept = cid => !!(LTR.st[cid] && LTR.st[cid].kept);
 const ltrOf = cid => (window.__later && window.__later[cid]) || ''; /* its file ('' : whole scripts, or a course without one) */
 const ltrWhole = (u, t) => { const n = window.__laterN && window.__laterN[u]; return !n || t.length === n; }; /* LATER_WHOLE (Neil 23 Dec): the file is all there (a download cut short would build a hole with ground missing) */

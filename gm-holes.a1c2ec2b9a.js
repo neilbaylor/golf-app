@@ -731,7 +731,7 @@ function* labSawSceneryG() {
       const sz = .34 + Rf() * .16, p = W(u, v, groundHeight(u, v) + .05 + Rf() * .25); ef.set(0, Rf() * 3, 0); qf.setFromEuler(ef); items.push({ p, m: new THREE.Matrix4().compose(p, qf, new THREE.Vector3(sz, sz, sz)), c: new THREE.Color(pal[(Rf() * pal.length) | 0]), r: .5 }); }
     if (items.length) cullInst(fg, new THREE.MeshBasicMaterial({ map: tex, alphaTest: .5, side: THREE.DoubleSide }), items, { ud: { tuft: true }, hideBeyond: 260 }); } }
 const LTR = { d: {}, st: {}, done: new Set(), on: null, t: 0, log: [], need: '' }; 
-const LTR_LEAN = /[?&]leantext\b/.test(location.search) && !!window.caches;  
+const LTR_LEAN = !/[?&]noleantext\b/.test(location.search) && !!window.caches;  
 const ltrKept = cid => !!(LTR.st[cid] && LTR.st[cid].kept);
 const ltrOf = cid => (window.__later && window.__later[cid]) || ''; 
 const ltrWhole = (u, t) => { const n = window.__laterN && window.__laterN[u]; return !n || t.length === n; }; 
