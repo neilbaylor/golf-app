@@ -19,7 +19,7 @@ def one(d):
         if l == 0:
             o = CTX.decompress(c, A.ASTCImage(A.ASTCType.U8, w, h, 1), SW); a, b2 = Image.frombytes('RGBA', (w, h), raw).convert('RGB'), Image.frombytes('RGBA', (w, h), bytes(o.data)).convert('RGB')
             from PIL import ImageChops, ImageStat; D = ImageChops.difference(a, b2); hs = D.convert('L').histogram(); err = (sum(ImageStat.Stat(D).mean) / 3, 100 * sum(hs[25:]) / (w * h))
-    m = io.BytesIO(); Image.frombytes('RGBA', (d['mw'], d['mh']), base64.b64decode(d['mini'])).convert('RGB').save(m, 'WEBP', quality=92, method=6); m = m.getvalue()
+    m = io.BytesIO(); Image.frombytes('RGBA', (d['mw'], d['mh']), base64.b64decode(d['mini'])).convert('RGB').save(m, 'WEBP', lossless=bool(d.get('exact')), quality=92, method=6); m = m.getvalue()
     return b'TPM1' + struct.pack('<6H2I', W, H, d['lv'], d['mw'], d['mh'], B, len(px), len(m)) + px + m, err
 if __name__ == '__main__':
     src, cid = sys.argv[1:3]; out = os.path.join(R, 'maps'); os.makedirs(out, exist_ok=True); L = {}; tot = 0
