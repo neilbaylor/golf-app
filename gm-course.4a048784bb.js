@@ -207,6 +207,7 @@ function fineBefore(r, sc, cam) {
       if (!out) { if (a < 0) a = j; b = j; } }
     if (a >= 0) { const f = a * Q, e = Math.min(L.ny, b * Q + Q), n = (e - f) * wd * 6, st = (L.at[i] + f * wd * 6) * L.sz; if (GB_JOIN && k && L.o[k - 1] + L.c[k - 1] * L.sz === st) L.c[k - 1] += n; else { L.c[k] = n; L.o[k++] = st; } idx += n; } }
   L.k = k; L.idx = idx; GBQ.cur = L; } 
+const GREEN_FIRST = /[?&]greenfirst\b/.test(location.search); 
 function* cdFineMeshG(cm) { 
   const g = AUGD.GFD, FC = AUGD.GFC || CD_FINE, s = FC.step, E = FC.edge, ua = g.u0 - E, va = g.v0 - E, nx = Math.round((g.u1 - g.u0 + 2 * E) / s), ny = Math.round((g.v1 - g.v0 + 2 * E) / s), Wr = nx * s, Hr = ny * s, cu = ua + Wr / 2, cv = va + Hr / 2, W = MAP.U1 - MAP.U0, Hh = MAP.V1 - MAP.V0;
   const mat = cdFineMat(cm); if (!mat) return; const geo = planeTA(Wr, Hr, nx, ny), pa = geo.attributes.position, uv = geo.attributes.uv, n1 = nx + 1, N = n1 * (ny + 1), HC = new Float32Array(N), T = fgLight() ? new Float32Array(N) : null, GS = fgLight() ? new Float32Array(N) : null;
@@ -218,7 +219,7 @@ function* cdFineMeshG(cm) {
   let far = null; if (FINE_FAR && !fgLight()) { const I = geo.index.array, L = yield* fineFarG(HC, nx, ny, FINE_FAR.eps); if (L.length < I.length * .8) { const J = new I.constructor(I.length + L.length); J.set(I); J.set(L, I.length); geo.setIndex(new THREE.BufferAttribute(J, 1)); far = { n: I.length, m: L.length, on: -1 }; } } 
   const cull = FINE_CULL && GROUND_BATCH ? fineCullL(geo, HC, nx, ny, s) : null; yield; 
   geo.setAttribute('hc', new THREE.BufferAttribute(HC, 1)); if (fgLight()) geo.setAttribute('gsh', new THREE.BufferAttribute(GS, 1)); geo.computeBoundingSphere(); yield;
-  const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.set(cu, 0, -cv); m.renderOrder = -1; m.userData.cdFine = true; m.visible = false; HS.add(m); if (cull) { m.gbL = cull; m.onBeforeRender = fineBefore; m.onAfterRender = gbAfter; } 
+  const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.set(cu, 0, -cv); m.renderOrder = GREEN_FIRST ? -4 : -1; m.userData.cdFine = true; m.visible = false; HS.add(m); if (cull) { m.gbL = cull; m.onBeforeRender = fineBefore; m.onAfterRender = gbAfter; } 
   let hy = 0; for (let k = 0; k < N; k++) hy += HC[k]; HS.ud.cdFine = { m, mat, cm, far, ua, ub: ua + Wr, va, vb: va + Hr, nr: FC.near, hy: hy / N, cut: [(g.u0 + g.u1) / 2, -(g.v0 + g.v1) / 2, (g.u1 - g.u0) / 2, (g.v1 - g.v0) / 2], near: false }; if (cull) cull.F = HS.ud.cdFine; }
 function cdFineCull(F, cp) { 
   const du = Math.max(F.ua - cp.x, 0, cp.x - F.ub), dv = Math.max(F.va + cp.z, 0, -cp.z - F.vb), d = Math.hypot(du, dv, cp.y - F.hy), near = d < F.nr, gc = F.cm.uniforms.gcut;
