@@ -15,6 +15,7 @@ SRC_SLIM = True # the script files are served without their comments and with ch
 
 def slim(name, data):
     wide = any(ord(c) > 255 for c in data.decode('utf-8'))
+    if name == 'three.js': return data # OWN_THREE (v4.17): Three.js as released, licence line and all
     if not SRC_SLIM or (not wide and len(data) > 1200000): return data # (the big course data files: next to no comments)
     r = subprocess.run(['node', '--stack-size=4000', os.path.join(ROOT, 'tools', 'slim.js')], input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     assert r.returncode == 0 and r.stdout, name + ': ' + r.stderr.decode()[-400:]
