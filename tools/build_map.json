@@ -153,11 +153,11 @@
   "bytes_src": 333968,
   "bytes": 290362
  },
- "tut.98501729dc.js": {
+ "tut.70afb20106.js": {
   "src": "src/js/tut.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 108424,
-  "bytes": 108193
+  "bytes_src": 108412,
+  "bytes": 108181
  }
 }
