@@ -2155,14 +2155,17 @@ function lfMat(src) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + LF_FS).replace('void main() {', 'void main() {\n{ float lfb = lfB(gl_FragCoord.xy); if (vFade < 1.5) { if (lfb >= vFade) discard; } else if (lfb < vFade - 2.0) discard; }'); };
   m.customProgramCacheKey = () => tag; M.set(src, m); return m; }
 function CULL_BUILD_LFM() { const H = HS.cull; return H.lfm || (H.lfm = new Map()); }
+const FADE_GROW = /[?&]nofadegrow\b/.test(location.search) ? 0 : 64; 
+function lfGrow(p) {  const c = Math.min(p.max, p.cap * 2), qi = new Int32Array(c), qf = new Float64Array(c); qi.set(p.qi); qf.set(p.qf); p.qi = qi; p.qf = qf; p.cap = c; }
+function lfRoom(p) {  const m = p.m; m.dispose(); m.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(p.cap * 16), 16).setUsage(THREE.DynamicDrawUsage); if (m.instanceColor) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(p.cap * 3), 3).setUsage(THREE.DynamicDrawUsage); }
 function lfPool(mesh, n) { 
   const g = mesh.geometry.__src || mesh.geometry;  if (geoEmpty(g)) return null; const H = HS.cull, P = H.lfp || (H.lfp = new Map()), o = mesh.position, col = !!mesh.instanceColor, key = g.uuid + '|' + mesh.material.uuid + '|' + (col ? 1 : 0) + '|' + o.x + ',' + o.y + ',' + o.z + '|' + mesh.renderOrder;
-  let p = P.get(key); const cap = (p ? p.cap : 0) + n; if (p && p.m) { p.m.parent.remove(p.m); p.m.dispose(); }
-  if (!p) { p = { q: [], cap: 0, m: null, src: mesh, col, qn: 0, qc: [], qi: null, qf: null }; P.set(key, p); }
-  { const qi = new Int32Array(cap), qf = new Float64Array(cap); if (p.qi) { qi.set(p.qi); qf.set(p.qf); } p.qi = qi; p.qf = qf; } 
-  const gw = new THREE.BufferGeometry(); for (const k in g.attributes) gw.setAttribute(k, g.attributes[k]); if (g.index) gw.setIndex(g.index); gw.setAttribute('aFade', new THREE.InstancedBufferAttribute(new Float32Array(cap), 1).setUsage(THREE.DynamicDrawUsage));
+  let p = P.get(key); const max = (p ? p.max : 0) + n, cap = FADE_GROW ? Math.min(max, FADE_GROW) : max; if (p && p.m) { p.m.parent.remove(p.m); p.m.dispose(); }
+  if (!p) { p = { q: [], cap: 0, max: 0, m: null, src: mesh, col, qn: 0, qc: [], qi: null, qf: null }; P.set(key, p); }
+  { const qi = new Int32Array(cap), qf = new Float64Array(cap); p.qi = qi; p.qf = qf; }  
+  const gw = new THREE.BufferGeometry(); for (const k in g.attributes) gw.setAttribute(k, g.attributes[k]); if (g.index) gw.setIndex(g.index); gw.setAttribute('aFade', new THREE.InstancedBufferAttribute(new Float32Array(max), 1).setUsage(THREE.DynamicDrawUsage));
   const m = new THREE.InstancedMesh(gw, lfMat(mesh.material), cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (col) { m.setColorAt(0, new THREE.Color()); m.instanceColor.setUsage(THREE.DynamicDrawUsage); }
-  m.count = 0; m.visible = false; m.frustumCulled = false; m.renderOrder = mesh.renderOrder; m.position.copy(o); m.userData.lodFade = true; HS.add(m); p.m = m; p.cap = cap; return p; }
+  m.count = 0; m.visible = false; m.frustumCulled = false; m.renderOrder = mesh.renderOrder; m.position.copy(o); m.userData.lodFade = true; HS.add(m); p.m = m; p.cap = cap; p.max = max; return p; }
 function lfOf(C) { 
   return C.lf || (C.lf = { s: new Uint8Array(C.n), v: new Int32Array(C.n).fill(-9), t0: new Float64Array(C.n), fr: new Uint8Array(C.n), to: new Uint8Array(C.n), ep: 0, fd: 0, fc: 0 }); }
 const SHOT_LOD = { hold: true, stick: true }; 
@@ -2178,9 +2181,10 @@ function lfPick(C, L, i, F, S, cx, cy, cz, FD2) {
   if (tgt === L.s[i]) return tgt;
   const lfc = CULL_GC ? LFX[5] : C.lfc; if (LFQ.bud < lfc) { L.s[i] = tgt; return tgt; } LFQ.bud -= lfc;  
   L.fr[i] = L.s[i]; L.to[i] = tgt; L.s[i] = tgt; L.t0[i] = now || 1e-6; if (CULL_GC) LFX[4] = 0; lfQ(C, i, L.fr[i], tgt, 0); return 0; }
-function lfQ(C, i, fr, to, f) { LFQ.live++; const a = fr === 1 ? C.lp1 : fr === 2 ? C.lp2 : null, b = to === 1 ? C.lp1 : to === 2 ? C.lp2 : null; if (CULL_GC) { f = LFX[4]; if (a) { const k = a.qn++; if (k < a.cap) { a.qc[k] = C; a.qi[k] = i; a.qf[k] = 2 + f; } } if (b) { const k = b.qn++; if (k < b.cap) { b.qc[k] = C; b.qi[k] = i; b.qf[k] = f; } } return; }  if (a) a.q.push(C, i, 2 + f); if (b) b.q.push(C, i, f); } 
+function lfQ(C, i, fr, to, f) { LFQ.live++; const a = fr === 1 ? C.lp1 : fr === 2 ? C.lp2 : null, b = to === 1 ? C.lp1 : to === 2 ? C.lp2 : null; if (CULL_GC) { f = LFX[4]; if (a) { const k = a.qn++; if (k >= a.cap && a.cap < a.max) lfGrow(a); if (k < a.cap) { a.qc[k] = C; a.qi[k] = i; a.qf[k] = 2 + f; } } if (b) { const k = b.qn++; if (k >= b.cap && b.cap < b.max) lfGrow(b); if (k < b.cap) { b.qc[k] = C; b.qi[k] = i; b.qf[k] = f; } } return; }  if (a) a.q.push(C, i, 2 + f); if (b) b.q.push(C, i, f); } 
 function lfFlush() { 
   const P = CULL.lfp; if (!P) return; for (const p of P.values()) { const m = p.m, q = p.q, n = Math.min(CULL_GC ? p.qn : q.length / 3, p.cap); if (!n && !m.count) { q.length = 0; p.qn = 0; continue; }
+    if (m.instanceMatrix.count < p.cap) lfRoom(p); 
     const im = m.instanceMatrix.array, ic = p.col ? m.instanceColor.array : null, af = m.geometry.attributes.aFade;
     for (let k = 0; k < n; k++) { const C = CULL_GC ? p.qc[k] : q[k * 3], i = CULL_GC ? p.qi[k] : q[k * 3 + 1], A = C.all, s0 = i * 16, d0 = k * 16; for (let e = 0; e < 16; e++) im[d0 + e] = A[s0 + e]; if (ic && C.cols) { ic[k * 3] = C.cols[i * 3]; ic[k * 3 + 1] = C.cols[i * 3 + 1]; ic[k * 3 + 2] = C.cols[i * 3 + 2]; } af.array[k] = CULL_GC ? p.qf[k] : q[k * 3 + 2]; }
     m.count = n; m.visible = n > 0; if (n) { const u = m.instanceMatrix.updateRange; u.offset = 0; u.count = n * 16; m.instanceMatrix.needsUpdate = true; af.updateRange.offset = 0; af.updateRange.count = n; af.needsUpdate = true; if (ic) { m.instanceColor.updateRange.offset = 0; m.instanceColor.updateRange.count = n * 3; m.instanceColor.needsUpdate = true; } }
@@ -2312,6 +2316,7 @@ function mgSet(s) { const M = s.mm, im = M.instanceMatrix.array, ic = M.instance
   M.count = off; M.visible = off > 0; if (hi >= lo) { instR(M.instanceMatrix, lo, hi, 16); if (ic) instR(M.instanceColor, lo, hi, 3); } }
 const TB_DEFAULT = true;  
 const TREE_BATCH = TB_DEFAULT ? { multi: true } : false;  
+const TB_LEAN = !/[?&]notblean\b/.test(location.search); 
 const TB_UP_MERGE = { gap: 64 }; 
 const TBQ = { cur: null, gl: null, md: null, o: null, max: 64, up: 0, upN: 0 }; 
 const TB_MAT = { MeshToonMaterial: 1, MeshLambertMaterial: 1, MeshBasicMaterial: 0 }; 
@@ -2337,11 +2342,11 @@ function tbMake(sh) {
   sh.forEach((s, si) => { const g = s.g, P = g.attributes.position, N = nrm ? g.attributes.normal : null, I = g.index; for (let i = 0; i < P.count; i++) { const k = (vo + i) * 3; pos[k] = P.getX(i); pos[k + 1] = P.getY(i); pos[k + 2] = P.getZ(i); if (N) { nor[k] = N.getX(i); nor[k + 1] = N.getY(i); nor[k + 2] = N.getZ(i); } sid[vo + i] = si; }
     s.off = io; for (let j = 0; j < s.ic; j++) idx[io + j] = (I ? I.getX(s.i0 + j) : s.i0 + j) + vo; io += s.ic; vo += P.count;
     s.mem.sort((x, y) => y.instanceMatrix.count - x.instanceMatrix.count || x.id - y.id);  s.base = cap; base[si] = cap; s.n = 0;
-    s.E = s.mem.map(o => { o.updateMatrix(); const e = o.matrix.elements, c = o.material.color; o.__tb = true; cap += o.instanceMatrix.count; return { o, n: -1, off: -1, va: -1, vc: -1, cr: c.r, cg: c.g, cb: c.b, tx: e[12], ty: e[13], tz: e[14] }; }); });
+    s.E = s.mem.map(o => { o.updateMatrix(); const e = o.matrix.elements, c = o.material.color; o.__tb = true; if (TB_LEAN) { o.__lm = o.layers.mask; o.layers.mask = 0; }  cap += o.instanceMatrix.count; return { o, n: -1, off: -1, va: -1, vc: -1, cr: c.r, cg: c.g, cb: c.b, tx: e[12], ty: e[13], tz: e[14] }; }); });
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (nor) geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('tbShape', new THREE.BufferAttribute(sid, 1)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
   const rows = Math.max(1, Math.ceil(cap / 64)), D = new Float32Array(rows * 1024), tex = new THREE.DataTexture(D, 256, rows, THREE.RGBAFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.flipY = false; tex.needsUpdate = true;
   const mat = m0.clone(); mat.color.setRGB(1, 1, 1); mat.onBeforeCompile = tbObc; mat.customProgramCacheKey = tbCK; mat.tbObcBase = m0.onBeforeCompile; mat.tbBaseKey = m0.customProgramCacheKey(); mat.tbTex = tex; mat.tbBase = base;  
-  const bm = new THREE.InstancedMesh(geo, mat, 1); bm.frustumCulled = false; bm.renderOrder = o0.renderOrder; bm.layers.mask = o0.layers.mask; bm.castShadow = o0.castShadow; bm.receiveShadow = o0.receiveShadow; bm.visible = false; bm.userData.treeBatch = true;
+  const bm = new THREE.InstancedMesh(geo, mat, 1); bm.frustumCulled = false; bm.renderOrder = o0.renderOrder; bm.layers.mask = o0.__lm !== undefined ? o0.__lm : o0.layers.mask; bm.castShadow = o0.castShadow; bm.receiveShadow = o0.receiveShadow; bm.visible = false; bm.userData.treeBatch = true;
   const n = sh.length, L = { c: new Int32Array(n), o: new Int32Array(n), n: new Int32Array(n), k: 0, tri: 0, rep: ni / 3, drawn: false }; bm.tbL = L; bm.onBeforeRender = tbBefore; bm.onAfterRender = tbAfter; o0.parent.add(bm);
   return { bm, sh, D, tex, rows, be: idx.BYTES_PER_ELEMENT, R: [] }; }
 function tbBefore() { TBQ.cur = this.tbL; this.tbL.drawn = false; } 
@@ -2349,7 +2354,7 @@ function tbAfter() { const L = this.tbL; TBQ.cur = null; if (L.drawn) renderer.i
 function tbHook() { 
   if (TBQ.gl) return; const gl = TBQ.gl = renderer.getContext(), o = TBQ.o = gl.drawElementsInstanced; TBQ.md = gl.getExtension('WEBGL_multi_draw');
   gl.drawElementsInstanced = function (m, c, t, off, n) { const L = TBQ.cur; if (L === null) return o.call(this, m, c, t, off, n); TBQ.cur = null; L.drawn = true; if (!L.k) return; if (TBQ.md && TREE_BATCH.multi) TBQ.md.multiDrawElementsInstancedWEBGL(m, L.c, 0, t, L.o, 0, L.n, 0, L.k); else for (let i = 0; i < L.k; i++) o.call(this, m, L.c[i], t, L.o[i], L.n[i]); }; }
-function tbDrop(S) { for (const B of S) { const M = B.bm; if (M.parent) M.parent.remove(M); M.geometry.dispose(); M.material.dispose(); B.tex.dispose(); M.dispose(); for (const s of B.sh) for (const e of s.E) { e.o.__tb = false; for (const t of [e.o.instanceMatrix, e.o.instanceColor]) if (t) { t.updateRange.count = -1; t.needsUpdate = true; } } } } 
+function tbDrop(S) { for (const B of S) { const M = B.bm; if (M.parent) M.parent.remove(M); M.geometry.dispose(); M.material.dispose(); B.tex.dispose(); M.dispose(); for (const s of B.sh) for (const e of s.E) { e.o.__tb = false; if (e.o.__lm !== undefined) { e.o.layers.mask = e.o.__lm; e.o.__lm = undefined; }  for (const t of [e.o.instanceMatrix, e.o.instanceColor]) if (t) { t.updateRange.count = -1; t.needsUpdate = true; } } } } 
 function tbPrep(L) { if (!L) return; if (L.tb && L.tbN === L.length) return; if (L.tb) tbDrop(L.tb); L.tb = tbBuild(L); L.tbN = L.length; L.mgN = -1; } 
 function tbPass() { const L = CULL; if (!L || !L.length) return; if (!L.tb || L.tbN !== L.length) tbPrep(L); for (let i = 0; i < L.tb.length; i++) tbSet(L.tb[i]); } 
 function tbSet(B) { 

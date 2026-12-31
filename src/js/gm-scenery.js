@@ -3057,7 +3057,7 @@ __SP.SND = () => ((() => {
   const musGot = new Set(); let musRun = false; /* MUS_NEED: fetched (or tried) on this visit; a run under way */
   const musSeaOn = () => { try { return localStorage.getItem('tp_season_on') !== '0' && (localStorage.getItem('tp_sea_seen') === '1' || !!localStorage.getItem('tp_season')); } catch (e) { return false; } };
   const musList = () => (on ? ['home', ...(musSeaOn() ? ['bed', 'board', 'moneyleader', 'seasonover', 'payday', ...(typeof CD_PUBLIC !== 'undefined' && CD_PUBLIC ? ['coastal'] : []), 'peach'] : [])] : []).filter(k => !musGot.has(k) && musUrl(k) && !(MUS_SKIP_OFF && window.__musOff && window.__musOff[k]));
-  const musHolesLeft = () => { try { return navigator.onLine !== false && Object.keys(window.__later || {}).some(k => COURSE_DEF[k] && !COURSE_DEF[k].dev && ltrOf(k) && !LTR.d[k]); } catch (e) { return false; } };
+  const musHolesLeft = () => { try { return navigator.onLine !== false && Object.keys(window.__later || {}).some(k => COURSE_DEF[k] && !COURSE_DEF[k].dev && ltrOf(k) && !LTR.d[k] && !ltrKept(k)); } catch (e) { return false; } };
   let musE = null; /* MUS_EARLY: { c: its AbortController, u: its address in memory once it's all here } */
   function musEarly() { if (!MUS_EARLY || !MUSIC || !on || musE || musGot.has('home')) return; const url = musUrl('home'); if (!url || typeof AbortController !== 'function') return;
     const E = musE = { c: new AbortController(), u: '' }, sw = !!(navigator.serviceWorker && navigator.serviceWorker.controller); if (sw) musGot.add('home');
