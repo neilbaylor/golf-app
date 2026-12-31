@@ -73,6 +73,7 @@ __SP.HOLESYS = () => ((() => {
     if (TREE_BATCH) { yield; tbPrep(HS.cull); } 
     if (fresh) { HD.gpu = true;  if (AHEAD_GPU) yield;  yield* (GPU_PACE ? gpqPaceG(upload()) : upload());  if (PREWARM_SKIP) HD.warmed = true;  } }
   function* upload() { 
+    if (SHAPES_OUT) shMark(HS.group); 
     const T = new Set(), add = t => { if (t && t.isTexture && (!SHARED.has(t) || (t.__upOnce && renderer.properties.get(t).__version !== t.version) || t.__tw || t.__twUp)) T.add(t); };  
     HS.group.traverse(o => { for (const m of [].concat(o.material || [])) { for (const k in m) add(m[k]); if (m.uniforms) for (const k in m.uniforms) add(m.uniforms[k].value); } });
     if (TUT_PRE && TUT_PRE.flag && FLAG_PRE && !HS.ud.flag && CID === 'tut') HS.ud.flag = flag.pre();  if (FLAG_PRE && HS.ud.flag) { add(HS.ud.flag.ft); add(HS.ud.flag.ftB); } if (TUT_PRE && TUT_PRE.geese && HS.ud.geese) for (const t of GEESE.texs()) { T.add(t); GEESE.sent(t, true); }  
@@ -111,7 +112,7 @@ __SP.HOLESYS = () => ((() => {
   let homeSwapAt = -1e9; 
   function use(HD) { try { if (HOME_SWAP_SETTLE && (MENU.on || INTRO.on)) homeSwapAt = performance.now(); } catch (e) {}  
     if (PROG_PIN) pinProgs(); const old = cur; if (old && old !== HD) { old.v = holeVars(); scene.remove(old.v.HS.group); }
-    cur = HD; jobs.delete(HD.key); setHoleVars(HD.v); scene.add(HS.group); CULL = HS.cull; _ck.fill(NaN);
+    cur = HD; jobs.delete(HD.key); setHoleVars(HD.v); if (SHAPES_OUT) shMark(HS.group);  scene.add(HS.group); CULL = HS.cull; _ck.fill(NaN);
     scene.userData.outer = HS.ud.outer; scene.userData.lowClouds = HS.ud.lowClouds;
     READ.use(HS.read); MINI.use(HS.mini); flag.setHole(); CRITTERS.hole(); holeUI();
     let RJ = PLAY_REDEAL && old && old !== HD ? jobs.get(old.key) : null; if (RJ && (RJ === old || !RJ.ready || RJ.err)) { if (RJ !== old) drop(RJ); RJ = null; } 
@@ -183,6 +184,10 @@ __SP.HOLESYS = () => ((() => {
     if (!MSW.it) { let v = null, J = null; if (cur && mrSwapFor(v = holeVars())) J = cur; else { v = null; for (const j of jobs.values()) if (j.ready && !j.err && j !== cur && j.v && mrSwapFor(j.v)) { J = j; v = j.v; break; } } let gr = false; if (!J && GREEN_MAPS) {  if (cur && grSwapFor(v = holeVars())) J = cur; else for (const j of jobs.values()) if (j.ready && !j.err && j !== cur && j.v && grSwapFor(j.v)) { J = j; v = j.v; break; } gr = !!J; } if (!J) return false; MSW.v = v; MSW.p = renderer.properties; MSW.it = mrSwapG(v, () => !!J.dead, gr); }
     if (MSW.p !== renderer.properties) {  const v = MSW.v; MSW.v = MSW.it = null; if (v && v.courseTex) v.courseTex.__mrNo = false; if (GREEN_MAPS && v && v.GREENTEX) v.GREENTEX.tex.__mrNo = false; return false; }
     try { if (MSW.it.next().done) MSW.it = MSW.v = null; } catch (e) { console.error(e); MSW.it = MSW.v = null; } return true; }
+  function shTick(now) { 
+    if (SHF.off || SHF.busy || GLR.lost || document.hidden || !MENU.on || INTRO.on || down || now - lastPtr <= 600 || now <= (INTRO.calm || 0) || now - homeSwapAt < 1500) return false;
+    const L = [[cur, cur && HS && HS.group]]; for (const j of jobs.values()) if (j.ready && !j.err && j !== cur && j.warmed && j.v && j.v.HS) L.push([j, j.v.HS.group]);
+    for (const [J, g] of L) { if (!J || !g || g.__shf || g.__shT === GLR.gen) continue; g.__shT = GLR.gen; shOut(g, J.key, () => !J.dead && (J !== cur || MENU.on)); return true; } return false; }
   function warmOne(HD) { if (!HD.v || !HD.v.HS || !HD.v.HS.group || HD === cur) return; HD.warmed = true; const cg = HS.group, cv = cg.visible, off = [];
     try { within(HD, () => { const g = HS.group, W1 = CD_WARM1 && g.userData.cdW1 ? [] : null; g.traverse(o => { if (o.frustumCulled && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) { o.frustumCulled = false; off.push(o); } if (W1 && o.isInstancedMesh && (o.count > 1 || (FADE_WARM && o.count === 0 && o.userData.lodFade && o.instanceMatrix.count > 0))) { W1.push([o, o.count]); o.count = 1; } }); cg.visible = false; scene.add(g); 
         try { cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); } finally { renderer.setScissorTest(false); scene.remove(g); cg.visible = cv; for (const o of off) o.frustumCulled = true; if (W1) for (const [o, c] of W1) o.count = c; } }); } catch (e) { console.error(e); } }
@@ -199,11 +204,11 @@ __SP.HOLESYS = () => ((() => {
     if (ct && (glGone(ct) || ct.__glr)) { ct.image = B; ct.onUpdate = null; ct.__glr = true; ct.needsUpdate = true; n++; }
     if (gt && (glGone(gt) || gt.__glr) && GREENTEX.box) { const b = GREENTEX.box, k = mi.bs * MAP.ppy, c = document.createElement('canvas'); c.width = c.height = 64; try { c.getContext('2d').drawImage(B, (b.x - MAP.U0) * k, (MAP.V1 + b.y) * k, b.z * k, b.w * k, 0, 0, 64, 64); } catch (e) {} gt.image = c; gt.onUpdate = null; gt.__glr = true; gt.needsUpdate = true; n++; }
     return n; }
-  function* glCur() { const t0 = performance.now(), ct = courseTex, gt = GREENTEX && GREENTEX.tex, st = glStand(ct, gt); let n = 0;
+  function* glCur() { if (SHAPES_OUT && !(yield* shWaitG(HS.group))) { glrReload(); return; }  const t0 = performance.now(), ct = courseTex, gt = GREENTEX && GREENTEX.tex, st = glStand(ct, gt); let n = 0;
     if (ASYNC_COMPILE) { let AL = null; try { AL = acKick(scene); } catch (e) { AL = null; } if (AL) { n = AL.length; yield* acWaitG(AL); try { acCompile(AL.objs); } catch (e) {} } } 
     const t1 = performance.now(); glrShow(); yield; yield* glPaint(); const tp = performance.now(); for (const t of [ct, gt]) if (t && t.image && !glGone(t) && !t.__glr) yield* glUp(t);
     glrNote('hole on screen: ' + n + ' programs ' + Math.round(t1 - t0) + ' ms' + (st ? ' (' + st + ' stand-ins)' : '') + ', painted ' + Math.round(tp - t1) + ' ms, sent ' + Math.round(performance.now() - tp) + ' ms'); }
-  function* glJob(HD) { yield; yield* glPaint(); yield* upload(); if (PREWARM_SKIP) HD.warmed = true; }
+  function* glJob(HD) { yield; if (SHAPES_OUT && !(yield* shWaitG(HS.group))) throw new Error('shapes gone');  yield* glPaint(); yield* upload(); if (PREWARM_SKIP) HD.warmed = true; }
   function glPump() { GLD.to = 0; const it = GLD.it; if (!it || GLR.lost) return; if (cur !== GLD.HD) { glRestore(); return; } const t0 = performance.now(); let idle = false;
     try { for (;;) { STEP_T0 = performance.now(); S4_BG = true; BOOT_JOB = false; const r = it.next(); if (r.done) { GLD.it = null; glrDone(); return; } if (r.value === HATCH_WAIT) { idle = true; break; } if (performance.now() - t0 > (GLR.hold ? GLD.ms : GLD.bg)) break; } }
     catch (e) { console.error(e); GLD.it = null; glrDone(); return; } GLD.to = setTimeout(glPump, idle ? 4 : GLR.hold ? 0 : 16); } 
@@ -226,6 +231,7 @@ __SP.HOLESYS = () => ((() => {
     if (prewarm(now)) return; if (TUT_PRE && MENU.on && !INTRO.on && !want && !down && now - lastPtr > 400 && now >= (INTRO.calm || 0) && now - TPT.at > 250) { TPT.at = now; if (tutPrep() || tutPre()) return; } 
     const W = want && want.HD, HD = W && !W.ready ? W : W ? null : (ORDER_NEXT && ordNext())  || [...jobs.values()].find(j => !j.ready); 
     if (MR_SWAP && !W && !HD && mrSwapTick(now)) return; 
+    if (SHAPES_OUT && !W && !HD && shTick(now)) return; 
     if (HD) { if (AHEAD_GPU && SWAP_SETTLE && !W && HD.gpu && !HD.ready && !MENU.on && !INTRO.on && now - AHEAD_DELAY.at < Math.max(SWAP_SETTLE.ms, AHEAD_DELAY.ms)) { ordHeld(HD, W, 1); return; }  if (!W && AHEAD_DELAY && !MENU.on && !INTRO.on && now - AHEAD_DELAY.at < (SWAP_SETTLE && (AHEAD_DELAY.w || AHEAD_ALL) ? Math.max(SWAP_SETTLE.ms, AHEAD_DELAY.ms) : AHEAD_DELAY.ms)) { ordHeld(HD, W, 0); return; }    const cm = !W && calm(now), hm = !W && !cm && (MENU.on || INTRO.on) && !down && now - lastPtr > 400 && now > (INTRO.calm || 0), bz = !W && !cm && !hm && BUILD_ADAPT && BUILD_BUSY && busyOK(now); 
       if (!W && !cm && !hm && !bz) { ordHeld(HD, W, 2); if (SWAPP && ordNext() === HD) try { let cf = false, fl = false; try { cf = CONFETTI.on; fl = FLY.on; } catch (e) {} const y = SW.phase !== 'idle' ? 'swing ' + SW.phase : down ? 'finger down' : now - lastPtr <= 250 ? 'just touched' : now < FLY_CALM_AT ? 'fly-over settle' : cf && now - FB.cfAt < 1500 ? 'confetti' : fl && now - FB.flyAt < 800 ? 'fly-over start' : 'other', k = y + ' (' + (fl ? 'fly-over' : G.mode === 'putt' && G.view !== 'flight' ? 'putt' : G.view) + ')'; OR.pw[k] = (OR.pw[k] || 0) + 1; } catch (e) {}  return; } if (bz && HD.gpu && !BUILD_BUSY_GPU) return; let budget = !W ? (HOME_BG_WARM && (MENU.on || (PRE_FAST && INTRO.on)) ? BUDGET.home : BUDGET.calm) : MENU.on && !want.card ? BUDGET.home : BUDGET.wait;  
       if (BUILD_ADAPT && (cm || bz)) budget = adaptB(cm); else if (WAIT_SLICE && W && budget === BUDGET.wait) budget = waitB(); if (WAIT_SLICE && budget === BUDGET.home) budget = WAIT_HOME_PILL && W && MENU.on && want.pill ? waitB() : Math.min(BUDGET.home, waitB());   if (INTRO_WAIT_ALL && INTRO.hold && !W) budget = Math.max(budget, waitB()); 

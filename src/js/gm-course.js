@@ -2016,6 +2016,7 @@ function* occHorizonG(g) { /* the horizon round a still camera: per bin and dist
 function occTick() { /* a still frame: a slice of the hole's ground bounds (once a hole), then of the horizon; true on the frame after it is ready (cull again with it: the cull gets a frame to itself) */
   if (OCC.go) { OCC.go = false; return true; } if (OCC.st >= 2) return false; if (OCC.cull !== CULL) { OCC.cull = CULL; OCC.gi = null; OCC.it = null; OCC.st = 0; }
   const t0 = performance.now(); /* about 2 ms of it a frame */ OCC.t0 = t0; /* (BUILD_TSLICE: the grid's and horizon's own clock) */
+  if (SHAPES_OUT && !CULL.occG && CULL.length) { const g = CULL[0].m.parent; if (g && g.__shf) { if (g.__shf.bad) CULL.occG = 'none'; else { shBack(g); return false; } } } /* v4.11: its ground's numbers read back first */
   while (!CULL.occG) { if (!OCC.gi) OCC.gi = occGridG(CULL.length && CULL[0].m.parent); const r = OCC.gi.next(); if (r.done) { CULL.occG = r.value || 'none'; OCC.gi = null; } else if (performance.now() - t0 > 2) return false; }
   if (CULL.occG === 'none') { OCC.st = 3; return false; }
   for (;;) { if (!OCC.it) OCC.it = occHorizonG(CULL.occG); const r = OCC.it.next(); if (r.done) { OCC.it = null; OCC.st = r.value ? 2 : 3; OCC.go = OCC.st === 2; return false; } if (performance.now() - t0 > 2) return false; }
