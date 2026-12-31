@@ -151,8 +151,8 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
   const nm = p => p ? p.name : 'Someone', cps = s => [...s].length;
   const toPar = p => { const sc = (p.scores || []).filter(Boolean), d = sc.reduce((a, h) => a + h.s - h.par, 0); return d > 0 ? '+' + d : d < 0 ? '\u2212' + -d : 'E'; };
   const artCache = {}; let artN = 0;
-  function art(who) { const k = ++artN; return (AV.has(who) ? AV.homeArt(who) : AV.homeArt('neil')).replace(/\bid="av/g, `id="m${k}av`).replace(/url\(#av/g, `url(#m${k}av`).replace(/ style="[^"]*"/g, ''); } 
-  const face = (who, cls = '') => `<span class="mpFace ${cls}">${art(who)}</span>`;
+  function art(who, me) { const k = ++artN, w = AV.has(who) ? who : 'neil'; return softFace(AV.homeArt(w), w, me).replace(/\bid="av/g, `id="m${k}av`).replace(/url\(#av/g, `url(#m${k}av`).replace(/ style="[^"]*"/g, ''); } 
+  const face = (who, cls = '', me = false) => `<span class="mpFace ${cls}">${art(who, me)}</span>`, faceP = p => face(p.who, '', p.id === S.you); 
 
   
   function connect() {
@@ -223,7 +223,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
 
   
   function room(R, fresh) {
-    const was = S.room; S.room = R; if (NINES_PICK) NINE.mp = R.nine || '18';  { const m = R.players.find(p => p.id === S.you); if (m && m.who !== S.myWho) { S.myWho = m.who; S.myLefty = m.who === S.homeWho ? S.homeLefty : handFor(m.who); const f = el('mpMe'); if (f && S.inRound) f.innerHTML = face(m.who); } } 
+    const was = S.room; S.room = R; if (NINES_PICK) NINE.mp = R.nine || '18';  { const m = R.players.find(p => p.id === S.you); if (m && m.who !== S.myWho) { S.myWho = m.who; S.myLefty = m.who === S.homeWho ? S.homeLefty : handFor(m.who); const f = el('mpMe'); if (f && S.inRound) f.innerHTML = face(m.who, '', true); } } 
     if (R.phase === 'lobby') { S.lobHold = false; el('mpLobby').classList.remove('ld'); if (S.inRound) endRound(); LOBBY.show(); LOBBY.draw(); CARD.hide(); return; }
     if (MP_LOAD_CARD && !S.inRound && !el('mpLobby').hidden && R.phase === 'play') { S.lobHold = true; el('mpLobby').classList.add('ld'); } 
     if (!S.lobHold) LOBBY.hide();
@@ -239,7 +239,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
   function startRound(R) { window.__mpIn = true; try { tpa('mp_round_start', { players: (R.players || []).length, course: R.course }); } catch (e) {} 
     S.inRound = true; S.loaded = false; S.hole = 0; S.turnN = -1; S.strN = null;  S.flySkip = 0; S.Q.length = 0; if (MP_SHOT_CATCH) S.shotSeen = null; S.myWho = S.myWho || G.who; S.myLefty = G.lefty;
     clearInterval(S.iv); S.iv = setInterval(() => { if (S.inRound && MENU.on) { drain(); if (S.Q.length) pump(); } }, 250); 
-    app.classList.add('mp'); CHAT.mount(); el('mpMe').innerHTML = face(S.myWho); }
+    app.classList.add('mp'); CHAT.mount(); el('mpMe').innerHTML = face(S.myWho, '', true); }
   function endRound() {  if (MP_TURN_SMOOTH) { clearTimeout(S.holdTO); G.camHold = false; S.keepPred = null; } if (window.__mpIn) tpa('mp_round_end', { hole: S.hole || null }); window.__mpIn = false; 
     clearInterval(S.iv); S.inRound = false; S.loaded = false; S.Q.length = 0; S.turn = null; S.mine = false; S.shootAs = null; S.pend = null; S.hole = 0; S.turnN = -1;
     app.classList.remove('mp', 'mpWatch', 'mpMine', 'mpComp'); WIND.rng(null); unpin(); CHAT.unmount(); CARD.hide(); if (MP_KICK) KICK.hide(); timer({ ms: null });
@@ -426,7 +426,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
     function stop() { armed = -1; n = -1; rem = false; app.classList.remove('turnGlow', 'turnGlow2'); if (tag) tag.hidden = true; }
     function arm(st) { stop(); still = !!st; if (any && S.mine && !S.shootAs) armed = S.curN; } 
     function go(now) { n = armed; armed = -1; t0 = now;
-      if (TURN_STAMP) showStamp(`${face(S.myWho, 'turnFace')}${still ? 'STILL YOUR TURN!' : 'YOUR TURN!'}`, still ? `Go again, ${esc(first())}` : `You're up, ${esc(first())}`);
+      if (TURN_STAMP) showStamp(`${face(S.myWho, 'turnFace', true)}${still ? 'STILL YOUR TURN!' : 'YOUR TURN!'}`, still ? `Go again, ${esc(first())}` : `You're up, ${esc(first())}`);
       if (TURN_GLOW) app.classList.add('turnGlow'); if (TURN_BUZZ) buzz(NK.BUZZ); log('nudge', n); }
     function remind() { rem = true; log('nudge: reminder', n);
       AV.say(`Still you, ${first()}!`, { mood: 'sad', force: true });
@@ -463,8 +463,8 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
       if (MP_SIDE_LEFT) { const mf = el('mpMe'), m0 = me(); if (mf && m0) { let ms = mf.querySelector('.mpWs'); if (!ms) { ms = document.createElement('em'); ms.className = 'mpWs'; mf.appendChild(ms); } const t = toPar(m0); if (ms.textContent !== t) ms.textContent = t; } } 
       if (MP_STRIP_3) app.classList.toggle('mp2p', R.players.filter(p => !p.out).length === 2); 
       if (k !== key) { key = k; strip.style.setProperty('--n', Math.max(1, others.length));
-        strip.innerHTML = others.map(p => `<div class="mpT" data-id="${p.id}">${face(p.who)}<b>${esc(p.name)}</b><small></small><i></i></div>`).join('') || '<div class="mpT none">Waiting for friends\u2026</div>';
-        side.innerHTML = others.length ? `<span class="lbl">Watching</span>` + others.map(p => `<div class="mpW" data-id="${p.id}">${face(p.who)}<i></i>${MP_SIDE_LEFT ? '<em class="mpWs"></em>' : ''}</div>`).join('') : ''; } 
+        strip.innerHTML = others.map(p => `<div class="mpT" data-id="${p.id}">${faceP(p)}<b>${esc(p.name)}</b><small></small><i></i></div>`).join('') || '<div class="mpT none">Waiting for friends\u2026</div>';
+        side.innerHTML = others.length ? `<span class="lbl">Watching</span>` + others.map(p => `<div class="mpW" data-id="${p.id}">${faceP(p)}<i></i>${MP_SIDE_LEFT ? '<em class="mpWs"></em>' : ''}</div>`).join('') : ''; } 
       for (const p of others) { const t = strip.querySelector(`.mpT[data-id="${p.id}"]`), w = side.querySelector(`.mpW[data-id="${p.id}"]`), tg = tag(p), act = p.id === S.turn;
         if (t && MP_STRIP_DIFF) { t.classList.toggle('on', act); t.classList.toggle('off', !p.conn); const sm = t.querySelector('small'), ti = t.querySelector('i'), tp = toPar(p); if (sm.textContent !== tp) sm.textContent = tp; if (ti.textContent !== tg) ti.textContent = tg; if (ti.hidden !== !tg) ti.hidden = !tg; } 
         else if (t) { t.classList.toggle('on', act); t.classList.toggle('off', !p.conn); t.querySelector('small').textContent = toPar(p); t.querySelector('i').textContent = tg; t.querySelector('i').hidden = !tg; }
@@ -546,7 +546,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
     function watchMode() { if (S.compOpen) { S.compOpen = false; app.classList.remove('mpComp'); el('mpPanel').classList.remove('sheet'); el('mpTurnTag').hidden = true; } counter(); }
     function mount() { if (inp) return; inp = el('mpIn'); cnt = el('mpCnt'); if (MP_BUB_FOLLOW && window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (!S.inRound) return; follow(); setTimeout(follow, 350); }); 
       if (KBT && !el('mpLog')) { const L = document.createElement('div'); L.id = 'mpLog'; L.setAttribute('aria-live', 'polite'); el('mpComp').insertBefore(L, el('mpComp').firstChild); }
-      if (MP_NO_TOP) { const c = el('mpConn'), p = el('mpPanel'); if (c && p && c.parentNode !== p) p.appendChild(c); if (S.mute) { S.mute = false; store.set('mpMute', false); } }  el('mpMe').innerHTML = face(S.myWho); el('mpReacts').innerHTML = K.EMO.map(e => `<button type="button" data-e="${e}" aria-label="React ${e}">${e}</button>`).join('');
+      if (MP_NO_TOP) { const c = el('mpConn'), p = el('mpPanel'); if (c && p && c.parentNode !== p) p.appendChild(c); if (S.mute) { S.mute = false; store.set('mpMute', false); } }  el('mpMe').innerHTML = face(S.myWho, '', true); el('mpReacts').innerHTML = K.EMO.map(e => `<button type="button" data-e="${e}" aria-label="React ${e}">${e}</button>`).join('');
       inp.addEventListener('input', () => { let v = inp.value; if (cps(v) > K.CHAT_MAX) { v = [...v].slice(0, K.CHAT_MAX).join(''); inp.value = v; } counter(); const now = performance.now(); S.typeT = now; if (v.trim()) typeOut(true); else typeOut(false); });
       inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); sendNow(); } else if (e.key === 'Escape') close(); });
       inp.addEventListener('blur', () => { if (!inp.value.trim()) typeOut(false); });
@@ -660,7 +660,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
     function draw() { const R = S.room; el('mpLCode').textContent = S.code || '\u2026';
       const P = R ? R.players : [], k = P.map(p => p.id + p.who + p.conn + p.name).join() + S.you;
       if (k !== seatKey) { seatKey = k; const seats = []; for (let i = 0; i < 4; i++) { const p = P[i];
-          seats.push(p ? `<div class="mpSeat${p.id === S.you ? ' you' : ''}${p.conn ? '' : ' off'}" data-id="${p.id}">${p.id === S.you ? '<em>YOU</em>' : ''}${face(p.who)}<b>${esc(p.name)}</b>${p.conn ? '' : '<small>reconnecting\u2026</small>'}</div>`
+          seats.push(p ? `<div class="mpSeat${p.id === S.you ? ' you' : ''}${p.conn ? '' : ' off'}" data-id="${p.id}">${p.id === S.you ? '<em>YOU</em>' : ''}${faceP(p)}<b>${esc(p.name)}</b>${p.conn ? '' : '<small>reconnecting\u2026</small>'}</div>`
             : `<button type="button" class="mpSeat open" data-share="1"><span class="plus">+</span><b>Invite</b><small>open seat</small></button>`); }
         el('mpSeats').innerHTML = seats.join(''); }
       const c = R ? R.course : MENU.course, C = COURSES.find(x => x.id === c) || COURSES[0], n = (COURSE_DEF[C.id].list || (COURSE_DEF[C.id].list = COURSE_DEF[C.id].holes())).length;
@@ -693,7 +693,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
     const COL = ['#e0417f', '#2f6fd0', '#c9541c', '#2f8a3a'];
     function drawChat() { if (!LC.box) return; if (S.code !== LC.code) { LC.code = S.code; LC.log.length = 0; } const R = S.room, P = R ? R.players : [];
       const Lw = LC.list, wasEnd = LC.fresh && LC.toEnd || !Lw.firstChild || Lw.scrollHeight - Lw.scrollTop - Lw.clientHeight < 8, wasTop = Lw.scrollTop;
-      const fr = LC.fresh; LC.fresh = false; if (fr) LC.toEnd = false;  LC.list.innerHTML = LC.log.map((m, k) => { const i = P.findIndex(p => p.id === m.pid), p = P[i]; return `<div class="ln${MP_LOBBY_SCROLL && !(fr && k === LC.log.length - 1) ? ' still' : ''}">${face(p ? p.who : m.who)}<span><b style="color:${COL[Math.max(0, i) % 4]}">${esc(p ? p.name : m.name)}</b>${esc(m.text)}</span></div>`; }).join(''); if (MP_LOBBY_SCROLL) { Lw.scrollTop = wasEnd ? Lw.scrollHeight : wasTop; Lw.classList.toggle('over', Lw.scrollTop > 1); } else LC.list.classList.toggle('over', LC.list.scrollHeight > LC.list.clientHeight + 1); } 
+      const fr = LC.fresh; LC.fresh = false; if (fr) LC.toEnd = false;  LC.list.innerHTML = LC.log.map((m, k) => { const i = P.findIndex(p => p.id === m.pid), p = P[i]; return `<div class="ln${MP_LOBBY_SCROLL && !(fr && k === LC.log.length - 1) ? ' still' : ''}">${p ? faceP(p) : face(m.who)}<span><b style="color:${COL[Math.max(0, i) % 4]}">${esc(p ? p.name : m.name)}</b>${esc(m.text)}</span></div>`; }).join(''); if (MP_LOBBY_SCROLL) { Lw.scrollTop = wasEnd ? Lw.scrollHeight : wasTop; Lw.classList.toggle('over', Lw.scrollTop > 1); } else LC.list.classList.toggle('over', LC.list.scrollHeight > LC.list.clientHeight + 1); } 
     function chat(pid, text) { if (!LC.box || L.hidden || S.inRound) return false; if (S.code !== LC.code) { LC.code = S.code; LC.log.length = 0; } const p = pl(pid); LC.log.push({ pid, text, who: p ? p.who : '', name: p ? p.name : 'Someone' }); if (LC.log.length > (MP_LOBBY_SCROLL ? 30 : 3)) LC.log.shift(); LC.fresh = true; drawChat(); return true; }
     return { show, hide, draw, link, share, chat }; })();
 
@@ -702,8 +702,8 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
     function want(now) { const R = S.room; if (!MP_KICK || !S.inRound || !S.loaded || !R || R.phase !== 'play' || !R.away || S.turn !== R.away || R.away === S.you || R.turn !== R.away || (R.auto && R.auto.pid === R.away && !R.auto.stale)) return null; 
       const p = pl(R.away); if (!p || p.out) return null; const k = p.id + ':' + R.shotN; if (MP_KICK_SNOOZE ? dis[p.id] && Date.now() - dis[p.id] < K.KICK_AGAIN : dis[k] && now - dis[k] < K.KICK_AGAIN) return null;  if (S.mine && (SW.phase === 'back' || SW.phase === 'down')) return null; return { p, k }; }
     function show(w) { const n = esc(w.p.name), x = w.p; cur = w;
-      D.innerHTML = MP_KICK_STYLE === 'B' ? `<div class="kc card" role="dialog" aria-label="${n} hasn't played"><div class="row">${face(x.who)}<b>${n} hasn't played in 30 s</b></div><div class="kb"><button type="button" class="btn go" data-k="play">Auto hit</button><button type="button" class="btn rm" data-k="kick">Remove</button><button type="button" class="btn wt" data-k="wait">Wait</button></div></div>`
-        : `<div class="kc card" role="dialog" aria-label="${n} hasn't played">${face(x.who)}<b>${n} hasn't played in 30 s</b><p>The game is waiting for ${n}.</p><div class="kb"><button type="button" class="btn go" data-k="play">Auto hit for ${n}</button><button type="button" class="btn rm" data-k="kick">Remove ${n}</button><button type="button" class="btn wt" data-k="wait">Wait</button></div></div>`;
+      D.innerHTML = MP_KICK_STYLE === 'B' ? `<div class="kc card" role="dialog" aria-label="${n} hasn't played"><div class="row">${faceP(x)}<b>${n} hasn't played in 30 s</b></div><div class="kb"><button type="button" class="btn go" data-k="play">Auto hit</button><button type="button" class="btn rm" data-k="kick">Remove</button><button type="button" class="btn wt" data-k="wait">Wait</button></div></div>`
+        : `<div class="kc card" role="dialog" aria-label="${n} hasn't played">${faceP(x)}<b>${n} hasn't played in 30 s</b><p>The game is waiting for ${n}.</p><div class="kb"><button type="button" class="btn go" data-k="play">Auto hit for ${n}</button><button type="button" class="btn rm" data-k="kick">Remove ${n}</button><button type="button" class="btn wt" data-k="wait">Wait</button></div></div>`;
       { const host = MP_KICK_STYLE === 'B' && el('mpPanel') || app; if (D.parentNode !== host) host.appendChild(D); } 
       D.hidden = false; log('away modal', x.name); }
     function hide() { D.hidden = true; cur = null; }
@@ -741,10 +741,10 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
         const spark = p => { let c = 0; const v = pars.map((par, i) => { const h = (p.scores || [])[i]; if (h) c += h.s - h.par; return h ? c : null; }), m = Math.max(3, ...v.filter(x => x != null).map(Math.abs)), W = 96, Hh = 26, X = i => 2 + i * (W - 4) / Math.max(1, pars.length - 1), Y = y => Hh / 2 + y / m * (Hh / 2 - 3);
           const pts = v.map((y, i) => y == null ? null : `${X(i).toFixed(1)},${Y(y).toFixed(1)}`).filter(Boolean), bd = pars.map((par, i) => { const h = (p.scores || [])[i]; return h && h.s < h.par ? `<circle cx="${X(i).toFixed(1)}" cy="${Y(v[i]).toFixed(1)}" r="2.2" fill="var(--pink)"/>` : ''; }).join('');
           return `<svg class="spk" viewBox="0 0 ${W} ${Hh}" aria-hidden="true"><line x1="2" x2="${W - 2}" y1="${Hh / 2}" y2="${Hh / 2}" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="2 3"/><polyline points="${pts.join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${bd}</svg>`; }; 
-        C.querySelector('.mpcL').innerHTML = P.map((p, i) => `<div class="mpcR${p.id === S.you ? ' me' : ''}${isLead(p) ? ' lead' : ''}">${isLead(p) ? '<em>\u2605</em>' : `<em>${i + 1}</em>`}${face(p.who)}<b>${esc(p.name)}${jt(p)}</b>${lay === 'D' ? spark(p) : ''}<span>${toPar(p)}</span><i>${tot(p)}</i></div>`).join('');
+        C.querySelector('.mpcL').innerHTML = P.map((p, i) => `<div class="mpcR${p.id === S.you ? ' me' : ''}${isLead(p) ? ' lead' : ''}">${isLead(p) ? '<em>\u2605</em>' : `<em>${i + 1}</em>`}${faceP(p)}<b>${esc(p.name)}${jt(p)}</b>${lay === 'D' ? spark(p) : ''}<span>${toPar(p)}</span><i>${tot(p)}</i></div>`).join('');
         const cell = h => h ? `<span class="${rmk(h)}${h.max ? ' mx' : ''}">${h.pu && !h.max ? 'PU' : h.s}</span>` : '<i>\u2014</i>', st = (p, a, b) => { const H = (p.scores || []).slice(a, b); return H.some(Boolean) ? H.reduce((x, h) => x + (h ? h.s : 0), 0) : '\u2014'; };
         const trans = () => { const ps = (a, b) => pars.slice(a, b).reduce((x, y) => x + y, 0), sumRow = (lab, a, b, cls) => `<tr class="${cls}"><th>${lab}</th><td class="par">${ps(a, b)}</td>${P.map(p => `<td>${st(p, a, b)}</td>`).join('')}</tr>`;
-          return `<table class="rct tr18"><tr class="fh"><th>Hole</th><td class="par">Par</td>${P.map(p => `<td class="pf${isLead(p) ? ' lead' : ''}${p.id === S.you ? ' me' : ''}">${face(p.who)}<small>${esc(p.name)}</small></td>`).join('')}</tr>`
+          return `<table class="rct tr18"><tr class="fh"><th>Hole</th><td class="par">Par</td>${P.map(p => `<td class="pf${isLead(p) ? ' lead' : ''}${p.id === S.you ? ' me' : ''}">${faceP(p)}<small>${esc(p.name)}</small></td>`).join('')}</tr>`
             + pars.map((par, i) => `<tr class="s"><th>${hn(i)}</th><td class="par">${par}</td>${P.map(p => `<td>${cell((p.scores || [])[i])}</td>`).join('')}</tr>${i === 8 ? sumRow('OUT', 0, 9, 'sub') : ''}`).join('')
             + sumRow('IN', 9, 18, 'sub') + sumRow('TOT', 0, 18, 'tot') + `<tr class="tp"><th>±</th><td class="par"></td>${P.map(p => `<td>${toPar(p)}</td>`).join('')}</tr></table>`; };
         const tabs = () => `<div class="r18tabs" role="tablist"><button type="button" class="on" data-t="0">Out · 1\u20139</button><button type="button" data-t="1">In · 10\u201318</button></div>` + rows.map((r, k) => nine(r, k).replace('<table class="rct">', `<table class="rct tab${k ? '' : ' on'}" data-k="${k}">`).replace(/(<td class="t">(?:OUT|IN)<\/td>)<\/tr>/, `$1<td class="t">TOT</td></tr>`).replace(/(<tr class="p">[\s\S]*?<td class="t">\d+<\/td>)<\/tr>/, `$1<td class="t">${pars.reduce((a, b) => a + b, 0)}</td></tr>`).replace(/<tr class="s([^"]*)"><th>([^<]*)<\/th>([\s\S]*?)<\/tr>/g, (m0, c, nm, body) => { const p = P.find(q => esc(q.name) === nm); return `<tr class="s${c}"><th>${nm}</th>${body}<td class="t">${p ? tot(p) : ''}</td></tr>`; })).join('');
@@ -753,7 +753,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
         C.querySelector('.mpcB').innerHTML = `<button type="button" class="btn quit" data-c="home">Quit</button><button type="button" class="btn go" data-c="lobby">Play again</button>`;
         C.hidden = false; shownAt = performance.now(); auto = 0; $('#result').hidden = true; app.classList.remove('resulting'); BANNER.set(); return; }
       { const cl = (COURSES.find(c => c.id === R.course) || {}).logo || ''; C.querySelector('.mpcT').innerHTML = (cl ? `<img class="mcrh" src="${cl}" alt="">` : '') + (done ? 'Round done!' : `Hole ${NINES_PICK ? hn(n - 1) : n} done`); }  
-      C.querySelector('.mpcL').innerHTML = P.map((p, i) => `<div class="mpcR${p.id === S.you ? ' me' : ''}">${isLead(p) ? '<em>\u2605</em>' : `<em>${i + 1}</em>`}${face(p.who)}<b>${esc(p.name)}${jt(p)}${!done && (p.scores || [])[n - 1] && p.scores[n - 1].pu ? '<small class="mpPU">Picked up</small>' : ''}</b><span>${toPar(p)}</span><i>${(p.scores || []).reduce((a, h) => a + (h ? h.s : 0), 0)}</i></div>`).join('');
+      C.querySelector('.mpcL').innerHTML = P.map((p, i) => `<div class="mpcR${p.id === S.you ? ' me' : ''}">${isLead(p) ? '<em>\u2605</em>' : `<em>${i + 1}</em>`}${faceP(p)}<b>${esc(p.name)}${jt(p)}${!done && (p.scores || [])[n - 1] && p.scores[n - 1].pu ? '<small class="mpPU">Picked up</small>' : ''}</b><span>${toPar(p)}</span><i>${(p.scores || []).reduce((a, h) => a + (h ? h.s : 0), 0)}</i></div>`).join('');
       C.querySelector('.mpcG').innerHTML = MP_HOLECARD_9 && !done ? table9() : rows.map(table).join('');
       C.querySelector('.mpcB').innerHTML = done ? `<button type="button" class="btn quit" data-c="home">Home</button><button type="button" class="btn go" data-c="lobby">Play again</button>` : `<button type="button" class="btn go" data-c="next">Next hole \u203a</button>`;
       C.hidden = false; shownAt = performance.now(); auto = R.cardAt != null ? performance.now() + R.cardAt : 0; C._tot = R.cardAt || 0; if (MP_CD_BTN && auto) { const g = C.querySelector('.mpcB .btn.go'); if (g) { g.classList.add('cdB'); g.innerHTML = '<span class="cdBar"></span><span class="cdL">Next hole \u203a</span>'; } }  $('#result').hidden = true; app.classList.remove('resulting'); BANNER.set(); }
