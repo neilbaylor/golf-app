@@ -1718,7 +1718,7 @@ const GREEN_STYLE = 'BC';
 function greenTex() { const it = greenTexG(false); for (;;) { const r = it.next(); if (r.done) return r.value; } } 
 const GREEN_SLICE = { grain: 100, rows: 3 }; 
 const CHECKER_PAUSE = false; 
-function* greenTexG(ck) { if (GREEN_WORKER && ck && GREEN_STYLE && mapwOn() && !(BOOT_JOB && BOOT_ASYNC && !BOOT_ASYNC.green))  { const r = yield* greenTexW(); if (r) return r; } return yield* greenTexG0(ck); } 
+function* greenTexG(ck) { if (GREEN_MAPS && ck) { const r = yield* grMap(); if (r) return r; }  if (GREEN_WORKER && ck && GREEN_STYLE && mapwOn() && !(BOOT_JOB && BOOT_ASYNC && !BOOT_ASYNC.green))  { const r = yield* greenTexW(); if (r) return r; } return yield* greenTexG0(ck); } 
 function* greenTexW() { 
   if (!(MAP_DIRECT && MAP_STRIPS && renderer.capabilities.isWebGL2)) return null; const fp = elPts(FRINGE, 128, 1.04); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [u, v] of fp) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
   const S = 1024, ppy = S / Math.max(u1 - u0, v1 - v0), W = Math.ceil((u1 - u0) * ppy), H = Math.ceil((v1 - v0) * ppy), mx = renderer.capabilities.maxTextureSize; if (!(W > 0 && H > 0 && W <= mx && H <= mx)) return null;
