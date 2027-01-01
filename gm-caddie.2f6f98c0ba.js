@@ -1,5 +1,5 @@
-'use strict'; 
-const VOICE = {
+//# allFunctionsCalledOnLoad
+'use strict'; const VOICE = {
   neil: {
     greet: ['Hey! Let\'s tee it up.'],
     lefty: ['Swinging lefty now!'], righty: ['Back to righty.'],

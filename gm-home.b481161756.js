@@ -1,5 +1,5 @@
-'use strict'; 
-const NINEUI = { pickHome: null, home: null, 
+//# allFunctionsCalledOnLoad
+'use strict'; const NINEUI = { pickHome: null, home: null, 
   draw(box, pick) { if (CSEL2 && box) { NINEUI.info(box, pick); return; } if (!NINES_PICK || !box) return; box.classList.toggle('nineOn', COURSES.some(c => NINE.has(c.id))); 
     box.querySelectorAll('.nineBtns').forEach(e => e.remove());
     box.querySelectorAll('.course').forEach(c => { const id = c.dataset.id; if (!NINE.has(id)) return; const v = NINE.get(id), sb = c.querySelector('small.csub'); if (sb) sb.innerHTML = NINE.sub(id, v).split(' · ').map(x => `<span>${x}</span>`).join('');

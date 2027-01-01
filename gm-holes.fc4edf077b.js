@@ -1,5 +1,5 @@
-'use strict'; 
-__SP.AUG_M = () => (/^#augusta(?:-hole-(\d+))?$/.exec(location.hash) || (OPEN_PICK === 'augusta' ? ['#augusta', undefined] : null)); 
+//# allFunctionsCalledOnLoad
+'use strict'; __SP.AUG_M = () => (/^#augusta(?:-hole-(\d+))?$/.exec(location.hash) || (OPEN_PICK === 'augusta' ? ['#augusta', undefined] : null)); 
 const HOLE_NAMES = false; 
 
 const HUNT_CARD = {"1":{"par":4,"hcp":7},"2":{"par":4,"hcp":5},"3":{"par":3,"hcp":2},"4":{"hcp":4},"5":{"par":5,"hcp":1},"6":{"hcp":6},"7":{"hcp":9},"8":{"hcp":8},"9":{"hcp":3}}; 

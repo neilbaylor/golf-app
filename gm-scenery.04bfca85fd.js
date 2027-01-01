@@ -1,5 +1,5 @@
-'use strict'; 
-function opinePlateGeo(ws, hs) { 
+//# allFunctionsCalledOnLoad
+'use strict'; function opinePlateGeo(ws, hs) { 
   const g = new THREE.SphereGeometry(1, ws, hs), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), n = 1 + .14 * Math.sin(a * 5 + .7) + .08 * Math.sin(a * 8 + 2.1), b = 1 + .26 * Math.sin(x * 4.3 + z * 3.1 + 1); p.setXYZ(i, x * n, y * (y > 0 ? b : .55), z * n); }
   g.computeVertexNormals(); return g; }

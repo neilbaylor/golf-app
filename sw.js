@@ -27,6 +27,7 @@ function keepLater(url) { /* OFFLINE_WHOLE: kept copy first, else the network, k
   const p = (async () => { const c = await caches.open(LATC), hit = await c.match(url, IV); if (hit) return hit; const A = new AbortController(), to = setTimeout(() => A.abort(), 180000); /* (a stuck download never blocks the next try) */ const r = await fetch(url, { signal: A.signal, cache: 'reload' /* LATER_WHOLE: from the server: the browser's own copy may be one cut short */ }); if (r.ok) await c.put(url, r.clone()); clearTimeout(to); return r; })();
   inflight.set(url, p); p.then(() => inflight.delete(url), () => inflight.delete(url)); return p.then(r => r.clone());
 }
+const kept = (r, k) => { try { const a = r.headers.get('etag'), b = k && k.headers.get('etag'); return !!a && a === b; } catch (e) { return false; } }; /* SW_LEAN (v4.19) */
 async function keepPage(r) { /* after a good page from the network: keep its scripts, then the page, then drop scripts nothing names */
   const text = await r.clone().text(), cdOpen = /\bvar CD_OPEN\s*=\s*true\b/.test(text), cdHid = n => !cdOpen && n.startsWith('countydown.'), want = [...new Set(text.match(NAMES) || [])].filter(n => !cdHid(n)); /* (Course 6's data while it's hidden, i.e. the page does not say var CD_OPEN = true: not fetched ahead, and old copies go below) */
   for (const n of want) { /* SW_WHOLE (v2.90): every script the page names, the tour, OslerBrook, Palisade and the practice hole too (they were skipped: missing with no signal after a first visit) */ const res = await keepFirst(new URL('/' + n, self.location.origin).href); if (!res.ok) return; }
@@ -43,9 +44,10 @@ self.addEventListener('fetch', e => {
   const q = e.request; if (q.method !== 'GET') return; const u = new URL(q.url);
   if (u.origin === self.location.origin) {
     if (q.mode === 'navigate' || u.pathname === '/' || u.pathname === '/index.html') {
-      e.respondWith((async () => { const hit = await caches.match('/', IV); if (FAST_OFF && hit && self.navigator && self.navigator.onLine === false) return hit; /* FAST_OFF: known offline: the kept page at once */
+      e.respondWith((async () => { const off = !!(FAST_OFF && self.navigator && self.navigator.onLine === false), hitP = caches.match('/', IV).catch(() => undefined); if (off) { const h = await hitP; if (h) return h; } /* FAST_OFF: known offline: the kept page at once */ /* SW_LEAN: else the network at once, beside the look-up of the kept page */
         let fq = q; if (SW_FRESH) { try { fq = new Request(q, { cache: 'no-cache' }); } catch (er) {} } /* SW_FRESH */
-        const net = fetch(fq).then(r => { if (r.ok) e.waitUntil(keepPage(r.clone()).catch(() => {})); return r; });
+        const net = fetch(fq).then(async r => { if (!r.ok || kept(r, await hitP)) return r; /* SW_LEAN: the very page kept here (only ever kept once everything it names was here): nothing to keep, and its body goes straight through */ e.waitUntil(keepPage(r.clone()).catch(() => {})); return r; }); net.catch(() => {});
+        const hit = await hitP;
         if (!FAST_OFF || !hit) { try { return await net; } catch (er) { if (hit) return hit; throw er; } }
         return await new Promise(res => { let done = false; const t = setTimeout(() => { if (!done) { done = true; res(hit); } }, FAST_OFF.ms); net.then(r => { if (!done) { done = true; clearTimeout(t); res(r); } }, () => { if (!done) { done = true; clearTimeout(t); res(hit); } }); }); })()); /* network first: the cached page only when it fails, or (FAST_OFF) when the network hasn't answered in FAST_OFF.ms (the new page is still kept when it arrives, for next time) */
       return; }

@@ -1,5 +1,5 @@
-'use strict'; 
-__SP.PHYS = () => ((() => {
+//# allFunctionsCalledOnLoad
+'use strict'; __SP.PHYS = () => ((() => {
   const YD = .9144, M = .04593, R = .021335, AREA = Math.PI * R * R, RHO = 1.2, GR = 9.81, K = .5 * RHO * AREA / M;
   const RPM = 2 * Math.PI / 60;
   const LIE = {

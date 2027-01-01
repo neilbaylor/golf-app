@@ -1,5 +1,5 @@
-'use strict'; 
-const PREWARM_CALM = true; 
+//# allFunctionsCalledOnLoad
+'use strict'; const PREWARM_CALM = true; 
 
 
 const BUILD_ADAPT = { k: .5 }; 

@@ -1,5 +1,5 @@
+//# allFunctionsCalledOnLoad
 'use strict'; 
-
 __SP.TURF = () => ((() => {
   const tex = (draw) => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; draw(c.getContext('2d')); return new THREE.CanvasTexture(c); };
   const scarTex = tex(g => { g.beginPath(); g.ellipse(32, 64, 26, 58, 0, 0, 7); g.fillStyle = '#1d2a1a'; g.fill(); g.beginPath(); g.ellipse(32, 64, 21, 52, 0, 0, 7); g.fillStyle = '#7a5332'; g.fill();

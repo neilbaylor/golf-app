@@ -54,6 +54,14 @@ def hk_sig():
         if j.get('src') == hk_src(): return json.dumps(dict(j['sig'], **({'*': j['all']} if j.get('all') else {})), separators=(',', ':'), sort_keys=True) # SIG_ALL (v2.80): '*': every hole's fingerprints, { kind: { course: six characters a hole } }
     print('HOLE_SIG: the sources changed since tools/hk_sig.json: node tools/hk_sig.js, then build again (without it devices work the opening holes out again after this release)'); return 'null'
 
+COMPILE_HINT = ('three', 'game', 'gm-flags', 'gm-holes', 'gm-cdat', 'gm-course', 'gm-scenery', 'gm-caddie', 'gm-swing', 'gm-shot', 'gm-loop', 'gm-home') # COMPILE_HINT (v4.19): Chrome compiles these files' functions off the page's thread, while they download. () = as before
+def hint(name, data):
+    """the hint as the file's first line; the game's files keep their line count ('use strict' moves to the front of the second line)"""
+    if name not in COMPILE_HINT: return data
+    if name == 'three': return b"//# allFunctionsCalledOnLoad\n" + data
+    a, b = data.split(b'\n', 1); assert a.strip() == b"'use strict';", (name, a[:40])
+    return b"//# allFunctionsCalledOnLoad\n'use strict'; " + b
+
 def three_cut():
     """THREE_CUT (v4.18): every Three.js part the game names must be in the cut-down src/js/three.js"""
     p = os.path.join(ROOT, 'tools', 'three', 'parts.json')
@@ -71,7 +79,7 @@ def build(check=False):
     out = {}; smap = {}; dats = {}; lj = os.path.join(ROOT, 'tools', 'later.json')
     for fn in sorted(os.listdir(os.path.join(SRC, 'js'))):
         if not fn.endswith('.js'): continue
-        name = fn[:-3]; raw = open(os.path.join(SRC, 'js', fn), 'rb').read(); data = slim(fn, raw)
+        name = fn[:-3]; raw = open(os.path.join(SRC, 'js', fn), 'rb').read(); data = hint(name, slim(fn, raw))
         if LATER_DATA and name in LATER: data, dat = later(name, data); lk = f'{name}-later'; dats[lk] = (hashlib.sha256(dat).hexdigest()[:10], dat); page = page.replace(f'%%{lk}%%', f'{lk}.{dats[lk][0]}.dat')
         h = hashlib.sha256(data).hexdigest()[:10]; out[f'{name}.{h}.js'] = data; smap[f'{name}.{h}.js'] = {'src': f'src/js/{fn}', 'same_lines': True, 'slimmed': data != raw, 'bytes_src': len(raw), 'bytes': len(data)}
         page = page.replace(f'%%{name}%%', f'{name}.{h}.js')

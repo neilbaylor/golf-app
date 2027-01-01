@@ -1,5 +1,5 @@
-'use strict'; 
-function updateHUD() { if (!HUD_FAST2 || (CADDIE_FAST2 && HUD_HOLD)) return updateHUD0(); try { HUDW = 1; return updateHUD0(); } finally { HUDW = null; } } 
+//# allFunctionsCalledOnLoad
+'use strict'; function updateHUD() { if (!HUD_FAST2 || (CADDIE_FAST2 && HUD_HOLD)) return updateHUD0(); try { HUDW = 1; return updateHUD0(); } finally { HUDW = null; } } 
 function updateHUD0() { if (CADDIE_FAST2 && HUD_HOLD) return; if (hudDefer('hud')) return; HUDQ.hud = false; HUDQ.n.real++; if (HUDQ.ui && !HUDQ.run) hudFlush('now'); 
   if (HUD_PAR) hudPar();  if (HUDW === 1) { const d = $('#dist'), l = $('#lie'); HUDW = d && l ? { d, dw: d.clientWidth, l, lw: l.clientWidth } : null; } 
   if (G.view !== 'flight') { setDist(hudDist(), _bic); $('#distNum').classList.remove('live'); setDistLbl(G.mode === 'putt' ? 'Feet · Putter' : `Yards · ${club().name}`, HUD_LATER); const dm = $('#distMode'), mt = G.mode === 'full' || (G.mode === 'putt' && (!MODE_ON_DIAL || (PUTT_TAB_OFF && G.lie === 'green'))) ? '' : MODES[G.mode].name;   dm.hidden = !mt; app.classList.toggle('hasMode', !!mt && !MODE_ON_DIAL);  if (dm.textContent !== mt) dm.textContent = mt; }
