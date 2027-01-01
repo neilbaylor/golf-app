@@ -3702,7 +3702,7 @@ function* pcSwapG(k, t, dead) {
   } catch (e) { if (gl.isContextLost() || GLR.lost) return; if (e && e.message === 'gone') return; PCF.off = true; PCF.log.push(k + ' not put in: ' + (e && e.message)); } finally { if (ct && !ok) try { gl.deleteTexture(ct); } catch (e) {} } }
 const AKP = { ext: undefined }; 
 const akExt = () => { if (AKP.ext === undefined) { AKP.ext = null; try { const gl = renderer.getContext(), e = renderer.capabilities.isWebGL2 && gl.getExtension('WEBGL_compressed_texture_astc'); if (e && (!e.getSupportedProfiles || e.getSupportedProfiles().includes('ldr'))) AKP.ext = e; } catch (e) {} } return AKP.ext; };
-const GREENS_EARLY = GREEN_MAPS && /[?&]filesearly\b/.test(location.search); 
+const GREENS_EARLY = GREEN_MAPS && !!window.__filesE; 
 const grTrust = v => { try { const o = JSON.parse(localStorage.getItem('tp_greens_ok') || 'null'), n = o && o.ua === mrUA() ? o.n | 0 : 0; if (!GREENS_EARLY) return false; if (v === undefined) return n >= 3; localStorage.setItem('tp_greens_ok', JSON.stringify({ ua: mrUA(), n: v ? Math.min(9, n + 1) : 0 })); } catch (e) {} return false; }; 
 const GRD = { early: 0, off: false, used: 0, late: 0, painted: 0, looked: 0, ms: 0, log: [] }, grHas = (cid, n) => GREEN_MAPS && !GRD.off && mrHas(cid + 'g', n); 
 function* grMap() { 
