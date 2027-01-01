@@ -417,12 +417,12 @@ const inkFor = (mat, inst) => inst && mat === inkMat ? inkMatI : mat;
 
 const HOME_FPS = 30;
 const HOME_NO_BLANK = { on: true, d: false, n: 0 }; 
-const FLICK_FIX = /[?&]noflickfix\b/.test(location.search) ? null : { d: false, q: false, n: 0, L: [] }; 
+const FLICK_FIX = { d: false, q: false, n: 0, L: [] }; 
 function flkCheck() { const F = FLICK_FIX; F.q = false; if (!F.d) return; F.d = false; try { if (MENU.on || BOOT.on || BOOT_HOLD || INTRO.on || !G.view) return; 
     if (SWING_DRAWS && SWING_DRAWS.sky && scene.background) skyLast(); const bg = scene.background; if (bg && bg.isTexture && skyHidden()) scene.background = null;
     try { renderer.clear(); renderer.render(scene, camera); SKYL.on = false; grainDraw(); } finally { scene.background = bg; SKYL.on = false; }
     F.d = false; F.n++; if (F.L.length < 12) F.L.push([Math.round(performance.now()), G.view]); } catch (e) {} }
-const cvTouched = () => { HOME_NO_BLANK.d = true; const F = FLICK_FIX; if (F) { F.d = true; if (!F.q) { F.q = true; Promise.resolve().then(flkCheck); } } };
+const cvTouched = () => { HOME_NO_BLANK.d = true; const F = FLICK_FIX; F.d = true; if (!F.q) { F.q = true; Promise.resolve().then(flkCheck); } };
 const hfpsOK = now => { if (!HOME_FPS) return true; const B = HOME_NO_BLANK, due = now - hfpsOK.t >= 1000 / HOME_FPS - 2; if (!due && !(B.on && B.d)) return false; if (!due) B.n++; B.d = false; hfpsOK.t = now; return true; };
 __SP.$a72d3ddb = () => { hfpsOK.t = -1e9;
 }; 
@@ -771,7 +771,7 @@ __SP.$8cf92e82 = () => { BMARK('game script');
 const TILE_WORKER = true;
 const TILE_SYNC_HERE = true; 
 const TILE_NOSPIN = true; 
-const TILE_KEEP = !/[?&]notilekeep\b/.test(location.search) && typeof indexedDB !== 'undefined'; 
+const TILE_KEEP = typeof indexedDB !== 'undefined'; 
 const TLK = { used: [], made: [], saved: [], why: '', at: 0 };
 const tileSig = k => hkHash('t1|' + String(rng) + String(k === 'fescue' ? fescueDraw : needleDraw) + '|' + !!FESCUE_THICK + '|' + navigator.userAgent), tileSum = px => { const u = new Uint32Array(px.buffer, px.byteOffset, px.length >> 2); let a = 1, b = 0; for (let i = 0; i < u.length; i++) { a = (a + u[i]) >>> 0; b = (b + a) >>> 0; } return a + '.' + b; };
 function tileKept(k, S) { 
@@ -1049,11 +1049,11 @@ class TexRec extends RecCtx {
   fillText(t, x, y, mw) { this.txt(75, t, x, y, mw); } strokeText(t, x, y, mw) { this.txt(76, t, x, y, mw); }
   drawImage(im, a, b, c, d) { const L = arguments.length; if (L !== 3 && L !== 5) { this.fail('drawImage ' + L); return; } const k = this.job.img(im); if (k == null) { this.fail('picture'); return; } if (this.im < 0) this.im = this.n.length; if (L === 3) this.n.push(78, k, a, b); else this.n.push(77, k, a, b, c, d); } }
 const MAP_LANES = (() => { try { const q = /[?&]lanes=([1-4])\b/.exec(location.search);  if (q) return +q[1];  const n = navigator.hardwareConcurrency || 2; return n >= 8 ? 4  : n >= 4 ? 2 : 1; } catch (e) { return 1; } })(); 
-const LANE_AWARE = !/[?&]nolaneaware\b/.test(location.search) ? { ms: 120 } : null; 
+const LANE_AWARE = { ms: 120 }; 
 const PJL = { k: '', L: [] }; 
 const MWL = { L: [], tm: 0, n: 0 }; 
 function mapwLane(sm) { 
-  if (MAP_LANES < 2 || !BOOT_HOLD || !MAPW.ok()) return MAPW; while (MWL.L.length < MAP_LANES - 1) { const l = __SP.MAPW(MAPW.st); MWL.L.push(l); (MWL.L0 || (MWL.L0 = [])).push(l);  } let b = MAPW, bn = MAPW.busy; if (BOOT_WIDE) try { for (const S of [NEEDLES, FESCUE_TILE]) if (S && S.st === 0) bn++; } catch (e) {}  let mu = false; if (LANE_AWARE) { MAPW.ask(); mu = MAPW.mute || (sm && MAPW.la.out > 0 && performance.now() - MAPW.la.out > LANE_AWARE.ms);  try { if (mu && !sm) for (const S of [NEEDLES, FESCUE_TILE]) if (S && S.st === 0) mu = false; } catch (e) {} if (mu) bn += 1e3; }  for (const l of MWL.L) { if (LANE_AWARE && !l.bad) l.ask(); const lb = l.busy + (LANE_AWARE && l.mute ? 1e3 : 0); if (lb < bn && !l.bad && l.ok()) { b = l; bn = lb; } } if (mu && b !== MAPW) MWL.av = (MWL.av || 0) + 1;  if (b !== MAPW) MWL.n++;
+  if (MAP_LANES < 2 || !BOOT_HOLD || !MAPW.ok()) return MAPW; while (MWL.L.length < MAP_LANES - 1) { const l = __SP.MAPW(MAPW.st); MWL.L.push(l); (MWL.L0 || (MWL.L0 = [])).push(l);  } let b = MAPW, bn = MAPW.busy; if (BOOT_WIDE) try { for (const S of [NEEDLES, FESCUE_TILE]) if (S && S.st === 0) bn++; } catch (e) {}  let mu = false; { MAPW.ask(); mu = MAPW.mute || (sm && MAPW.la.out > 0 && performance.now() - MAPW.la.out > LANE_AWARE.ms);  try { if (mu && !sm) for (const S of [NEEDLES, FESCUE_TILE]) if (S && S.st === 0) mu = false; } catch (e) {} if (mu) bn += 1e3; }  for (const l of MWL.L) { if (!l.bad) l.ask(); const lb = l.busy + (l.mute ? 1e3 : 0); if (lb < bn && !l.bad && l.ok()) { b = l; bn = lb; } } if (mu && b !== MAPW) MWL.av = (MWL.av || 0) + 1;  if (b !== MAPW) MWL.n++;
   if (!MWL.tm) { const go = () => { if (BOOT_HOLD || MWL.L.some(l => l.busy)) { MWL.tm = setTimeout(go, 3000); return; } MWL.tm = 0; for (const l of MWL.L) l.end(); MWL.L = []; }; MWL.tm = setTimeout(go, 3000); } return b; }
 __SP.MAPW = S0 => ((() => {  
   let w = null, bad = !MAP_WORKER, seq = 0, gen = 0, IMK = new WeakMap(); const jobs = new Map(), IMW = new Map(); let imk = 0; 
@@ -1067,7 +1067,7 @@ __SP.MAPW = S0 => ((() => {
       const me = w; w.onmessage = e => { if (MAPW_LIVE && w !== me) return; seen = fgNow(); const d = e.data; if (d && d.t === 'pong') { heard(d); return; }  if (d && d.t === 'prog') return;  if (d && d.t === 'tile') { tileGot(d); return; }  if (d && d.t === 'fontok') { twFontAns(d); return; } if (d && d.terr !== undefined) { const j = jobs.get(d.id); if (j) { jobs.delete(d.id); j.terr = d.terr; j.state = 2; if (j.cb) try { j.cb(); } catch (er) {} } return; }  const j = jobs.get(d.id); if (d.err) { if (MAPW_LIVE) { restart('error: ' + d.err); return; } if (j) j.state = 2; fail(d.err); return; } if (!j) return; jobs.delete(d.id); j.buf = d.buf; j.bm = d.bm || null; j.mini = d.mini || null; j.key = d.key || null; j.pk = d.pk || null; if (d.ms) { ST.store = d.ms; if ((d.ms.put && d.ms.put !== me.__put) || (KEEPV.cur.mp0 < 0 && d.ms.had >= 0)) { if (KEEPV.cur.mp0 < 0 && d.ms.had >= 0) KEEPV.cur.mp0 = d.ms.had; KEEPV.cur.mp += (d.ms.put || 0) - (me.__put || 0); me.__put = d.ms.put || 0; KEEPV.save(); }  if (STORE_RACE && d.ms.pm && d.ms.pm !== ST.pm) { ST.pm = d.ms.pm; try { localStorage.setItem('tp_mapc_pm', String(d.ms.pm)); } catch (er) {} } } j.state = 1; if (j.cb) try { j.cb(); } catch (er) {}  ST.fails = 0; { const tn = performance.now(), pe = [j.lab || '', j.tw ? 'texture' : j.pv ? 'floor' : 'map', j.t0, j.ts || j.t0, tn]; if (PJL.L.length >= 80) PJL.L.shift(); PJL.L.push(pe); if (tn - j.t0 > (ST.wmax || 0)) ST.wmaxJ = pe; }  ST.wmax = Math.max(ST.wmax || 0, performance.now() - j.t0);  if (d.hit) ST.hit = (ST.hit || 0) + 1; if (d.hit === 2) ST.phit = (ST.phit || 0) + 1; };  
       w.onerror = e => { if (MAPW_LIVE && w !== me) return; if (MAPW_LIVE) restart('error ' + (e && e.message)); else fail('error ' + (e && e.message)); }; } catch (e) { bad = true; w = null; ST.off = e === 0 ? 'not supported here' : 'no start: ' + String(e && e.message || e).slice(0, 50); } LA.out = 0; LA.mute = false; ask(true);  return w; } 
   const LA = { out: 0, mute: false, log: [], n: 0 }; 
-  function ask(first) { if (!LANE_AWARE || !w || LA.out || (!first && jobs.size) || !(BOOT_HOLD || first)) return; const me = w, n = ++LA.n, t0 = LA.out = performance.now(); try { w.postMessage({ t: 'ping', n, tr: BOOT_LINE ? 1 : 0 }); } catch (e) { LA.out = 0; return; } setTimeout(() => setTimeout(() => { if (LA.out === t0 && w === me) LA.mute = true; }, 0), LANE_AWARE.ms); } 
+  function ask(first) { if (!w || LA.out || (!first && jobs.size) || !(BOOT_HOLD || first)) return; const me = w, n = ++LA.n, t0 = LA.out = performance.now(); try { w.postMessage({ t: 'ping', n, tr: BOOT_LINE ? 1 : 0 }); } catch (e) { LA.out = 0; return; } setTimeout(() => setTimeout(() => { if (LA.out === t0 && w === me) LA.mute = true; }, 0), LANE_AWARE.ms); } 
   function heard(d) { const t = performance.now(); if (d.n !== LA.n) return; if (LA.log.length < 6 || t - LA.out > 200) LA.log.push({ at: LA.out, ms: t - LA.out, tr: d.tr }); LA.out = 0; LA.mute = false; }
   function open(W, H) { const wk = get(); if (!wk) return null; const id = ++seq;
     const j = { id, state: 0, buf: null, pending: 0, ended: false, wk, gen, t0: performance.now(), lab: PJL.k }; 
@@ -1692,9 +1692,9 @@ const GMATS = [];
 const TINT = { cid: null, cur: null, fk: 1, lk: null, apply(cid) { this.cid = cid; const t = COURSE_TINT && COURSE_TINT[cid]; SKY.draw(artSky(cid, t ? t.sky : ['#8fc6ec', '#c9e2ef', '#ece9dc', '#f7eedb'])); artApply(cid);  if (scene.fog) scene.fog.color.set(HOME_LOOK && HLOOK.on ? HOME_LOOK.fog : t ? t.fog : 0xece9dc); 
   this.cur = new THREE.Vector3(...(t ? t.g : [1, 1, 1])); { const Lt = t && t.light; hemiL.color.set(Lt ? Lt.hemi : 0xfff3dc); hemiL.groundColor.set(Lt ? Lt.ground : 0x4f7d35); hemiL.intensity = Lt ? Lt.hi : .55; sun.color.set(Lt ? Lt.sun : 0xffe4b8); sun.intensity = Lt ? Lt.si : 1; if (LOOK_COURSE) { const P = Lt && Lt.pos || [-55, 110, -60]; sun.position.set(P[0], P[1], P[2]); this.fk = t && t.fk || 1; this.lk = [t && t.gx || [1, 1, 0], t && t.grm || [1, 1, 1], t && t.smul || [1, 1, 1], t && t.gall || [1, 1, 1]]; } }   for (const m of GMATS) { m.uniforms.gmul.value.copy(m.userData.gmulOwn || this.cur); if (LOOK_COURSE) lookU(m); if (m.uniforms.artW) { m.uniforms.artW.value = ARTU.w; m.uniforms.artS.value = ARTU.s; } } } }; 
 function lookU(m) { const L = TINT.lk; if (!L || !m.uniforms.gx) return; m.uniforms.gx.value.set(...L[0]); m.uniforms.grm.value.set(...L[1]); m.uniforms.smul.value.set(...L[2]); m.uniforms.gall.value.set(...L[3]); }  
-const GF = { fO: 'if(gx!=vec3(1.0,1.0,0.0)||smul!=vec3(1.0)||gall!=vec3(1.0)){', fN: 'if(gmode>1.5){', tO: 'if(gmul!=vec3(1.0)){', tN: 'if(gmode>0.5){' }; 
+const GF = { fN: 'if(gmode>1.5){', tN: 'if(gmode>0.5){' }; 
 function gfMode(U) { const ne = (v, a, b, c) => Math.fround(v.x) !== a || Math.fround(v.y) !== b || Math.fround(v.z) !== c; return { get value() { return U.gx && (ne(U.gx.value, 1, 1, 0) || ne(U.smul.value, 1, 1, 1) || ne(U.gall.value, 1, 1, 1)) ? 2 : ne(U.gmul.value, 1, 1, 1) ? 1 : 0; } }; } 
-const LOOK_FS = 'if(gx!=vec3(1.0,1.0,0.0)||smul!=vec3(1.0)||gall!=vec3(1.0)){ float gw=smoothstep(0.02,0.12,c.g-max(c.r,c.b)); float sl=dot(c,vec3(0.299,0.587,0.114)); float sw=(1.0-gw)*smoothstep(0.6,0.74,sl)*smoothstep(0.04,0.1,c.r-c.b); vec3 a=c*gmul; float l=dot(a,vec3(0.299,0.587,0.114)); a=mix(vec3(l),a,gx.x)*gx.y; a=mix(a,a*grm,gx.z*smoothstep(0.56,0.4,l)); c=mix(c,a,gw); c=mix(c,c*smul,sw); c*=gall; } else '; 
+const LOOK_FS = 'if(gmode>1.5){ float gw=smoothstep(0.02,0.12,c.g-max(c.r,c.b)); float sl=dot(c,vec3(0.299,0.587,0.114)); float sw=(1.0-gw)*smoothstep(0.6,0.74,sl)*smoothstep(0.04,0.1,c.r-c.b); vec3 a=c*gmul; float l=dot(a,vec3(0.299,0.587,0.114)); a=mix(vec3(l),a,gx.x)*gx.y; a=mix(a,a*grm,gx.z*smoothstep(0.56,0.4,l)); c=mix(c,a,gw); c=mix(c,c*smul,sw); c*=gall; } else '; 
 function groundMat(map, scale, cut) { 
   const m = new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { gmul: { value: new THREE.Vector3(1, 1, 1) }, morph: { value: 1 }, map: { value: null }, detail: { value: null }, uvScale: { value: new THREE.Vector2(1, 1) }, gmap: { value: null }, gbox: { value: new THREE.Vector4(0, 0, 0, 0) } }, LOOK_COURSE ? { gx: { value: new THREE.Vector3(1, 1, 0) }, grm: { value: new THREE.Vector3(1, 1, 1) }, smul: { value: new THREE.Vector3(1, 1, 1) }, gall: { value: new THREE.Vector3(1, 1, 1) } } : {}, ART ? { artW: { value: ARTU.w }, artS: { value: ARTU.s } } : {}, cut ? { gcut: { value: new THREE.Vector4(0, 0, 0, 0) } } : {}]),
@@ -1703,13 +1703,13 @@ function groundMat(map, scale, cut) {
       void main(){ vUv=uv*uvScale; vec3 p0=position; ${GROUND_BATCH ? GB_VS[1] : 'if(morph<0.9999) p0.z=mix(hc,position.z,morph);'} vec4 wp=modelMatrix*vec4(p0,1.0);${cut ? ' if(gcut.z>0.0&&abs(wp.x-gcut.x)<gcut.z&&abs(wp.z-gcut.y)<gcut.w) wp.y-=' + (AUGD && AUGD.GFC ? AUGD.GFC.drop : CD_FINE.drop).toFixed(2) + ';' : ''} vW=wp.xz; vec4 mvPosition=viewMatrix*wp; vD=-mvPosition.z; gl_Position=projectionMatrix*mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D map; uniform sampler2D detail; uniform sampler2D gmap; uniform vec4 gbox; uniform vec3 gmul; ${TINT_FAST ? 'uniform float gmode; ' : ''}${LOOK_COURSE ? 'uniform vec3 gx; uniform vec3 grm; uniform vec3 smul; uniform vec3 gall; ' : ''}${ART ? 'uniform vec4 artW; uniform vec3 artS; ' : ''}varying vec2 vUv; varying vec2 vW; varying float vD;
+    fragmentShader: `uniform sampler2D map; uniform sampler2D detail; uniform sampler2D gmap; uniform vec4 gbox; uniform vec3 gmul; uniform float gmode; ${LOOK_COURSE ? 'uniform vec3 gx; uniform vec3 grm; uniform vec3 smul; uniform vec3 gall; ' : ''}${ART ? 'uniform vec4 artW; uniform vec3 artS; ' : ''}varying vec2 vUv; varying vec2 vW; varying float vD;
       #include <fog_pars_fragment>
-      void main(){ vec3 c; float ga=0.0; if(gbox.z>0.0){ vec2 gq=(vW-gbox.xy)/gbox.zw; if(gq.x>0.0&&gq.x<1.0&&gq.y>0.0&&gq.y<1.0){ vec4 gt=texture2D(gmap,vec2(gq.x,1.0-gq.y)); c=gt.rgb; ga=gt.a; } } if(ga<0.995){ vec3 m0=texture2D(map,vUv).rgb; c=ga>0.0?mix(m0,c,ga):m0; } float k=smoothstep(70.0,4.0,vD); ${ART ? ART_FS0 : ''}if(k>0.002){ float d=texture2D(detail,vW*0.42).r; c*=mix(1.0,0.66+0.38*d,k); } ${LOOK_COURSE ? (TINT_FAST ? LOOK_FS.replace(GF.fO, GF.fN) : LOOK_FS) : ''}${TINT_FAST ? GF.tN : GF.tO} float gw=smoothstep(0.02,0.12,c.g-max(c.r,c.b)); c=mix(c,c*gmul,gw); } ${ART ? ART_FS1 : ''}gl_FragColor=vec4(c,1.0);
+      void main(){ vec3 c; float ga=0.0; if(gbox.z>0.0){ vec2 gq=(vW-gbox.xy)/gbox.zw; if(gq.x>0.0&&gq.x<1.0&&gq.y>0.0&&gq.y<1.0){ vec4 gt=texture2D(gmap,vec2(gq.x,1.0-gq.y)); c=gt.rgb; ga=gt.a; } } if(ga<0.995){ vec3 m0=texture2D(map,vUv).rgb; c=ga>0.0?mix(m0,c,ga):m0; } float k=smoothstep(70.0,4.0,vD); ${ART ? ART_FS0 : ''}if(k>0.002){ float d=texture2D(detail,vW*0.42).r; c*=mix(1.0,0.66+0.38*d,k); } ${LOOK_COURSE ? LOOK_FS : ''}${GF.tN} float gw=smoothstep(0.02,0.12,c.g-max(c.r,c.b)); c=mix(c,c*gmul,gw); } ${ART ? ART_FS1 : ''}gl_FragColor=vec4(c,1.0);
       #include <fog_fragment>
       }`, fog: true
   });
-  if (TINT_FAST) m.uniforms.gmode = gfMode(m.uniforms); 
+  m.uniforms.gmode = gfMode(m.uniforms); 
   GMATS.push(m); if (MEM_LEAK) m.addEventListener('dispose', gmatGone);  if (COURSE_TINT && TINT.cur) m.uniforms.gmul.value.copy(TINT.cur); if (LOOK_COURSE) lookU(m); m.uniforms.map.value = map; m.uniforms.detail.value = DETAIL; m.uniforms.uvScale.value.set(scale, scale); if (scale === 1 && GREENTEX) { m.uniforms.gmap.value = GREENTEX.tex; m.uniforms.gbox.value.copy(GREENTEX.box); } return m;
 }
 

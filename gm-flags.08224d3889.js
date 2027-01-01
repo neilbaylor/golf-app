@@ -1,16 +1,16 @@
 //# allFunctionsCalledOnLoad
-'use strict'; const GRAIN_IN = !/[?&]nograinin\b/.test(location.search) ? (() => { 
+'use strict'; const GRAIN_IN = (() => { 
   const P = THREE.Material.prototype, base = P.onBeforeCompile, W = new WeakMap() , G0 = { on: true, u: { value: null }, wu: { value: null }, k: { value: new THREE.Vector2(1, 1) }, n: 0, skip: 0 };
   const src = (mat, sh) => { try { if (!sh || typeof sh.fragmentShader !== 'string' || !sh.uniforms || mat.isMeshDepthMaterial || mat.isMeshDistanceMaterial) return; const off = mat.blending === THREE.MultiplyBlending || mat.colorWrite === false; sh.uniforms.tpGrain = off ? G0.wu : G0.u; sh.uniforms.tpGrainK = G0.k; const f = sh.fragmentShader; if (f.indexOf('tpGrainK') >= 0) return; const a = f.search(/void\s+main\s*\(/), b = f.lastIndexOf('}'); if (a < 0 || b < a) { G0.skip++; return; } sh.fragmentShader = f.slice(0, a) + 'uniform sampler2D tpGrain; uniform vec2 tpGrainK;\n' + f.slice(a, b) + '\ngl_FragColor.rgb = clamp(gl_FragColor.rgb, 0., 1.) * texture2D(tpGrain, gl_FragCoord.xy * tpGrainK).rgb; /* (clamped first, as the canvas clamps a colour before the pass multiplies it) */\n' + f.slice(b); G0.n++; } catch (e) { G0.skip++; } };
   const wrap = u => { let w = W.get(u); if (!w) { w = function (sh, r) { if (u !== base) u.call(this, sh, r); src(this, sh); }; w.toString = () => u.toString(); w.__u = u; W.set(u, w); } return w; };
   Object.defineProperty(P, 'onBeforeCompile', { configurable: true, get() { return wrap(Object.prototype.hasOwnProperty.call(this, '_obc') && typeof this._obc === 'function' ? this._obc : base); }, set(f) { Object.defineProperty(this, '_obc', { value: f && f.__u ? f.__u : f, writable: true, configurable: true, enumerable: false }); } });
-  return G0; })() : null;
+  return G0; })();
 const PROBE_OFF = !/[?&]nolightlean\b/.test(location.search) ? (() => { 
   const C = THREE.ShaderChunk; let n = 0; for (const [k, L] of [['lights_fragment_begin', ['irradiance += getLightProbeIrradiance( lightProbe, geometry );']], ['lights_lambert_vertex', ['vIndirectFront += getLightProbeIrradiance( lightProbe, geometry );', 'vIndirectBack += getLightProbeIrradiance( lightProbe, backGeometry );']]]) for (const l of L) if (typeof C[k] === 'string' && C[k].includes(l)) { C[k] = C[k].replace(l, ''); n++; } return n; })() : 0;
 const GB_JOIN = !/[?&]nogbjoin\b/.test(location.search); 
-const TINT_FAST = !/[?&]notintfast\b/.test(location.search); 
-const SHOT_WARM = /[?&]noshotwarm\b/.test(location.search) ? null : { n: 8 }; 
-const SWP_EARLY = !/[?&]noswpearly\b/.test(location.search); 
+
+const SHOT_WARM = { n: 8 }; 
+
 const SHADOW_PLAIN = true;  
 const CADDIE_FAST = true; 
 const CADDIE_FAST2 = true; 
@@ -229,7 +229,7 @@ const TUT_TEE_AIM = true;
 const TUT_OK_MATCH = true; 
 const TUT_HOST = true; 
 const TUT_CAM_HOLD = true; 
-const TUT_DIM_LEAN = !/[?&]tutdimall\b/.test(location.search); 
+
 const FADE_WARM = !/[?&]nofadewarm\b/.test(location.search); 
 const TUT_SPOT_EASE = { first: .6, rest: .35 }; 
 const TUT_DIP_HUD = true; 
@@ -296,9 +296,9 @@ const hkSig = () => HK.s || (HK.s = BUILD + '|' + Object.values(window.__splitN 
 const hkHash = t => { let a = 0x811c9dc5 | 0, b = 0x9747b28c | 0; for (let i = 0; i < t.length; i++) { a = Math.imul(a ^ t.charCodeAt(i), 16777619); b = Math.imul(b ^ t.charCodeAt(i), 0x5bd1e995); b ^= b >>> 15; } return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36); };
 const KEEPV = (() => { let p = null; try { p = JSON.parse(localStorage.getItem('tp_keep_v') || 'null'); } catch (e) {} let old = false; try { old = !!(localStorage.getItem('tp_tut_done') || localStorage.getItem('sg_course') || localStorage.getItem('tp_mapc_b')); } catch (e) {} const c = { b: '', t: Date.now(), n: (p && p.n || 0) + 1, hk0: -1, hk: 0, mp0: -1, mp: 0 }, save = () => { try { c.b = BUILD; if (c.hk0 < 0 && window.__hkS) c.hk0 = window.__hkS.filter(r => r && r[0] !== 'bush').length; localStorage.setItem('tp_keep_v', JSON.stringify(c)); } catch (e) {} };  setTimeout(save, 0); return { prev: p, cur: c, old, save, est: null, pers: null }; })(); 
 const HOLE_SIG = true; 
-const SIG_ALL = !/[?&]nosigall\b/.test(location.search); 
-const sigAllOf = (cid, n, k) => { const a = SIG_ALL && HOLE_SIG && window.__hks && window.__hks['*'], t = a && a[k] && a[k][cid], x = typeof t === 'string' && n >= 1 ? t.substr((n - 1) * 6, 6) : ''; return x.length === 6 && x !== '......' ? x : ''; }; 
-const sigAllN = k => { const a = SIG_ALL && HOLE_SIG && window.__hks && window.__hks['*'], t = a && a[k]; let c = 0; if (t) for (const id in t) for (let i = 0; i + 6 <= t[id].length; i += 6) if (t[id].substr(i, 6) !== '......') c++; return c; }; 
+
+const sigAllOf = (cid, n, k) => { const a = HOLE_SIG && window.__hks && window.__hks['*'], t = a && a[k] && a[k][cid], x = typeof t === 'string' && n >= 1 ? t.substr((n - 1) * 6, 6) : ''; return x.length === 6 && x !== '......' ? x : ''; }; 
+const sigAllN = k => { const a = HOLE_SIG && window.__hks && window.__hks['*'], t = a && a[k]; let c = 0; if (t) for (const id in t) for (let i = 0; i + 6 <= t[id].length; i += 6) if (t[id].substr(i, 6) !== '......') c++; return c; }; 
 const hkSigOf = (cid, n, k) => { const s = HOLE_SIG && window.__hks && window.__hks[cid + '-' + n]; if (!(s && s[k])) { const x = sigAllOf(cid, n, k); if (x) return 'r1.' + x; }  return s && s[k] ? 'r1.' + s[k] : hkSig(); }; 
 function hkGet(cid, n, k) { if (!HOLE_KEEP) return null; const r = window.__hk && window.__hk[cid]; return r && r.n === n && r.sig === hkSigOf(cid, n, 'h') ? r[k] || null : null; }
 function hkPut(cid, n, k, v, made) { 
@@ -345,10 +345,10 @@ function rdkIdle() { const K = RDK, go = () => { K.wt = 0; const w = K.w[0]; if 
     rdkDb(db => { if (!db) { K.wt = 0; K.w = []; return; } try { w.rec.sum = rdkSum(w.rec); const tx = db.transaction(['r'], 'readwrite'); tx.objectStore('r').put(w.rec, w.key); tx.oncomplete = () => { K.wt = 0; K.st.put++; K.st.by += w.by; next(); }; tx.onabort = tx.onerror = () => no('write refused (storage full?)'); } catch (x) { no('write failed'); } }); };
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 0); }
 function rdkWhy() { const S = RDK.st, r = Math.round; 
-  return `\nputt-read grids kept (READ_KEEP): ${S.hit} reused (${S.rel || 0} of them worked out under an EARLIER release) in ${r(S.hitMs)} ms (working them out took ${r(S.was)} ms here: ${r(S.was - S.hitMs)} ms saved), ${S.made} worked out in ${r(S.madeMs)} ms, ${S.off} didn't match, ${S.hk} opening holes' from the hole numbers · not reused: ${S.none} not on the device, ${S.old} ${sigAllN('r') ? "with another fingerprint (the hole's grid changed in a release, kept before v2.80, or another browser)" : 'from another release or browser'}, ${S.late} not back in time, ${S.bad} unreadable · written now: ${S.put} (${r(S.by / 1024)} KB)${RDK.w.length ? ', ' + RDK.w.length + ' waiting' : ''}${RDK.why ? ' · store: ' + RDK.why : ''} · signed ${sigAllN('r') ? 'per hole by the result (SIG_ALL: ' + sigAllN('r') + " holes' fingerprints in this release; ?nosigall = by the build)" : SIG_ALL ? 'by the build (this release has no per-hole fingerprints: tools/hk_sig.js was not run)' : 'by the build (?nosigall)'}${RDK.log.length ? '\n  each (ms of script): ' + RDK.log.join(' · ') : ''}`; }
-const MAP_READY_ALL = true; 
-const MAPS_OFF = false;  
-const MAP_READY = (() => { try { if (MAPS_OFF) { sessionStorage.removeItem('tp_maps'); sessionStorage.removeItem('tp_astc'); return false; } if (/[?&]nomaps\b/.test(location.search)) { sessionStorage.removeItem('tp_maps'); return false; } if (/[?&]maps\b/.test(location.search)) sessionStorage.setItem('tp_maps', '1'); return MAP_READY_ALL || sessionStorage.getItem('tp_maps') === '1'; } catch (e) { return MAP_READY_ALL; } })() ? { wait: 20000, boot: 2000, mb: 360 , home: true  } : null;   
+  return `\nputt-read grids kept (READ_KEEP): ${S.hit} reused (${S.rel || 0} of them worked out under an EARLIER release) in ${r(S.hitMs)} ms (working them out took ${r(S.was)} ms here: ${r(S.was - S.hitMs)} ms saved), ${S.made} worked out in ${r(S.madeMs)} ms, ${S.off} didn't match, ${S.hk} opening holes' from the hole numbers · not reused: ${S.none} not on the device, ${S.old} ${sigAllN('r') ? "with another fingerprint (the hole's grid changed in a release, kept before v2.80, or another browser)" : 'from another release or browser'}, ${S.late} not back in time, ${S.bad} unreadable · written now: ${S.put} (${r(S.by / 1024)} KB)${RDK.w.length ? ', ' + RDK.w.length + ' waiting' : ''}${RDK.why ? ' · store: ' + RDK.why : ''} · signed ${sigAllN('r') ? 'per hole by the result (SIG_ALL: ' + sigAllN('r') + " holes' fingerprints in this release)" : 'by the build (this release has no per-hole fingerprints: tools/hk_sig.js was not run)'}${RDK.log.length ? '\n  each (ms of script): ' + RDK.log.join(' · ') : ''}`; }
+
+ 
+const MAP_READY = (() => { try { if (/[?&]nomaps\b/.test(location.search)) return false; } catch (e) {} return true; })() ? { wait: 20000, boot: 2000, mb: 360 , home: true  } : null;   
 const SHAPES_OUT = !/[?&]nofreeshapes\b/.test(location.search) && !!window.caches; 
 const PIC_LIST = {"card:cdMtnT":[1,"86ee1a35e6"],"card:pvC{\"mass\":\"#22361f\",\"near\":\"#2b4528\",\"nearHi\":\"#3a5a33\",\"ink\":\"#141f12\",\"trunk\":\"#3e3128\",\"mid\":\"#3c5a3c\",\"midHi\":\"#4b6a48\",\"midInk\":\"rgba(34,49,30,.55)\",\"far\":\"#7d9886\",\"farHi\":\"#93ab98\",\"glow\":null,\"outer\":[0.34,0.44,0.32]}":[2,"baf12c4829"],"card:rivC":[3,"81e9a9a1f0"],"card:rivR9":[4,"cffa4f6e93"],"club":[5,"86deb073a0"],"critters":[6,"f96698b5a6"],"flag:augusta1":[7,"fead36af1b"],"flag:augusta10":[8,"9b9b9694b6"],"flag:countydown1":[9,"1977b67ec3"],"flag:countydown10":[10,"f6dd638777"],"flag:hunt1":[11,"658fcaeb95"],"flag:osler1":[12,"239e25a01c"],"flag:osler10":[13,"df55b2752d"],"flag:pinevalley1":[14,"7941ca65d1"],"flag:pinevalley10":[15,"2f49055d59"],"flag:riviera1":[16,"fd4668ffdf"],"flag:riviera10":[17,"0a9f09a2ff"],"flagb:augusta1":[18,"91decdcd3b"],"flagb:augusta10":[19,"d0cd5da4a2"],"flagb:countydown1":[20,"45a3acf66a"],"flagb:countydown10":[21,"352200a1bf"],"flagb:hunt1":[22,"4bfefe4b26"],"flagb:osler1":[23,"23dbc635a2"],"flagb:osler10":[24,"52b0350653"],"flagb:pinevalley1":[25,"cd1e842a87"],"flagb:pinevalley10":[26,"ae4e51c87a"],"flagb:riviera1":[27,"6bf22a7037"],"flagb:riviera10":[28,"1f5e608ccb"],"north:10":[29,"a35e4abc45"],"sign:augusta1":[30,"f796ade3d2"],"sign:augusta10":[31,"e80a2d229b"],"sign:countydown1":[32,"d1b72b7bbf"],"sign:countydown10":[33,"69bd8cdad3"],"sign:hunt1":[34,"f5a45dd12f"],"sign:osler1":[35,"9b8a593488"],"sign:osler10":[36,"1d12074c5b"],"sign:pinevalley1":[37,"845df10793"],"sign:pinevalley10":[38,"cb2f0b87ff"],"sign:riviera1":[39,"77db474e47"],"sign:riviera10":[40,"201e68c88a"]}; 
 const PIC_FILES = !/[?&]nopicfiles\b/.test(location.search) && !!MAP_READY; 
@@ -363,8 +363,8 @@ const DIAL_ZONE = true;
 const GHOST_WARM = true; 
 const TUFT_KEEP = { mb: 12, wait: 1500, check: /[?&]tuftcheck\b/.test(location.search) };  
 const FESC_WARM = true; 
-const CARD_KEEP = !/[?&]nocardkeep\b/.test(location.search) ? { mb: 80, px: 131072, wait: 400 } : null; 
-const CARD_BOOT = CARD_KEEP ? { late: true } : null;  
+const CARD_KEEP = { mb: 80, px: 131072, wait: 400 }; 
+const CARD_BOOT = { late: true };  
 const CARD_CPU = true; 
 const SLICE_FINE = { ms: 3 }; 
 const CD_BACK_SLICE = 200; 

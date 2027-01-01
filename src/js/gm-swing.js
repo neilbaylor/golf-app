@@ -1095,7 +1095,7 @@ function launch(sw) {
   if (SOUND) SND.strike({ club: G.club, mode: G.mode, lie: G.lie, p: sw.p, q, tq, flub, wood: !!cl.wood, fire: tq === 'perfect' && !flub ? G.shot.dur / 1.15 : 0 }); /* SND_STRIKE: also runs for MP watchers (replays come through here). fire (SND_PERFECT): the flame trail's planned air time, wall clock (the flight plays 1.15x) */
 }
 async function shotWarm(frames) { /* SHOT_WARM (v3.60): see gm-flags */
-  caddieSync(); if (!SHOT_WARM || G.mode === 'putt' || G.view !== 'swing' || G.drop) return null;
+  caddieSync(); if (G.mode === 'putt' || G.view !== 'swing' || G.drop) return null;
   const t0 = performance.now(), g0 = { ...G }, b0 = { ...G.ball }, d0 = { ...G.dir }, cp = camera.position.clone(), cl = camLook.clone(), cf = camFollow.clone(), lf = lookFollow.clone(), bp = ball.position.clone(), cls = app.className, dM = $('#distMode').hidden, dN = $('#distNum').className, vis = new Map(), st = SND.strike; scene.traverse(o => vis.set(o, o.visible));
   let n = 0, err = null; SND.strike = () => {}; /* no sound: nobody has touched the page yet */
   try { launch({ p: pStar() * .9, ratio: TEMPO * 1.1, curveDeg: 3 }); for (; n < SHOT_WARM.n; n++) { await frames(1); const S = G.shot; if (S && S.phase === 'air') { if (n === 2) S.t = Math.max(S.t, .3); if (n === 5) S.t = Math.max(S.t, .6); } } } catch (e) { err = e; console.error(e); }

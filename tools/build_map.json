@@ -41,19 +41,19 @@
   "bytes_src": 382698,
   "bytes": 378575
  },
- "gm-course.66ed93ff9c.js": {
+ "gm-course.326be82fb7.js": {
   "src": "src/js/gm-course.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 528061,
-  "bytes": 375352
+  "bytes_src": 527595,
+  "bytes": 374890
  },
- "gm-flags.ecabc46d05.js": {
+ "gm-flags.08224d3889.js": {
   "src": "src/js/gm-flags.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 131624,
-  "bytes": 52352
+  "bytes_src": 130618,
+  "bytes": 51494
  },
  "gm-holes.736e298152.js": {
   "src": "src/js/gm-holes.js",
@@ -69,12 +69,12 @@
   "bytes_src": 202127,
   "bytes": 132255
  },
- "gm-loop.988f5f10c3.js": {
+ "gm-loop.bf742f997b.js": {
   "src": "src/js/gm-loop.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 212293,
-  "bytes": 127967
+  "bytes_src": 212145,
+  "bytes": 127819
  },
  "gm-mp.0c6acd2abd.js": {
   "src": "src/js/gm-mp.js",
@@ -83,19 +83,19 @@
   "bytes_src": 183814,
   "bytes": 121962
  },
- "gm-prof.05ce1af365.js": {
+ "gm-prof.a4270daf38.js": {
   "src": "src/js/gm-prof.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 141586,
-  "bytes": 130401
+  "bytes_src": 139834,
+  "bytes": 128849
  },
- "gm-scenery.7ef0b377c3.js": {
+ "gm-scenery.4ce90bf5da.js": {
   "src": "src/js/gm-scenery.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 747968,
-  "bytes": 592563
+  "bytes_src": 747688,
+  "bytes": 592294
  },
  "gm-shot.fdeec15d26.js": {
   "src": "src/js/gm-shot.js",
@@ -104,12 +104,12 @@
   "bytes_src": 396416,
   "bytes": 268963
  },
- "gm-swing.e5806714ac.js": {
+ "gm-swing.707908f04c.js": {
   "src": "src/js/gm-swing.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 182716,
-  "bytes": 148040
+  "bytes_src": 182702,
+  "bytes": 148026
  },
  "hunt.ea5b281788.js": {
   "src": "src/js/hunt.js",
@@ -160,11 +160,11 @@
   "bytes_src": 412332,
   "bytes": 412361
  },
- "tut.70afb20106.js": {
+ "tut.6697923935.js": {
   "src": "src/js/tut.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 108412,
-  "bytes": 108181
+  "bytes_src": 107528,
+  "bytes": 107297
  }
 }
