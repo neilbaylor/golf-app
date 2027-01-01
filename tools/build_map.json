@@ -153,12 +153,12 @@
   "bytes_src": 333968,
   "bytes": 290362
  },
- "three.9274bbcec8.js": {
+ "three.d5f6401cb1.js": {
   "src": "src/js/three.js",
   "same_lines": true,
   "slimmed": false,
-  "bytes_src": 603445,
-  "bytes": 603445
+  "bytes_src": 412332,
+  "bytes": 412332
  },
  "tut.70afb20106.js": {
   "src": "src/js/tut.js",

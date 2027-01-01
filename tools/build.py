@@ -54,7 +54,17 @@ def hk_sig():
         if j.get('src') == hk_src(): return json.dumps(dict(j['sig'], **({'*': j['all']} if j.get('all') else {})), separators=(',', ':'), sort_keys=True) # SIG_ALL (v2.80): '*': every hole's fingerprints, { kind: { course: six characters a hole } }
     print('HOLE_SIG: the sources changed since tools/hk_sig.json: node tools/hk_sig.js, then build again (without it devices work the opening holes out again after this release)'); return 'null'
 
+def three_cut():
+    """THREE_CUT (v4.18): every Three.js part the game names must be in the cut-down src/js/three.js"""
+    p = os.path.join(ROOT, 'tools', 'three', 'parts.json')
+    if not os.path.exists(p): return # (the whole release file)
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'three')); sys.dont_write_bytecode = True
+    from used import used
+    j = json.load(open(p)); miss = sorted((used() & set(j['all'])) - set(j['parts']))
+    if miss: sys.exit('build FAILED: the game now uses ' + ', '.join('THREE.' + x for x in miss) + ', not in src/js/three.js: run tools/three/make_three.py')
+
 def build(check=False):
+    three_cut()
     sig = hk_sig()
     if check and sig == 'null': sys.exit('build check FAILED: no per-hole fingerprints for these sources (HOLE_SIG null). Run: python3 tools/build.py && node tools/hk_sig.js --quick && python3 tools/build.py. Do not ship without them (v3.43 did, 27 Dec: every device worked its kept hole data out again).')
     page = open(os.path.join(SRC, 'index.html'), encoding='utf-8').read(); page = page.replace('%%hk-sig%%', sig)
