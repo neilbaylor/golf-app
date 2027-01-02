@@ -43,7 +43,7 @@
   function* groundG(f, lieAt, groundH, grad, dt = 1 / 120, cup = false, lastOnly = false) { 
     const last = f.pts[f.pts.length - 1];
     let x = last.x * YD, z = last.z * YD, y = last.y * YD, vx = f.v.x, vy = f.v.y, vz = f.v.z, spin = f.spin;
-    const SS = SAND_SPIN && f.sand; 
+    const SS = f.sand; 
     const hv = Math.hypot(vx, vz) || 1, bx = -vx / hv, bz = -vz / hv; 
     
     
@@ -54,11 +54,11 @@
     for (let i = 0; i < 2400; i++) {
       if (F3.slice && (i & (31)) === (31)) yield; 
       lie = lieAt(x / YD, -z / YD);
-      if (lie === 'water' && !(WATER_HOP && air)) { events.push({ t, type: 'water' }); break; }
+      if (lie === 'water' && !(air)) { events.push({ t, type: 'water' }); break; }
       const L = (lie === 'fairway' && psBankL(x / YD, -z / YD)) || (CD_FIRM.k && CID === 'countydown' && cdFirm(lie)) || LIE[lie] || LIE.rough, gu0 = x / YD, gv0 = -z / YD;  let g = null; 
       const gh = (gH(x / YD, z / YD)) * YD;
       if (!rolling) {
-        if (air) { vy -= GR * dt; x += vx * dt; y += vy * dt; z += vz * dt; if (cup && hoSw()) { const da = Math.hypot(x / YD - PIN.u, -z / YD - PIN.v); if (da < CUP.R * HOLE_OUT.air && y - gh < HOLE_OUT.airH * YD && Math.hypot(vx, vz) / YD < HOLE_OUT.airV) { holed = true; t += dt; out.push({ t, x: x / YD, y: y / YD, z: z / YD }); events.push({ t, type: 'holed' }); out.push(...cupDrop(t, x / YD, -z / YD, Math.hypot(vx, vz) / YD)); break; } }  if (y <= gh && vy < 0) { air = false; if (WATER_HOP && lieAt(x / YD, -z / YD) === 'water') { t += dt; out.push({ t, x: x / YD, y: gh / YD, z: z / YD }); events.push({ t, type: 'water' }); break; } } else { t += dt; out.push({ t, x: x / YD, y: y / YD, z: z / YD }); continue; } } 
+        if (air) { vy -= GR * dt; x += vx * dt; y += vy * dt; z += vz * dt; if (cup && hoSw()) { const da = Math.hypot(x / YD - PIN.u, -z / YD - PIN.v); if (da < CUP.R * HOLE_OUT.air && y - gh < HOLE_OUT.airH * YD && Math.hypot(vx, vz) / YD < HOLE_OUT.airV) { holed = true; t += dt; out.push({ t, x: x / YD, y: y / YD, z: z / YD }); events.push({ t, type: 'holed' }); out.push(...cupDrop(t, x / YD, -z / YD, Math.hypot(vx, vz) / YD)); break; } }  if (y <= gh && vy < 0) { air = false; if (lieAt(x / YD, -z / YD) === 'water') { t += dt; out.push({ t, x: x / YD, y: gh / YD, z: z / YD }); events.push({ t, type: 'water' }); break; } } else { t += dt; out.push({ t, x: x / YD, y: y / YD, z: z / YD }); continue; } } 
         if (!g) g = grad(gu0, gv0); 
         
         const hs = Math.hypot(vx, vz), vn = Math.abs(vy), th = Math.atan2(vn, hs);
@@ -70,8 +70,8 @@
         spin *= first ? (lie === 'green' || lie === 'fringe' ? .86 : .7) : .95; first = false; y = gh; 
         events.push({ t, type: 'bounce', lie });
         if (cup) { const dcb = Math.hypot(x / YD - PIN.u, -z / YD - PIN.v), hsb = Math.hypot(vx, vz) / YD;
-          if (CUP_OFF ? (dcb < CUP.R * CUP_SHOT.land && hsb < CUP_SHOT.landV) || (hoSw() && ((dcb < CUP.R * HOLE_OUT.land && hsb < HOLE_OUT.landV) || (dcb < CUP.R * HOLE_OUT.stick && hsb < HOLE_OUT.stickV))) : dcb < CUP.R && hsb < 4) {  holed = true; events.push({ t, type: 'holed' }); out.push(...cupDrop(t, x / YD, -z / YD, hsb)); break; } 
-          if (CUP_OFF && dcb < CUP.R && vy >= .7 && lie !== 'sand') events.push({ t, type: 'lip' }); } 
+          if ((dcb < CUP.R * CUP_SHOT.land && hsb < CUP_SHOT.landV) || (hoSw() && ((dcb < CUP.R * HOLE_OUT.land && hsb < HOLE_OUT.landV) || (dcb < CUP.R * HOLE_OUT.stick && hsb < HOLE_OUT.stickV)))) {  holed = true; events.push({ t, type: 'holed' }); out.push(...cupDrop(t, x / YD, -z / YD, hsb)); break; } 
+          if (dcb < CUP.R && vy >= .7 && lie !== 'sand') events.push({ t, type: 'lip' }); } 
         if (vy < .7 || lie === 'sand') { rolling = true; vy = 0; } else air = true;
         t += dt; out.push({ t, x: x / YD, y: y / YD, z: z / YD }); continue;
       }
@@ -105,12 +105,12 @@
   
   function carryTable(o, groundH) {
     const tbl = [];
-    if (SHORT_TBL) for (const sp of [4, 7]) { const f = fly({ ...o, speed: sp, wind: null }, groundH, 1 / 60); const L = f.pts[f.pts.length - 1]; tbl.push([sp, Math.hypot(L.x - o.p.x, L.z - o.p.z)]); }
+    for (const sp of [4, 7]) { const f = fly({ ...o, speed: sp, wind: null }, groundH, 1 / 60); const L = f.pts[f.pts.length - 1]; tbl.push([sp, Math.hypot(L.x - o.p.x, L.z - o.p.z)]); }
     for (let sp = 10; sp <= 96; sp += 6.6) { const f = fly({ ...o, speed: sp, wind: null }, groundH, 1 / 60); const L = f.pts[f.pts.length - 1]; tbl.push([sp, Math.hypot(L.x - o.p.x, L.z - o.p.z)]); }
     return tbl;
   }
   function carryTableL(o, groundH) { 
-    const sps = []; if (SHORT_TBL) sps.push(4, 7); for (let sp = 10; sp <= 96; sp += 6.6) sps.push(sp);
+    const sps = []; sps.push(4, 7); for (let sp = 10; sp <= 96; sp += 6.6) sps.push(sp);
     const r = new Array(sps.length); return { lz: true, n: sps.length, has(i) { return !!r[i]; }, at(i) { let e = r[i]; if (!e) { const sp = sps[i], f = fly({ ...o, speed: sp, wind: null }, groundH, 1 / 60), L = f.pts[f.pts.length - 1]; e = r[i] = [sp, Math.hypot(L.x - o.p.x, L.z - o.p.z)]; } return e; } }; }
   function speedFromTable(tbl, carry) {
     if (tbl.lz) { const e0 = tbl.at(0); if (carry <= e0[1]) return e0[0] * carry / Math.max(1, e0[1]); 
@@ -152,7 +152,7 @@ function realH(u, v) { const G = REAL_H, x = clamp((u - G.u0) / G.d, 0, G.nu - 1
 const TERRAIN_BASE = 2.6, TERRAIN_AMP = .72;
 function waterD(u, v) { const e = WATER, du = u - e.c[0], dv = v - e.c[1], cs = F3.memo ? elCS(e) : Math.cos(-e.rot), sn = F3.memo ? e._sn : Math.sin(-e.rot); const x = (du * cs - dv * sn) / e.rx, y = (du * sn + dv * cs) / e.ry; return Math.hypot(x, y) / shapeR(Math.atan2(y, x), e.s); }
 const BLUFF_D = -66; 
-const BUNKER_PRUNE = true; 
+
 function bkGroups(P) {  const n = P.length, K = 8, nc = Math.ceil(n / K), B = new Float64Array(nc * 4), E6 = 1e-6;
   for (let c = 0; c < nc; c++) { let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity; for (let i = c * K, e = Math.min(n, c * K + K); i < e; i++) { const a = P[i === 0 ? n - 1 : i - 1], b = P[i]; u0 = Math.min(u0, a[0], b[0]); u1 = Math.max(u1, a[0], b[0]); v0 = Math.min(v0, a[1], b[1]); v1 = Math.max(v1, a[1], b[1]); } B[c * 4] = u0 - E6; B[c * 4 + 1] = u1 + E6; B[c * 4 + 2] = v0 - E6; B[c * 4 + 3] = v1 + E6; }
   return { P, n, K, nc, B, lb: new Float64Array(nc) }; }
@@ -160,7 +160,7 @@ function bkMin(u, v, P, i0, i1, d2) {  const n = P.length; for (let i = i0; i < 
 function bkDist2(u, v, P, e) {  let C = e._bkg; if (!C || C.P !== P || C.n !== P.length) C = e._bkg = bkGroups(P); const B = C.B, L = C.lb, K = C.K, n = C.n; let best = 0, bl = Infinity;
   for (let c = 0; c < C.nc; c++) { const q = c * 4, dx = Math.max(B[q] - u, 0, u - B[q + 1]), dy = Math.max(B[q + 2] - v, 0, v - B[q + 3]), l = dx * dx + dy * dy; L[c] = l; if (l < bl) { bl = l; best = c; } }
   let d2 = bkMin(u, v, P, best * K, Math.min(n, best * K + K), 1e9); for (let c = 0; c < C.nc; c++) { if (c === best || L[c] > d2) continue; d2 = bkMin(u, v, P, c * K, Math.min(n, c * K + K), d2); } return d2; }
-function bunkerD(u, v, e) { if (e.sm) { if (u < e.box[0] - 6 || u > e.box[1] + 6 || v < e.box[2] - 6 || v > e.box[3] + 6) return 9; let d2 = 1e9; const P = e.sm; if (BUNKER_PRUNE && P.length >= 32 && u === u && v === v) d2 = bkDist2(u, v, P, e); else  for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ax = P[j][0], ay = P[j][1], bx = P[i][0] - ax, by = P[i][1] - ay, t = clamp(((u - ax) * bx + (v - ay) * by) / (bx * bx + by * by || 1), 0, 1), dx = u - ax - bx * t, dy = v - ay - by * t; d2 = Math.min(d2, dx * dx + dy * dy); }
+function bunkerD(u, v, e) { if (e.sm) { if (u < e.box[0] - 6 || u > e.box[1] + 6 || v < e.box[2] - 6 || v > e.box[3] + 6) return 9; let d2 = 1e9; const P = e.sm; if (P.length >= 32 && u === u && v === v) d2 = bkDist2(u, v, P, e); else  for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ax = P[j][0], ay = P[j][1], bx = P[i][0] - ax, by = P[i][1] - ay, t = clamp(((u - ax) * bx + (v - ay) * by) / (bx * bx + by * by || 1), 0, 1), dx = u - ax - bx * t, dy = v - ay - by * t; d2 = Math.min(d2, dx * dx + dy * dy); }
   const d = Math.sqrt(d2) / 6; return inPoly(u, v, P) ? 1 - d : 1 + d; }  const du = u - e.c[0], dv = v - e.c[1], cs = F3.memo ? elCS(e) : Math.cos(-e.rot), sn = F3.memo ? e._sn : Math.sin(-e.rot); const x = (du * cs - dv * sn) / e.rx, y = (du * sn + dv * cs) / e.ry; return Math.hypot(x, y) / shR(Math.atan2(y, x), e); }
 function pvPotDip(P, u, v) { let t = 0; for (const [pu, pv, r, dep] of P) { const du = u - pu, dv = v - pv; if (du > r || du < -r || dv > r || dv < -r) continue; const d = Math.hypot(du, dv); if (d >= r) continue; const x = Math.min(1, (r - d) / .5); t = Math.max(t, dep * x * x * (3 - 2 * x) + .15 * (1 - (d / r) * (d / r))); } return t; } 
 function pvPotDrop(hgt, NU, NV, du, dv) { for (const [pu, pv, r, dep] of AUGD.LAB.pots) { const R = r + .8, i0 = Math.max(0, Math.floor((pu - R - MAP.U0) / du)), i1 = Math.min(NU, Math.ceil((pu + R - MAP.U0) / du)), j0 = Math.max(0, Math.floor((pv - R - MAP.V0) / dv)), j1 = Math.min(NV, Math.ceil((pv + R - MAP.V0) / dv)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (Math.hypot(MAP.U0 + i * du - pu, MAP.V0 + j * dv - pv) < R) hgt[j * (NU + 1) + i] -= dep + .5; } } 
@@ -168,8 +168,7 @@ function pvPotMesh(mat) { const W = MAP.U1 - MAP.U0, Hh = MAP.V1 - MAP.V0; for (
 function pvDigG(A) { return A._pvDig || (A._pvDig = A.LAB.dig.map(g => { const raw = atob(g.b64), a = new Float32Array(g.nu * g.nv); for (let i = 0; i < a.length; i++) { const x = raw.charCodeAt(2 * i) | raw.charCodeAt(2 * i + 1) << 8; a[i] = (x & 0x8000 ? x - 0x10000 : x) / 100; } return { u0: g.u0, v0: g.v0, d: g.d, nu: g.nu, nv: g.nv, mx: g.max, a, u1: g.u0 + (g.nu - 1) * g.d, v1: g.v0 + (g.nv - 1) * g.d }; })); } 
 function pvDigAt(A, u, v) { let t = 0; for (const g of pvDigG(A)) { if (u <= g.u0 || u >= g.u1 || v <= g.v0 || v >= g.v1) continue; const x = (u - g.u0) / g.d, y = (v - g.v0) / g.d, i = Math.min(g.nu - 2, x | 0), j = Math.min(g.nv - 2, y | 0), fx = x - i, fy = y - j, k = j * g.nu + i, a = g.a, h = (a[k] * (1 - fx) + a[k + 1] * fx) * (1 - fy) + (a[k + g.nu] * (1 - fx) + a[k + g.nu + 1] * fx) * fy; if (h > t) t = h; } return t; } 
 function pvDigDrop(hgt, NU, NV, du, dv) { for (const g of pvDigG(AUGD)) { const i0 = Math.max(0, Math.floor((g.u0 - .8 - MAP.U0) / du)), i1 = Math.min(NU, Math.ceil((g.u1 + .8 - MAP.U0) / du)), j0 = Math.max(0, Math.floor((g.v0 - .8 - MAP.V0) / dv)), j1 = Math.min(NV, Math.ceil((g.v1 + .8 - MAP.V0) / dv)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const u = MAP.U0 + i * du, v = MAP.V0 + j * dv; if (pvDigAt(AUGD, u, v) > .02 || pvDigAt(AUGD, u + .8, v) > .02 || pvDigAt(AUGD, u - .8, v) > .02 || pvDigAt(AUGD, u, v + .8) > .02 || pvDigAt(AUGD, u, v - .8) > .02) hgt[j * (NU + 1) + i] -= g.mx + .5; } } } 
-function pvDigMesh(mat) { const W = MAP.U1 - MAP.U0, Hh = MAP.V1 - MAP.V0, s = .4; for (const g of pvDigG(AUGD)) { const ua = g.u0 - 3.2, va = g.v0 - 3.2, nx = Math.ceil((g.u1 - g.u0 + 6.4) / s) + 1, ny = Math.ceil((g.v1 - g.v0 + 6.4) / s) + 1, P = [], U = [], HC = [], I = []; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const u = ua + x * s, v = va + y * s, h = groundHeight(u, v) + .04; P.push(u, v, h); HC.push(h); U.push((u - MAP.U0) / W, (v - MAP.V0) / Hh); } for (let y = 0; y + 1 < ny; y++) for (let x = 0; x + 1 < nx; x++) { const a = y * nx + x, b = a + 1, c = a + nx, d = c + 1; I.push(a, b, c, b, d, c); } const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setAttribute('hc', new THREE.Float32BufferAttribute(HC, 1)); geo.setIndex(I); geo.computeBoundingSphere(); const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.renderOrder = -1; m.userData.pvDig = true; HS.add(m); } } 
-const PV_DIG1 = true; 
+
 function pvDigMeshOne(mat) { const W = MAP.U1 - MAP.U0, Hh = MAP.V1 - MAP.V0, s = .4, P = [], U = [], HC = [], I = []; for (const g of pvDigG(AUGD)) { const o = P.length / 3, ua = g.u0 - 3.2, va = g.v0 - 3.2, nx = Math.ceil((g.u1 - g.u0 + 6.4) / s) + 1, ny = Math.ceil((g.v1 - g.v0 + 6.4) / s) + 1; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const u = ua + x * s, v = va + y * s, h = groundHeight(u, v) + .04; P.push(u, v, h); HC.push(h); U.push((u - MAP.U0) / W, (v - MAP.V0) / Hh); } for (let y = 0; y + 1 < ny; y++) for (let x = 0; x + 1 < nx; x++) { const a = o + y * nx + x, b = a + 1, c = a + nx, d = c + 1; I.push(a, b, c, b, d, c); } } if (!I.length) return; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setAttribute('hc', new THREE.Float32BufferAttribute(HC, 1)); geo.setIndex(I); geo.computeBoundingSphere(); const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.renderOrder = -1; m.userData.pvDig = true; HS.add(m); } 
 function cdFineAt(g, u, v) { if (u <= g.u0 || u >= g.u1 || v <= g.v0 || v >= g.v1) return 0; const x = (u - g.u0) / g.d, y = (v - g.v0) / g.d, i = x | 0, j = y | 0, fx = x - i, fy = y - j, k = j * g.nu + i, a = g.a; return (a[k] * (1 - fx) + a[k + 1] * fx) * (1 - fy) + (a[k + g.nu] * (1 - fx) + a[k + g.nu + 1] * fx) * fy; } 
 function cdFineW(g, u, v) { const x = clamp((u - g.u0) / (g.d * g.wk), 0, Math.max(0, g.wnu - 1.001)), y = clamp((v - g.v0) / (g.d * g.wk), 0, Math.max(0, g.wnv - 1.001)), i = x | 0, j = y | 0, fx = x - i, fy = y - j, k = j * g.wnu + i, w = g.w, i1 = i + 1 < g.wnu ? 1 : 0, j1 = j + 1 < g.wnv ? g.wnu : 0; return (w[k] * (1 - fx) + w[k + i1] * fx) * (1 - fy) + (w[k + j1] * (1 - fx) + w[k + j1 + i1] * fx) * fy; } 
@@ -192,7 +191,7 @@ function* fineFarG(H, nx, ny, eps) {
     if (Math.abs(ax - bx) === 1 && Math.abs(ay - by) === 1) { const x = Math.min(ax, bx), y = Math.min(ay, by), q = y * nx + x, r = one[q] - 1, p = y * n1 + x; if (r >= 0) { out[r] = p; out[r + 1] = p + n1; out[r + 2] = p + 1; out.push(p + n1, p + n1 + 1, p + 1); return; } one[q] = out.length + 1; } 
     out.push(ay * n1 + ax, by * n1 + bx, cy * n1 + cx); } };
   go(0, 0, S, S, S, 0); yield; go(S, S, 0, 0, 0, S); yield; return out; }
-const FINE_CULL = true; 
+
 function fineCullL(geo, H, nx, ny, s) { 
   const Q = 8, I = geo.index.array, n = nx * ny * 6, X = new I.constructor(n), bx = Math.ceil(nx / Q), by = Math.ceil(ny / Q), B = new Float32Array(bx * by * 2), at = new Int32Array(bx), n1 = nx + 1; let w = 0;
   for (let i = 0; i < bx; i++) { at[i] = w; const a = i * Q, b = Math.min(nx, a + Q); for (let t = 0; t < ny; t++) { const r = (t * nx + a) * 6, e = (t * nx + b) * 6; for (let q = r; q < e; q++) X[w++] = I[q]; } }
@@ -215,8 +214,8 @@ function* cdFineMeshG(cm) {
   box(T, B, true); box(B, C, false); box(C, B, true); box(B, C, false); yield; 
   const Lu = sun.position.x, Lv = -sun.position.z, Ll = Math.hypot(Lu, Lv) || 1, lu = Lu / Ll, lv = Lv / Ll; 
   for (let t = 0; t <= ny; t++) for (let i = 0; i <= nx; i++) { const k = t * n1 + i, hp = q => T[q] - C[q], gu = (hp(t * n1 + Math.min(nx, i + 1)) - hp(t * n1 + Math.max(0, i - 1))) / ((Math.min(nx, i + 1) - Math.max(0, i - 1)) * s), gv = (hp(Math.max(0, t - 1) * n1 + i) - hp(Math.min(ny, t + 1) * n1 + i)) / ((Math.min(ny, t + 1) - Math.max(0, t - 1)) * s), w = cdFineW(g, ua + i * s, va + (ny - t) * s), f = clamp((w - .35) / .65, 0, 1); GS[k] = clamp(-(gu * lu + gv * lv) * LT.shade, -LT.smax, LT.smax) * f * f * (3 - 2 * f); } } 
-  let far = null; if (FINE_FAR && !fgLight()) { const I = geo.index.array, L = yield* fineFarG(HC, nx, ny, FINE_FAR.eps); if (L.length < I.length * .8) { const J = new I.constructor(I.length + L.length); J.set(I); J.set(L, I.length); geo.setIndex(new THREE.BufferAttribute(J, 1)); far = { n: I.length, m: L.length, on: -1 }; } } 
-  const cull = FINE_CULL && GROUND_BATCH ? fineCullL(geo, HC, nx, ny, s) : null; yield; 
+  let far = null; if (!fgLight()) { const I = geo.index.array, L = yield* fineFarG(HC, nx, ny, FINE_FAR.eps); if (L.length < I.length * .8) { const J = new I.constructor(I.length + L.length); J.set(I); J.set(L, I.length); geo.setIndex(new THREE.BufferAttribute(J, 1)); far = { n: I.length, m: L.length, on: -1 }; } } 
+  const cull = GROUND_BATCH ? fineCullL(geo, HC, nx, ny, s) : null; yield; 
   geo.setAttribute('hc', new THREE.BufferAttribute(HC, 1)); if (fgLight()) geo.setAttribute('gsh', new THREE.BufferAttribute(GS, 1)); geo.computeBoundingSphere(); yield;
   const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.set(cu, 0, -cv); m.renderOrder = -1; m.userData.cdFine = true; m.visible = false; HS.add(m); if (cull) { m.gbL = cull; m.onBeforeRender = fineBefore; m.onAfterRender = gbAfter; } 
   let hy = 0; for (let k = 0; k < N; k++) hy += HC[k]; HS.ud.cdFine = { m, mat, cm, far, lt: fgLight(), ua, ub: ua + Wr, va, vb: va + Hr, nr: FC.near, hy: hy / N, cut: [(g.u0 + g.u1) / 2, -(g.v0 + g.v1) / 2, (g.u1 - g.u0) / 2, (g.v1 - g.v0) / 2], near: false }; if (cull) cull.F = HS.ud.cdFine; }
@@ -226,7 +225,7 @@ function cdFineCull(F, cp) {
   if (F.far) { const q = !near ? -1 : d > FINE_FAR.eps * camera.projectionMatrix.elements[5] * renderer.domElement.height * .5 / FINE_FAR.px * (F.far.on > 0 ? FINE_FAR.hy : 1) ? 1 : 0; if (q !== F.far.on) { F.far.on = q; const g = F.m.geometry; if (q < 0) g.setDrawRange(0, Infinity); else if (q) g.setDrawRange(F.far.n, F.far.m); else g.setDrawRange(0, F.far.n); } } 
   if (near && F.lt) F.mat.uniforms.gshK.value = clamp((F.nr - d) / F.lt.band, 0, 1); }
 function terrainH(u, v) {
-  if (AUGD) { let h = AUGD.relief(u, v, AUGD.GFD ? AUGD.hAt(u, v) + cdFineAt(AUGD.GFD, u, v) : AUGD.hAt(u, v));  if (AUGD.LIP) h -= lipDip(AUGD, u, v);  if (AUGD.LAB && AUGD.LAB.pots) h -= pvPotDip(AUGD.LAB.pots, u, v);  if (AUGD.LAB && AUGD.LAB.dig) h -= pvDigAt(AUGD, u, v);  const w = AUGD.wAt(u, v); const LB = LAB_SAW_BULKHEAD && AUGD.LAB && AUGD.LAB.bulkhead, sI = !!(LB && LAB_SAW_ISLET && w > 0 && AUGD.LAB.islet && inPoly(u, v, AUGD.LAB.islet.poly)); if (w > -1.4 && !sI && !(LB && w <= 0)) h += AUGD.dig(w);  if (LB && w > 0 && !sI) h = Math.min(h, LB.wl + AUGD.dig(w)); 
+  if (AUGD) { let h = AUGD.relief(u, v, AUGD.GFD ? AUGD.hAt(u, v) + cdFineAt(AUGD.GFD, u, v) : AUGD.hAt(u, v));  if (AUGD.LIP) h -= lipDip(AUGD, u, v);  if (AUGD.LAB && AUGD.LAB.pots) h -= pvPotDip(AUGD.LAB.pots, u, v);  if (AUGD.LAB && AUGD.LAB.dig) h -= pvDigAt(AUGD, u, v);  const w = AUGD.wAt(u, v); const LB = AUGD.LAB && AUGD.LAB.bulkhead, sI = !!(LB && w > 0 && AUGD.LAB.islet && inPoly(u, v, AUGD.LAB.islet.poly)); if (w > -1.4 && !sI && !(LB && w <= 0)) h += AUGD.dig(w);  if (LB && w > 0 && !sI) h = Math.min(h, LB.wl + AUGD.dig(w)); 
     return h; } 
   const edge = (1 - smooth(128, 148, -u)) * smooth(-38, -18, v) * (1 - smooth(368, 388, v));
   let h = edge * (TERRAIN_BASE + realH(u, v)); 
@@ -242,9 +241,9 @@ const groundRaw = (u, v) => terrainH(u, v) + greenH(u, v);
 function psBankL(u, v) { const q = psBankAt(u, v); return q ? q.L : null; } 
 __SP.$5891704a = () => { if (PINS.late.on) { PINS.late.on = false; PIN = PINS.pick(); holeUI(); }
 }; 
-const CADDIE_GROUND_FAST = true; 
+
 let _ctG = {}, _ctT = null; 
-function collarTab() { if (CADDIE_GROUND_FAST && _ctG === GREEN && _ctT) return _ctT; const T = COLLAR.tabs.get(GREEN); if (T) { if (CADDIE_GROUND_FAST) { _ctG = GREEN; _ctT = T; } return T; } const g = collarTabG(); let r; while (!(r = g.next()).done); return r.value; } 
+function collarTab() { if (_ctG === GREEN && _ctT) return _ctT; const T = COLLAR.tabs.get(GREEN); if (T) { _ctG = GREEN; _ctT = T; return T; } const g = collarTabG(); let r; while (!(r = g.next()).done); return r.value; } 
 function* collarTabG() { 
   const key = GREEN; let T = COLLAR.tabs.get(key); if (T) return T;
   const N = 72, cu = GREEN.c ? GREEN.c[0] : PIN.u, cv = GREEN.c ? GREEN.c[1] : PIN.v, sg = new Float32Array(N), sf = new Float32Array(N), lb = new Float32Array(N); let rmax = 0;
@@ -255,7 +254,7 @@ function* collarTabG() {
       if (f < 0) { if (L !== 'fringe') { f = s; if (hz(L)) { h = s; break; } } continue; }
       if (hz(L)) { h = s; break; } if (s > f + COLLAR.band + 1) break; }
     if (g < 0) g = 90; if (f < 0) f = g;
-    sg[k] = g; sf[k] = f; lb[k] = clamp(h - f - .3, 0, COLLAR.band); rmax = Math.max(rmax, f + lb[k] + .5); if (k % 9 === 8 || (BUILD_TSLICE && bsDue())) yield; }
+    sg[k] = g; sf[k] = f; lb[k] = clamp(h - f - .3, 0, COLLAR.band); rmax = Math.max(rmax, f + lb[k] + .5); if (k % 9 === 8 || (bsDue())) yield; }
   T = { N, cu, cv, sg, sf, lb, rmax, sk: psColSk(N) }; COLLAR.tabs.set(key, T); return T; }
 function psColSk(N) { const H = psHole(); if (!H || !H.col) return null; const sk = new Float32Array(N); for (let k = 0; k < N; k++) sk[k] = H.col[3] * psArcW(H.col, k / N * 360); return sk; } 
 const psMix = (h, z, u, v) => h + (groundRaw(u, v) - h) * z; 
@@ -281,7 +280,7 @@ function psPaint(g, X, Y, ppy) { const B = AUGD && psBanks(AUGD); if (!B) return
     if (S.length) { g.save(); dry(); ink(S, 2.6, .8); g.restore(); } } }
 function groundHeight(u, v) {
   if (!COLLAR.on) return groundRaw(u, v);
-  const T = collarTab(), du = u - T.cu, dv = v - T.cv; if (CADDIE_GROUND_FAST && (du > T.rmax || du < -T.rmax || dv > T.rmax || dv < -T.rmax)) return groundRaw(u, v);  const r = Math.hypot(du, dv); if (r > T.rmax || r < 1) return groundRaw(u, v);
+  const T = collarTab(), du = u - T.cu, dv = v - T.cv; if ((du > T.rmax || du < -T.rmax || dv > T.rmax || dv < -T.rmax)) return groundRaw(u, v);  const r = Math.hypot(du, dv); if (r > T.rmax || r < 1) return groundRaw(u, v);
   let x = Math.atan2(dv, du) / 6.283185 * T.N; if (x < 0) x += T.N; const i = Math.floor(x) % T.N, j = (i + 1) % T.N, f = x - Math.floor(x), z = T.sk ? T.sk[i] + (T.sk[j] - T.sk[i]) * f : 0; if (z >= .999) return groundRaw(u, v); 
   const sg = T.sg[i] + (T.sg[j] - T.sg[i]) * f, g = r - sg; if (g <= 0) return groundRaw(u, v);
   const fw = T.sf[i] + (T.sf[j] - T.sf[i]) * f - sg, lb = T.lb[i] + (T.lb[j] - T.lb[i]) * f, B = fw + lb; if (fw <= 0 || g >= B) return groundRaw(u, v);
@@ -311,7 +310,7 @@ function sampleAt(pts, t) {
 __SP.canvas = () => ($('#gl'));
 const RECT = { app: null, canvas: null, dialTop: 0 };
 __SP.renderer = () => (new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
-const GL_DEDUPE = true; 
+
 const GL_RESTORE = { wait: 3000 }; 
 const GLR = { cv: null, lost: false, busy: false, hold: false, gen: 0, at: 0, vt: 0, to: 0, n: 0, ms: [], swaps: 0, rw: null, cc: null, ca: 1, st: null, on: [], log: [], full: [], failing: false, nr: null, noSwap: false, sx: null }; 
 function glrNote(s) { GLR.log.push(Math.round(performance.now()) + ' ' + s); if (GLR.log.length > 40) GLR.log.shift(); try { console.log('[GL] ' + s); } catch (e) {} }
@@ -326,7 +325,7 @@ function glrAfter() { GLR.lost = false; GLR.gen++; if (GLR.cc !== null) renderer
   glrHooks(); if (typeof HOLESYS !== 'undefined') HOLESYS.glRestore(); else glrDone(); } 
 function glrHooks() { try { memRestore(); } catch (e) { console.error(e); }  if (GBQ.gl) GBQ.md = GBQ.gl.getExtension('WEBGL_multi_draw'); if (TBQ.gl) TBQ.md = TBQ.gl.getExtension('WEBGL_multi_draw'); try { ACS.ext = undefined; } catch (e) {} for (const f of GLR.on) try { f(); } catch (e) { console.error(e); } } 
 function glrShow() { if (!GLR.hold) return; GLR.hold = false; glrHold(false); const ms = Math.round(performance.now() - GLR.at); GLR.ms.push(ms); glrNote('drawn again ' + ms + ' ms after the loss'); } 
-function glrDone() { glrShow(); if (!GLR.busy) return; GLR.busy = false; if (SHADER_WARM_PLAY) try { swpRestored(); } catch (e) { console.error(e); }  const ms = Math.round(performance.now() - GLR.at); GLR.full.push(ms); glrNote('all back ' + ms + ' ms after the loss'); }
+function glrDone() { glrShow(); if (!GLR.busy) return; GLR.busy = false; try { swpRestored(); } catch (e) { console.error(e); }  const ms = Math.round(performance.now() - GLR.at); GLR.full.push(ms); glrNote('all back ' + ms + ' ms after the loss'); }
 function glrFail(why) { if (GLR.failing) return; GLR.failing = true; clearTimeout(GLR.to); glrNote(why); try { if (GLR.noSwap || GLR.swaps >= 3) throw new Error(GLR.noSwap ? 'off (test)' : 'three fresh canvases already'); glrSwap(); } catch (er) { glrNote('fresh canvas failed: ' + (er && er.message)); glrReload(); } finally { GLR.failing = false; } }
 function glrSwap() { 
   const top = renderer.domElement, prev = GLR.cv !== top ? GLR.cv : null, c2 = document.createElement('canvas'); c2.setAttribute('aria-hidden', 'true'); c2.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; c2.style.visibility = top.style.visibility; top.parentNode.insertBefore(c2, top); 
@@ -349,7 +348,7 @@ function glrResume() {
   let s = null; try { s = JSON.parse(sessionStorage.getItem('tp_glr') || 'null'); sessionStorage.removeItem('tp_glr'); if (s && s.go) { const r = JSON.parse(sessionStorage.getItem('tp_round') || 'null'); if (r && r.go) { delete r.go; sessionStorage.setItem('tp_round', JSON.stringify(r)); } } } catch (e) {}  if (!s || !s.ball || Date.now() - s.t > 120000) return; const t0 = Date.now();
   const f = () => { if (Date.now() - t0 > 240000) { glrNote('not put back'); return; } try { if (typeof BOOT !== 'undefined' && !BOOT.on && !MENU.on && !GLR.busy && HOLE && CID === s.cid && HOLE_N === s.n && G.ball && G.stroke === 1 && G.view !== 'flight' && SW.phase === 'idle' && document.getElementById('flyUI').hidden && document.getElementById('result').hidden) {
     G.stroke = s.stroke; setupShot(s.ball.u, s.ball.v, s.lie); try { autoAim(); } catch (e) {} updateHUD(); tracerDirty = true; glrNote('put back: stroke ' + s.stroke); return; } } catch (e) { console.error(e); return; } setTimeout(f, 300); }; setTimeout(f, 300); }
-__SP.$f5884f4f = () => { if (GL_DEDUPE) try { const gl = renderer.getContext(); if (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) { const AB = 34962, oBB = gl.bindBuffer, oVP = gl.vertexAttribPointer, oVIP = gl.vertexAttribIPointer, oBV = gl.bindVertexArray, oDV = gl.deleteVertexArray, oDB = gl.deleteBuffer, oBD = gl.bufferData, oBS = gl.bufferSubData, oGBP = gl.getBufferParameter, oGBS = gl.getBufferSubData, oCBS = gl.copyBufferSubData, oGP = gl.getParameter;
+__SP.$f5884f4f = () => { try { const gl = renderer.getContext(); if (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) { const AB = 34962, oBB = gl.bindBuffer, oVP = gl.vertexAttribPointer, oVIP = gl.vertexAttribIPointer, oBV = gl.bindVertexArray, oDV = gl.deleteVertexArray, oDB = gl.deleteBuffer, oBD = gl.bufferData, oBS = gl.bufferSubData, oGBP = gl.getBufferParameter, oGBS = gl.getBufferSubData, oCBS = gl.copyBufferSubData, oGP = gl.getParameter;
   let want = null, have = null, vao = null, dflt = [], rec = dflt, vs = new WeakMap(); const flush = () => { if (want !== have) { oBB.call(gl, AB, want); have = want; } }; 
   gl.bindBuffer = function (t, b) { if (t === AB) { want = b; return; } return oBB.call(this, t, b); };
   gl.vertexAttribPointer = function (i, sz, ty, nm, st, of) { const r = rec[i]; if (r !== undefined && r[0] === want && r[1] === sz && r[2] === ty && r[3] === nm && r[4] === st && r[5] === of) return; flush(); oVP.call(this, i, sz, ty, nm, st, of); rec[i] = [want, sz, ty, nm, st, of]; };
@@ -361,15 +360,14 @@ __SP.$f5884f4f = () => { if (GL_DEDUPE) try { const gl = renderer.getContext(); 
   if (oGBS) gl.getBufferSubData = function (t) { if (t === AB) flush(); return oGBS.apply(this, arguments); }; if (oCBS) gl.copyBufferSubData = function (a, b) { if (a === AB || b === AB) flush(); return oCBS.apply(this, arguments); }; gl.getParameter = function (p) { if (p === 34964) flush(); return oGP.apply(this, arguments); };
   canvas.addEventListener('webglcontextlost', () => { want = have = vao = null; dflt = []; rec = dflt; vs = new WeakMap(); }); } } catch (e) { console.error('GL_DEDUPE', e); }
   try { if (PROF_MEM && /[?&]prof\b/.test(location.search)) pmemInstall(renderer.getContext()); } catch (e) { console.error('PROF_MEM', e); } 
-  if (GL_RESTORE) try { glrInstall(canvas); glrResume(); } catch (e) { console.error('GL_RESTORE', e); } 
+  try { glrInstall(canvas); glrResume(); } catch (e) { console.error('GL_RESTORE', e); } 
 };
 __SP.PR = () => (Math.min(window.devicePixelRatio || 1, 2));
 
 
 
-const TABLET_PX_CAP = true;
 const GL_PX_MAX = 520 * 1366 * 4;
-const glMax = () => { const a = (innerWidth || 1) * (innerHeight || 1); return !TABLET_PX_CAP || a * PR * PR <= GL_PX_MAX ? PR : Math.max(Math.min(PR, 1), Math.floor(Math.sqrt(GL_PX_MAX / a) * 100) / 100); };
+const glMax = () => { const a = (innerWidth || 1) * (innerHeight || 1); return a * PR * PR <= GL_PX_MAX ? PR : Math.max(Math.min(PR, 1), Math.floor(Math.sqrt(GL_PX_MAX / a) * 100) / 100); };
 __SP.GLMAX = () => (glMax());
 __SP.PR_FORCE = () => (+((/[?&]pr=([\d.]+)/.exec(location.search) || [])[1] || 0));
  const PR_REMEMBER = true;
@@ -381,7 +379,7 @@ __SP.$2044f116 = () => { renderer.info.autoReset = false;
 };
 __SP.$a7096baa = () => { renderer.debug.checkShaderErrors = /[?&]shaders\b/.test(location.search);
 };  
-__SP.$caf346c5 = () => { if (TABLET_PX_CAP) addEventListener('resize', () => { const o = GLMAX; GLMAX = glMax(); if (GLMAX === o) return; if (MENU.pr) MENU.pr = Math.min(GLMAX, MENU.pr >= o ? GLMAX : MENU.pr); if (MENU.on) { if (glPR > GLMAX) SC.pending = GLMAX; } else if (glPR > GLMAX || glPR >= o) SC.pending = GLMAX; });
+__SP.$caf346c5 = () => { addEventListener('resize', () => { const o = GLMAX; GLMAX = glMax(); if (GLMAX === o) return; if (MENU.pr) MENU.pr = Math.min(GLMAX, MENU.pr >= o ? GLMAX : MENU.pr); if (MENU.on) { if (glPR > GLMAX) SC.pending = GLMAX; } else if (glPR > GLMAX || glPR >= o) SC.pending = GLMAX; });
 }; 
 __SP.scene = () => (new THREE.Scene());
 __SP.camera = () => (new THREE.PerspectiveCamera(52, 1, 0.3, 2600));
@@ -406,8 +404,8 @@ const toon = (c, o = {}) => new THREE.MeshToonMaterial(Object.assign({ color: c,
 __SP.inkMat = () => (new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide }));
 __SP.$c1294888 = () => { SHARED.add(inkMat);
 };
-const INK_INST = true; 
-__SP.inkMatI = () => (INK_INST ? new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide }) : inkMat);
+
+__SP.inkMatI = () => (new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide }));
 __SP.$099e6f0e = () => { SHARED.add(inkMatI);
 };
 const inkFor = (mat, inst) => inst && mat === inkMat ? inkMatI : mat; 
@@ -419,11 +417,11 @@ const HOME_FPS = 30;
 const HOME_NO_BLANK = { on: true, d: false, n: 0 }; 
 const FLICK_FIX = { d: false, q: false, n: 0, L: [] }; 
 function flkCheck() { const F = FLICK_FIX; F.q = false; if (!F.d) return; F.d = false; try { if (MENU.on || BOOT.on || BOOT_HOLD || INTRO.on || !G.view) return; 
-    if (SWING_DRAWS && SWING_DRAWS.sky && scene.background) skyLast(); const bg = scene.background; if (bg && bg.isTexture && skyHidden()) scene.background = null;
+    if (SWING_DRAWS.sky && scene.background) skyLast(); const bg = scene.background; if (bg && bg.isTexture && skyHidden()) scene.background = null;
     try { renderer.clear(); renderer.render(scene, camera); SKYL.on = false; grainDraw(); } finally { scene.background = bg; SKYL.on = false; }
     F.d = false; F.n++; if (F.L.length < 12) F.L.push([Math.round(performance.now()), G.view]); } catch (e) {} }
 const cvTouched = () => { HOME_NO_BLANK.d = true; const F = FLICK_FIX; F.d = true; if (!F.q) { F.q = true; Promise.resolve().then(flkCheck); } };
-const hfpsOK = now => { if (!HOME_FPS) return true; const B = HOME_NO_BLANK, due = now - hfpsOK.t >= 1000 / HOME_FPS - 2; if (!due && !(B.on && B.d)) return false; if (!due) B.n++; B.d = false; hfpsOK.t = now; return true; };
+const hfpsOK = now => { const B = HOME_NO_BLANK, due = now - hfpsOK.t >= 1000 / HOME_FPS - 2; if (!due && !(B.on && B.d)) return false; if (!due) B.n++; B.d = false; hfpsOK.t = now; return true; };
 __SP.$a72d3ddb = () => { hfpsOK.t = -1e9;
 }; 
 const INK_MIN = { px: 1 };  
@@ -433,13 +431,13 @@ const INK_MIN = { px: 1 };
 
 
 const INK_FADE = { near: 45, far: 105 };
-__SP.INKU = () => ({ uInkFar: { value: new THREE.Vector2(INK_FADE ? INK_FADE.near : 1e6, INK_FADE ? INK_FADE.far : 2e6) }, uInkMin: { value: 0 }, uPxView: { value: 0 } });
-__SP.$5d99a5da = () => { if (INK_MIN) for (const m of [inkMat, inkMatI]) { m.onBeforeCompile = sh => { sh.uniforms.uInkMin = INKU.uInkMin; sh.uniforms.uPxView = INKU.uPxView; sh.uniforms.uInkFar = INKU.uInkFar; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uInkMin; uniform float uPxView; uniform vec2 uInkFar;').replace('#include <project_vertex>', '#include <project_vertex>\n  if (uInkMin > 0.0) { vec3 nO = normal;\n  #ifdef USE_INSTANCING\n  nO = mat3(instanceMatrix) * nO;\n  #endif\n  vec3 nV = normalize(normalMatrix * nO); mvPosition.xyz += nV * (uInkMin * uPxView * -mvPosition.z * (1.0 - smoothstep(uInkFar.x, uInkFar.y, -mvPosition.z))); gl_Position = projectionMatrix * mvPosition; }'); }; m.customProgramCacheKey = () => 'inkMin'; }
+__SP.INKU = () => ({ uInkFar: { value: new THREE.Vector2(INK_FADE.near, INK_FADE.far) }, uInkMin: { value: 0 }, uPxView: { value: 0 } });
+__SP.$5d99a5da = () => { for (const m of [inkMat, inkMatI]) { m.onBeforeCompile = sh => { sh.uniforms.uInkMin = INKU.uInkMin; sh.uniforms.uPxView = INKU.uPxView; sh.uniforms.uInkFar = INKU.uInkFar; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uInkMin; uniform float uPxView; uniform vec2 uInkFar;').replace('#include <project_vertex>', '#include <project_vertex>\n  if (uInkMin > 0.0) { vec3 nO = normal;\n  #ifdef USE_INSTANCING\n  nO = mat3(instanceMatrix) * nO;\n  #endif\n  vec3 nV = normalize(normalMatrix * nO); mvPosition.xyz += nV * (uInkMin * uPxView * -mvPosition.z * (1.0 - smoothstep(uInkFar.x, uInkFar.y, -mvPosition.z))); gl_Position = projectionMatrix * mvPosition; }'); }; m.customProgramCacheKey = () => 'inkMin'; }
 };
 const GRASS_SOFT = 'mid'; 
 const GRASS_AT = { s: null }; 
 function grassAT() { 
-  if (GRASS_AT.s !== null) return GRASS_AT.s; let ok = false; try { const gl = renderer.getContext(); ok = !!GRASS_SOFT && !!renderer.capabilities.isWebGL2 && gl.getContextAttributes().antialias === true && (gl.getParameter(gl.FRAMEBUFFER_BINDING) !== null || gl.getParameter(gl.SAMPLES) > 1); } catch (e) {} 
+  if (GRASS_AT.s !== null) return GRASS_AT.s; let ok = false; try { const gl = renderer.getContext(); ok = !!renderer.capabilities.isWebGL2 && gl.getContextAttributes().antialias === true && (gl.getParameter(gl.FRAMEBUFFER_BINDING) !== null || gl.getParameter(gl.SAMPLES) > 1); } catch (e) {} 
   return GRASS_AT.s = !ok ? '#include <alphatest_fragment>' : GRASS_SOFT === 'mid' ? '#ifdef ALPHATEST\n\tdiffuseColor.a = clamp( ( diffuseColor.a - ALPHATEST ) / max( fwidth( diffuseColor.a ), 1e-4 ) + 0.5, 0.0, 1.0 );\n\tif ( diffuseColor.a == 0.0 ) discard;\n#endif'
     : '#ifdef ALPHATEST\n\tdiffuseColor.a = smoothstep( ALPHATEST, ALPHATEST + max( fwidth( diffuseColor.a ), 1e-4 ), diffuseColor.a );\n\tif ( diffuseColor.a == 0.0 ) discard;\n#endif'; } 
 
@@ -508,8 +506,8 @@ __SP.FESCUE_FX = () => ((() => { let tex = null, mat = null, stex = null, smat =
     const dCL = (u, v) => { let m = 1e9; for (let i = 1; i < C.length; i++) m = Math.min(m, lipSegD(u, v, C[i - 1], C[i])); return m; }, SG = []; for (const p of AUGD.PATHS || []) for (let i = 1; i < p.length; i++) SG.push([p[i - 1], p[i]]);
     const ok = (P, u, v) => inPoly(u, v, P) && lipNear(FW, u, v, .8) > .7 && lipNear(BK, u, v, .5) > .4 && !SG.some(([A, B]) => lipSegD(u, v, A, B) < 1.4);
     const KS = RfK ? tuftKeepTake(RfK, () => [C, PB, K, FW, BK, SG]) : null;  if (KS) for (const p of KS) pts.push(p); else for (const P of PB) { yield; const b = lipBox(P), A = (b[1] - b[0]) * (b[3] - b[2]);
-      for (let i = 0, n = Math.round(A / K.cl); i < n; i++) { if (BUILD_TSLICE && (i & 7) === 7 && bsDue()) yield;  const cu = b[0] + Rf() * (b[1] - b[0]), cv = b[2] + Rf() * (b[3] - b[2]); if (!inPoly(cu, cv, P) || dCL(cu, cv) > K.near) continue; const m = 2 + Math.floor(Rf() * 5), ra = .6 + Rf() * 1.4; for (let j = 0; j < m; j++) { const a = Rf() * 6.283, r = ra * Math.sqrt(Rf()), u = cu + Math.cos(a) * r, v = cv + Math.sin(a) * r; if (ok(P, u, v)) pts.push([u, v, j ? .7 + Rf() * .35 : 1]); } }
-      for (let i = 0, n = Math.round(A / K.single); i < n; i++) { if (BUILD_TSLICE && (i & 7) === 7 && bsDue()) yield; const u = b[0] + Rf() * (b[1] - b[0]), v = b[2] + Rf() * (b[3] - b[2]); if (dCL(u, v) <= K.near && ok(P, u, v)) pts.push([u, v, .8 + Rf() * .3]); } }
+      for (let i = 0, n = Math.round(A / K.cl); i < n; i++) { if ((i & 7) === 7 && bsDue()) yield;  const cu = b[0] + Rf() * (b[1] - b[0]), cv = b[2] + Rf() * (b[3] - b[2]); if (!inPoly(cu, cv, P) || dCL(cu, cv) > K.near) continue; const m = 2 + Math.floor(Rf() * 5), ra = .6 + Rf() * 1.4; for (let j = 0; j < m; j++) { const a = Rf() * 6.283, r = ra * Math.sqrt(Rf()), u = cu + Math.cos(a) * r, v = cv + Math.sin(a) * r; if (ok(P, u, v)) pts.push([u, v, j ? .7 + Rf() * .35 : 1]); } }
+      for (let i = 0, n = Math.round(A / K.single); i < n; i++) { if ((i & 7) === 7 && bsDue()) yield; const u = b[0] + Rf() * (b[1] - b[0]), v = b[2] + Rf() * (b[3] - b[2]); if (dCL(u, v) <= K.near && ok(P, u, v)) pts.push([u, v, .8 + Rf() * .3]); } }
     if (RfK && !KS) tuftKeepMade(RfK, pts, 3, 0);  if (!pts.length) return; yield; const g0 = geo(), m0 = material(true), e = new THREE.Euler(), qq = new THREE.Quaternion(), L = [];
     for (let i = 0; i < Math.min(pts.length, K.max); i++) { if (i % 250 === 249) yield; const [u, v, f] = pts[i], w = (.7 + Rf() * .35) * K.w, h = (.6 + Rf() * .5) * K.h * f, p = W(u, v, groundHeight(u, v) - .05), rust = Rf() < .22, k = .9 + Rf() * .2;
       e.set((Rf() - .5) * .12, Rf() * 3.14, (Rf() - .5) * .12); qq.setFromEuler(e); L.push({ p, m: new THREE.Matrix4().compose(p, qq, new THREE.Vector3(w, h, w)), c: rust ? new THREE.Color(k, k * .8, k * .62) : new THREE.Color(k, k * .97, k * .9), r: Math.max(w, h) }); }
@@ -529,7 +527,7 @@ __SP.$73688011 = () => { scene.add(sun);
 function holeMap() { 
   MAP = AUGD ? Object.assign({}, AUGD.MAP) : { U0: -150, U1: 90, V0: -40, V1: 390, W: 1536 };
   MAP.ppy = MAP.W / (MAP.U1 - MAP.U0); MAP.H = Math.round((MAP.V1 - MAP.V0) * MAP.ppy); }
-const NEEDLE_SLICE = true; 
+
 const NEEDLES = {}; 
 function needleTile(g) { 
   tileKept('needle', NEEDLES); const had = NEEDLES.t; if (had && !(had.x.isContextLost && had.x.isContextLost())) return g.createPattern(had.c, 'repeat');
@@ -542,7 +540,7 @@ function needleDraw(x, T, Rn) {  const n = T * T / 4.2; x.lineCap = 'round';
   set(n * .6, ['#b5723a', '#c8884a', '#a8672f'], 4, 10, 1.15);
   set(n * .35, ['#e6a865', '#f0bf80'], 4, 9, 1); }
 function* needleTileG(g) { 
-  if (TILE_WORKER) { const t = yield* tileW('needle', NEEDLES); if (t) return g.createPattern(t.c, 'repeat'); } 
+  { const t = yield* tileW('needle', NEEDLES); if (t) return g.createPattern(t.c, 'repeat'); } 
   const had = NEEDLES.t; if (had && !(had.x.isContextLost && had.x.isContextLost())) return g.createPattern(had.c, 'repeat');
   const T = 384, c = document.createElement('canvas'); c.width = c.height = T; const x = c.getContext('2d', { willReadFrequently: true }), Rn = rng(90), n = T * T / 4.2; x.lineCap = 'round';
   const set = function* (m, cols, l0, l1, lw) { const by = cols.map(() => []); for (let i = 0; i < m; i++) { const px = Rn() * T, py = Rn() * T, a = Rn() * Math.PI * 2, l = l0 + Rn() * (l1 - l0); by[Math.floor(Rn() * cols.length)].push([px, py, px + Math.cos(a) * l, py + Math.sin(a) * l]); } yield;
@@ -555,14 +553,13 @@ function* needleTileG(g) {
 
 
 
-const BUILD_CHUNK2 = true;
 
 
 
 const BUILD_CHUNK3 = true;
-const COURSE_CPU = true; 
-const FLUSH_SYNC = true; 
-const BUILD_FIT = true; 
+
+
+
 const BG_BUDGET = 4.5; 
 const AHEAD_DELAY = { ms: 1500, at: -1e9 }; 
 let WARM_N = 0;
@@ -570,32 +567,23 @@ let WARM_N = 0;
  const WARM_SPLIT = 1.5e6;
 const WARM_FIT = { on: true, ms: 9, rate: 0 };  
 const WARM_KEEP = { key: 'tp_warmrate', first: 2.5e5, at: -1e9 }; 
-__SP.$cc534b32 = () => { if (WARM_KEEP) try { const r = +localStorage.getItem(WARM_KEEP.key); if (r > 0 && r < .01) WARM_FIT.rate = r; } catch (e) {}
+__SP.$cc534b32 = () => { try { const r = +localStorage.getItem(WARM_KEEP.key); if (r > 0 && r < .01) WARM_FIT.rate = r; } catch (e) {}
 }; 
 __SP.CPU_CV = () => (new WeakSet()); 
-__SP.FLUSH1 = () => (document.createElement('canvas'));
-__SP.$e90b115b = () => { FLUSH1.width = FLUSH1.height = 1;
-};
-__SP.FLUSH1X = () => (FLUSH1.getContext('2d'));
 
 
 
-const FLUSH_DROP = true;
-const flushCv = cv => { if (cv && cv.__rec) return;  if (FLUSH_SYNC) { try { cv.getContext('2d').getImageData(0, 0, 1, 1); } catch (e) {} return; }  try { FLUSH1X.drawImage(cv, 0, 0, 1, 1, 0, 0, 1, 1); if (FLUSH_DROP) FLUSH1.width = 1; } catch (e) {} }; 
+const flushCv = cv => { if (cv && cv.__rec) return;  try { cv.getContext('2d').getImageData(0, 0, 1, 1); } catch (e) {} return;  }; 
 
 
 
 
 
-
-const HATCH_ASYNC = true;
 const HATCH_WAIT = { wait: 1 }; 
 
 
 
 
-
-const HATCH_LEAN = true;
 const HATCH_TILES = 4, HATCH_PAD = 16; 
 function hatchTile(g, L, y, h) { 
   g.translate(0, -y); for (const l of L) { const s = l.s, m = l.lw / 2 + 2; g.beginPath(); for (let i = 0; i < s.length; i += 4) { const a = s[i + 1], b = s[i + 3]; if ((a > b ? a : b) + m < y || (a < b ? a : b) - m > y + h) continue; g.moveTo(s[i], a); g.lineTo(s[i + 2], b); } g.strokeStyle = l.col; g.lineWidth = l.lw; g.stroke(); } }
@@ -634,7 +622,7 @@ function* roughDrawG(g, P, cv) {
   else for (const l of P.L) { const s = l.s; g.beginPath(); for (let i = 0; i < s.length; i += 4) { g.moveTo(s[i], s[i + 1]); g.lineTo(s[i + 2], s[i + 3]); } g.strokeStyle = l.col; g.lineWidth = l.lw; g.stroke(); yield flushCv(cv); }
   g.beginPath(); for (let i = 0; i < P.v.length; i += 2) { const x = P.v[i], y = P.v[i + 1]; g.moveTo(x - 2.5, y - 3); g.lineTo(x, y + 1); g.lineTo(x + 2.5, y - 3); } g.strokeStyle = 'rgba(29,42,26,.28)'; g.lineWidth = 1.1; g.stroke();
   for (let i = 0; i < P.ds.length; i++) { g.fillStyle = P.ds[i]; g.beginPath(); g.arc(P.dx[i * 3], P.dx[i * 3 + 1], P.dx[i * 3 + 2], 0, 7); g.fill(); } }
-__SP.HATCHW = () => ((() => { let w = null, bad = !HATCH_ASYNC, seq = 0; const jobs = new Map();
+__SP.HATCHW = () => ((() => { let w = null, bad = false, seq = 0; const jobs = new Map();
   const SRC = `const hatchTile = ${hatchTile}; const bandHatch = ${bandHatch}; ${ROUGH_WORKER ? 'const roughDraw = ' + roughDraw + ';' : ''} onmessage = e => { const d = e.data; let bm; try { ${ROUGH_WORKER ? 'if (d.rough) { const rc = new OffscreenCanvas(d.w, d.h), rg = rc.getContext("2d", { willReadFrequently: true }); roughDraw(rg, d.P); bm = rc.transferToImageBitmap(); postMessage({ id: d.id, bm }, [bm]); return; }' : ''} const oc = new OffscreenCanvas(d.w, d.h), g = oc.getContext('2d', { willReadFrequently: true }); g.drawImage(d.im, 0, 0); d.im.close();
     if (d.ch) bandHatch(g, d); else if (d.lean) hatchTile(g, d.L, d.y, d.h); else for (const l of d.L) { const s = l.s; g.beginPath(); for (let i = 0; i < s.length; i += 4) { g.moveTo(s[i], s[i + 1]); g.lineTo(s[i + 2], s[i + 3]); } g.strokeStyle = l.col; g.lineWidth = l.lw; g.stroke(); }
     bm = oc.transferToImageBitmap(); } catch (err) { postMessage({ id: d.id, err: String(err) }); return; } postMessage({ id: d.id, bm }, [bm]); };`;
@@ -658,7 +646,7 @@ __SP.HATCHW = () => ((() => { let w = null, bad = !HATCH_ASYNC, seq = 0; const j
 __SP.ROUGH = () => ((() => { const M = new WeakMap(); 
   function kick() { const it = kickG(false); while (!it.next().done); } 
   function* kickG(sl) { 
-    if (!ROUGH_WORKER || BUILD_SYNC || !HATCH_ASYNC || !HATCHW.ok || M.has(MAP) || !HATCHW.avail()) return; 
+    if (!ROUGH_WORKER || BUILD_SYNC || !HATCHW.ok || M.has(MAP) || !HATCHW.avail()) return; 
     const R = rng(7), AK = AUGD ? MAP.W * MAP.H / (1536 * 2752) : 1, bs = [], bx = [], v = [], ds = [], dx = []; 
     for (let i = 0; i < 900 * AK; i++) { bs.push(R() < .5 ? `rgba(40,110,40,${.05 + R() * .07})` : `rgba(150,200,80,${.04 + R() * .06})`); bx.push(R() * MAP.W, R() * MAP.H, 10 + R() * 60); }
     const segs = n => { const s = new Float64Array(Math.ceil(n) * 4); for (let i = 0, k = 0; i < n; i++, k += 4) { const x = R() * MAP.W, y = R() * MAP.H, a = -1.05 + (R() - .5) * .35, l = 4 + R() * 6; s[k] = x; s[k + 1] = y; s[k + 2] = x + Math.cos(a) * l; s[k + 3] = y + Math.sin(a) * l; } return s; };
@@ -666,7 +654,7 @@ __SP.ROUGH = () => ((() => { const M = new WeakMap();
     const L = [{ s: s1, col: 'rgba(25,75,25,.25)', lw: 1.2 }, { s: s2, col: 'rgba(180,225,110,.2)', lw: 1 }];
     for (let i = 0; i < 1800 * AK; i++) v.push(R() * MAP.W, R() * MAP.H);
     for (let i = 0; i < 380 * AK; i++) { ds.push(R() < .5 ? 'rgba(255,250,240,.85)' : 'rgba(255,214,70,.9)'); dx.push(R() * MAP.W, R() * MAP.H, 1.3 + R()); }
-    if (sl) yield; const P = { W: MAP.W, H: MAP.H, B: MAP_FILL_BANDS > 1 ? MAP_FILL_BANDS : 1, lean: HATCH_LEAN, K: HATCH_TILES, PAD: HATCH_PAD, bs, bx: Float64Array.from(bx), L, v: Float64Array.from(v), ds, dx: Float64Array.from(dx) };
+    if (sl) yield; const P = { W: MAP.W, H: MAP.H, B: MAP_FILL_BANDS > 1 ? MAP_FILL_BANDS : 1, lean: true, K: HATCH_TILES, PAD: HATCH_PAD, bs, bx: Float64Array.from(bx), L, v: Float64Array.from(v), ds, dx: Float64Array.from(dx) };
     M.set(MAP, { R, P, j: HATCHW.rough(P, Math.floor(MAP.W), Math.floor(MAP.H)) }); }
   function end(g, P) { 
     g.fillStyle = P.ds.length ? P.ds[P.ds.length - 1] : P.bs.length ? P.bs[P.bs.length - 1] : '#5c9c3a'; g.strokeStyle = 'rgba(29,42,26,.28)'; g.lineWidth = 1.1; g.beginPath(); if (P.ds.length) { const i = (P.ds.length - 1) * 3; g.arc(P.dx[i], P.dx[i + 1], P.dx[i + 2], 0, 7); } }
@@ -738,7 +726,7 @@ function fescueDraw(x, T, Rn, FESCUE_THICK) {  const LEAN = -1.2; x.lineCap = 'r
   wisps(T * T / 420 * TK, ['rgba(29,42,26,.4)'], 7, 14, 1.05, 0);
   wisps(T * T / 70 * TK, ['#c4a456', '#b8984a', '#d2b465', '#a88d43'], 7, 15, 1.25, 0);
   wisps(T * T / 150 * TK, ['#ead08a', '#f2e0a8'], 6, 12, .95, .35); }
-const PREWARM_SKIP = true; 
+
 let MAPFB = null; 
 let STEP_T0 = 0; 
 const BUILD_TSLICE = { ms: 4, occ: 2 }; 
@@ -746,17 +734,15 @@ const bsDue = () => BUILD_TSLICE !== null && S4_BG && performance.now() - STEP_T
 const occDue = () => BUILD_TSLICE !== null && performance.now() - OCC.t0 > BUILD_TSLICE.occ; 
 const bsRun = g => { let r; while (!(r = g.next()).done); return r.value; }; 
 let S4_BG = true; 
-const BUILD_SLICE4 = true; 
-const SLICE_MORE = true; 
+
+
 const PAINT_BAND = { px: 160000 }; 
 const PAINT_PAUSE = { trees: 10, ripples: 80 }; 
 const PINE_SLICE = { nc: 24, nk: 50 }; 
 const MAP_FILL_BANDS = 4; 
-const ROUGH_SPLIT = true;
- const FWY_SPLIT = true;
- const CHECKER_RESET = true;
- const ZIG_SPLIT = true; 
 
+
+ 
 
 
 
@@ -767,9 +753,8 @@ const ROUGH_SPLIT = true;
 const BMARK = k => { try { (window.__BM || (window.__BM = [])).push([k, Math.round(performance.now())]); if (window.__bp) window.__bp(k);  } catch (e) {} };
 __SP.$8cf92e82 = () => { BMARK('game script');
 }; 
-const TILE_WORKER = true;
-const TILE_SYNC_HERE = true; 
-const TILE_NOSPIN = true; 
+
+
 const TILE_KEEP = typeof indexedDB !== 'undefined'; 
 const TLK = { used: [], made: [], saved: [], why: '', at: 0 };
 const tileSig = k => hkHash('t1|' + String(rng) + String(k === 'fescue' ? fescueDraw : needleDraw) + '|' + !!FESCUE_THICK + '|' + navigator.userAgent), tileSum = px => { const u = new Uint32Array(px.buffer, px.byteOffset, px.length >> 2); let a = 1, b = 0; for (let i = 0; i < u.length; i++) { a = (a + u[i]) >>> 0; b = (b + a) >>> 0; } return a + '.' + b; };
@@ -782,10 +767,10 @@ function tileKeepLater(n = 0) {
       const rq = indexedDB.open('tp-tile', 1); rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains('t')) rq.result.createObjectStore('t'); }; rq.onsuccess = () => { const db = rq.result; try { const t = db.transaction(['t'], 'readwrite'); t.objectStore('t').put({ k, g: tileSig(k), s, px: im.data }, k); t.oncomplete = () => { TLK.saved.push(k); db.close(); tileKeepLater(n); }; t.onabort = t.onerror = () => { TLK.why = 'not saved'; db.close(); }; } catch (x) { db.close(); } }; } catch (x) { TLK.why = String(x && x.message || x).slice(0, 60); } };
     if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 8000 }); else go(); }, 5000); }
 tileKeepLater();
-function tileAsk(k, S) { tileKept(k, S);  if (!TILE_WORKER || S.t || S.st != null) return S.st === 0; try { if (!MAPW.ok()) { S.st = 2; return false; } S.st = 0; S.t0 = performance.now(); S.turn = 0; setTimeout(() => { S.turn = 1; }, 0); MAPW.post({ t: 'tile', k, ft: k === 'fescue' ? !!FESCUE_THICK : null }); return true; } catch (e) { S.st = 2; return false; } }
+function tileAsk(k, S) { tileKept(k, S);  if (S.t || S.st != null) return S.st === 0; try { if (!MAPW.ok()) { S.st = 2; return false; } S.st = 0; S.t0 = performance.now(); S.turn = 0; setTimeout(() => { S.turn = 1; }, 0); MAPW.post({ t: 'tile', k, ft: k === 'fescue' ? !!FESCUE_THICK : null }); return true; } catch (e) { S.st = 2; return false; } }
 function tileGot(d) { const S = d.k === 'fescue' ? FESCUE_TILE : NEEDLES; if (S.st !== 0) { try { if (d.bm) d.bm.close(); } catch (e) {} return; } if (d.err || !d.bm) { S.st = 2; return; }
   try { const T = 384, c = document.createElement('canvas'); c.width = c.height = T; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(d.bm, 0, 0); d.bm.close(); if (!S.t) S.t = { c, x }; S.st = 1; } catch (e) { S.st = 2; } } 
-function* tileW(k, S) { if (TILE_KEEP && !S.t && !BUILD_SYNC) { const P = window.__tile; while (P && !P.t1 && performance.now() - P.t0 < 600) yield HATCH_WAIT; } tileKept(k, S);  if (TILE_SYNC_HERE && BUILD_SYNC && !S.t && S.st == null) S.st = 2;  if (!S.t && tileAsk(k, S)) while (S.st === 0 && !S.t) { if (tileKept(k, S)) break;  const el = performance.now() - S.t0; if (MAPW.bad || el > (TILE_NOSPIN ? 3000 : 8000) || (TILE_NOSPIN && !S.turn && el > 40)) { S.st = 2; break; } yield HATCH_WAIT; }  const t = S.t; return t && !(t.x.isContextLost && t.x.isContextLost()) ? t : null; } 
+function* tileW(k, S) { if (TILE_KEEP && !S.t && !BUILD_SYNC) { const P = window.__tile; while (P && !P.t1 && performance.now() - P.t0 < 600) yield HATCH_WAIT; } tileKept(k, S);  if (BUILD_SYNC && !S.t && S.st == null) S.st = 2;  if (!S.t && tileAsk(k, S)) while (S.st === 0 && !S.t) { if (tileKept(k, S)) break;  const el = performance.now() - S.t0; if (MAPW.bad || el > (3000) || (!S.turn && el > 40)) { S.st = 2; break; } yield HATCH_WAIT; }  const t = S.t; return t && !(t.x.isContextLost && t.x.isContextLost()) ? t : null; } 
 function* fescueTileG(g) { const t = yield* tileW('fescue', FESCUE_TILE); return t ? g.createPattern(t.c, 'repeat') : fescueTile(g); } 
 
 
@@ -793,14 +778,14 @@ function* fescueTileG(g) { const t = yield* tileW('fescue', FESCUE_TILE); return
 
 const HATCH_REC = { n: 4000 };
 const MAP_CACHE = { mb: 256, ms: 2500 }; 
-const MAPC_PRE = true; 
-const MAPC_SYNC = true; 
-const MAPW_IMG_WAIT = true; 
+
+
+
 const MAPW_LIVE = { stall: 20000, prog: 250, fails: 3, retry: 1 }; 
-const PV_PITS_FAST = true; 
+
 function pitAdd(B, mx, my, x, y, rx, ry, rot) { if (B.pit) { B.pit(mx, my, x, y, rx, ry, rot); return; } const p = new Path2D(); p.moveTo(mx, my); p.ellipse(x, y, rx, ry, rot, 0, 7); B.addPath(p); } 
 const MAP_FB_SLICE = { ms: 8 }; 
-const MAP_WORKER = true; 
+
 function mapcKeyOf(ns, W, H, M, Q, S, imgH) { 
   const OL = new Int8Array(64).fill(-1), OPL = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 2, 5: 2, 6: 4, 7: 6, 8: 8, 9: 4, 10: 0, 11: 1, 12: 0, 13: 1, 14: 0, 15: 1, 16: 4, 17: 2, 18: 1, 19: 6, 21: 6, 30: 1, 31: 1, 32: 1, 33: 1, 34: 1, 35: 1, 36: 1, 37: 1, 38: 1, 39: 1, 40: 1, 41: 1, 50: 7, 51: 5, 52: 3, 53: 3, 54: 1, 55: 3, 56: 3, 57: 1, 58: 8, 60: 1, 61: 0  }; for (const k in OPL) OL[k] = 1 + OPL[k]; 
   const len = (n, i) => { const op = n[i]; return op === 20 ? 2 + n[i + 1] : op >= 0 && op < 64 && op === (op | 0) ? OL[op] : -1; };
@@ -1055,52 +1040,52 @@ function mapwLane(sm) {
   if (MAP_LANES < 2 || !BOOT_HOLD || !MAPW.ok()) return MAPW; while (MWL.L.length < MAP_LANES - 1) { const l = __SP.MAPW(MAPW.st); MWL.L.push(l); (MWL.L0 || (MWL.L0 = [])).push(l);  } let b = MAPW, bn = MAPW.busy; if (BOOT_WIDE) try { for (const S of [NEEDLES, FESCUE_TILE]) if (S && S.st === 0) bn++; } catch (e) {}  let mu = false; { MAPW.ask(); mu = MAPW.mute || (sm && MAPW.la.out > 0 && performance.now() - MAPW.la.out > LANE_AWARE.ms);  try { if (mu && !sm) for (const S of [NEEDLES, FESCUE_TILE]) if (S && S.st === 0) mu = false; } catch (e) {} if (mu) bn += 1e3; }  for (const l of MWL.L) { if (!l.bad) l.ask(); const lb = l.busy + (l.mute ? 1e3 : 0); if (lb < bn && !l.bad && l.ok()) { b = l; bn = lb; } } if (mu && b !== MAPW) MWL.av = (MWL.av || 0) + 1;  if (b !== MAPW) MWL.n++;
   if (!MWL.tm) { const go = () => { if (BOOT_HOLD || MWL.L.some(l => l.busy)) { MWL.tm = setTimeout(go, 3000); return; } MWL.tm = 0; for (const l of MWL.L) l.end(); MWL.L = []; }; MWL.tm = setTimeout(go, 3000); } return b; }
 __SP.MAPW = S0 => ((() => {  
-  let w = null, bad = !MAP_WORKER, seq = 0, gen = 0, IMK = new WeakMap(); const jobs = new Map(), IMW = new Map(); let imk = 0; 
+  let w = null, bad = false, seq = 0, gen = 0, IMK = new WeakMap(); const jobs = new Map(), IMW = new Map(); let imk = 0; 
   let fgT = 0, fgL = 0, seen = 0; const fgNow = () => { const t = performance.now(); if (fgL) { const d = t - fgL; if (d > 0 && d < 1000 && !document.hidden) fgT += d; } fgL = t; return fgT; }; 
   function restart(why) { if (bad) return; ST.fails++; ST.restarts++; ST.rs = String(why).slice(0, 60); if (ST.fails >= MAPW_LIVE.fails) { fail(why + ' (' + ST.fails + ' in a row)'); return; } console.warn('MAP_WORKER restarted:', why); 
     for (const j of jobs.values()) { j.state = 2; j.again = true; } jobs.clear(); try { if (w) w.terminate(); } catch (e) {} w = null; gen++; IMK = new WeakMap(); if (!S0) try { for (const S of [NEEDLES, FESCUE_TILE]) if (S.st === 0) S.st = null; } catch (e) {} } 
   function fail(why) { if (!bad) { console.warn('MAP_WORKER off:', why); ST.off = String(why).slice(0, 60); } bad = true;  for (const j of jobs.values()) { j.state = 2; } jobs.clear(); try { if (w) w.terminate(); } catch (e) {} w = null; }
   function get() { if (bad) return null; if (w) return w;
     try { if (typeof OffscreenCanvas === 'undefined' || typeof Worker === 'undefined' || typeof createImageBitmap !== 'function' || typeof OffscreenCanvas.prototype.getContext !== 'function') throw 0;
-      w = new Worker(URL.createObjectURL(new Blob([(TILE_WORKER ? `${rng}\n${needleDraw}\n${fescueDraw}\n` : '') + `const CLIP_FREE = ${JSON.stringify(CLIP_FREE)};\n${CLIP_FREE ? clipPlan : ''}\n` + `const MAPC_CFG = ${JSON.stringify(MAP_CACHE ? Object.assign({ pm0: MAPC_PM0, race: STORE_RACE.min }, MAP_CACHE) : null)};\nconst MAPW_PROG = ${MAPW_LIVE ? +MAPW_LIVE.prog : 0};\n${mapcKeyOf}\n${texRun}\n` +   `(${mapwWorker})();` ], {  type: 'text/javascript' })));
-      const me = w; w.onmessage = e => { if (MAPW_LIVE && w !== me) return; seen = fgNow(); const d = e.data; if (d && d.t === 'pong') { heard(d); return; }  if (d && d.t === 'prog') return;  if (d && d.t === 'tile') { tileGot(d); return; }  if (d && d.t === 'fontok') { twFontAns(d); return; } if (d && d.terr !== undefined) { const j = jobs.get(d.id); if (j) { jobs.delete(d.id); j.terr = d.terr; j.state = 2; if (j.cb) try { j.cb(); } catch (er) {} } return; }  const j = jobs.get(d.id); if (d.err) { if (MAPW_LIVE) { restart('error: ' + d.err); return; } if (j) j.state = 2; fail(d.err); return; } if (!j) return; jobs.delete(d.id); j.buf = d.buf; j.bm = d.bm || null; j.mini = d.mini || null; j.key = d.key || null; j.pk = d.pk || null; if (d.ms) { ST.store = d.ms; if ((d.ms.put && d.ms.put !== me.__put) || (KEEPV.cur.mp0 < 0 && d.ms.had >= 0)) { if (KEEPV.cur.mp0 < 0 && d.ms.had >= 0) KEEPV.cur.mp0 = d.ms.had; KEEPV.cur.mp += (d.ms.put || 0) - (me.__put || 0); me.__put = d.ms.put || 0; KEEPV.save(); }  if (d.ms.pm && d.ms.pm !== ST.pm) { ST.pm = d.ms.pm; try { localStorage.setItem('tp_mapc_pm', String(d.ms.pm)); } catch (er) {} } } j.state = 1; if (j.cb) try { j.cb(); } catch (er) {}  ST.fails = 0; { const tn = performance.now(), pe = [j.lab || '', j.tw ? 'texture' : j.pv ? 'floor' : 'map', j.t0, j.ts || j.t0, tn]; if (PJL.L.length >= 80) PJL.L.shift(); PJL.L.push(pe); if (tn - j.t0 > (ST.wmax || 0)) ST.wmaxJ = pe; }  ST.wmax = Math.max(ST.wmax || 0, performance.now() - j.t0);  if (d.hit) ST.hit = (ST.hit || 0) + 1; if (d.hit === 2) ST.phit = (ST.phit || 0) + 1; };  
-      w.onerror = e => { if (MAPW_LIVE && w !== me) return; if (MAPW_LIVE) restart('error ' + (e && e.message)); else fail('error ' + (e && e.message)); }; } catch (e) { bad = true; w = null; ST.off = e === 0 ? 'not supported here' : 'no start: ' + String(e && e.message || e).slice(0, 50); } LA.out = 0; LA.mute = false; ask(true);  return w; } 
+      w = new Worker(URL.createObjectURL(new Blob([(`${rng}\n${needleDraw}\n${fescueDraw}\n`) + `const CLIP_FREE = ${JSON.stringify(CLIP_FREE)};\n${CLIP_FREE ? clipPlan : ''}\n` + `const MAPC_CFG = ${JSON.stringify(Object.assign({ pm0: MAPC_PM0, race: STORE_RACE.min }, MAP_CACHE))};\nconst MAPW_PROG = ${+MAPW_LIVE.prog};\n${mapcKeyOf}\n${texRun}\n` +   `(${mapwWorker})();` ], {  type: 'text/javascript' })));
+      const me = w; w.onmessage = e => { if (w !== me) return; seen = fgNow(); const d = e.data; if (d && d.t === 'pong') { heard(d); return; }  if (d && d.t === 'prog') return;  if (d && d.t === 'tile') { tileGot(d); return; }  if (d && d.t === 'fontok') { twFontAns(d); return; } if (d && d.terr !== undefined) { const j = jobs.get(d.id); if (j) { jobs.delete(d.id); j.terr = d.terr; j.state = 2; if (j.cb) try { j.cb(); } catch (er) {} } return; }  const j = jobs.get(d.id); if (d.err) { restart('error: ' + d.err); return; } if (!j) return; jobs.delete(d.id); j.buf = d.buf; j.bm = d.bm || null; j.mini = d.mini || null; j.key = d.key || null; j.pk = d.pk || null; if (d.ms) { ST.store = d.ms; if ((d.ms.put && d.ms.put !== me.__put) || (KEEPV.cur.mp0 < 0 && d.ms.had >= 0)) { if (KEEPV.cur.mp0 < 0 && d.ms.had >= 0) KEEPV.cur.mp0 = d.ms.had; KEEPV.cur.mp += (d.ms.put || 0) - (me.__put || 0); me.__put = d.ms.put || 0; KEEPV.save(); }  if (d.ms.pm && d.ms.pm !== ST.pm) { ST.pm = d.ms.pm; try { localStorage.setItem('tp_mapc_pm', String(d.ms.pm)); } catch (er) {} } } j.state = 1; if (j.cb) try { j.cb(); } catch (er) {}  ST.fails = 0; { const tn = performance.now(), pe = [j.lab || '', j.tw ? 'texture' : j.pv ? 'floor' : 'map', j.t0, j.ts || j.t0, tn]; if (PJL.L.length >= 80) PJL.L.shift(); PJL.L.push(pe); if (tn - j.t0 > (ST.wmax || 0)) ST.wmaxJ = pe; }  ST.wmax = Math.max(ST.wmax || 0, performance.now() - j.t0);  if (d.hit) ST.hit = (ST.hit || 0) + 1; if (d.hit === 2) ST.phit = (ST.phit || 0) + 1; };  
+      w.onerror = e => { if (w !== me) return; restart('error ' + (e && e.message)); }; } catch (e) { bad = true; w = null; ST.off = e === 0 ? 'not supported here' : 'no start: ' + String(e && e.message || e).slice(0, 50); } LA.out = 0; LA.mute = false; ask(true);  return w; } 
   const LA = { out: 0, mute: false, log: [], n: 0 }; 
   function ask(first) { if (!w || LA.out || (!first && jobs.size) || !(BOOT_HOLD || first)) return; const me = w, n = ++LA.n, t0 = LA.out = performance.now(); try { w.postMessage({ t: 'ping', n, tr: BOOT_LINE ? 1 : 0 }); } catch (e) { LA.out = 0; return; } setTimeout(() => setTimeout(() => { if (LA.out === t0 && w === me) LA.mute = true; }, 0), LANE_AWARE.ms); } 
   function heard(d) { const t = performance.now(); if (d.n !== LA.n) return; if (LA.log.length < 6 || t - LA.out > 200) LA.log.push({ at: LA.out, ms: t - LA.out, tr: d.tr }); LA.out = 0; LA.mute = false; }
   function open(W, H) { const wk = get(); if (!wk) return null; const id = ++seq;
     const j = { id, state: 0, buf: null, pending: 0, ended: false, wk, gen, t0: performance.now(), lab: PJL.k }; 
     j.rc = new RecCtx(j); j.cv = { width: W, height: H, __rec: true, getContext: () => j.rc };
-    j.img = img => { if (!img || !(img instanceof HTMLCanvasElement || img instanceof OffscreenCanvas)) return null; let k = IMK.get(img); if (k != null) { const wl = MAPW_IMG_WAIT && IMW.get(k); if (wl) { j.pending++; wl.push(j); } return k; } k = ++imk; IMK.set(img, k); j.pending++; IMW.set(k, []); 
+    j.img = img => { if (!img || !(img instanceof HTMLCanvasElement || img instanceof OffscreenCanvas)) return null; let k = IMK.get(img); if (k != null) { const wl = IMW.get(k); if (wl) { j.pending++; wl.push(j); } return k; } k = ++imk; IMK.set(img, k); j.pending++; IMW.set(k, []); 
       const rel = bad1 => { const wl = IMW.get(k) || []; IMW.delete(k); for (const o of wl) { o.pending--; if (bad1) o.rc.fail('bitmap'); } };
-      const g0 = gen; createImageBitmap(img).then(bm => { j.pending--; try { if (w && gen === g0) w.postMessage({ t: 'img', k, bm }, [bm]); else { try { bm.close(); } catch (e) {} if (gen === g0) IMK.delete(img); } } catch (e) { if (MAPW_LIVE) restart('img'); else fail('img'); } rel(false); } , () => { j.pending--; if (gen === g0) IMK.delete(img); j.rc.fail('bitmap'); rel(true); }); return k; };
-    j.ship = () => { const rc = j.rc; if (!rc.n.length || !w || j.wk !== w) return;  const n = SHIP_BATCH ? new Float64Array(rc.n) : Float64Array.from(rc.n);  rc.n = []; const s = rc.S.slice(rc.sent); rc.sent = rc.S.length; try { w.postMessage({ t: 'ops', id, n, s }, [n.buffer]); } catch (e) { if (MAPW_LIVE) restart('post'); else fail('post'); } };
+      const g0 = gen; createImageBitmap(img).then(bm => { j.pending--; try { if (w && gen === g0) w.postMessage({ t: 'img', k, bm }, [bm]); else { try { bm.close(); } catch (e) {} if (gen === g0) IMK.delete(img); } } catch (e) { restart('img'); } rel(false); } , () => { j.pending--; if (gen === g0) IMK.delete(img); j.rc.fail('bitmap'); rel(true); }); return k; };
+    j.ship = () => { const rc = j.rc; if (!rc.n.length || !w || j.wk !== w) return;  const n = SHIP_BATCH ? new Float64Array(rc.n) : Float64Array.from(rc.n);  rc.n = []; const s = rc.S.slice(rc.sent); rc.sent = rc.S.length; try { w.postMessage({ t: 'ops', id, n, s }, [n.buffer]); } catch (e) { restart('post'); } };
     j.drop = () => { if (j.state === 0) { j.state = 2; jobs.delete(id); try { if (w && j.wk === w) w.postMessage({ t: 'drop', id }); } catch (e) {} } j.buf = null; };
-    let ck = false; if (MAP_CACHE) try { ck = CID === 'tut' || HOLE_N === NINE.first(CID); } catch (e) {} 
+    let ck = false; try { ck = CID === 'tut' || HOLE_N === NINE.first(CID); } catch (e) {} 
     jobs.set(id, j); try { wk.postMessage({ t: 'open', id, w: W, h: H, ck }); } catch (e) { fail('open'); return null; } return j; }
   const ST = S0 || { done: 0, fell: 0, why: '', restarts: 0, fails: 0, again: false, retried: 0 }; 
   function* quick(e, W, H) { 
     const wk = get(); if (!wk) return null; const id = ++seq, j = { id, state: 0, buf: null, pending: 0, wk, gen, t0: performance.now(), drop() {} }, mw = 384, mh = Math.round(H * (384 / W)), rc = new RecCtx(j); if (e.p) { mapCup(rc); if (rc.bad) return null; } jobs.set(id, j);
     try { wk.postMessage({ t: 'quick', id, key: e.k, w: W, h: H, pre: !!e.p, n: Float64Array.from(rc.n), s: rc.S, mini: { w: mw, h: mh, nb: 4 } }); } catch (x) { jobs.delete(id); return null; }
     try { const f0 = fgNow(); while (j.state === 0) { ST.out = true; yield HATCH_WAIT; if (j.state !== 0) break; if (fgNow() - f0 > 4000) return null; } if (j.state !== 1 || !j.buf || !j.mini) return null; ST.bq = (ST.bq || 0) + 1; ST.done++; ST.direct = (ST.direct || 0) + 1; return { width: W, height: H, __direct: { buf: new Uint8ClampedArray(j.buf), mini: { buf: new Uint8ClampedArray(j.mini), w: mw, h: mh } } }; } finally { jobs.delete(id); j.buf = j.mini = null; } }
-  function* paint(make, W, H, chunk, po) { if (MAPB_QUICK && !po && MAP_DIRECT && MAP_STRIPS && renderer.capabilities.isWebGL2) { const e = mapbGet(Math.floor(W), Math.floor(H)); if (e) { const q0 = performance.now(), r = yield* quick(e, Math.floor(W), Math.floor(H)); if (BOOT_LINE && BOOT_HOLD) blQuick(q0, !!r, S0); if (r) return r; } }  ST.again = false; if (po && po.direct && !(MAP_DIRECT && renderer.capabilities.isWebGL2 && MAP_STRIPS)) return null;   W = Math.floor(W); H = Math.floor(H); 
+  function* paint(make, W, H, chunk, po) { if (!po && MAP_DIRECT && MAP_STRIPS && renderer.capabilities.isWebGL2) { const e = mapbGet(Math.floor(W), Math.floor(H)); if (e) { const q0 = performance.now(), r = yield* quick(e, Math.floor(W), Math.floor(H)); if (BOOT_LINE && BOOT_HOLD) blQuick(q0, !!r, S0); if (r) return r; } }  ST.again = false; if (po && po.direct && !(MAP_DIRECT && renderer.capabilities.isWebGL2 && MAP_STRIPS)) return null;   W = Math.floor(W); H = Math.floor(H); 
     const j = open(W, H); if (!j) return null; if (BOOT_LINE && BOOT_HOLD) blPaint(j, po, S0);  let done = false;
     try { const it = make(chunk, j.cv, j.rc);
       for (;;) { let r; try { r = it.next(); } catch (e) { j.rc.fail('throw ' + e); break; } if (j.rc.bad || j.state === 2) break; while (j.pending && j.state !== 2) yield HATCH_WAIT; if (j.state === 2) break; if (!SHIP_BATCH || r.done || j.rc.n.length >= SHIP_BATCH.n) j.ship();  if (r.done) break; yield r.value; }
       if (j.rc.bad || j.state === 2) { if (j.rc.bad) console.warn('MAP_WORKER: painted here (' + j.rc.bad + ')'); return null; }
       const direct = MAP_DIRECT && renderer.capabilities.isWebGL2 && !!MAP_STRIPS, mw = 384, mh = Math.round(H * (384 / W)); 
-      while (j.pending && j.state !== 2) yield HATCH_WAIT; if (j.state === 2 || j.wk !== w) return null; j.ship(); j.ts = performance.now(); if (j.bl) j.bl.e = performance.now(); try { w.postMessage({ t: 'end', id: j.id, mini: direct && !(po && po.noMini) ? { w: mw, h: mh, nb: 4 } : null }); } catch (e) { if (MAPW_LIVE) restart('end'); else fail('end'); return null; }
-      const t0 = performance.now(), f0 = fgNow(); while (j.state === 0) { ST.out = true;  yield HATCH_WAIT; if (j.state !== 0) break; if (MAPW_LIVE) { const q = fgNow() - Math.max(seen, f0); if (q > MAPW_LIVE.stall) restart('no word for ' + Math.round(q / 1000) + ' s'); } else if (performance.now() - t0 > 20000) { fail('timeout'); return null; } } if (j.bl) j.bl.t = performance.now(); if (j.state !== 1) return null; 
+      while (j.pending && j.state !== 2) yield HATCH_WAIT; if (j.state === 2 || j.wk !== w) return null; j.ship(); j.ts = performance.now(); if (j.bl) j.bl.e = performance.now(); try { w.postMessage({ t: 'end', id: j.id, mini: direct && !(po && po.noMini) ? { w: mw, h: mh, nb: 4 } : null }); } catch (e) { restart('end'); return null; }
+      const f0 = fgNow(); while (j.state === 0) { ST.out = true;  yield HATCH_WAIT; if (j.state !== 0) break; { const q = fgNow() - Math.max(seen, f0); if (q > MAPW_LIVE.stall) restart('no word for ' + Math.round(q / 1000) + ' s'); } } if (j.bl) j.bl.t = performance.now(); if (j.state !== 1) return null; 
       if (!po && HS && HS.ud && HS.ud.mapLate && HS.ud.mapLate.own) HS.ud.mapLate.kept = j.key ? { key: j.key, pre: false } : j.pk ? { key: j.pk, pre: true } : null; 
-      if (MAPB_QUICK && !po && direct && (j.key || j.pk)) mapbSet(j.key || j.pk, !j.key, W, H);  if (window.__hkP && !po) window.__hkP(CID, HOLE_N, 'map', j.key || j.pk || '');  if (direct) { const ph = { width: W, height: H, __direct: { buf: new Uint8ClampedArray(j.buf), mini: j.mini ? { buf: new Uint8ClampedArray(j.mini), w: mw, h: mh } : null } }; j.buf = j.mini = null; done = true; ST.done++; ST.direct = (ST.direct || 0) + 1; return ph; } 
+      if (!po && direct && (j.key || j.pk)) mapbSet(j.key || j.pk, !j.key, W, H);  if (window.__hkP && !po) window.__hkP(CID, HOLE_N, 'map', j.key || j.pk || '');  if (direct) { const ph = { width: W, height: H, __direct: { buf: new Uint8ClampedArray(j.buf), mini: j.mini ? { buf: new Uint8ClampedArray(j.mini), w: mw, h: mh } : null } }; j.buf = j.mini = null; done = true; ST.done++; ST.direct = (ST.direct || 0) + 1; return ph; } 
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true }), im = new ImageData(new Uint8ClampedArray(j.buf), W, H); j.buf = null; CPU_CV.add(cv); 
       const B = Math.max(16, Math.floor(131072 / W)); for (let y = 0; y < H; y += B) { g.putImageData(im, 0, 0, 0, y, W, Math.min(B, H - y)); if (y + B < H) yield flushCv(cv); } 
       done = true; ST.done++; return cv; }
-    finally { if (!done) { j.drop(); ST.fell++; ST.again = !!(MAPW_LIVE && j.again && !j.rc.bad && !bad); ST.why = j.rc.bad || (bad ? 'worker off' : j.again ? 'worker restarted (' + ST.rs + ')' : 'dropped'); } } }
+    finally { if (!done) { j.drop(); ST.fell++; ST.again = !!(j.again && !j.rc.bad && !bad); ST.why = j.rc.bad || (bad ? 'worker off' : j.again ? 'worker restarted (' + ST.rs + ')' : 'dropped'); } } }
   function* pv(o, buf) { 
     const wk = get(); if (!wk) return null; const id = ++seq, j = { id, state: 0, buf: null, pending: 0, wk, gen, t0: performance.now(), pv: true, lab: PJL.k }; jobs.set(id, j);
-    try { wk.postMessage(Object.assign({ t: 'pv', id, buf: buf.buffer }, o), [buf.buffer]); } catch (e) { jobs.delete(id); if (buf.byteLength) return null; if (MAPW_LIVE) restart('post'); else fail('post'); return null; }
-    let ok = false; try { const f0 = fgNow(); while (j.state === 0) { ST.out = true;  yield HATCH_WAIT; if (j.state !== 0) break; if (MAPW_LIVE) { const q = fgNow() - Math.max(seen, f0); if (q > MAPW_LIVE.stall) restart('no word for ' + Math.round(q / 1000) + ' s'); } else if (performance.now() - j.t0 > 20000) fail('timeout'); }
+    try { wk.postMessage(Object.assign({ t: 'pv', id, buf: buf.buffer }, o), [buf.buffer]); } catch (e) { jobs.delete(id); if (buf.byteLength) return null; restart('post'); return null; }
+    let ok = false; try { const f0 = fgNow(); while (j.state === 0) { ST.out = true;  yield HATCH_WAIT; if (j.state !== 0) break; { const q = fgNow() - Math.max(seen, f0); if (q > MAPW_LIVE.stall) restart('no word for ' + Math.round(q / 1000) + ' s'); } }
       ok = j.state === 1 && !!j.buf; return ok ? j.buf : null; } finally { if (j.state === 0) jobs.delete(id); j.buf = null; } } 
   
   const TW = { v: null, q: [], fs: 0, faces: null, fGen: -1, fOk: false, ik: 0, IK: new WeakMap(), pr: 0, why: '', n: 0, here: 0, probeMs: 0 };
@@ -1132,7 +1117,7 @@ __SP.MAPW = S0 => ((() => {
     if (!im || !((im instanceof HTMLImageElement && im.complete && im.naturalWidth) || im instanceof HTMLCanvasElement)) return null; let e = TW.IK.get(im);
     if (!e || e.gen !== gen) { const g0 = gen; e = { k: 1e6 + (++TW.ik), gen }; TW.IK.set(im, e); e.p = createImageBitmap(im).then(bm => { if (w && gen === g0) { w.postMessage({ t: 'img', k: e.k, bm }, [bm]); return true; } try { bm.close(); } catch (x) {} return false; }, () => false); }
     j.imgs.set(e.k, im); j.ip.push(e.p); return e.k; }
-  function texOpen(c, W, H) { if (!TEX_WORKER2 || !renderer.capabilities.isWebGL2 || !get()) return null; twKick(); const j = { id: ++seq, state: 0, tw: true, c, W: c ? c.width : W, H: c ? c.height : H, wk: w, gen, t0: 0, sent: false, iw: false, imgs: new Map(), ip: [], bm: null, cb: null }; j.rc = new TexRec(j); j.img = im => twImg(j, im); return j; } 
+  function texOpen(c, W, H) { if (!renderer.capabilities.isWebGL2 || !get()) return null; twKick(); const j = { id: ++seq, state: 0, tw: true, c, W: c ? c.width : W, H: c ? c.height : H, wk: w, gen, t0: 0, sent: false, iw: false, imgs: new Map(), ip: [], bm: null, cb: null }; j.rc = new TexRec(j); j.img = im => twImg(j, im); return j; } 
   function texEnd(j, probe) { if (j.rc.bad) { console.warn('TEX_WORKER2: painted here (' + j.rc.bad + ')'); return false; } if (!probe) twShip(j); return j.state === 3 ? 0 : true; } 
   function tex(c, paint, W, H, probe) { const j = texOpen(c, W, H); if (!j) return null; try { paint(j.rc); } catch (e) { j.rc.fail('throw ' + (e && e.message)); } const r = texEnd(j, probe); return r ? j : r === 0 ? 0 : null; } 
   const twNo = (j, why) => { j.state = 2; j.terr = why; if (j.cb) try { j.cb(); } catch (e) {} };
@@ -1146,7 +1131,7 @@ __SP.MAPW = S0 => ((() => {
   function* twApply(t) { 
     const j = t.__tw, c = t.image; t.__tw = null; if (!j || !c || !c.getContext) return; const f0 = fgNow();
     while (j.state === 0) { if (!j.sent && !(j.iw && fgNow() - f0 < 500)) { j.state = 2; j.terr = j.iw ? 'picture late' : 'not sent'; break; } yield HATCH_WAIT; if (j.state !== 0 || !j.sent) continue;
-      if (MAPW_LIVE) { const q = fgNow() - Math.max(seen, f0); if (q > MAPW_LIVE.stall) restart('no word for ' + Math.round(q / 1000) + ' s'); } else if (performance.now() - j.t0 > 20000) fail('timeout'); }
+      { const q = fgNow() - Math.max(seen, f0); if (q > MAPW_LIVE.stall) restart('no word for ' + Math.round(q / 1000) + ' s'); } }
     if (j.state === 0) { j.state = 2; jobs.delete(j.id); }
     if (j.state === 1 && j.bm && j.bm.width === c.width && j.bm.height === c.height) { t.__twC = c; t.image = j.bm; t.__twBm = true; j.rc = null; TW.n++; }
     else { if (j.bm) try { j.bm.close(); } catch (e) {} TW.why2 = j.terr || 'size'; if (j.rc) twHere(j); }
@@ -1157,9 +1142,9 @@ __SP.MAPW = S0 => ((() => {
 __SP.$5c356d13 = () => { try { window.__MAPW = MAPW; } catch (e) {}
 };  
 const MAP_DIRECT = true; 
-const MAP_OFFSCREEN = true; 
-__SP.offMapOK = () => ((() => { let ok = null; return () => { if (ok === null) { ok = false; try { ok = MAP_OFFSCREEN && typeof OffscreenCanvas === 'function' && !!new OffscreenCanvas(1, 1).getContext('2d'); } catch (e) { ok = false; } } return ok; }; })()); 
-const CD_MOW = true; 
+
+__SP.offMapOK = () => ((() => { let ok = null; return () => { if (ok === null) { ok = false; try { ok = typeof OffscreenCanvas === 'function' && !!new OffscreenCanvas(1, 1).getContext('2d'); } catch (e) { ok = false; } } return ok; }; })()); 
+
 const CD_MOWC = { dark: '#95cb50', pale: '#a5d95c', mid: 'rgba(157,210,86,.6)' }; 
 function cdMowLine(q) { 
   const P = q.P, L = AUGD.FWL || [], Q = AUGD.FWR || [], C = [], inP = (u, v) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > v) !== (P[j][1] > v) && u < (P[j][0] - P[i][0]) * (v - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; }, own = L.filter((l, i) => Q[i] && inP((l[0] + Q[i][0]) / 2, l[1])).length >= 4; let du = 0, dv = 1;
@@ -1173,13 +1158,13 @@ function cdMowLine(q) {
 function cdMowPaint(g, q, X, Y, ppy) {  const [u0, u1, v0, v1] = q.b, x0 = X(u0) - 4; g.fillStyle = CD_MOWC.dark; g.fillRect(x0, Y(v1) - 4, (u1 - u0) * ppy + 8, (v1 - v0) * ppy + 8); const { o, du, dv } = cdMowLine(q); if (o.length < 3) return; { let A = 0, l = 0; q.P.forEach((p, i) => { const n = q.P[(i + 1) % q.P.length]; A += p[0] * n[1] - n[0] * p[1]; }); for (let i = 1; i < o.length; i++) l += Math.hypot(o[i][0] - o[i - 1][0], o[i][1] - o[i - 1][1]); if (Math.abs(A) / 2 < 9 * l) return; }  if (o[0][1] - v0 < 14 && dv > .3) { const f = o[0]; o.unshift([f[0] - du * 20, f[1] - dv * 20]); } const E = 400, a = o[0], b = o[o.length - 1], end = (p, k) => [p[0] + du * k, p[1] + dv * k], O = [...(q.b[3] - b[1] < 40 && dv > .3 ? [b, end(b, 40)] : [b])];
   g.beginPath(); o.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); for (const p of O) g.lineTo(X(p[0]), Y(p[1])); const e = O[O.length - 1]; g.lineTo(X(e[0] + dv * E), Y(e[1] - du * E)); g.lineTo(X(a[0] + dv * E), Y(a[1] - du * E)); g.closePath(); g.fillStyle = CD_MOWC.pale; g.fill();
   g.beginPath(); o.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.lineWidth = Math.max(1, .45 * ppy); g.lineJoin = 'round'; g.strokeStyle = CD_MOWC.mid; g.stroke(); }
-const mapwOn = () => MAP_WORKER && S4_BG && !BUILD_SYNC && MAPW.ok(); 
-function* paintCourseSteps(chunk = false) { if (MAP_READY && chunk && S4_BG && !BUILD_SYNC) { const r = yield* mrMap(); if (r) return r; }  if (chunk && mapwOn()) for (let k = 0; ; k++) { const it = mapwLane().paint(paintCourseSteps0, MAP.W, MAP.H, chunk);  const cv = yield* it; if (cv) { mrPainted(CID, HOLE.n);  return cv; } if (!(MAPW_LIVE && MAPW.st.again && k < MAPW_LIVE.retry && mapwOn())) break; MAPW.st.retried++; } mrPainted(CID, HOLE.n);    let pc = null; if (mapcSyncOn(chunk)) { try { pc = MAPC_PC !== undefined ? MAPC_PC : mapcSync(chunk); } catch (e) { pc = null; } MAPC_PC = undefined;  if (pc && pc.cv) return pc.cv; if (pc && pc.st) { if (pc.st.pre) MAPC_SNAP = c => mapcKeep(pc.st, c); try { const cv = yield* paintCourseSteps1(chunk); if (!pc.st.pre) mapcKeep(pc.st, cv); return cv; } finally { MAPC_SNAP = null; } } }  return yield* paintCourseSteps1(chunk); }
-function* paintCourseSteps1(chunk) { const it0 = paintCourseSteps0(chunk); if (MAPFB) return yield* mapFbTag(it0, !chunk ? 'unsliced' : !MAP_WORKER ? 'off' : !S4_BG ? 'waited' : BUILD_SYNC ? 'boot' : MAPW.bad ? 'worker off: ' + (MAPW.st.off || '?') : (MAPW.st.why || 'here')); return yield* it0; }  
+const mapwOn = () => S4_BG && !BUILD_SYNC && MAPW.ok(); 
+function* paintCourseSteps(chunk = false) { if (MAP_READY && chunk && S4_BG && !BUILD_SYNC) { const r = yield* mrMap(); if (r) return r; }  if (chunk && mapwOn()) for (let k = 0; ; k++) { const it = mapwLane().paint(paintCourseSteps0, MAP.W, MAP.H, chunk);  const cv = yield* it; if (cv) { mrPainted(CID, HOLE.n);  return cv; } if (!(MAPW.st.again && k < MAPW_LIVE.retry && mapwOn())) break; MAPW.st.retried++; } mrPainted(CID, HOLE.n);    let pc = null; if (mapcSyncOn(chunk)) { try { pc = MAPC_PC !== undefined ? MAPC_PC : mapcSync(chunk); } catch (e) { pc = null; } MAPC_PC = undefined;  if (pc && pc.cv) return pc.cv; if (pc && pc.st) { if (pc.st.pre) MAPC_SNAP = c => mapcKeep(pc.st, c); try { const cv = yield* paintCourseSteps1(chunk); if (!pc.st.pre) mapcKeep(pc.st, cv); return cv; } finally { MAPC_SNAP = null; } } }  return yield* paintCourseSteps1(chunk); }
+function* paintCourseSteps1(chunk) { const it0 = paintCourseSteps0(chunk); if (MAPFB) return yield* mapFbTag(it0, !chunk ? 'unsliced' : !S4_BG ? 'waited' : BUILD_SYNC ? 'boot' : MAPW.bad ? 'worker off: ' + (MAPW.st.off || '?') : (MAPW.st.why || 'here')); return yield* it0; }  
 function* mapFbTag(it, why) { let v; try { for (;;) { try { MAPFB(why); } catch (e) {} const r = it.next(v); if (r.done) return r.value; v = yield r.value; } } finally { try { it.return(); } catch (e) {} } } 
-function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D = wg ? wg.Path : Path2D; let brkN = 0; const brk = n => chunk && ++brkN % n === 0, S4 = BUILD_SLICE4 && chunk && S4_BG;  const fbOn = !!(MAP_FB_SLICE && S4 && !wg), fbT = () => fbOn && performance.now() - STEP_T0 > MAP_FB_SLICE.ms, slT = () => !!(MAP_FB_SLICE && S4) && performance.now() - STEP_T0 > MAP_FB_SLICE.ms, fnD = () => wg ? performance.now() - STEP_T0 > SLICE_FINE.ms : slT() && (flushCv(cv), true),  fbA = a => fbOn && (++a.c >= a.n || fbT()), fbE = a => { flushCv(cv); const dt = performance.now() - STEP_T0; a.n = Math.max(1, Math.min(a.max, Math.round(a.c * MAP_FB_SLICE.ms / Math.max(.25, dt)) || 1)); a.c = 0; };   
+function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D = wg ? wg.Path : Path2D; let brkN = 0; const brk = n => chunk && ++brkN % n === 0, S4 = chunk && S4_BG;  const fbOn = !!(S4 && !wg), fbT = () => fbOn && performance.now() - STEP_T0 > MAP_FB_SLICE.ms, slT = () => !!(S4) && performance.now() - STEP_T0 > MAP_FB_SLICE.ms, fnD = () => wg ? performance.now() - STEP_T0 > SLICE_FINE.ms : slT() && (flushCv(cv), true),  fbA = a => fbOn && (++a.c >= a.n || fbT()), fbE = a => { flushCv(cv); const dt = performance.now() - STEP_T0; a.n = Math.max(1, Math.min(a.max, Math.round(a.c * MAP_FB_SLICE.ms / Math.max(.25, dt)) || 1)); a.c = 0; };   
   let needleP = null; 
-  const cv = wcv || (offMapOK() ? new OffscreenCanvas(MAP.W, MAP.H) : document.createElement('canvas')); if (!wcv) { cv.width = MAP.W; cv.height = MAP.H; }  const g = wg || cv.getContext('2d', COURSE_CPU ? { willReadFrequently: true } : undefined);  if (COURSE_CPU && !wcv) CPU_CV.add(cv); 
+  const cv = wcv || (offMapOK() ? new OffscreenCanvas(MAP.W, MAP.H) : document.createElement('canvas')); if (!wcv) { cv.width = MAP.W; cv.height = MAP.H; }  const g = wg || cv.getContext('2d', { willReadFrequently: true });  if (!wcv) CPU_CV.add(cv); 
   const RJ = ROUGH_WORKER && chunk && !wg ? ROUGH.get(MAP) : null;  const R = RJ ? RJ.R : rng(7), ppy = MAP.ppy; const X = u => (u - MAP.U0) * ppy, Y = v => (MAP.V1 - v) * ppy;
   const path = (pts, close = true) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); if (close) g.closePath(); };
   const sketch = (pts, lw = 2.6, a = .85) => {
@@ -1219,42 +1204,38 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
   if (!RJD) {
   g.fillStyle = '#5c9c3a'; if (chunk && MAP_FILL_BANDS > 1) for (let k = 0; k < MAP_FILL_BANDS; k++) { const y0 = Math.floor(MAP.H * k / MAP_FILL_BANDS), y1 = Math.floor(MAP.H * (k + 1) / MAP_FILL_BANDS); g.fillRect(0, y0, MAP.W, y1 - y0); yield flushCv(cv); } else g.fillRect(0, 0, MAP.W, MAP.H); 
   for (let i = 0; i < 900 * AK; i++) { g.fillStyle = R() < .5 ? `rgba(40,110,40,${.05 + R() * .07})` : `rgba(150,200,80,${.04 + R() * .06})`; g.beginPath(); g.arc(R() * MAP.W, R() * MAP.H, 10 + R() * 60, 0, 7); g.fill(); if (brk(S4 ? 50 : 150)) yield flushCv(cv); }
-  const hatchG = function* (n, col, lw) { g.beginPath(); for (let i = 0; i < n; i++) { const x = R() * MAP.W, y = R() * MAP.H, a = -1.05 + (R() - .5) * .35, l = 4 + R() * 6; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); if (((i + 1) % HATCH_REC.n === 0 || (BUILD_TSLICE && (i & 255) === 255 && slT())) && i + 1 < n) yield; } g.strokeStyle = col; g.lineWidth = lw; g.stroke(); }; 
+  const hatchG = function* (n, col, lw) { g.beginPath(); for (let i = 0; i < n; i++) { const x = R() * MAP.W, y = R() * MAP.H, a = -1.05 + (R() - .5) * .35, l = 4 + R() * 6; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); if (((i + 1) % HATCH_REC.n === 0 || ((i & 255) === 255 && slT())) && i + 1 < n) yield; } g.strokeStyle = col; g.lineWidth = lw; g.stroke(); }; 
   const hatch = (n, col, lw) => { g.beginPath(); for (let i = 0; i < n; i++) { const x = R() * MAP.W, y = R() * MAP.H, a = -1.05 + (R() - .5) * .35, l = 4 + R() * 6; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } g.strokeStyle = col; g.lineWidth = lw; g.stroke(); };
-  async = false;  if (chunk && HATCH_ASYNC && HATCHW.ok && !wg) { flushCv(cv); let turned = false; queueMicrotask(() => { turned = true; }); yield HATCH_WAIT; async = turned; } 
+  async = false;  if (chunk && HATCHW.ok && !wg) { flushCv(cv); let turned = false; queueMicrotask(() => { turned = true; }); yield HATCH_WAIT; async = turned; } 
   else yield (chunk && flushCv(cv));
   if (async) { 
     const segs = n => { const s = new Float64Array(Math.ceil(n) * 4); for (let i = 0, k = 0; i < n; i++, k += 4) { const x = R() * MAP.W, y = R() * MAP.H, a = -1.05 + (R() - .5) * .35, l = 4 + R() * 6; s[k] = x; s[k + 1] = y; s[k + 2] = x + Math.cos(a) * l; s[k + 3] = y + Math.sin(a) * l; } return s; };
     const L = [{ s: segs(16000 * AK), col: 'rgba(25,75,25,.25)', lw: 1.2 }, { s: segs(6000 * AK), col: 'rgba(180,225,110,.2)', lw: 1 }]; if (S4) yield; 
-    if (HATCH_LEAN) { const W = cv.width, H = cv.height, K = HATCH_TILES; 
+    { const W = cv.width, H = cv.height, K = HATCH_TILES; 
       for (let k = 0; k < K; k++) { const y0 = Math.floor(H * k / K), y1 = Math.floor(H * (k + 1) / K), t0 = Math.max(0, y0 - HATCH_PAD), t1 = Math.min(H, y1 + HATCH_PAD), j = HATCHW.ok ? HATCHW.run(cv, L, { y: t0, h: t1 - t0 }) : { state: 2 };
         try { while (j.state === 0) { yield HATCH_WAIT; if (j.state === 0 && (!j.turned || performance.now() - j.t0 > 8000)) j.drop(); } } finally { if (j.state === 0) j.drop(); }
         let bm = j.bm; if (j.state !== 1) { bm = document.createElement('canvas'); bm.width = W; bm.height = t1 - t0; const tg = bm.getContext('2d'); tg.drawImage(cv, 0, t0, W, t1 - t0, 0, 0, W, t1 - t0); hatchTile(tg, L, t0, t1 - t0); }
         g.save(); g.imageSmoothingEnabled = false; g.drawImage(bm, 0, y0 - t0, W, y1 - y0, 0, y0, W, y1 - y0); g.restore(); if (j.state === 1) j.drop(); else bm.width = bm.height = 0; 
-        if (k < K - 1) yield flushCv(cv); } }
-    else { const j = HATCHW.run(cv, L);
-    try { while (j.state === 0) { yield HATCH_WAIT; if (j.state === 0 && (!j.turned || performance.now() - j.t0 > 8000)) j.drop(); } } finally { if (j.state === 0) j.drop(); }
-    if (j.state === 1) { g.save(); g.globalCompositeOperation = 'copy'; g.drawImage(j.bm, 0, 0); g.restore(); j.drop(); }
-    else for (let k = 0; k < 2; k++) { const s = L[k].s; g.beginPath(); for (let i = 0; i < s.length; i += 4) { g.moveTo(s[i], s[i + 1]); g.lineTo(s[i + 2], s[i + 3]); } g.strokeStyle = L[k].col; g.lineWidth = L[k].lw; g.stroke(); if (!k) yield flushCv(cv); } } }
-  else if (HATCH_REC && wg && S4) { yield* hatchG(16000 * AK, 'rgba(25,75,25,.25)', 1.2); yield (chunk && flushCv(cv)); yield* hatchG(6000 * AK, 'rgba(180,225,110,.2)', 1); } 
+        if (k < K - 1) yield flushCv(cv); } } }
+  else if (wg && S4) { yield* hatchG(16000 * AK, 'rgba(25,75,25,.25)', 1.2); yield (chunk && flushCv(cv)); yield* hatchG(6000 * AK, 'rgba(180,225,110,.2)', 1); } 
   else { hatch(16000 * AK, 'rgba(25,75,25,.25)', 1.2); yield (chunk && flushCv(cv)); hatch(6000 * AK, 'rgba(180,225,110,.2)', 1); }
-  yield (chunk && flushCv(cv)); if (ZIG_SPLIT && S4) { const p2 = new P2D(); for (let i = 0; i < 1800 * AK; i++) { const x = R() * MAP.W, y = R() * MAP.H; p2.moveTo(x - 2.5, y - 3); p2.lineTo(x, y + 1); p2.lineTo(x + 2.5, y - 3); } yield; g.strokeStyle = 'rgba(29,42,26,.28)'; g.lineWidth = 1.1; g.stroke(p2); yield flushCv(cv); }  else { g.beginPath(); for (let i = 0; i < 1800 * AK; i++) { const x = R() * MAP.W, y = R() * MAP.H; g.moveTo(x - 2.5, y - 3); g.lineTo(x, y + 1); g.lineTo(x + 2.5, y - 3); } g.strokeStyle = 'rgba(29,42,26,.28)'; g.lineWidth = 1.1; g.stroke(); }
-  for (let i = 0; i < 380 * AK; i++) { g.fillStyle = R() < .5 ? 'rgba(255,250,240,.85)' : 'rgba(255,214,70,.9)'; g.beginPath(); g.arc(R() * MAP.W, R() * MAP.H, 1.3 + R(), 0, 7); g.fill(); if (ZIG_SPLIT && S4 && i % 128 === 127) yield flushCv(cv); } 
+  yield (chunk && flushCv(cv)); if (S4) { const p2 = new P2D(); for (let i = 0; i < 1800 * AK; i++) { const x = R() * MAP.W, y = R() * MAP.H; p2.moveTo(x - 2.5, y - 3); p2.lineTo(x, y + 1); p2.lineTo(x + 2.5, y - 3); } yield; g.strokeStyle = 'rgba(29,42,26,.28)'; g.lineWidth = 1.1; g.stroke(p2); yield flushCv(cv); }  else { g.beginPath(); for (let i = 0; i < 1800 * AK; i++) { const x = R() * MAP.W, y = R() * MAP.H; g.moveTo(x - 2.5, y - 3); g.lineTo(x, y + 1); g.lineTo(x + 2.5, y - 3); } g.strokeStyle = 'rgba(29,42,26,.28)'; g.lineWidth = 1.1; g.stroke(); }
+  for (let i = 0; i < 380 * AK; i++) { g.fillStyle = R() < .5 ? 'rgba(255,250,240,.85)' : 'rgba(255,214,70,.9)'; g.beginPath(); g.arc(R() * MAP.W, R() * MAP.H, 1.3 + R(), 0, 7); g.fill(); if (S4 && i % 128 === 127) yield flushCv(cv); } 
   } 
   yield (chunk && flushCv(cv));
   
   if (!AUGD) { const HB = hb(); let DR = null; g.save(); { const pts = []; for (let v = -40; v <= 390; v += 4) pts.push([pathU(v), v]); for (let v = 390; v >= -40; v -= 4) pts.push([bluffU(v), v]); path(pts); g.clip(); if (HB) DR = { c1: [pxs(pts)], c2: [] }; }
   { const band = (inset, col) => { for (const sd of [-1, 1]) { const pts = [[sd < 0 ? MAP.U0 : MAP.U1, 60]]; for (let v = 60; v <= 290; v += 2) pts.push([centerU(v) + sd * (deepB(v) + inset), v]); pts.push([sd < 0 ? MAP.U0 : MAP.U1, 290]); path(pts); g.fillStyle = col; g.fill(); } };
-    band(0, 'rgba(30,95,30,.28)'); band(1.6, 'rgba(30,95,30,.24)'); if (ROUGH_SPLIT && S4 && !HB) yield flushCv(cv); 
+    band(0, 'rgba(30,95,30,.28)'); band(1.6, 'rgba(30,95,30,.24)'); if (S4 && !HB) yield flushCv(cv); 
     { g.save(); band(1.6, 'rgba(0,0,0,0)'); g.beginPath(); for (let sd of [-1, 1]) { const pts = [[sd < 0 ? MAP.U0 : MAP.U1, 60]]; for (let v = 60; v <= 290; v += 2) pts.push([centerU(v) + sd * (deepB(v) + 1.6), v]); pts.push([sd < 0 ? MAP.U0 : MAP.U1, 290]); pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.closePath(); } g.clip();
       if (HB) { for (let sd of [-1, 1]) { const pts = [[sd < 0 ? MAP.U0 : MAP.U1, 60]]; for (let v = 60; v <= 290; v += 2) pts.push([centerU(v) + sd * (deepB(v) + 1.6), v]); pts.push([sd < 0 ? MAP.U0 : MAP.U1, 290]); DR.c2.push(pxs(pts)); }
         const s = new Float64Array(9000 * 4); for (let i = 0, k = 0; i < 9000; i++, k += 4) { const x = R() * MAP.W, y = Y(60 + R() * 230), a = -1.15 + (R() - .5) * .5, l = 7 + R() * 8; s[k] = x; s[k + 1] = y; s[k + 2] = x + Math.cos(a) * l; s[k + 3] = y + Math.sin(a) * l; } DR.L = [{ s, col: 'rgba(20,60,20,.3)', lw: 1.3 }]; DR.st = lineSt(); }
-      else if (ROUGH_SPLIT && S4) { yield flushCv(cv); const p2 = new P2D(); for (let i = 0; i < 9000; i++) { const x = R() * MAP.W, y = Y(60 + R() * 230), a = -1.15 + (R() - .5) * .5, l = 7 + R() * 8; p2.moveTo(x, y); p2.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } yield; g.strokeStyle = 'rgba(20,60,20,.3)'; g.lineWidth = 1.3; g.stroke(p2); } 
+      else if (S4) { yield flushCv(cv); const p2 = new P2D(); for (let i = 0; i < 9000; i++) { const x = R() * MAP.W, y = Y(60 + R() * 230), a = -1.15 + (R() - .5) * .5, l = 7 + R() * 8; p2.moveTo(x, y); p2.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } yield; g.strokeStyle = 'rgba(20,60,20,.3)'; g.lineWidth = 1.3; g.stroke(p2); } 
       else { g.beginPath(); for (let i = 0; i < 9000; i++) { const x = R() * MAP.W, y = Y(60 + R() * 230), a = -1.15 + (R() - .5) * .5, l = 7 + R() * 8; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } g.strokeStyle = 'rgba(20,60,20,.3)'; g.lineWidth = 1.3; g.stroke(); } g.restore(); } } g.restore(); if (DR) yield* clipJob([DR.c1, DR.c2], DR.L, DR.st); }
   yield (chunk && flushCv(cv));
   if (AUGD && AUGD.LAB && AUGD.LAB.dry) { if (S4) yield* labDryPaintG(g, X, Y, ppy, fnD); else labDryPaint(g, X, Y, ppy); } 
   
-  if (FESCUE && AUGD && AUGD.fescue) { const Rf = rng(4041), tile = TILE_WORKER && chunk ? (yield* fescueTileG(g)) : fescueTile(g), lx = Math.cos(-1.2), ly = Math.sin(-1.2); 
+  if (FESCUE && AUGD && AUGD.fescue) { const Rf = rng(4041), tile = chunk ? (yield* fescueTileG(g)) : fescueTile(g), lx = Math.cos(-1.2), ly = Math.sin(-1.2); 
     for (const q of AUGD.fescue) { const P = q.P; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; P.forEach(([u, v]) => { x0 = Math.min(x0, X(u)); x1 = Math.max(x1, X(u)); y0 = Math.min(y0, Y(v)); y1 = Math.max(y1, Y(v)); });
       g.save(); g.lineJoin = 'round'; path(P); g.lineWidth = 2.2 * ppy; g.strokeStyle = 'rgba(22,62,22,.34)'; g.stroke(); g.restore(); 
       g.save(); path(P); g.clip(); { const ox = Rf() * 384, oy = Rf() * 384; g.save(); g.translate(ox, oy); g.fillStyle = tile; g.fillRect(x0 - ox - 2, y0 - oy - 2, x1 - x0 + 4, y1 - y0 + 4); g.restore(); } if (S4) yield flushCv(cv); 
@@ -1266,7 +1247,7 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
       { 
         const ink = [], col = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], L = Math.hypot(X(b[0]) - X(a[0]), Y(b[1]) - Y(a[1])); for (let d = 0; d < L; d += .55 * ppy) { const t = d / L, px = X(a[0]) + (X(b[0]) - X(a[0])) * t + (Rf() - .5) * .5 * ppy, py = Y(a[1]) + (Y(b[1]) - Y(a[1])) * t + (Rf() - .5) * .5 * ppy, an = -1.2 + (Rf() - .5) * .6, l = (.8 + Rf() * .9) * ppy, bl = [px, py, px + Math.cos(an) * l, py + Math.sin(an) * l]; ink.push(bl); col.push(bl); } }
         const st = (L, c, w) => { g.beginPath(); L.forEach(([a, b, e, d]) => { g.moveTo(a, b); g.lineTo(e, d); }); g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.stroke(); };
-        if (BUILD_TSLICE && S4) { const stG = function* (L, c, w) { g.beginPath(); for (let k = 0; k < L.length; k++) { const [a, b, e, d] = L[k]; g.moveTo(a, b); g.lineTo(e, d); if ((k & 511) === 511 && slT()) yield; } g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.stroke(); }; 
+        if (S4) { const stG = function* (L, c, w) { g.beginPath(); for (let k = 0; k < L.length; k++) { const [a, b, e, d] = L[k]; g.moveTo(a, b); g.lineTo(e, d); if ((k & 511) === 511 && slT()) yield; } g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.stroke(); }; 
           yield* stG(ink, 'rgba(29,42,26,.7)', 2.4); yield* stG(col.filter((_, i) => i % 2), '#e2c67d', 1.2); yield* stG(col.filter((_, i) => !(i % 2)), '#a99246', 1.2); } else {
         st(ink, 'rgba(29,42,26,.7)', 2.4); st(col.filter((_, i) => i % 2), '#e2c67d', 1.2); st(col.filter((_, i) => !(i % 2)), '#a99246', 1.2); } }
       sketch(P, 2.2, .5); yield (chunk && flushCv(cv)); } }
@@ -1289,7 +1270,7 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
     if (S4) yield flushCv(cv);
     g.beginPath(); for (let i = 0, n = A * .9 * (K.litter != null ? +K.litter : 1); i < n; i++) { const x = rx(), y = ry(), b = Rw() * 6.283, l = (.2 + Rw() * .35) * yd; g.moveTo(x, y); g.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l); } g.strokeStyle = 'rgba(122,88,52,.45)'; g.lineWidth = 1; g.stroke(); 
     if (S4) yield flushCv(cv);
-    if (BUILD_TSLICE && S4 && !AUGD._labWP) yield* labWastePtsG(AUGD); 
+    if (S4 && !AUGD._labWP) yield* labWastePtsG(AUGD); 
     const tc = K.tuftCol && K.tuftCol.length ? K.tuftCol : LAB_WASTE_DEF.tuftCol, TP = labWastePts(AUGD).filter(([u, v]) => { const x = X(u), y = Y(v); return x > x0 - 9 && x < x1 + 9 && y > y0 - 9 && y < y1 + 9; });
     for (let i = 0, n = A / 18 * (+K.tufts || 0); i < n; i++) TP.push([U(rx()), V(ry()), .5 + Rw() * .35, Rw() < .7 ? 0 : 1]); 
     g.fillStyle = 'rgba(66,58,36,.36)'; g.beginPath(); for (const [u, v, s] of TP) { const x = X(u) + .14 * yd, y = Y(v) + .12 * yd, r = .48 * s * yd; g.moveTo(x + r, y); g.ellipse(x, y, r, r * .72, 0, 0, 7); } g.fill();
@@ -1302,7 +1283,7 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
           const l = 1.7 + (.3 + Rw() * 1.9) * E, w = .18 + Rw() * .22, tu = (b[0] - a[0]) / L, tv = (b[1] - a[1]) / L, bend = (Rw() - .5) * .8, tipU = u - nx * l + tu * bend, tipV = v - ny * l + tv * bend;
           g.moveTo(X(u - tu * w), Y(v - tv * w)); g.lineTo(X(tipU), Y(tipV)); g.lineTo(X(u + tu * w), Y(v + tv * w)); g.closePath(); } }
       g.fillStyle = '#7dbd55'; g.fill(); g.strokeStyle = 'rgba(70,120,45,.45)'; g.lineWidth = 1; g.stroke(); }
-    if (AUGD.LAB.sandTex) { const T = AUGD.LAB.sandTex, n = A * (+T.pits || 0); if (PV_PITS_FAST) { const B = new P2D(), H2 = []; for (let i = 0; i < n; i++) { const x = rx(), y = ry(), r = (.16 + Rw() * .2) * yd, an = Rw() * 3.14; pitAdd(B, x + r, y, x, y, r, r * .62, an); H2.push(x - .1 * yd, y - .09 * yd, r * .7, an); if (slT()) yield; } g.fillStyle = T.col; g.fill(B); g.fillStyle = T.hi; const B2 = new P2D(); for (let i = 0; i < H2.length; i += 4) { pitAdd(B2, H2[i] + H2[i + 2], H2[i + 1], H2[i], H2[i + 1], H2[i + 2], H2[i + 2] * .5, H2[i + 3]); if (slT()) yield; } g.fill(B2); }  else { g.fillStyle = T.col; g.beginPath(); const H2 = []; for (let i = 0; i < n; i++) { const x = rx(), y = ry(), r = (.16 + Rw() * .2) * yd, an = Rw() * 3.14; g.moveTo(x + r, y); g.ellipse(x, y, r, r * .62, an, 0, 7); H2.push(x - .1 * yd, y - .09 * yd, r * .7, an); if (slT()) yield; } g.fill(); g.fillStyle = T.hi; g.beginPath(); for (let i = 0; i < H2.length; i += 4) { g.moveTo(H2[i] + H2[i + 2], H2[i + 1]); g.ellipse(H2[i], H2[i + 1], H2[i + 2], H2[i + 2] * .5, H2[i + 3], 0, 7); if (slT()) yield; } g.fill(); }   if (S4) yield flushCv(cv); } 
+    if (AUGD.LAB.sandTex) { const T = AUGD.LAB.sandTex, n = A * (+T.pits || 0); { const B = new P2D(), H2 = []; for (let i = 0; i < n; i++) { const x = rx(), y = ry(), r = (.16 + Rw() * .2) * yd, an = Rw() * 3.14; pitAdd(B, x + r, y, x, y, r, r * .62, an); H2.push(x - .1 * yd, y - .09 * yd, r * .7, an); if (slT()) yield; } g.fillStyle = T.col; g.fill(B); g.fillStyle = T.hi; const B2 = new P2D(); for (let i = 0; i < H2.length; i += 4) { pitAdd(B2, H2[i] + H2[i + 2], H2[i + 1], H2[i], H2[i + 1], H2[i + 2], H2[i + 2] * .5, H2[i + 3]); if (slT()) yield; } g.fill(B2); }   if (S4) yield flushCv(cv); } 
     if (AUGD.LAB.terraces) { const TR = AUGD.LAB.terraces, w = (TR.w || 1.5) * yd; for (const F of TR.faces) { let fx0 = 1e9, fx1 = -1e9, fy0 = 1e9, fy1 = -1e9; for (const [u, v] of F) { fx0 = Math.min(fx0, X(u)); fx1 = Math.max(fx1, X(u)); fy0 = Math.min(fy0, Y(v)); fy1 = Math.max(fy1, Y(v)); } if (fx0 > x1 + w || fx1 < x0 - w || fy0 > y1 + w || fy1 < y0 - w) continue; 
       const off = o => { const Q = []; for (let i = 0; i < F.length; i++) { const a = F[Math.max(0, i - 1)], b = F[Math.min(F.length - 1, i + 1)], du = b[0] - a[0], dv = b[1] - a[1], l = Math.hypot(du, dv) || 1; Q.push([X(F[i][0] + dv / l * o), Y(F[i][1] - du / l * o)]); } return Q; }, line = (Q, col, lw) => { g.beginPath(); Q.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
       line(off(TR.w * .62), TR.face, w * .7); line(off((TR.shadeW || .55) * .5 + .3), TR.shade, (TR.shadeW || .55) * yd); line(off(.05), TR.lip, (TR.lipW || .38) * yd); g.fillStyle = TR.lip; g.beginPath(); for (const [x, y] of off(.05)) for (let k = 0; k < 2; k++) { const px = x + (Rw() - .5) * .9 * yd, py = y + (Rw() - .5) * .9 * yd, r = (.12 + Rw() * .2) * (TR.lipW ? TR.lipW / .5 : 1) * yd; g.moveTo(px + r, py); g.arc(px, py, r, 0, 7); } g.fill(); if (fbOn && fbA(ft)) { fbE(ft); yield; } } 
@@ -1315,35 +1296,35 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
   const segsInG = function* (L, ta, tb, m) { g.beginPath(); for (let k = 0; k < L.length; k++) { const [a, b, e, d] = L[k]; if ((k & 511) === 511 && slT()) yield; if ((b > d ? b : d) + m < ta || (b < d ? b : d) - m > tb) continue; g.moveTo(a, b); g.lineTo(e, d); } }; 
   const segsIn = (L, ta, tb, m) => { g.beginPath(); for (const [a, b, e, d] of L) { if ((b > d ? b : d) + m < ta || (b < d ? b : d) - m > tb) continue; g.moveTo(a, b); g.lineTo(e, d); } }; 
   function* pineBand(P, x0, x1, y0, y1, area) { 
-    const spill = []; for (let i = 0; i < P.length; i++) { if (BUILD_TSLICE && S4 && slT()) yield; const a = P[i], b = P[(i + 1) % P.length], L = Math.hypot(X(b[0]) - X(a[0]), Y(b[1]) - Y(a[1])); for (let d = 0; d < L; d += 2.2) { const t = d / L, x = X(a[0]) + (X(b[0]) - X(a[0])) * t + (R() - .5) * 1.6 * ppy, y = Y(a[1]) + (Y(b[1]) - Y(a[1])) * t + (R() - .5) * 1.6 * ppy, an = R() * 6.283, l = 3 + R() * 4; spill.push([x, y, x + Math.cos(an) * l, y + Math.sin(an) * l]); } }
-    const dab = []; for (let i = 0; i < area / 900; i++) { if (BUILD_TSLICE && S4 && (i & 63) === 63 && slT()) yield; const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0), r = 10 + R() * 26; dab.push([x, y, r, R() < .55]); brkN++; }
-    const tile = needleP || (needleP = NEEDLE_SLICE && chunk ? yield* needleTileG(g) : needleTile(g)), ox = R() * 384, oy = R() * 384;
-    const cone = []; for (let i = 0; i < area / 2500; i++) { if (BUILD_TSLICE && S4 && (i & 63) === 63 && slT()) yield; const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0); cone.push([x, y, R() * 6.28]); brkN++; }
+    const spill = []; for (let i = 0; i < P.length; i++) { if (S4 && slT()) yield; const a = P[i], b = P[(i + 1) % P.length], L = Math.hypot(X(b[0]) - X(a[0]), Y(b[1]) - Y(a[1])); for (let d = 0; d < L; d += 2.2) { const t = d / L, x = X(a[0]) + (X(b[0]) - X(a[0])) * t + (R() - .5) * 1.6 * ppy, y = Y(a[1]) + (Y(b[1]) - Y(a[1])) * t + (R() - .5) * 1.6 * ppy, an = R() * 6.283, l = 3 + R() * 4; spill.push([x, y, x + Math.cos(an) * l, y + Math.sin(an) * l]); } }
+    const dab = []; for (let i = 0; i < area / 900; i++) { if (S4 && (i & 63) === 63 && slT()) yield; const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0), r = 10 + R() * 26; dab.push([x, y, r, R() < .55]); brkN++; }
+    const tile = needleP || (needleP = chunk ? yield* needleTileG(g) : needleTile(g)), ox = R() * 384, oy = R() * 384;
+    const cone = []; for (let i = 0; i < area / 2500; i++) { if (S4 && (i & 63) === 63 && slT()) yield; const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0); cone.push([x, y, R() * 6.28]); brkN++; }
     let xa = x0, xb = x1, ya = y0, yb = y1; for (const [a, b, e, d] of spill) { xa = Math.min(xa, a, e); xb = Math.max(xb, a, e); ya = Math.min(ya, b, d); yb = Math.max(yb, b, d); }
-    const nc = PINE_SLICE ? PINE_SLICE.nc : 40, nk = PINE_SLICE ? PINE_SLICE.nk : 150;
+    const nc = PINE_SLICE.nc, nk = PINE_SLICE.nk;
     for (const B of bandRows(xa, xb, ya, yb)) { const ta = B[1], tb = B[3]; bandClip(B);
-      if (BUILD_TSLICE && S4) yield* segsInG(spill, ta, tb, 3); else segsIn(spill, ta, tb, 3); g.strokeStyle = (AUGD && AUGD.course === 'augusta') ? 'rgba(196,112,62,.75)' : 'rgba(210,148,78,.75)'; g.lineWidth = 1.1; g.lineCap = 'round'; g.stroke(); yield flushCv(cv);
+      if (S4) yield* segsInG(spill, ta, tb, 3); else segsIn(spill, ta, tb, 3); g.strokeStyle = (AUGD && AUGD.course === 'augusta') ? 'rgba(196,112,62,.75)' : 'rgba(210,148,78,.75)'; g.lineWidth = 1.1; g.lineCap = 'round'; g.stroke(); yield flushCv(cv);
       path(P); g.fillStyle = (AUGD && AUGD.course === 'augusta') ? '#b05a2e' : '#c08045'; g.fill(); yield flushCv(cv);
       g.save(); path(P); g.clip(); let n = 0;
-      for (const [x, y, r, c] of dab) { if (y + r + 2 < ta || y - r - 2 > tb) continue; g.fillStyle = c ? 'rgba(110,60,25,.16)' : 'rgba(242,192,115,.16)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); if (++n % nc === 0) yield flushCv(cv); else if (BUILD_TSLICE && (n & 7) === 0 && slT()) yield; }
+      for (const [x, y, r, c] of dab) { if (y + r + 2 < ta || y - r - 2 > tb) continue; g.fillStyle = c ? 'rgba(110,60,25,.16)' : 'rgba(242,192,115,.16)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); if (++n % nc === 0) yield flushCv(cv); else if ((n & 7) === 0 && slT()) yield; }
       if (n % nc) yield flushCv(cv);
       g.save(); g.translate(ox, oy); g.fillStyle = tile; g.fillRect(x0 - ox - 2, y0 - oy - 2, x1 - x0 + 4, y1 - y0 + 4); g.restore(); if ((AUGD && AUGD.course === 'augusta')) { g.fillStyle = 'rgba(165,40,22,.45)'; g.fillRect(x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4); }  yield flushCv(cv); n = 0;
-      for (const [x, y, a] of cone) { if (y + 5 < ta || y - 5 > tb) continue; g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#6e3f1d'; g.beginPath(); g.ellipse(0, 0, 1.7, 2.7, 0, 0, 7); g.fill(); { g.strokeStyle = 'rgba(29,42,26,.8)'; g.lineWidth = .8; g.stroke(); } g.restore(); if (++n % nk === 0) yield flushCv(cv); else if (BUILD_TSLICE && (n & 7) === 0 && slT()) yield; }
+      for (const [x, y, a] of cone) { if (y + 5 < ta || y - 5 > tb) continue; g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#6e3f1d'; g.beginPath(); g.ellipse(0, 0, 1.7, 2.7, 0, 0, 7); g.fill(); { g.strokeStyle = 'rgba(29,42,26,.8)'; g.lineWidth = .8; g.stroke(); } g.restore(); if (++n % nk === 0) yield flushCv(cv); else if ((n & 7) === 0 && slT()) yield; }
       g.restore(); g.restore(); yield flushCv(cv); }
     g.strokeStyle = (AUGD && AUGD.course === 'augusta') ? 'rgba(196,112,62,.75)' : 'rgba(210,148,78,.75)'; g.lineWidth = 1.1; g.lineCap = 'round'; g.fillStyle = (AUGD && AUGD.course === 'augusta') ? '#b05a2e' : '#c08045'; } 
   for (const P of PINE) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; P.forEach(([u, v]) => { x0 = Math.min(x0, X(u)); x1 = Math.max(x1, X(u)); y0 = Math.min(y0, Y(v)); y1 = Math.max(y1, Y(v)); });
     const area = (x1 - x0) * (y1 - y0), strokeSet = (list, col, lw) => { g.beginPath(); list.forEach(([a, b, e, d]) => { g.moveTo(a, b); g.lineTo(e, d); }); g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.stroke(); };
     if (AUGD && AUGD.LAB && AUGD.LAB.waste) { yield* labWaste(P, x0, x1, y0, y1, area); continue; } 
-    if (PAINT_BAND && S4) { yield* pineBand(P, x0, x1, y0, y1, area); sketch(P, 2, .45); yield (chunk && flushCv(cv)); continue; } 
+    if (S4) { yield* pineBand(P, x0, x1, y0, y1, area); sketch(P, 2, .45); yield (chunk && flushCv(cv)); continue; } 
     { const spill = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], L = Math.hypot(X(b[0]) - X(a[0]), Y(b[1]) - Y(a[1])); for (let d = 0; d < L; d += 2.2) { const t = d / L, x = X(a[0]) + (X(b[0]) - X(a[0])) * t + (R() - .5) * 1.6 * ppy, y = Y(a[1]) + (Y(b[1]) - Y(a[1])) * t + (R() - .5) * 1.6 * ppy, an = R() * 6.283, l = 3 + R() * 4; spill.push([x, y, x + Math.cos(an) * l, y + Math.sin(an) * l]); } }
-      strokeSet(spill, (AUGD && AUGD.course === 'augusta') ? 'rgba(196,112,62,.75)' : 'rgba(210,148,78,.75)', 1.1); } if (PINE_SLICE && S4) yield flushCv(cv); 
+      strokeSet(spill, (AUGD && AUGD.course === 'augusta') ? 'rgba(196,112,62,.75)' : 'rgba(210,148,78,.75)', 1.1); } if (S4) yield flushCv(cv); 
     path(P); g.fillStyle = (AUGD && AUGD.course === 'augusta') ? '#b05a2e' : '#c08045'; g.fill(); if (S4) yield flushCv(cv); 
     g.save(); path(P); g.clip();
-    for (let i = 0; i < area / 900; i++) { const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0), r = 10 + R() * 26; g.fillStyle = R() < .55 ? 'rgba(110,60,25,.16)' : 'rgba(242,192,115,.16)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); if (brk(S4 ? (PINE_SLICE ? PINE_SLICE.nc : 40) : 120)) yield flushCv(cv); } if (PINE_SLICE && S4) yield flushCv(cv); 
+    for (let i = 0; i < area / 900; i++) { const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0), r = 10 + R() * 26; g.fillStyle = R() < .55 ? 'rgba(110,60,25,.16)' : 'rgba(242,192,115,.16)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); if (brk(S4 ? (PINE_SLICE.nc) : 120)) yield flushCv(cv); } if (S4) yield flushCv(cv); 
     
 
-    const tile = needleP || (needleP = NEEDLE_SLICE && chunk ? yield* needleTileG(g) : needleTile(g)), ox = R() * 384, oy = R() * 384; g.save(); g.translate(ox, oy); g.fillStyle = tile; g.fillRect(x0 - ox - 2, y0 - oy - 2, x1 - x0 + 4, y1 - y0 + 4); g.restore(); if ((AUGD && AUGD.course === 'augusta')) { g.fillStyle = 'rgba(165,40,22,.45)'; g.fillRect(x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4); }  if (S4) yield flushCv(cv); 
-    for (let i = 0; i < area / 2500; i++) { const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0); g.save(); g.translate(x, y); g.rotate(R() * 6.28); g.fillStyle = '#6e3f1d'; g.beginPath(); g.ellipse(0, 0, 1.7, 2.7, 0, 0, 7); g.fill(); { g.strokeStyle = 'rgba(29,42,26,.8)'; g.lineWidth = .8; g.stroke(); } g.restore(); if (brk(PINE_SLICE && S4 ? PINE_SLICE.nk : 150)) yield flushCv(cv); }
+    const tile = needleP || (needleP = chunk ? yield* needleTileG(g) : needleTile(g)), ox = R() * 384, oy = R() * 384; g.save(); g.translate(ox, oy); g.fillStyle = tile; g.fillRect(x0 - ox - 2, y0 - oy - 2, x1 - x0 + 4, y1 - y0 + 4); g.restore(); if ((AUGD && AUGD.course === 'augusta')) { g.fillStyle = 'rgba(165,40,22,.45)'; g.fillRect(x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4); }  if (S4) yield flushCv(cv); 
+    for (let i = 0; i < area / 2500; i++) { const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0); g.save(); g.translate(x, y); g.rotate(R() * 6.28); g.fillStyle = '#6e3f1d'; g.beginPath(); g.ellipse(0, 0, 1.7, 2.7, 0, 0, 7); g.fill(); { g.strokeStyle = 'rgba(29,42,26,.8)'; g.lineWidth = .8; g.stroke(); } g.restore(); if (brk(S4 ? PINE_SLICE.nk : 150)) yield flushCv(cv); }
     g.restore(); sketch(P, 2, .45); yield (chunk && flushCv(cv)); }
   yield (chunk && flushCv(cv));
   if (AUG_AZ_ISLANDS.paint && (AUGD && AUGD.course === 'augusta') && !(AUGD.HOLE && AUG_FMAP[AUGD.HOLE.n]) && !(AUG_AZ_ISLANDS.skip || []).includes(AUGD.HOLE && AUGD.HOLE.n)) { 
@@ -1381,12 +1362,12 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
   else { 
     if (AUGD.WASH) labWashPaint(g, X, Y, ppy); 
     for (const q of AUGD.og) { g.save(); g.lineJoin = 'round'; path(q.P); g.lineWidth = 5.2 * ppy; g.strokeStyle = '#8fd255'; g.stroke(); path(q.P); g.fillStyle = '#a9ea6d'; g.fill(); g.restore(); sketch(q.P, 2, .55); } if (S4) yield flushCv(cv); 
-    for (const q of AUGD.water) { if (AUGD.BARR && AUGD.BARR.includes(AUGD.water.indexOf(q))) continue;  const P = q.P; if (!(LAB_SAW_BULKHEAD && AUGD.LAB && AUGD.LAB.bulkhead)) { g.save(); g.lineJoin = 'round'; path(P); g.lineWidth = 2.6 * ppy; g.strokeStyle = '#9fd36a'; g.stroke(); g.restore(); } 
-      const OSW = (OSLER_DEV && AUGD.course === 'osler') || !!(AUGD.LAB && AUGD.LAB.darkWater),  MSH = !!(AUGD.MARSH && AUGD.MARSH.includes(AUGD.water.indexOf(q))); path(P); g.fillStyle = MSH ? '#56703c' : ((LAB_SAW_WCOL && AUGD.LAB && AUGD.LAB.waterCol) || (OSW ? '#1d4566' : '#3fb2e0')); g.fill();  g.save(); path(P); g.clip(); g.lineJoin = 'round';
+    for (const q of AUGD.water) { if (AUGD.BARR && AUGD.BARR.includes(AUGD.water.indexOf(q))) continue;  const P = q.P; if (!(AUGD.LAB && AUGD.LAB.bulkhead)) { g.save(); g.lineJoin = 'round'; path(P); g.lineWidth = 2.6 * ppy; g.strokeStyle = '#9fd36a'; g.stroke(); g.restore(); } 
+      const OSW = (OSLER_DEV && AUGD.course === 'osler') || !!(AUGD.LAB && AUGD.LAB.darkWater),  MSH = !!(AUGD.MARSH && AUGD.MARSH.includes(AUGD.water.indexOf(q))); path(P); g.fillStyle = MSH ? '#56703c' : ((AUGD.LAB && AUGD.LAB.waterCol) || (OSW ? '#1d4566' : '#3fb2e0')); g.fill();  g.save(); path(P); g.clip(); g.lineJoin = 'round';
       path(P); g.lineWidth = 3.6 * ppy; g.strokeStyle = OSW ? 'rgba(52,104,140,.8)' : 'rgba(115,211,242,.8)'; g.stroke(); path(P); g.lineWidth = 1.6 * ppy; g.strokeStyle = OSW ? '#3f7aa3' : '#73d3f2'; g.stroke();
       g.strokeStyle = MSH ? 'rgba(28,48,20,.55)' : OSW ? 'rgba(200,225,240,.35)' : 'rgba(255,255,255,.75)'; g.lineWidth = 2; g.lineCap = 'round';
       let area = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) area += (P[j][0] + P[i][0]) * (P[j][1] - P[i][1]); area = Math.abs(area / 2);
-      for (let i = 0, n = 0; i < area * 2 && n < Math.min(500, area / (MSH ? 8 : OSW ? 160 : 60)); i++) { const u = q.b[0] + R() * (q.b[1] - q.b[0]), v = q.b[2] + R() * (q.b[3] - q.b[2]); if (!inPoly(u, v, P)) continue; n++; const x = X(u), y = Y(v); g.beginPath(); if (MSH) { g.moveTo(x - 2, y + 4); g.lineTo(x - 1, y - 5); g.moveTo(x + 2, y + 4); g.lineTo(x + 3, y - 3); } else { g.moveTo(x - 12, y); g.quadraticCurveTo(x - 6, y - 5, x, y); g.quadraticCurveTo(x + 6, y + 5, x + 12, y); } g.stroke(); if (PAINT_PAUSE && S4 && n % PAINT_PAUSE.ripples === 0) yield flushCv(cv);  } 
+      for (let i = 0, n = 0; i < area * 2 && n < Math.min(500, area / (MSH ? 8 : OSW ? 160 : 60)); i++) { const u = q.b[0] + R() * (q.b[1] - q.b[0]), v = q.b[2] + R() * (q.b[3] - q.b[2]); if (!inPoly(u, v, P)) continue; n++; const x = X(u), y = Y(v); g.beginPath(); if (MSH) { g.moveTo(x - 2, y + 4); g.lineTo(x - 1, y - 5); g.moveTo(x + 2, y + 4); g.lineTo(x + 3, y - 3); } else { g.moveTo(x - 12, y); g.quadraticCurveTo(x - 6, y - 5, x, y); g.quadraticCurveTo(x + 6, y + 5, x + 12, y); } g.stroke(); if (S4 && n % PAINT_PAUSE.ripples === 0) yield flushCv(cv);  } 
       g.restore(); sketch(P, 3, .9);
       const Fq = AUGD.FOUNTAIN; if (Fq && inPoly(Fq.u, Fq.v, P)) { const fx = X(Fq.u), fy = Y(Fq.v), rr = rng(77); 
         g.save(); path(P); g.clip(); g.lineCap = 'round'; g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.arc(fx, fy, 1.5 * ppy, 0, 7); g.fill();
@@ -1407,29 +1388,29 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
     for (const q of AUGD.fwy) { path(q.P); g.lineWidth = 3.4 * ppy; g.strokeStyle = '#7dbd55'; g.lineJoin = 'round'; g.stroke(); }
     for (const q of AUGD.fwy) { const [u0, u1, v0, v1] = q.b, x0 = X(u0) - 4, w = (u1 - u0) * ppy + 8, n = (u1 - u0) * (v1 - v0) / (240 * 195);
       g.save(); path(q.P); g.clip();
-      if (CD_MOW && AUGD.course === 'countydown') cdMowPaint(g, q, X, Y, ppy);  else for (let v = Math.floor(v0 / 7) * 7, k = Math.floor(v0 / 7); v < v1; v += 7, k++) { g.fillStyle = k % 2 ? '#a4d75a' : '#95cb4f'; g.fillRect(x0, Y(v + 7), w, 7 * ppy + 1); }
+      if (AUGD.course === 'countydown') cdMowPaint(g, q, X, Y, ppy);  else for (let v = Math.floor(v0 / 7) * 7, k = Math.floor(v0 / 7); v < v1; v += 7, k++) { g.fillStyle = k % 2 ? '#a4d75a' : '#95cb4f'; g.fillRect(x0, Y(v + 7), w, 7 * ppy + 1); }
       if (hb()) { const N = Math.ceil(2600 * n), s = new Float64Array(N * 4); for (let i = 0, k = 0; i < 2600 * n; i++, k += 4) { const x = x0 + R() * w, y = Y(v0 + R() * (v1 - v0)), a = -1.05, l = 3 + R() * 4; s[k] = x; s[k + 1] = y; s[k + 2] = x + Math.cos(a) * l; s[k + 3] = y + Math.sin(a) * l; } const st = lineSt(); g.restore(); yield* clipJob([[pxs(q.P)]], [{ s, col: 'rgba(40,110,40,.18)', lw: 1 }], st); }
-      else if (PAINT_BAND && FWY_SPLIT && S4) { yield flushCv(cv); const L = []; for (let i = 0; i < 2600 * n; i++) { const x = x0 + R() * w, y = Y(v0 + R() * (v1 - v0)), a = -1.05, l = 3 + R() * 4; L.push([x, y, x + Math.cos(a) * l, y + Math.sin(a) * l]); } g.restore(); yield; 
-        for (const B of bandRows(x0 - 10, x0 + w + 10, Y(v1) - 10, Y(v0) + 10)) { bandClip(B); path(q.P); g.clip(); if (BUILD_TSLICE && S4) yield* segsInG(L, B[1], B[3], 2); else segsIn(L, B[1], B[3], 2); g.strokeStyle = 'rgba(40,110,40,.18)'; g.lineWidth = 1; g.stroke(); g.restore(); yield flushCv(cv); } }
-      else if (FWY_SPLIT && S4) { yield flushCv(cv); const p2 = new P2D(); for (let i = 0; i < 2600 * n; i++) { const x = x0 + R() * w, y = Y(v0 + R() * (v1 - v0)), a = -1.05, l = 3 + R() * 4; p2.moveTo(x, y); p2.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } yield; g.strokeStyle = 'rgba(40,110,40,.18)'; g.lineWidth = 1; g.stroke(p2); g.restore(); yield flushCv(cv); } 
+      else if (S4) { yield flushCv(cv); const L = []; for (let i = 0; i < 2600 * n; i++) { const x = x0 + R() * w, y = Y(v0 + R() * (v1 - v0)), a = -1.05, l = 3 + R() * 4; L.push([x, y, x + Math.cos(a) * l, y + Math.sin(a) * l]); } g.restore(); yield; 
+        for (const B of bandRows(x0 - 10, x0 + w + 10, Y(v1) - 10, Y(v0) + 10)) { bandClip(B); path(q.P); g.clip(); if (S4) yield* segsInG(L, B[1], B[3], 2); else segsIn(L, B[1], B[3], 2); g.strokeStyle = 'rgba(40,110,40,.18)'; g.lineWidth = 1; g.stroke(); g.restore(); yield flushCv(cv); } }
+      else if (S4) { yield flushCv(cv); const p2 = new P2D(); for (let i = 0; i < 2600 * n; i++) { const x = x0 + R() * w, y = Y(v0 + R() * (v1 - v0)), a = -1.05, l = 3 + R() * 4; p2.moveTo(x, y); p2.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } yield; g.strokeStyle = 'rgba(40,110,40,.18)'; g.lineWidth = 1; g.stroke(p2); g.restore(); yield flushCv(cv); } 
       else { g.beginPath(); for (let i = 0; i < 2600 * n; i++) { const x = x0 + R() * w, y = Y(v0 + R() * (v1 - v0)), a = -1.05, l = 3 + R() * 4; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } g.strokeStyle = 'rgba(40,110,40,.18)'; g.lineWidth = 1; g.stroke();
       g.restore(); } sketch(q.P, 2.6, .8); yield (chunk && flushCv(cv)); } }
   yield (chunk && flushCv(cv));
   if (AUGD && psBanks(AUGD)) { psPaint(g, X, Y, ppy); yield (chunk && flushCv(cv)); } 
-  if (AUGD && COURSE_DEF[CID].obGrey && !(LAB_SA_OBPLAIN && AUGD.LAB && AUGD.LAB.noObGrey) && !(AUGD.LAB && AUGD.LAB.ob && AUGD.LAB.ob.stakes)) for (const q of AUGD.ob) {  
+  if (AUGD && COURSE_DEF[CID].obGrey && !(AUGD.LAB && AUGD.LAB.noObGrey) && !(AUGD.LAB && AUGD.LAB.ob && AUGD.LAB.ob.stakes)) for (const q of AUGD.ob) {  
     path(q.P); g.fillStyle = '#bdbab3'; g.fill(); const [u0, u1, v0, v1] = H2_WIDE && CID === 'hunt' && HOLE.n === 2 ? [q.b[0], Math.min(q.b[1], MAP.U1), q.b[2], Math.min(q.b[3], MAP.V1)]  : q.b;
     if (hb()) { const s = []; for (let x = X(u0) - (v1 - v0) * ppy; x < X(u1); x += 7) s.push(x, Y(v1), x + (v1 - v0) * ppy, Y(v0)); yield* clipJob([[pxs(q.P)]], [{ s: Float64Array.from(s), col: 'rgba(29,42,26,.07)', lw: 2 }], lineSt()); }
     else { g.save(); path(q.P); g.clip(); g.beginPath();
-    if (S4 && OB_SPLIT2) { const xs = []; for (let x = X(u0) - (v1 - v0) * ppy; x < X(u1); x += 7) xs.push(x); const n = Math.ceil(xs.length / OB_SPLIT2); g.strokeStyle = 'rgba(29,42,26,.07)'; g.lineWidth = 2; for (let k = 0; k < xs.length; k += n) { g.beginPath(); for (const x of xs.slice(k, k + n)) { g.moveTo(x, Y(v1)); g.lineTo(x + (v1 - v0) * ppy, Y(v0)); } g.stroke(); if (k + n < xs.length) yield; } g.restore(); } 
+    if (S4) { const xs = []; for (let x = X(u0) - (v1 - v0) * ppy; x < X(u1); x += 7) xs.push(x); const n = Math.ceil(xs.length / OB_SPLIT2); g.strokeStyle = 'rgba(29,42,26,.07)'; g.lineWidth = 2; for (let k = 0; k < xs.length; k += n) { g.beginPath(); for (const x of xs.slice(k, k + n)) { g.moveTo(x, Y(v1)); g.lineTo(x + (v1 - v0) * ppy, Y(v0)); } g.stroke(); if (k + n < xs.length) yield; } g.restore(); } 
     else { for (let x = X(u0) - (v1 - v0) * ppy; x < X(u1); x += 7) { g.moveTo(x, Y(v1)); g.lineTo(x + (v1 - v0) * ppy, Y(v0)); } g.strokeStyle = 'rgba(29,42,26,.07)'; g.lineWidth = 2; g.stroke(); g.restore(); } } sketch(q.P, 2.2, .6); if (S4) yield flushCv(cv); } 
-  if (LAB_SAW_BULKHEAD && AUGD && AUGD.LAB && AUGD.LAB.bulkhead && AUGD.water) { const OSW = (OSLER_DEV && AUGD.course === 'osler') || !!(AUGD.LAB && AUGD.LAB.darkWater),  IP = LAB_SAW_ISLET && AUGD.LAB.islet && AUGD.LAB.islet.poly; for (const q of AUGD.water) { if (AUGD.BARR && AUGD.BARR.includes(AUGD.water.indexOf(q))) continue;  const P = q.P; g.save(); g.beginPath(); P.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.closePath(); if (IP) { IP.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.closePath(); } g.clip('evenodd'); g.lineJoin = 'round'; for (const R2 of IP ? [P, IP] : [P]) { path(R2); g.lineWidth = 9 * ppy; g.strokeStyle = ((LAB_SAW_WCOL && AUGD.LAB && AUGD.LAB.waterCol) || (OSW ? '#1d4566' : '#3fb2e0')); g.stroke(); path(R2); g.lineWidth = 3.6 * ppy; g.strokeStyle = OSW ? 'rgba(52,104,140,.8)' : 'rgba(115,211,242,.8)'; g.stroke(); path(R2); g.lineWidth = 1.6 * ppy; g.strokeStyle = OSW ? '#3f7aa3' : '#73d3f2'; g.stroke(); } g.restore(); } } 
-  if (LAB_SAW_TURF && AUGD && AUGD.LAB && AUGD.LAB.turfPath) { const T = AUGD.LAB.turfPath; g.save(); g.lineJoin = g.lineCap = 'round'; path(T.line, false); g.lineWidth = (T.w + .3) * ppy; g.strokeStyle = 'rgba(29,42,26,.55)'; g.stroke(); path(T.line, false); g.lineWidth = T.w * ppy; g.strokeStyle = '#3c7a35'; g.stroke(); g.restore(); } 
+  if (AUGD && AUGD.LAB && AUGD.LAB.bulkhead && AUGD.water) { const OSW = (OSLER_DEV && AUGD.course === 'osler') || !!(AUGD.LAB && AUGD.LAB.darkWater),  IP = AUGD.LAB.islet && AUGD.LAB.islet.poly; for (const q of AUGD.water) { if (AUGD.BARR && AUGD.BARR.includes(AUGD.water.indexOf(q))) continue;  const P = q.P; g.save(); g.beginPath(); P.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.closePath(); if (IP) { IP.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.closePath(); } g.clip('evenodd'); g.lineJoin = 'round'; for (const R2 of IP ? [P, IP] : [P]) { path(R2); g.lineWidth = 9 * ppy; g.strokeStyle = ((AUGD.LAB && AUGD.LAB.waterCol) || (OSW ? '#1d4566' : '#3fb2e0')); g.stroke(); path(R2); g.lineWidth = 3.6 * ppy; g.strokeStyle = OSW ? 'rgba(52,104,140,.8)' : 'rgba(115,211,242,.8)'; g.stroke(); path(R2); g.lineWidth = 1.6 * ppy; g.strokeStyle = OSW ? '#3f7aa3' : '#73d3f2'; g.stroke(); } g.restore(); } } 
+  if (AUGD && AUGD.LAB && AUGD.LAB.turfPath) { const T = AUGD.LAB.turfPath; g.save(); g.lineJoin = g.lineCap = 'round'; path(T.line, false); g.lineWidth = (T.w + .3) * ppy; g.strokeStyle = 'rgba(29,42,26,.55)'; g.stroke(); path(T.line, false); g.lineWidth = T.w * ppy; g.strokeStyle = '#3c7a35'; g.stroke(); g.restore(); } 
   
   if (!AUGD) { path(PRACTICE); g.fillStyle = '#8fd255'; g.fill(); const pg = PRACTICE.map(([u, v]) => { const cx = -92, cy = 235; return [cx + (u - cx) * .9, cy + (v - cy) * .92]; });
     path(pg); g.fillStyle = '#a9ea6d'; g.fill(); sketch(PRACTICE, 2.2, .7); }
   const road = (P, w, col, plain) => { g.save(); g.lineJoin = g.lineCap = 'round'; path(P, false); g.lineWidth = (w + .9) * ppy; g.strokeStyle = 'rgba(29,42,26,.85)'; g.stroke();
     path(P, false); g.lineWidth = w * ppy; g.strokeStyle = col || '#d9d3c4'; g.stroke(); if (!plain) { path(P, false); g.lineWidth = w * .25 * ppy; g.strokeStyle = 'rgba(255,255,255,.35)'; g.setLineDash([3 * ppy, 4 * ppy]); g.stroke(); } g.restore(); }; 
-  if (S4) yield flushCv(cv);  if (!AUGD) { road(PATH, 2.4); road(PATH2, 2.2); } else { if (AUGD.ROADS) for (const R of AUGD.ROADS) road(R.line, R.w, (LAB_SA_ROAD && AUGD.LAB && R.col) || '#c4c1ba', !!(LAB_SA_ROAD && AUGD.LAB && R.plain)); for (const P of AUGD.PATHS) road(P, 2.2); }  
+  if (S4) yield flushCv(cv);  if (!AUGD) { road(PATH, 2.4); road(PATH2, 2.2); } else { if (AUGD.ROADS) for (const R of AUGD.ROADS) road(R.line, R.w, (AUGD.LAB && R.col) || '#c4c1ba', !!(AUGD.LAB && R.plain)); for (const P of AUGD.PATHS) road(P, 2.2); }  
   if (AUGD && AUGD.course === 'augusta' && AUGD.water.length) { 
     const wet = (u, v) => AUGD.water.some(q => inPB(u, v, q)), BRS = (AUGD.BRIDGE || []).map(B => [B.pts[0], B.pts[B.pts.length - 1]]);
     const nearBr = (u, v) => BRS.some(([a, b]) => { const bx = b[0] - a[0], by = b[1] - a[1], t = clamp(((u - a[0]) * bx + (v - a[1]) * by) / (bx * bx + by * by || 1), 0, 1); return Math.hypot(u - a[0] - bx * t, v - a[1] - by * t) < 3; });
@@ -1453,8 +1434,8 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
     const clump = (u, v, r, c) => { const q = [[0, 0, 1], [.55, .25, .72], [-.5, .3, .68], [.1, -.5, .6]]; g.beginPath(); q.forEach(([a, b, sc]) => { g.moveTo(X(u + a * r) + r * sc * ppy, Y(v + b * r)); g.arc(X(u + a * r), Y(v + b * r), r * sc * ppy, 0, 7); });
       g.fillStyle = 'rgba(29,42,26,.85)'; g.save(); g.translate(.9, 1.1); g.fill(); g.restore(); g.fillStyle = c; g.fill(); g.beginPath(); g.arc(X(u - r * .25), Y(v + r * .3), r * .38 * ppy, 0, 7); g.fillStyle = 'rgba(255,255,255,.14)'; g.fill(); };
     const cs = ['#4f8f36', '#5c9c3c', '#467f31', '#6aa846'], dk = ['#2f5a26', '#36652b', '#2a5223', '#3a6b2e'];
-    for (let i = 0; i < 520 * k; i++) { const s = R() * B.L, d = Math.pow(R(), 1.3) * 14, p = B.at(s, 1.2 + d); clump(p[0], p[1], (1 - d / 24) * (.8 + R() * 1.0), cs[(R() * cs.length) | 0]); if (brk(130)) yield flushCv(cv); else if (BUILD_TSLICE && slT()) yield; } 
-    for (let i = 0; i < 1500 * k; i++) { const s = R() * B.L, p = B.at(s, 1.5 + R() * Math.max(1, TW(s) - 3)); clump(p[0], p[1], 1.4 + R() * 1.6, dk[(R() * dk.length) | 0]); if (brk(130)) yield flushCv(cv); else if (BUILD_TSLICE && slT()) yield; } 
+    for (let i = 0; i < 520 * k; i++) { const s = R() * B.L, d = Math.pow(R(), 1.3) * 14, p = B.at(s, 1.2 + d); clump(p[0], p[1], (1 - d / 24) * (.8 + R() * 1.0), cs[(R() * cs.length) | 0]); if (brk(130)) yield flushCv(cv); else if (slT()) yield; } 
+    for (let i = 0; i < 1500 * k; i++) { const s = R() * B.L, p = B.at(s, 1.5 + R() * Math.max(1, TW(s) - 3)); clump(p[0], p[1], 1.4 + R() * 1.6, dk[(R() * dk.length) | 0]); if (brk(130)) yield flushCv(cv); else if (slT()) yield; } 
     g.restore(); if (S4) yield flushCv(cv);
     for (let pass = 0; pass < 2; pass++) { g.beginPath(); for (let s = 0; s <= B.L + .01; s += 2) { const p = B.at(s, .4), x = X(p[0]) + (R() - .5) * (pass ? 1.6 : .5), y = Y(p[1]); s === 0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.lineWidth = pass ? 1.4 : 2.6; g.strokeStyle = `rgba(29,42,26,${pass ? .38 : .85})`; g.lineJoin = 'round'; g.stroke(); } } 
   else if (AUGD && AUGD.bluff) { const B = AUGD.bluff, k = B.L / 430; 
@@ -1463,7 +1444,7 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
     const clump = (u, v, r, c) => { const q = [[0, 0, 1], [.55, .25, .72], [-.5, .3, .68], [.1, -.5, .6]]; g.beginPath(); q.forEach(([a, b, sc]) => { g.moveTo(X(u + a * r) + r * sc * ppy, Y(v + b * r)); g.arc(X(u + a * r), Y(v + b * r), r * sc * ppy, 0, 7); });
       g.fillStyle = 'rgba(29,42,26,.85)'; g.save(); g.translate(.9, 1.1); g.fill(); g.restore(); g.fillStyle = c; g.fill(); g.beginPath(); g.arc(X(u - r * .25), Y(v + r * .3), r * .38 * ppy, 0, 7); g.fillStyle = 'rgba(255,255,255,.14)'; g.fill(); };
     const cs = ['#4f8f36', '#5c9c3c', '#467f31', '#6aa846'];
-    for (let i = 0; i < 520 * k; i++) { const s = R() * B.L, d = Math.pow(R(), 1.3) * 14, p = B.at(s, 1.2 + d); clump(p[0], p[1], (1 - d / 24) * (.8 + R() * 1.0), cs[(R() * cs.length) | 0]); if (brk(130)) yield flushCv(cv); else if (BUILD_TSLICE && slT()) yield; } 
+    for (let i = 0; i < 520 * k; i++) { const s = R() * B.L, d = Math.pow(R(), 1.3) * 14, p = B.at(s, 1.2 + d); clump(p[0], p[1], (1 - d / 24) * (.8 + R() * 1.0), cs[(R() * cs.length) | 0]); if (brk(130)) yield flushCv(cv); else if (slT()) yield; } 
     g.restore(); if (S4) yield flushCv(cv); 
     path(B.band(16, 23)); g.fillStyle = '#e4dccb'; g.fill(); path(B.band(21, 23)); g.fillStyle = 'rgba(79,159,208,.75)'; g.fill(); 
     for (let pass = 0; pass < 2; pass++) { g.beginPath(); for (let s = 0; s <= B.L + .01; s += 2) { const p = B.at(s, .4), x = X(p[0]) + (R() - .5) * (pass ? 1.6 : .5), y = Y(p[1]); s === 0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.lineWidth = pass ? 1.4 : 2.6; g.strokeStyle = `rgba(29,42,26,${pass ? .38 : .85})`; g.lineJoin = 'round'; g.stroke(); } } 
@@ -1474,8 +1455,8 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
     const clump = (u, v, r, c) => { const k = [[0, 0, 1], [.55, .25, .72], [-.5, .3, .68], [.1, -.5, .6]]; g.beginPath(); k.forEach(([a, b, s]) => { g.moveTo(X(u + a * r) + r * s * ppy, Y(v + b * r)); g.arc(X(u + a * r), Y(v + b * r), r * s * ppy, 0, 7); });
       g.fillStyle = 'rgba(29,42,26,.85)'; g.save(); g.translate(.9, 1.1); g.fill(); g.restore(); g.fillStyle = c; g.fill(); g.beginPath(); g.arc(X(u - r * .25), Y(v + r * .3), r * .38 * ppy, 0, 7); g.fillStyle = 'rgba(255,255,255,.14)'; g.fill(); };
     const cs = ['#4f8f36', '#5c9c3c', '#467f31', '#6aa846'];
-    for (let i = 0; i < 520; i++) { const v = -40 + R() * 430, d = Math.pow(R(), 1.3) * 14, u = bluffU(v) + 1.2 + d; clump(u, v, (1 - d / 24) * (.8 + R() * 1.0), cs[(R() * cs.length) | 0]); if (brk(130)) yield flushCv(cv); else if (BUILD_TSLICE && slT()) yield; } 
-    if (HUNT_BLUFF.paint) { const Rq = rng(6262), dk = ['#2f5a26', '#36652b', '#2a5223', '#3a6b2e']; for (let i = 0; i < HUNT_BLUFF.paint; i++) { const v = -40 + Rq() * 430, d = 1.5 + Rq() * 15; clump(bluffU(v) + d, v, 1.4 + Rq() * 1.6, dk[(Rq() * dk.length) | 0]); if (brk(130)) yield flushCv(cv); else if (BUILD_TSLICE && slT()) yield; } } 
+    for (let i = 0; i < 520; i++) { const v = -40 + R() * 430, d = Math.pow(R(), 1.3) * 14, u = bluffU(v) + 1.2 + d; clump(u, v, (1 - d / 24) * (.8 + R() * 1.0), cs[(R() * cs.length) | 0]); if (brk(130)) yield flushCv(cv); else if (slT()) yield; } 
+    if (HUNT_BLUFF.paint) { const Rq = rng(6262), dk = ['#2f5a26', '#36652b', '#2a5223', '#3a6b2e']; for (let i = 0; i < HUNT_BLUFF.paint; i++) { const v = -40 + Rq() * 430, d = 1.5 + Rq() * 15; clump(bluffU(v) + d, v, 1.4 + Rq() * 1.6, dk[(Rq() * dk.length) | 0]); if (brk(130)) yield flushCv(cv); else if (slT()) yield; } } 
     g.restore(); if (S4) yield flushCv(cv); 
     path(band(16, 23)); g.fillStyle = '#e4dccb'; g.fill(); path(band(21, 23)); g.fillStyle = 'rgba(79,159,208,.75)'; g.fill(); 
     for (let pass = 0; pass < 2; pass++) { g.beginPath(); for (let v = -40; v <= 390; v += 2) { const x = X(bluffU(v) + .4) + (R() - .5) * (pass ? 1.6 : .5), y = Y(v); v === -40 ? g.moveTo(x, y) : g.lineTo(x, y); } g.lineWidth = pass ? 1.4 : 2.6; g.strokeStyle = `rgba(29,42,26,${pass ? .38 : .85})`; g.lineJoin = 'round'; g.stroke(); } } 
@@ -1483,7 +1464,7 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
   
   for (const tee of AUGD ? AUGD.tees.map(q => q.P) : [[[-5, -7], [5, -7], [5, 7], [-5, 7]]]) { 
   const CDT = CD_ON && AUGD && AUGD.course === 'countydown';  if (CDT) { g.save(); g.lineJoin = 'round'; for (const [w, a] of [[3.4, .1], [2.2, .14], [1.2, .2]]) { path(tee); g.lineWidth = w * ppy; g.strokeStyle = `rgba(146,178,92,${a})`; g.stroke(); } g.restore(); }  path(tee); g.fillStyle = CDT ? '#9ac464' : '#98d85a'; g.fill(); g.save(); path(tee); g.clip(); const tv0 = Math.min(...tee.map(p => p[1])), tv1 = Math.max(...tee.map(p => p[1])); for (let v = tv0, k = 0; v < tv1; v += 2.5, k++) { g.fillStyle = CDT ? (k % 2 ? '#95bf60' : '#a0ca69') : k % 2 ? '#8ccd50' : '#a3e063'; g.fillRect(0, Y(v + 2.5), MAP.W, 2.5 * ppy + 1); } g.restore(); if (!CDT) sketch(tee, 2.4, .8); else { const Rt = rng(Math.round(tv0 * 17 + tee[0][0] * 5) + 311), tu0 = Math.min(...tee.map(p => p[0])), tu1 = Math.max(...tee.map(p => p[0])); g.save(); path(tee); g.clip(); for (let i = 0; i < (tu1 - tu0) * (tv1 - tv0) * .5; i++) { const u = tu0 + Rt() * (tu1 - tu0), v = tv0 + Rt() * (tv1 - tv0), r = Rt(); g.beginPath(); g.ellipse(X(u), Y(v), (.18 + Rt() * .22) * ppy, (.08 + Rt() * .08) * ppy, Rt() * .6 - .3, 0, 7); g.fillStyle = r < .55 ? 'rgba(150,128,84,.5)' : r < .8 ? 'rgba(196,184,128,.45)' : 'rgba(118,150,72,.35)'; g.fill(); if (S4 && (i & 63) === 63 && fnD()) yield; } g.restore(); if (S4) yield* cdTeeBoardsG(g, tee, X, Y, ppy, fnD); else cdTeeBoards(g, tee, X, Y, ppy); } } 
-  if (H1_FWD_TEE && !AUGD) { const tee = H1_FT, Rl = rng(1717); path(tee); g.fillStyle = '#98d85a'; g.fill(); g.save(); path(tee); g.clip(); for (let v = 16.7, k = 0; v < 49.6; v += 2.5, k++) { g.fillStyle = k % 2 ? '#8ccd50' : '#a3e063'; g.fillRect(0, Y(v + 2.5), MAP.W, 2.5 * ppy + 1); } g.restore(); for (let pass = 0; pass < 2; pass++) { g.beginPath(); const j = pass ? 1.6 : .5; tee.forEach((p, i) => { const x = X(p[0]) + (Rl() - .5) * j, y = Y(p[1]) + (Rl() - .5) * j; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.lineWidth = pass ? 2.4 * .55 : 2.4; g.strokeStyle = `rgba(29,42,26,${pass ? .8 * .45 : .8})`; g.lineJoin = 'round'; g.stroke(); } } 
+  if (!AUGD) { const tee = H1_FT, Rl = rng(1717); path(tee); g.fillStyle = '#98d85a'; g.fill(); g.save(); path(tee); g.clip(); for (let v = 16.7, k = 0; v < 49.6; v += 2.5, k++) { g.fillStyle = k % 2 ? '#8ccd50' : '#a3e063'; g.fillRect(0, Y(v + 2.5), MAP.W, 2.5 * ppy + 1); } g.restore(); for (let pass = 0; pass < 2; pass++) { g.beginPath(); const j = pass ? 1.6 : .5; tee.forEach((p, i) => { const x = X(p[0]) + (Rl() - .5) * j, y = Y(p[1]) + (Rl() - .5) * j; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.lineWidth = pass ? 2.4 * .55 : 2.4; g.strokeStyle = `rgba(29,42,26,${pass ? .8 * .45 : .8})`; g.lineJoin = 'round'; g.stroke(); } } 
   yield (chunk && flushCv(cv));
   
   path(elPts(FRINGE, 96)); g.fillStyle = '#8fd255'; g.fill(); sketch(elPts(FRINGE, 96), 1.6, .4);
@@ -1499,12 +1480,12 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
     if (AUGD && AUGD.LIP && AUGD.LIP.paint && AUGD.LIP.treated.includes(BUNKERS.indexOf(b))) { const BL = AUGD.LIP.paint, Rb = rng(Math.round(b.c[0] * 31 + b.c[1] * 7) + 911); g.save(); path(bp); g.clip(); g.lineJoin = 'round'; path(bp); g.lineWidth = BL.faceW * 2 * ppy; g.strokeStyle = BL.face; g.stroke(); path(bp); g.lineWidth = BL.shadeW * 2 * ppy; g.strokeStyle = BL.shade; g.stroke(); g.restore(); if (BL.gap < 1) { g.fillStyle = BL.lip; g.beginPath(); for (let i = 0; i < bp.length; i++) { const a = bp[i], c = bp[(i + 1) % bp.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]); for (let d = 0; d < L; d += BL.step) { if (Rb() < BL.gap) continue; const t = d / L, px = X(a[0] + (c[0] - a[0]) * t) + (Rb() - .5) * BL.jit * ppy, py = Y(a[1] + (c[1] - a[1]) * t) + (Rb() - .5) * BL.jit * ppy, r = (BL.r0 + Rb() * BL.r1) * ppy; g.moveTo(px + r, py); g.arc(px, py, r, 0, 7); } } g.fill(); } } 
     if (AUGD && AUGD.LAB && AUGD.LAB.bunkerLip) { const BL = AUGD.LAB.bunkerLip, Rb = rng(Math.round(b.c[0] * 31 + b.c[1] * 7) + 911); g.save(); path(bp); g.clip(); g.lineJoin = 'round'; path(bp); g.lineWidth = BL.faceW * 2 * ppy; g.strokeStyle = BL.face; g.stroke(); path(bp); g.lineWidth = BL.shadeW * 2 * ppy; g.strokeStyle = BL.shade; g.stroke(); g.restore(); g.fillStyle = BL.lip; g.beginPath(); for (let i = 0; i < bp.length; i++) { const a = bp[i], c = bp[(i + 1) % bp.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]); for (let d = 0; d < L; d += BL.step) { if (Rb() < BL.gap) continue; const t = d / L, px = X(a[0] + (c[0] - a[0]) * t) + (Rb() - .5) * BL.jit * ppy, py = Y(a[1] + (c[1] - a[1]) * t) + (Rb() - .5) * BL.jit * ppy, r = (BL.r0 + Rb() * BL.r1) * ppy; g.moveTo(px + r, py); g.arc(px, py, r, 0, 7); } } g.fill(); } 
     sketch(bp, 3, .9);
-  }; if (S4) for (const b of BUNKERS) { bunk(b); if (brk(3)) yield flushCv(cv); else if (BUILD_TSLICE && slT()) yield; } else BUNKERS.forEach(bunk);
+  }; if (S4) for (const b of BUNKERS) { bunk(b); if (brk(3)) yield flushCv(cv); else if (slT()) yield; } else BUNKERS.forEach(bunk);
   yield (chunk && flushCv(cv));
   if (CD_ON && AUGD && AUGD.course === 'countydown' && AUGD.LAB && AUGD.LAB.wild) cdWildPaint(g, X, Y, ppy); 
   
   const sd = [0.62, -0.55]; let tk = 0;
-  for (const t of TREES) { if (PAINT_PAUSE && S4 && tk && tk % PAINT_PAUSE.trees === 0) yield flushCv(cv); else if (BUILD_TSLICE && S4 && tk && slT()) yield; tk++; 
+  for (const t of TREES) { if (S4 && tk && tk % PAINT_PAUSE.trees === 0) yield flushCv(cv); else if (S4 && tk && slT()) yield; tk++; 
     const LSH = t.lob && (AUGD && AUGD.course === 'augusta') ? AUG_LONG_SHADOW : 0, cx = t.u + sd[0] * t.h * (LSH || .5), cy = t.v + sd[1] * t.h * (LSH || .5); 
     if (t.lob) { g.beginPath(); g.moveTo(X(t.u), Y(t.v)); g.lineTo(X(cx), Y(cy)); g.strokeStyle = LSH ? 'rgba(18,58,22,.3)' : 'rgba(18,58,22,.22)'; g.lineWidth = (LSH ? .85 : .6) * ppy; g.lineCap = 'round'; g.stroke(); } 
     g.save(); g.translate(X(cx), Y(cy)); g.rotate(Math.atan2(-sd[1], sd[0]));
@@ -1514,23 +1495,23 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
     g.restore();
   }
   
-  if (MAPC_PRE && wg && pinRot(CID)) wg.mark();  if (MAPC_SNAP && !wg) { const f = MAPC_SNAP; MAPC_SNAP = null; try { f(cv, g); } catch (e) {} } 
+  if (wg && pinRot(CID)) wg.mark();  if (MAPC_SNAP && !wg) { const f = MAPC_SNAP; MAPC_SNAP = null; try { f(cv, g); } catch (e) {} } 
   mapCup(g);
   return cv;
 }
 function mapCup(g) { const ppy = MAP.ppy, X = u => (u - MAP.U0) * ppy, Y = v => (MAP.V1 - v) * ppy; g.beginPath(); g.arc(X(PIN.u), Y(PIN.v), .42 * ppy, 0, 7); g.fillStyle = 'rgba(60,140,40,.28)'; g.fill(); } 
 let MAPC_SNAP = null; 
-const mapcSyncOn = chunk => !!(MAPC_SYNC && MAP_CACHE && MAP_WORKER && chunk && BUILD_SYNC && !S4_BG && CID !== 'tut' && COURSE_DEF[CID] && !COURSE_DEF[CID].dev && HOLE_N === NINE.first(CID) && offMapOK() && !MAPW.bad && typeof indexedDB !== 'undefined'); 
-function mapcNS() { let a = 0x811c9dc5 | 0; const t = 'sync|' + (navigator.userAgent || '') + '|' + (COURSE_CPU ? 1 : 0); for (let i = 0; i < t.length; i++) a = Math.imul(a ^ t.charCodeAt(i), 16777619); return 's2.' + (a >>> 0).toString(36) + '.'; } 
-const MAPC_LATE = true; 
+const mapcSyncOn = chunk => !!(chunk && BUILD_SYNC && !S4_BG && CID !== 'tut' && COURSE_DEF[CID] && !COURSE_DEF[CID].dev && HOLE_N === NINE.first(CID) && offMapOK() && !MAPW.bad && typeof indexedDB !== 'undefined'); 
+function mapcNS() { let a = 0x811c9dc5 | 0; const t = 'sync|' + (navigator.userAgent || '') + '|' + (1); for (let i = 0; i < t.length; i++) a = Math.imul(a ^ t.charCodeAt(i), 16777619); return 's2.' + (a >>> 0).toString(36) + '.'; } 
+
 let MAPC_PC; 
 function mapcKept(v, r, W, H) { 
   if (!(v && v.buf && v.w === W && v.h === H && v.buf.byteLength === W * H * 4 && !!v.pre === r.pre)) return null;
-  const cv = new OffscreenCanvas(MAP.W, MAP.H); cv.width = MAP.W; cv.height = MAP.H; const g = cv.getContext('2d', COURSE_CPU ? { willReadFrequently: true } : undefined); if (COURSE_CPU) CPU_CV.add(cv); 
+  const cv = new OffscreenCanvas(MAP.W, MAP.H); cv.width = MAP.W; cv.height = MAP.H; const g = cv.getContext('2d', { willReadFrequently: true }); CPU_CV.add(cv); 
   g.putImageData(new ImageData(new Uint8ClampedArray(v.buf), W, H), 0, 0); if (r.pre) mapCup(g); 
   try { MAPW.post({ t: 'touch', key: r.key, size: v.buf.byteLength }); } catch (e) {} return cv; }
-const OWN_WORKER = true; 
-const ownWait = () => { const A = HS && HS.ud && HS.ud.mapLate; return !!(A && (A.own ? !A.bad && performance.now() - A.t0 < 25000 : !A.P.t1 && OWN_WORKER && MAPW.ok())); };  
+
+const ownWait = () => { const A = HS && HS.ud && HS.ud.mapLate; return !!(A && (A.own ? !A.bad && performance.now() - A.t0 < 25000 : !A.P.t1 && true && MAPW.ok())); };  
 function ownKeep(A) { const r = A.kept; if (!r) return; try { const o = JSON.parse(localStorage.getItem('tp_mapc_s') || 'null') || {}; o[CID] = { h: HOLE_N, k: r.key }; localStorage.setItem('tp_mapc_s', JSON.stringify(o)); } catch (e) {} mapcQSet(r, A.W, A.H); } 
 function ownUp(A, t0) { 
   let q; do { STEP_T0 = performance.now(); q = A.up.next(); if (!q.done && q.value === HATCH_WAIT) return false; } while (!q.done && performance.now() - t0 < BOOT_ASYNC.ms); if (!q.done) return false;
@@ -1540,25 +1521,25 @@ function ownFirst(A) {
 function ownPainted(A) {  const P = A.mr; if (!P) return; A.mr = null; P.gone = true; MRD.late++; if (P.t1) { P.v = null; for (const [k, o] of MRD.P) if (o === P) MRD.P.delete(k); } MRD.log.push(CID + '-' + HOLE.n + ' painted instead'); }
 function ownMapStep(A) { 
   const bs = BUILD_SYNC, s4 = S4_BG, t0 = performance.now(), run = it => { let q; do q = it.next(); while (!q.done); return q.value; }; BUILD_SYNC = false; S4_BG = true;
-  try { if (MR_RACE && A.up) return ownUp(A, t0); if (A.mr) ownFirst(A);  if (!A.it) A.it = mapPostG(BUILD_CHUNK2); let r; do { STEP_T0 = performance.now(); r = A.it.next(); if (!r.done && r.value === HATCH_WAIT) return false; } while (!r.done && performance.now() - t0 < (BOOT_WIDE && BOOT_HOLD ? BOOT_ASYNC.ms : 60));  if (!r.done) return false; if (A.mr) ownPainted(A); 
-    HS.ud.mapLate = null; courseTex.image = r.value; courseTex.needsUpdate = true; HS.mini = BUILD_CHUNK3 ? run(MINI.makeG(4)) : MINI.make(); if (MR_RACE && BOOT_HOLD && courseTex.image.__direct) { A.up = mapStripsD(courseTex); HS.ud.mapLate = A; return ownUp(A, t0); }  if (courseTex.image.__direct) run(mapStripsD(courseTex)); MINI.use(HS.mini); ownKeep(A); MAPW.st.sync = 'painted by the worker (' + Math.round(performance.now() - A.t0) + ' ms)'; BMARK('map: from the worker'); return true; }
+  try { if (A.up) return ownUp(A, t0); if (A.mr) ownFirst(A);  if (!A.it) A.it = mapPostG(true); let r; do { STEP_T0 = performance.now(); r = A.it.next(); if (!r.done && r.value === HATCH_WAIT) return false; } while (!r.done && performance.now() - t0 < (BOOT_WIDE && BOOT_HOLD ? BOOT_ASYNC.ms : 60));  if (!r.done) return false; if (A.mr) ownPainted(A); 
+    HS.ud.mapLate = null; courseTex.image = r.value; courseTex.needsUpdate = true; HS.mini = BUILD_CHUNK3 ? run(MINI.makeG(4)) : MINI.make(); if (BOOT_HOLD && courseTex.image.__direct) { A.up = mapStripsD(courseTex); HS.ud.mapLate = A; return ownUp(A, t0); }  if (courseTex.image.__direct) run(mapStripsD(courseTex)); MINI.use(HS.mini); ownKeep(A); MAPW.st.sync = 'painted by the worker (' + Math.round(performance.now() - A.t0) + ' ms)'; BMARK('map: from the worker'); return true; }
   catch (e) { console.error(e); A.bad = true; HS.ud.mapLate = A; return false; } finally { BUILD_SYNC = bs; S4_BG = s4; } }
 const OWN_READ = 1200; 
-function ownInstead(A, why) { if (!OWN_WORKER || !BOOT_HOLD || !MAPW.ok()) return false; const W = A.W, H = A.H; if (window.__mapcPF === A.P) window.__mapcPF = null; HS.ud.mapLate = { own: true, it: null, t0: performance.now(), W, H }; BMARK('map: ' + why + ', to the worker'); return true; }
+function ownInstead(A, why) { if (!BOOT_HOLD || !MAPW.ok()) return false; const W = A.W, H = A.H; if (window.__mapcPF === A.P) window.__mapcPF = null; HS.ud.mapLate = { own: true, it: null, t0: performance.now(), W, H }; BMARK('map: ' + why + ', to the worker'); return true; }
 function mapLateIn(force) { 
   const A = HS && HS.ud && HS.ud.mapLate; if (!A) return false; if (A.own) { if (!A.bad && ownMapStep(A)) return true; if (!force) return false; if (A.mr) ownPainted(A);  try { if (A.it) A.it.return(); } catch (e) {} A.P = { t0: 0, t1: 0, v: null }; A.r = { key: '', pre: false }; A.tm = 'the worker did not'; }  if (!A.P.t1 && !A.own) { if (A.w0 == null) A.w0 = performance.now(); if (performance.now() - A.w0 > OWN_READ && ownInstead(A, 'read late')) return false; } else if (!A.own && A.P.t1 && !(A.P.v && A.P.v.buf && A.P.v.w === A.W && A.P.v.h === A.H) && ownInstead(A, 'not kept after all')) return false;  if (!A.P.t1 && !force) return false; HS.ud.mapLate = null; if (window.__mapcPF === A.P) window.__mapcPF = null; const { P, r, W, H, tm } = A, bs = BUILD_SYNC, s4 = S4_BG, run = it => { let q; do q = it.next(); while (!q.done); return q.value; }; BUILD_SYNC = true; S4_BG = false;
   try { let kc = null; try { kc = mapcKept(P.t1 ? P.v : null, r, W, H); } catch (e) { console.error(e); } P.v = null; const why = kc ? 'kept (' + tm + '; taken in late, read in ' + Math.round(P.t1 - P.t0) + ' ms)' : 'painted (' + (P.t1 ? 'kept one unreadable' : 'not read in time') + '; ' + tm + ')'; BMARK(kc ? 'map: kept (late)' : 'map: painted late');
-    let im = kc ? run(labPostPaintG(kc)) : null; if (!im) { MAPC_PC = !kc && P.t1 ? { st: { key: r.key, pre: r.pre, W, H } } : null; im = run(mapPostG(BUILD_CHUNK2)); }  MAPW.st.sync = why; courseTex.image = im; courseTex.needsUpdate = true;  HS.mini = BUILD_CHUNK3 ? run(MINI.makeG(4)) : MINI.make(); MINI.use(HS.mini); } finally { MAPC_PC = undefined; BUILD_SYNC = bs; S4_BG = s4; } return true; }
+    let im = kc ? run(labPostPaintG(kc)) : null; if (!im) { MAPC_PC = !kc && P.t1 ? { st: { key: r.key, pre: r.pre, W, H } } : null; im = run(mapPostG(true)); }  MAPW.st.sync = why; courseTex.image = im; courseTex.needsUpdate = true;  HS.mini = BUILD_CHUNK3 ? run(MINI.makeG(4)) : MINI.make(); MINI.use(HS.mini); } finally { MAPC_PC = undefined; BUILD_SYNC = bs; S4_BG = s4; } return true; }
 const mapcQSig = (W, H) => hkHash(hkSigOf(CID, HOLE_N, 'm') + '|' + mapcNS() + '|' + W + 'x' + H + '|' + (pinRot(CID) ? '' : PIN.u + ',' + PIN.v)); 
 function mapcQSet(r, W, H) { try { const o = JSON.parse(localStorage.getItem('tp_mapc_s') || 'null') || {}, e = o[CID], q = mapcQSig(W, H); if (!e || e.k !== r.key || e.h !== HOLE_N || (e.q === q && !!e.p === !!r.pre)) return; e.q = q; e.p = r.pre ? 1 : 0; localStorage.setItem('tp_mapc_s', JSON.stringify(o)); } catch (e) {} } 
-const MAPB_QUICK = true; 
-const mapbOK = () => { try { return MAP_CACHE && CID !== 'tut' && !COURSE_DEF[CID].dev && HOLE_N === NINE.first(CID) && !(HS && HS.ud && HS.ud.mapLate && HS.ud.mapLate.own); } catch (e) { return false; } };
+
+const mapbOK = () => { try { return CID !== 'tut' && !COURSE_DEF[CID].dev && HOLE_N === NINE.first(CID) && !(HS && HS.ud && HS.ud.mapLate && HS.ud.mapLate.own); } catch (e) { return false; } };
 function mapbGet(W, H) { if (!mapbOK()) return null; try { const e = (JSON.parse(localStorage.getItem('tp_mapc_b') || 'null') || {})[CID]; return e && e.h === HOLE_N && e.k && !!e.p === !!pinRot(CID) && e.q === mapcQSig(W, H) ? e : null; } catch (e) { return null; } }
 function mapbSet(k, p, W, H) { if (!mapbOK() || !!p !== !!pinRot(CID)) return; try { const o = JSON.parse(localStorage.getItem('tp_mapc_b') || 'null') || {}; o[CID] = { h: HOLE_N, k, p: p ? 1 : 0, q: mapcQSig(W, H) }; localStorage.setItem('tp_mapc_b', JSON.stringify(o)); } catch (e) {} }
 function mapcQuick(W, H) { 
   const P = window.__mapcPF; if (!P || P.c !== CID || P.h !== HOLE_N) return null; try { const o = JSON.parse(localStorage.getItem('tp_mapc_s') || 'null'), e = o && o[CID]; if (!e || e.k !== P.k || e.h !== HOLE_N || !e.q || e.q !== mapcQSig(W, H)) return null; const r = { key: e.k, pre: !!e.p };
     if (P.t1) { const cv = mapcKept(P.v, r, W, H); if (!cv) return null; window.__mapcPF = null; MAPW.st.sync = 'kept (known, read in ' + Math.round(P.t1 - P.t0) + ' ms)'; BMARK('map: kept (known)'); return { cv }; }
-    return MAPC_LATE && BOOT_ASYNC && HS && HS.ud ? { late: { P, r, W, H, tm: 'known' } } : null; } catch (e) { return null; } }
+    return BOOT_ASYNC && HS && HS.ud ? { late: { P, r, W, H, tm: 'known' } } : null; } catch (e) { return null; } }
 function mapcSync(chunk) { 
   { const q = mapcQuick(Math.floor(MAP.W), Math.floor(MAP.H)); if (q) return q; } 
   const t0 = performance.now(), IM = [], job = { img(c) { if (!c || !(c instanceof HTMLCanvasElement || c instanceof OffscreenCanvas)) return null; let k = IM.indexOf(c); if (k < 0) { IM.push(c); k = IM.length - 1; } return k + 1; } };
@@ -1568,7 +1549,7 @@ function mapcSync(chunk) {
   const tr = performance.now(), r = mapcKeyOf(mapcNS(), W, H, null, [new Float64Array(rc.n)], rc.S, imgH); rc.n = []; if (!r) { MAPW.st.sync = 'no key'; return null; } mapcQSet(r, W, H); 
   const P = window.__mapcPF; window.__mapcPF = null; const v = P && P.k === r.key && P.c === CID && P.h === HOLE_N ? P.v : null, t1 = performance.now(), tm = Math.round(tr - t0) + '+' + Math.round(t1 - tr) + ' ms to write down + hash' + (P ? ', read ' + (P.t1 ? 'in ' + Math.round(P.t1 - P.t0) + ' ms' : 'not done') : ''); 
   const kc = mapcKept(v, r, W, H); if (kc) { MAPW.st.sync = 'kept (' + tm + ')'; BMARK('map: kept'); return { cv: kc }; }
-  if (MAPC_LATE && BOOT_ASYNC && HS && HS.ud && P && P.k === r.key && P.c === CID && P.h === HOLE_N && !P.t1) { window.__mapcPF = P; return { late: { P, r, W, H, tm } }; } 
+  if (BOOT_ASYNC && HS && HS.ud && P && P.k === r.key && P.c === CID && P.h === HOLE_N && !P.t1) { window.__mapcPF = P; return { late: { P, r, W, H, tm } }; } 
   MAPW.st.sync = 'painted (' + (P ? (P.k === r.key ? (P.t1 ? 'kept one unreadable' : 'not read in time') : 'changed') : 'none kept') + '; ' + tm + ')'; return P && P.k === r.key && !P.t1 ? null : { st: { key: r.key, pre: r.pre, W, H } }; } 
 function mapcKeep(st, cv) { 
   try { if (!cv || cv.width !== st.W || cv.height !== st.H) return; const oc = new OffscreenCanvas(st.W, st.H); oc.getContext('2d', { willReadFrequently: true }).drawImage(cv, 0, 0); const bm = oc.transferToImageBitmap(); 
@@ -1579,13 +1560,12 @@ function detailTex() {
   g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
   g.beginPath(); for (let i = 0; i < 900; i++) { const x = R() * 256, y = R() * 256, l = 4 + R() * 7, a = -1.1 + (R() - .5) * .5; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.3; g.stroke();
   g.beginPath(); for (let i = 0; i < 140; i++) { const x = R() * 256, y = R() * 256; g.moveTo(x - 3, y - 4); g.lineTo(x, y + 1); g.lineTo(x + 3, y - 4); } g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1.2; g.stroke();
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO_CAP ? Math.min(ANISO_CAP, maxAniso) : maxAniso;  return t;
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(ANISO_CAP, maxAniso);  return t;
 }
 __SP.DETAIL = () => (memFree(detailTex(), () => detailTex().image)); 
 __SP.$6992d980 = () => { SHARED.add(DETAIL);
 };
-const MP_FACE_BIG = true;
-__SP.$d7328fad = () => { if (MP_FACE_BIG) document.documentElement.classList.add('mpFaceBig');
+__SP.$d7328fad = () => { document.documentElement.classList.add('mpFaceBig');
 }; 
 function lookMerge(o) { for (const k in LOOK_COURSE) o[k] = Object.assign({}, o[k], LOOK_COURSE[k]); return o; } 
 const PV_TINT = { sky: ['#3f8fd6', '#68ace6', '#a8cfee', '#e7eff0'], fog: 0xe5edf0, g: [1.07, 1.04, .74] }; 
@@ -1593,12 +1573,12 @@ __SP.COURSE_TINT = () => lookMerge({
   hunt: { sky: ['#5a93d1', '#99c3e4', '#d2e4ee', '#edf2f2'], fog: 0xeaf0f1, g: [.79, .925, 1.12] }, 
   augusta: { sky: ['#2a76c8', '#5d9bd8', '#a7cbe9', '#eaf0f0'], fog: 0xe6eef2, g: AUG_TURF },  
   ...({ riviera: { sky: ['#7ea9cf', '#aac7dc', '#dbe0d8', '#f3e5c6'], fog: 0xf0e4c9, g: [1.05, 1.02, .88] } }), 
-  osler: { sky: ['#5f88b8', '#93b9d6', '#c9d5d6', '#ece8db'], fog: 0xebe8dd, g: [.945, .89, .81] }, ...(PV_TINT ? { pinevalley: PV_TINT } : {}), ...(CD_ON ? { countydown: { sky: [[0, '#7eaad6'], [.2, '#9fc0e0'], [.4, '#c4d6e6'], [.58, '#e2e3df'], [.75, '#f3eadb'], [1, '#faf1e2']], fog: 15460056, g: [.99, .94, .68],  light: { hemi: 0xffdcb4, ground: 0x5d6a3c, hi: .58, sun: 0xffbf78, si: 1.1 }, cloud: ['#fbf7f0', 'rgba(146,156,178,.42)', 'rgba(255,242,222,.5)'], sea: [0x3c6d93, 0xbccbd6] } } : {}) });  
-const GB_DEFAULT = true; 
-const GROUND_BATCH = GB_DEFAULT ? { multi: true, slots: 32, maxV: 65535 } : false;  
+  osler: { sky: ['#5f88b8', '#93b9d6', '#c9d5d6', '#ece8db'], fog: 0xebe8dd, g: [.945, .89, .81] }, ...({ pinevalley: PV_TINT }), ...(CD_ON ? { countydown: { sky: [[0, '#7eaad6'], [.2, '#9fc0e0'], [.4, '#c4d6e6'], [.58, '#e2e3df'], [.75, '#f3eadb'], [1, '#faf1e2']], fog: 15460056, g: [.99, .94, .68],  light: { hemi: 0xffdcb4, ground: 0x5d6a3c, hi: .58, sun: 0xffbf78, si: 1.1 }, cloud: ['#fbf7f0', 'rgba(146,156,178,.42)', 'rgba(255,242,222,.5)'], sea: [0x3c6d93, 0xbccbd6] } } : {}) });  
+
+const GROUND_BATCH = { multi: true, slots: 32, maxV: 65535 };  
 const GB_VS = ['uniform vec3 gbT[32]; attribute float gbI; ', 'float mo=morph; if(mo<0.0){ vec3 gq=gbT[int(gbI)]; p0.xy+=gq.xy; mo=gq.z; } if(mo<0.9999) p0.z=mix(hc,position.z,mo);']; 
 const GBQ = { cur: null, gl: null, md: null, o: null, fr: null, ps: null, v: null, live: new Set(), pass: 0, sk: 0  }; 
-const GROUND_CULL = true; 
+
 function gbBlocks(u, X) { 
   const g = u.m.geometry, A = g.attributes, P0 = g.parameters, nx = P0 && P0.widthSegments, ny = P0 && P0.heightSegments, Q = 8; if (!nx || !ny || u.ic !== nx * ny * 6) return; const n1 = nx + 1, P = A.position.array, H = A.hc ? A.hc.array : null, bx = Math.ceil(nx / Q), by = Math.ceil(ny / Q), B = new Float32Array(bx * by * 2), at = new Int32Array(bx), I = X.slice(u.i0, u.i0 + u.ic); let w = u.i0;
   for (let i = 0; i < bx; i++) { at[i] = w; const a = i * Q, b = Math.min(nx, a + Q); for (let t = 0; t < ny; t++) { const r = (t * nx + a) * 6, e = (t * nx + b) * 6; for (let q = r; q < e; q++) X[w++] = I[q]; } }
@@ -1622,7 +1602,7 @@ function* gbBuildG(mat) {
   const B = []; let b = null; for (const u of U) { const g = u.m.geometry, n = g.attributes.position.count; if (!b || b.nv + n > GROUND_BATCH.maxV) B.push(b = { U: [], nv: 0, ni: 0 }); u.v0 = b.nv; u.i0 = b.ni; u.ic = g.index.count; u.ob = u.i0 * 2; b.nv += n; b.ni += u.ic; b.U.push(u); }
   gbHook(); const IX = new Map();
   for (const b of B) { const P = new Float32Array(b.nv * 3), V = new Float32Array(b.nv * 2), Hc = new Float32Array(b.nv), I = new Float32Array(b.nv), X = new Uint16Array(b.ni); yield;
-    for (const u of b.U) { gbCopy(u, P, V, Hc, I, X); yield; gbIdx(u, X, IX); if (GROUND_CULL && GBQ.md && GROUND_BATCH.multi) { gbBlocks(u, X); yield; }  u.m.layers.mask = 0; u.m.userData.gbHide = true; yield; } 
+    for (const u of b.U) { gbCopy(u, P, V, Hc, I, X); yield; gbIdx(u, X, IX); if (GBQ.md && GROUND_BATCH.multi) { gbBlocks(u, X); yield; }  u.m.layers.mask = 0; u.m.userData.gbHide = true; yield; } 
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(V, 2)); geo.setAttribute('hc', new THREE.BufferAttribute(Hc, 1)); geo.setAttribute('gbI', new THREE.BufferAttribute(I, 1)); geo.setIndex(new THREE.BufferAttribute(X, 1)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
     const bm = new THREE.Mesh(geo, mat), n = b.U.length; bm.rotation.x = -Math.PI / 2; bm.renderOrder = b.U[0].m.renderOrder; bm.userData.groundBatch = true; 
     let nR = 0; for (const u of b.U) nR += u.bl ? u.bl.bx : 1;  bm.gbL = { U: b.U, n, ui: new Int32Array(n), cut: b.U.every(u => u.bl), sk: 0, c: new Int32Array(nR), o: new Int32Array(nR), z: new Float64Array(n), k: 0, idx: 0, all: b.ni, drawn: false, GT, S, pass: -1, cam: null }; bm.onBeforeRender = gbBefore; bm.onAfterRender = gbAfter; HS.add(bm); GBQ.live.add(bm); geo.addEventListener('dispose', () => GBQ.live.delete(bm)); } }
@@ -1698,16 +1678,16 @@ function groundMat(map, scale, cut) {
 const GREEN_STYLE = 'BC'; 
 function greenTex() { const it = greenTexG(false); for (;;) { const r = it.next(); if (r.done) return r.value; } } 
 const GREEN_SLICE = { grain: 100, rows: 3 }; 
-function* greenTexG(ck) { if (GREEN_MAPS && ck) { const r = yield* grMap(); if (r) return r; }  if (ck && GREEN_STYLE && mapwOn() && !(BOOT_JOB && BOOT_ASYNC && !BOOT_ASYNC.green))  { const r = yield* greenTexW(); if (r) return r; } return yield* greenTexG0(ck); } 
+function* greenTexG(ck) { if (GREEN_MAPS && ck) { const r = yield* grMap(); if (r) return r; }  if (ck && mapwOn() && !(BOOT_JOB && BOOT_ASYNC && !BOOT_ASYNC.green))  { const r = yield* greenTexW(); if (r) return r; } return yield* greenTexG0(ck); } 
 function* greenTexW() { 
   if (!(MAP_DIRECT && MAP_STRIPS && renderer.capabilities.isWebGL2)) return null; const fp = elPts(FRINGE, 128, 1.04); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [u, v] of fp) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
   const S = 1024, ppy = S / Math.max(u1 - u0, v1 - v0), W = Math.ceil((u1 - u0) * ppy), H = Math.ceil((v1 - v0) * ppy), mx = renderer.capabilities.maxTextureSize; if (!(W > 0 && H > 0 && W <= mx && H <= mx)) return null;
-  let ph = null; for (let k = 0; ; k++) { ph = yield* (BOOT_WIDE ? mapwLane(true) : MAPW).paint((chunk, wcv, wg) => greenTexG0(chunk, wcv, wg), W, H, true, { direct: true, noMini: true });  if (ph || !(MAPW_LIVE && MAPW.st.again && k < MAPW_LIVE.retry && mapwOn())) break; MAPW.st.retried++; }  if (!ph || !ph.__direct || ph.width !== W || ph.height !== H) return null;
+  let ph = null; for (let k = 0; ; k++) { ph = yield* (BOOT_WIDE ? mapwLane(true) : MAPW).paint((chunk, wcv, wg) => greenTexG0(chunk, wcv, wg), W, H, true, { direct: true, noMini: true });  if (ph || !(MAPW.st.again && k < MAPW_LIVE.retry && mapwOn())) break; MAPW.st.retried++; }  if (!ph || !ph.__direct || ph.width !== W || ph.height !== H) return null;
   const tex = new THREE.CanvasTexture(ph); tex.anisotropy = Math.min(4, maxAniso); return { tex, box: new THREE.Vector4(u0, -v1, u1 - u0, v1 - v0) }; } 
-function* greenTexG0(ck, wcv = null, wg = null) { if (!GREEN_STYLE) return null;  const S4 = BUILD_SLICE4 && ck && S4_BG;  
+function* greenTexG0(ck, wcv = null, wg = null) {  const S4 = ck && S4_BG;  
   const fp = elPts(FRINGE, 128, 1.04); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [u, v] of fp) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
   const S = 1024, ppy = S / Math.max(u1 - u0, v1 - v0), cv = wcv || document.createElement('canvas'); if (!wcv) { cv.width = Math.ceil((u1 - u0) * ppy); cv.height = Math.ceil((v1 - v0) * ppy); } 
-  const g = wg || cv.getContext('2d', COURSE_CPU ? { willReadFrequently: true } : undefined), R = rng(21), X = u => (u - u0) * ppy, Y = v => (v1 - v) * ppy; 
+  const g = wg || cv.getContext('2d', { willReadFrequently: true }), R = rng(21), X = u => (u - u0) * ppy, Y = v => (v1 - v) * ppy; 
   const path = pts => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.closePath(); };
   const ink = (pts, lw, a, j = .25) => { for (let pass = 0; pass < 2; pass++) { g.beginPath(); const jj = (pass ? 1.6 : .5) * j * ppy; pts.forEach((p, i) => { const x = X(p[0]) + (R() - .5) * jj, y = Y(p[1]) + (R() - .5) * jj; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.lineWidth = (pass ? lw * .55 : lw) * ppy; g.strokeStyle = `rgba(29,42,26,${pass ? a * .45 : a})`; g.lineJoin = 'round'; g.stroke(); } };
   const FR = elPts(FRINGE, 160), GR = elPts(GREEN, 160), gc = GREEN.c, GRs = k => GREEN.sm ? elPts(GREEN, 0, k) : elPts(Object.assign({}, GREEN, { rx: GREEN.rx * k, ry: GREEN.ry * k }), 160);
@@ -1725,37 +1705,37 @@ function* greenTexG0(ck, wcv = null, wg = null) { if (!GREEN_STYLE) return null;
   if (st.includes('C')) { const gg = g.createRadialGradient(X(gc[0]), Y(gc[1]), 0, X(gc[0]), Y(gc[1]), GREEN.ry * 1.3 * ppy); gg.addColorStop(0, '#bdf283'); gg.addColorStop(1, '#9bdd60'); g.fillStyle = gg; } else g.fillStyle = '#a9ea6d';
   g.fill(); g.save(); path(GR); g.clip(); if (S4) yield flushCv(cv); 
   if (st.includes('A')) { g.translate(X(gc[0]), Y(gc[1])); g.rotate(-.6); const w = 2.3 * ppy; for (let k = -20; k < 20; k++) { g.fillStyle = k % 2 ? 'rgba(255,255,255,.11)' : 'rgba(40,120,40,.07)'; g.fillRect(k * w, -60 * ppy, w, 120 * ppy); } g.setTransform(1, 0, 0, 1, 0, 0); }
-  if (S4) yield flushCv(cv);  if (st.includes('B')) { g.translate(X(gc[0]), Y(gc[1])); g.rotate(.5); const w = 2.6 * ppy; for (let a = -14; a < 14; a++) { if (S4 && CHECKER_RESET && a > -14 && (a + 14) % (GREEN_SLICE ? GREEN_SLICE.rows : 7) === 0) { g.setTransform(1, 0, 0, 1, 0, 0); yield flushCv(cv); g.translate(X(gc[0]), Y(gc[1])); g.rotate(.5); }  for (let b = -14; b < 14; b++) { const t = ((a + b) % 2 + 2) % 2, u = (a % 2 + 2) % 2; g.fillStyle = t ? (u ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.06)') : (u ? 'rgba(40,120,40,.06)' : 'rgba(40,120,40,.02)'); g.fillRect(a * w, b * w, w, w); } } g.setTransform(1, 0, 0, 1, 0, 0); } 
-  if (S4) yield flushCv(cv);  if (st.includes('C')) { for (let k = .1; k < 1; k += .085) { path(GRs(k)); g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = .14 * ppy; g.stroke(); } } if (S4 && GREEN_SLICE) yield flushCv(cv); 
+  if (S4) yield flushCv(cv);  if (st.includes('B')) { g.translate(X(gc[0]), Y(gc[1])); g.rotate(.5); const w = 2.6 * ppy; for (let a = -14; a < 14; a++) { if (S4 && a > -14 && (a + 14) % (GREEN_SLICE.rows) === 0) { g.setTransform(1, 0, 0, 1, 0, 0); yield flushCv(cv); g.translate(X(gc[0]), Y(gc[1])); g.rotate(.5); }  for (let b = -14; b < 14; b++) { const t = ((a + b) % 2 + 2) % 2, u = (a % 2 + 2) % 2; g.fillStyle = t ? (u ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.06)') : (u ? 'rgba(40,120,40,.06)' : 'rgba(40,120,40,.02)'); g.fillRect(a * w, b * w, w, w); } } g.setTransform(1, 0, 0, 1, 0, 0); } 
+  if (S4) yield flushCv(cv);  if (st.includes('C')) { for (let k = .1; k < 1; k += .085) { path(GRs(k)); g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = .14 * ppy; g.stroke(); } } if (S4) yield flushCv(cv); 
   
-  for (let i = 0; i < 2500; i++) { g.fillStyle = R() < .5 ? 'rgba(40,120,40,.06)' : 'rgba(255,255,255,.07)'; g.fillRect(R() * cv.width, R() * cv.height, .12 * ppy, .12 * ppy); if (ck && i % (S4 ? (GREEN_SLICE ? GREEN_SLICE.grain : 250) : 625) === (S4 ? (GREEN_SLICE ? GREEN_SLICE.grain : 250) - 1 : 624)) yield flushCv(cv); }
+  for (let i = 0; i < 2500; i++) { g.fillStyle = R() < .5 ? 'rgba(40,120,40,.06)' : 'rgba(255,255,255,.07)'; g.fillRect(R() * cv.width, R() * cv.height, .12 * ppy, .12 * ppy); if (ck && i % (S4 ? (GREEN_SLICE.grain) : 625) === (S4 ? (GREEN_SLICE.grain) - 1 : 624)) yield flushCv(cv); }
   g.restore();
   if (st !== 'A') { path(GRs(.965)); g.strokeStyle = 'rgba(255,252,235,.55)'; g.lineWidth = .16 * ppy; g.stroke(); } 
   if (st.includes('C')) { path(GRs(1.075)); g.setLineDash([.35 * ppy, .35 * ppy]); g.strokeStyle = 'rgba(29,42,26,.3)'; g.lineWidth = .08 * ppy; g.stroke(); g.setLineDash([]); }
   if (ck) yield flushCv(cv);
-  ink(FR, .2, .4); if (S4 && GREEN_SLICE) yield flushCv(cv);  ink(GR, .34, .85); if (ck) { if (S4 && GREEN_SLICE) yield flushCv(cv); else flushCv(cv); }
-  if (LAB_SAW_BULKHEAD && AUGD && AUGD.LAB && AUGD.LAB.bulkhead && AUGD.water) { g.save(); g.globalCompositeOperation = 'destination-out'; for (const q of AUGD.water) { g.beginPath(); q.P.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.closePath(); g.fill(); } g.restore(); } 
+  ink(FR, .2, .4); if (S4) yield flushCv(cv);  ink(GR, .34, .85); if (ck) { if (S4) yield flushCv(cv); else flushCv(cv); }
+  if (AUGD && AUGD.LAB && AUGD.LAB.bulkhead && AUGD.water) { g.save(); g.globalCompositeOperation = 'destination-out'; for (const q of AUGD.water) { g.beginPath(); q.P.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.closePath(); g.fill(); } g.restore(); } 
   if (AUGD && AUGD.GSAND) for (const P of AUGD.GSAND) { const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]), grow = k => P.map(([u, v]) => [c[0] + (u - c[0]) * k, c[1] + (v - c[1]) * k]); path(grow(1.45)); g.fillStyle = '#8fd255'; g.fill(); path(grow(1.45)); g.strokeStyle = 'rgba(29,42,26,.3)'; g.lineWidth = .08 * ppy; g.stroke(); path(P); g.fillStyle = '#f3e6c1'; g.fill(); g.save(); path(P); g.clip(); for (let i = 0; i < 300; i++) { g.fillStyle = R() < .5 ? 'rgba(190,160,110,.25)' : 'rgba(255,250,235,.4)'; g.fillRect(X(c[0]) + (R() - .5) * 12 * ppy, Y(c[1]) + (R() - .5) * 12 * ppy, .15 * ppy, .15 * ppy); } g.restore(); ink(P, .26, .8); } 
   if (wg) return null; 
   const tex = new THREE.CanvasTexture(cv); tex.anisotropy = Math.min(4, maxAniso); 
   return { tex, box: new THREE.Vector4(u0, -v1, u1 - u0, v1 - v0) };
 }
-const MAP_ASIDE = true; 
+
 function* mapAsideG() { 
-  if (OWN_WORKER && MAPC_LATE && BOOT_ASYNC && HS && HS.ud && mapcSyncOn(BUILD_CHUNK2) && MAPW.ok()) { const W = Math.floor(MAP.W), H = Math.floor(MAP.H), q = mrHas(CID, HOLE.n) && mrOwn(CID, HOLE.n) ? null  : mapcQuick(W, H); if (q && q.late) { HS.ud.mapLate = q.late; return { width: W, height: H }; } if (q) MAPC_PC = q; else { window.__mapcPF = null; HS.ud.mapLate = { own: true, it: null, t0: performance.now(), W, H }; return { width: W, height: H }; } } else 
-  if (MAPC_LATE && mapcSyncOn(BUILD_CHUNK2)) { let pc = null; try { pc = mapcSync(BUILD_CHUNK2); } catch (e) { pc = null; } if (pc && pc.late) { HS.ud.mapLate = pc.late; return { width: pc.late.W, height: pc.late.H }; } MAPC_PC = pc; } 
-  if (!MAP_ASIDE || !mapwOn() || !HS || !HS.ud) return yield* mapPostG(BUILD_CHUNK2); const it = mapPostG(BUILD_CHUNK2); let done = false;
+  if (BOOT_ASYNC && HS && HS.ud && mapcSyncOn(true) && MAPW.ok()) { const W = Math.floor(MAP.W), H = Math.floor(MAP.H), q = mrHas(CID, HOLE.n) && mrOwn(CID, HOLE.n) ? null  : mapcQuick(W, H); if (q && q.late) { HS.ud.mapLate = q.late; return { width: W, height: H }; } if (q) MAPC_PC = q; else { window.__mapcPF = null; HS.ud.mapLate = { own: true, it: null, t0: performance.now(), W, H }; return { width: W, height: H }; } } else 
+  if (mapcSyncOn(true)) { let pc = null; try { pc = mapcSync(true); } catch (e) { pc = null; } if (pc && pc.late) { HS.ud.mapLate = pc.late; return { width: pc.late.W, height: pc.late.H }; } MAPC_PC = pc; } 
+  if (!mapwOn() || !HS || !HS.ud) return yield* mapPostG(true); const it = mapPostG(true); let done = false;
   try { for (;;) { MAPW.st.out = false; const r = it.next(); if (r.done) { done = true; return r.value; } if (MAPW.st.out) { done = true; HS.ud.mapAside = { it, tex: null }; return { width: Math.floor(MAP.W), height: Math.floor(MAP.H) }; } yield r.value; } } finally { if (!done) try { it.return(); } catch (e) {} } } 
 function mapAsideStep() { 
   const A = HS && HS.ud && HS.ud.mapAside; if (!A) return null; const r = A.it.next(); if (r.done) { HS.ud.mapAside = null; A.tex.image = r.value; return null; } return r.value === HATCH_WAIT ? null : r; }
 function mapAsideDrop(ud) { const A = ud && ud.mapAside; if (!A) return; ud.mapAside = null; try { A.it.return(); } catch (e) {} } 
 function* courseSteps() { 
-courseTex = new THREE.CanvasTexture(LAB_POST_SLICE ? yield* mapAsideG()   : labPostPaint(yield* paintCourseSteps(BUILD_CHUNK2)));  courseTex.anisotropy = ANISO_CAP ? Math.min(ANISO_CAP, maxAniso) : maxAniso;  courseTex.onUpdate = texFree; if (HS.ud.mapAside) HS.ud.mapAside.tex = courseTex;  if (HS.ud.mapLate) courseTex.version = 0; 
+courseTex = new THREE.CanvasTexture(yield* mapAsideG());  courseTex.anisotropy = Math.min(ANISO_CAP, maxAniso);  courseTex.onUpdate = texFree; if (HS.ud.mapAside) HS.ud.mapAside.tex = courseTex;  if (HS.ud.mapLate) courseTex.version = 0; 
 const course = new THREE.Mesh(new THREE.PlaneGeometry(MAP.U1 - MAP.U0, MAP.V1 - MAP.V0), groundMat(courseTex, 1, !!(AUGD && AUGD.GFD)));
 if (GROUND_BATCH) course.userData.gbMat = gbMat(course.material); 
 course.rotation.x = -Math.PI / 2; course.position.set((MAP.U0 + MAP.U1) / 2, 0, -(MAP.V0 + MAP.V1) / 2); HS.add(course);
 yield* terrainSteps(course); }
-const TERRAIN_TA = true; 
+
 
 
 function planeTA(w, h, gx, gy) { 
@@ -1765,39 +1745,39 @@ function planeTA(w, h, gx, gy) {
   const I = new (l * c - 1 > 65535 ? Uint32Array : Uint16Array)(a * o * 6); k = 0;
   for (let t = 0; t < o; t++) for (let e = 0; e < a; e++) { const n0 = e + l * t, n1 = e + l * (t + 1), n2 = e + 1 + l * (t + 1), n3 = e + 1 + l * t; I[k++] = n0; I[k++] = n1; I[k++] = n3; I[k++] = n1; I[k++] = n2; I[k++] = n3; }
   g.setIndex(new THREE.BufferAttribute(I, 1)); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); return g; }
-const TERR_HOT = true; 
+
 function* terrainSteps(course) { 
   const NU = AUGD ? AUGD.MESH.NU : 160, NV = AUGD ? AUGD.MESH.NV : 280, Wd = MAP.U1 - MAP.U0, Hd = MAP.V1 - MAP.V0, du = Wd / NU, dv = Hd / NV, hgt = new Float32Array((NU + 1) * (NV + 1));
-  const hRow = TERR_HOT ? j => { for (let i = 0; i <= NU; i++) hgt[j * (NU + 1) + i] = groundHeight(MAP.U0 + i * du, MAP.V0 + j * dv); } : null; 
+  const hRow = j => { for (let i = 0; i <= NU; i++) hgt[j * (NU + 1) + i] = groundHeight(MAP.U0 + i * du, MAP.V0 + j * dv); }; 
   const hkH = hRow ? hkGet(CID, HOLE_N, 'ht') : null; let hkOk = !!hkH && hkH.length === hgt.length; if (hkOk) { for (const j of [NV >> 2, NV >> 1, Math.floor(NV * .8)]) { hRow(j); const k = j * (NU + 1); for (let i = 0; i <= NU; i++) if (hgt[k + i] !== hkH[k + i]) { hkOk = false; break; } } if (hkOk) hgt.set(hkH); else HK.st.off++; } 
-  if (!hkOk) for (let j = 0; j <= NV; j++) { if (hRow) { for (let i0 = 0; i0 <= NU; i0 += TERR_COLS) { if (i0) yield; const i1 = Math.min(NU, i0 + TERR_COLS - 1); for (let i = i0; i <= i1; i++) hgt[j * (NU + 1) + i] = groundHeight(MAP.U0 + i * du, MAP.V0 + j * dv); } }  else if (hRow) hRow(j); else for (let i = 0; i <= NU; i++) hgt[j * (NU + 1) + i] = groundHeight(MAP.U0 + i * du, MAP.V0 + j * dv); if (TERR_ROW1 || (BUILD_CHUNK2 ? j % 2 === 1 : j % 8 === 7)) yield; }  if (hRow && AUGD) hkPut(CID, HOLE_N, 'ht', hkOk ? hkH : hgt.slice(), !hkOk);  if (LAB_SAW_BULKHEAD && AUGD && AUGD.LAB && AUGD.LAB.bulkhead) labSawDrop(hgt, NU, NV, du, dv); if (AUGD && AUGD.LAB && AUGD.LAB.pots) { pvPotDrop(hgt, NU, NV, du, dv); pvPotMesh(course.material); }  if (AUGD && AUGD.LAB && AUGD.LAB.dig) { pvDigDrop(hgt, NU, NV, du, dv); if (PV_DIG1) pvDigMeshOne(course.material); else pvDigMesh(course.material); }  
+  if (!hkOk) for (let j = 0; j <= NV; j++) { if (hRow) { for (let i0 = 0; i0 <= NU; i0 += TERR_COLS) { if (i0) yield; const i1 = Math.min(NU, i0 + TERR_COLS - 1); for (let i = i0; i <= i1; i++) hgt[j * (NU + 1) + i] = groundHeight(MAP.U0 + i * du, MAP.V0 + j * dv); } }  else if (hRow) hRow(j); else for (let i = 0; i <= NU; i++) hgt[j * (NU + 1) + i] = groundHeight(MAP.U0 + i * du, MAP.V0 + j * dv); if (TERR_ROW1 || (j % 2 === 1)) yield; }  if (hRow && AUGD) hkPut(CID, HOLE_N, 'ht', hkOk ? hkH : hgt.slice(), !hkOk);  if (AUGD && AUGD.LAB && AUGD.LAB.bulkhead) labSawDrop(hgt, NU, NV, du, dv); if (AUGD && AUGD.LAB && AUGD.LAB.pots) { pvPotDrop(hgt, NU, NV, du, dv); pvPotMesh(course.material); }  if (AUGD && AUGD.LAB && AUGD.LAB.dig) { pvDigDrop(hgt, NU, NV, du, dv); pvDigMeshOne(course.material); }  
   const H = (i, j) => hgt[clamp(j, 0, NV) * (NU + 1) + clamp(i, 0, NU)];
   const TU = AUGD ? AUGD.MESH.TU : 2, TV = AUGD ? AUGD.MESH.TV : 4, su = NU / TU, sv = NV / TV;
   HS.remove(course); course.geometry.dispose();
   for (let tj = 0; tj < TV; tj++) for (let ti = 0; ti < TU; ti++) {
     const tu = MAP.U0 + (ti + .5) * su * du, tv = MAP.V0 + (tj + .5) * sv * dv; let fine = null;
-    for (const half of GROUND_LOD ? [0, 1] : [0]) {  if (BUILD_TSLICE && bsDue()) yield; 
-    const geo = new (TERRAIN_TA ? planeTA : THREE.PlaneGeometry)(su * du, sv * dv, half ? Math.ceil(su / 2) : su, half ? Math.ceil(sv / 2) : sv), pa = geo.attributes.position, uv = geo.attributes.uv, nm = geo.attributes.normal;
-    const vRun = TERR_HOT ? (k0, k1) => { for (let k = k0; k < k1; k++) { 
+    for (const half of [0, 1]) {  if (bsDue()) yield; 
+    const geo = new (planeTA)(su * du, sv * dv, half ? Math.ceil(su / 2) : su, half ? Math.ceil(sv / 2) : sv), pa = geo.attributes.position, uv = geo.attributes.uv, nm = geo.attributes.normal;
+    const vRun = (k0, k1) => { for (let k = k0; k < k1; k++) { 
       const i = ti * su + Math.round((pa.getX(k) + su * du / 2) / du), j = tj * sv + Math.round((pa.getY(k) + sv * dv / 2) / dv);
       pa.setZ(k, H(i, j)); uv.setXY(k, i / NU, j / NV);
-      const gx = (H(i + 1, j) - H(i - 1, j)) / (2 * du), gy = (H(i, j + 1) - H(i, j - 1)) / (2 * dv), l = Math.hypot(gx, gy, 1); nm.setXYZ(k, -gx / l, -gy / l, 1 / l); } } : null;
-    if (vRun) { const KV = BUILD_TSLICE ? 256 : SLICE_MORE ? 2048 : 4096;  for (let k0 = 0; k0 < pa.count; k0 += KV) { const k1 = Math.min(pa.count, k0 + KV); vRun(k0, k1); if (BUILD_CHUNK2 && k1 === k0 + KV && (!BUILD_TSLICE || bsDue())) yield; } } 
+      const gx = (H(i + 1, j) - H(i - 1, j)) / (2 * du), gy = (H(i, j + 1) - H(i, j - 1)) / (2 * dv), l = Math.hypot(gx, gy, 1); nm.setXYZ(k, -gx / l, -gy / l, 1 / l); } };
+    if (vRun) { const KV = 256;  for (let k0 = 0; k0 < pa.count; k0 += KV) { const k1 = Math.min(pa.count, k0 + KV); vRun(k0, k1); if (k1 === k0 + KV && (bsDue())) yield; } } 
     else for (let k = 0; k < pa.count; k++) {
       const i = ti * su + Math.round((pa.getX(k) + su * du / 2) / du), j = tj * sv + Math.round((pa.getY(k) + sv * dv / 2) / dv);
       pa.setZ(k, H(i, j)); uv.setXY(k, i / NU, j / NV);
       const gx = (H(i + 1, j) - H(i - 1, j)) / (2 * du), gy = (H(i, j + 1) - H(i, j - 1)) / (2 * dv), l = Math.hypot(gx, gy, 1); nm.setXYZ(k, -gx / l, -gy / l, 1 / l);
-      if (BUILD_CHUNK2 && k % 4096 === 4095) yield; 
+      if (k % 4096 === 4095) yield; 
     }
     geo.computeBoundingSphere(); yield;
     const m = new THREE.Mesh(geo, course.material); m.rotation.x = -Math.PI / 2; m.position.set(tu, 0, -tv); m.userData.courseTile = true; if (AUGD) m.renderOrder = -2; HS.add(m);
-    if (BUILD_TSLICE && bsDue()) yield; 
+    if (bsDue()) yield;
     if (!half) fine = m; else { m.visible = false; const GT = { fine, coarse: m, c: new THREE.Vector3(tu, geo.boundingSphere.center.z, -tv), r: Math.hypot(su * du, sv * dv) / 2, m: 1, set: false }; (HS.ud.gtiles || (HS.ud.gtiles = [])).push(GT);
-      if (BUILD_TSLICE && bsDue()) yield; if (GROUND_MORPH) { 
+      if (bsDue()) yield; { 
         const fg = fine.geometry, fp = fg.attributes.position, cq = geo.attributes.position, P = geo.parameters, gx = P.widthSegments, gy = P.heightSegments, W = P.width, Hh = P.height, sw = W / gx, sh = Hh / gy, g1 = gx + 1, hcA = new Float32Array(fp.count);
         for (let k = 0; k < fp.count; k++) { const fx = (fp.getX(k) + W / 2) / sw, fy = (Hh / 2 - fp.getY(k)) / sh, ix = Math.min(gx - 1, Math.max(0, Math.floor(fx))), iy = Math.min(gy - 1, Math.max(0, Math.floor(fy))), sx = fx - ix, ty = fy - iy;
           const ha = cq.getZ(ix + g1 * iy), hb = cq.getZ(ix + g1 * (iy + 1)), hq = cq.getZ(ix + 1 + g1 * (iy + 1)), hd = cq.getZ(ix + 1 + g1 * iy); 
-          hcA[k] = sx + ty <= 1 ? ha + sx * (hd - ha) + ty * (hb - ha) : hq + (1 - sx) * (hb - hq) + (1 - ty) * (hd - hq); if (BUILD_CHUNK2 && (k % (SLICE_MORE ? 2048 : 4096) === (SLICE_MORE ? 2047 : 4095) || (BUILD_TSLICE && (k & 255) === 255 && bsDue()))) yield; }
+          hcA[k] = sx + ty <= 1 ? ha + sx * (hd - ha) + ty * (hb - ha) : hq + (1 - sx) * (hb - hq) + (1 - ty) * (hd - hq); if ((k % (2048) === (2047) || ((k & 255) === 255 && bsDue()))) yield; }
         fg.setAttribute('hc', new THREE.BufferAttribute(hcA, 1));
         fine.onBeforeRender = (r, sc, ca, g, mat) => { if (GT.m < 1 && mat.uniforms && mat.uniforms.morph) { mat.uniforms.morph.value = GT.m; mat.uniformsNeedUpdate = true; GT.set = true; } };
         fine.onAfterRender = (r, sc, ca, g, mat) => { if (GT.set) { mat.uniforms.morph.value = 1; mat.uniformsNeedUpdate = true; GT.set = false; } }; } } }
@@ -1821,7 +1801,7 @@ function obOuter(outer, n, D) {
   for (let k = 0; k < n * R; k++) if (p[k * 3] > MAP.U1 - 1) ob[k] = lieAug(p[k * 3], -p[k * 3 + 2]) === 'ob' ? 1 : 0;
   for (let i = 0; i < ix.length; i += 3) (ob[ix[i]] && ob[ix[i + 1]] && ob[ix[i + 2]] ? grey : keep).push(ix[i], ix[i + 1], ix[i + 2]); if (!grey.length) return;
   const t = MEMS.get('obOuter') ? MEMS.get('obOuter').t : (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#bdbab3'; g.fillRect(0, 0, 128, 128); g.beginPath(); for (let x = -128; x < 256; x += 8) { g.moveTo(x - 8, -8); g.lineTo(x + 136, 136); } g.strokeStyle = 'rgba(29,42,26,.07)'; g.lineWidth = 2 * 8 / 7; g.stroke();
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO_CAP ? Math.min(ANISO_CAP, maxAniso) : maxAniso; SHARED.add(t); MEMS.set('obOuter', { t }); return t; })();
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(ANISO_CAP, maxAniso); SHARED.add(t); MEMS.set('obOuter', { t }); return t; })();
   og.setIndex(keep); const gg = new THREE.BufferGeometry(); for (const a in og.attributes) gg.setAttribute(a, og.attributes[a]); gg.setIndex(grey); gg.computeBoundingSphere();
   const m = new THREE.Mesh(gg, groundMat(t, MAP.ppy / 112));  m.material.fog = outer.material.fog; HS.add(m); }
 function buildOuter() { const it = buildOuterG(false); while (!it.next().done); } 
@@ -1831,7 +1811,7 @@ function* buildOuterG(ck) {
   g.fillStyle = '#5fa23d'; g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(40,110,40,${.05 + R() * .06})`; g.beginPath(); g.arc(R() * 256, R() * 256, 10 + R() * 30, 0, 7); g.fill(); }
   g.beginPath(); for (let i = 0; i < 500; i++) { const x = R() * 256, y = R() * 256; g.moveTo(x, y); g.lineTo(x + 3, y - 5); } g.strokeStyle = 'rgba(25,75,25,.25)'; g.lineWidth = 1.2; g.stroke();
-  return c; }; const t = new THREE.CanvasTexture(oc()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO_CAP ? Math.min(ANISO_CAP, maxAniso) : maxAniso; 
+  return c; }; const t = new THREE.CanvasTexture(oc()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(ANISO_CAP, maxAniso); 
   SHARED.add(t); MEMS.set('outer', { t }); memFree(t, oc, false); return t; })(); 
   if (AUGD) { 
     const u0 = MAP.U0 + .4, u1 = MAP.U1 - .4, v0 = MAP.V0 + .4, v1 = MAP.V1 - .4, base = [], side = (a, b, n) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(L / 3)); for (let i = 0; i < k; i++) base.push([a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k, n[0], n[1]]); };
@@ -1841,7 +1821,7 @@ function* buildOuterG(ck) {
     const K = AUGD.lake, D = K ? [0, 3, 8, 16, 28, 45, 70, 110, 150, 190, 230, 270, 310, 350, 400, 450, 520, 600, 700, 1200, 2000]  : [0, 3, 8, 16, 28, 45, 70, 110, 170, 260, 420, 700, 1200, 2000], n = base.length, pos = new Float32Array(n * D.length * 3), uv = new Float32Array(n * D.length * 2), idx = []; let lo = 1e9;
     const CO = CID === 'hunt' && HOLE ? coastFor(HOLE.n) : null; let _ch = null;  if (ck) yield; const ring = (d, r) => base.forEach(([u, v, nu, nv], i) => { const pu = u + nu * d, pv = v + nv * d, hl = lerp(AUGD.hAt(pu, pv), far, smooth(20, 380, d)), ks = K ? K.s(pu, pv) : -1e9, h = CD_ON && r && K && AUGD.course === 'countydown' && (ks > 0 || AUGD.hAt(pu, pv) < K.y) ? Math.min(hl, K.y - 1.5)  : r ? (CO && (_ch = coastRingH(CO, pu, pv, d, hl)) != null) ? _ch : (AUGD.bluff && AUGD.bluff.past(pu, pv) > 23 && (!K || ks > -60) ? Math.min(hl, AUGD.bluff.lakeY - .8) : LAKE_OPT === 'D' ? (ks > -12 ? lerp(hl, (AUGD.bluff ? AUGD.bluff.lakeY : K.y) - 2, Math.min(1, (ks + 12) / 60)) : hl) : ks > 0 ? lerp(hl, (AUGD.bluff ? AUGD.bluff.lakeY : K.y) - 2, Math.min(1, ks / 110)) : hl) : eh[i],  y = h - .06 - Math.min(d, 6) * .01, k = r * n + i; lo = Math.min(lo, y); pos.set([pu, y, -pv], k * 3); uv.set([pu, pv], k * 2); }); if (ck) for (let r = 0; r < D.length; r++) { ring(D[r], r); yield; } else D.forEach(ring); 
     for (let r = 0; r < D.length - 1; r++) for (let i = 0; i < n; i++) { const a = r * n + i, b = r * n + (i + 1) % n, c = a + n, e = b + n; idx.push(a, e, b, a, c, e); } 
-    const og = new THREE.BufferGeometry(); og.setAttribute('position', new THREE.BufferAttribute(pos, 3)); og.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); og.setIndex(idx); if (ck) yield; if (ck && NORM_SLICE) yield* normG(og, NORM_SLICE); else og.computeVertexNormals(); og.computeBoundingSphere(); 
+    const og = new THREE.BufferGeometry(); og.setAttribute('position', new THREE.BufferAttribute(pos, 3)); og.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); og.setIndex(idx); if (ck) yield; if (ck) yield* normG(og, NORM_SLICE); else og.computeVertexNormals(); og.computeBoundingSphere(); 
     const outer = new THREE.Mesh(og, groundMat(t, 1 / 36)); if ((!K || (CD_NORTH && AUGD.LAB && AUGD.LAB.north))) outer.material.fog = false;   outer.userData.sky = { y: lo, half: 1900, x: (u0 + u1) / 2, z: -(v0 + v1) / 2 }; if (AUGD.LAB && AUGD.LAB.backdrop) labRivBackdrop();  if (CD_ON && AUGD.course === 'countydown') { if (HS && HS.group) HS.group.userData.cdW1 = true;  outer.material.userData.gmulOwn = new THREE.Vector3(CD_OUTER[0], CD_OUTER[1], CD_OUTER[2]); outer.material.uniforms.gmul.value.copy(outer.material.userData.gmulOwn); if (CD_DEM && AUGD.LAB && AUGD.LAB.mourne && typeof CD_MTN !== 'undefined') cdMtnDem(); if (CD_BACK && AUGD.LAB && AUGD.LAB.mourne) { if (ck) yield; yield* cdMourneG(ck); } if (CD_NORTH && AUGD.LAB && AUGD.LAB.north) { yield* cdNorthG(ck); if (ck) yield; }  if (AUGD.LAB && AUGD.LAB.near) cdNear();  }   if (AUGD.LAB && AUGD.LAB.clubhouse) labClub();  HS.ud.outer = outer; HS.add(outer); if (H2_WIDE && CID === 'hunt' && HOLE.n === 2) obOuter(outer, n, D); if (AUGD.LAB && (AUGD.LAB.canopyRing || AUGD.LAB.clubhouseCard)) labBackdrop(outer);  return; }
   const osh = new THREE.Shape(); osh.moveTo(-1900, -1900); osh.lineTo(bluffU(-40) + .5, -1900); for (let v = -40; v <= 390; v += 5) osh.lineTo(bluffU(v) + .5, v); osh.lineTo(bluffU(390) + .5, 1600); osh.lineTo(-1900, 1600); osh.closePath(); 
   const outer = new THREE.Mesh(new THREE.ShapeGeometry(osh), groundMat(t, 1 / 36)); outer.material.fog = false;  outer.rotation.x = -Math.PI / 2; outer.position.set(0, -0.8, 0); HS.ud.outer = outer; HS.add(outer);
@@ -1849,7 +1829,7 @@ function* buildOuterG(ck) {
 
 
 let CULL = [];
- const CULL_FAST = true;
+
  __SP._cPL = () => (new Float64Array(24));
 let _cFk = 1;
 __SP._cf = () => (new THREE.Frustum());
@@ -1859,12 +1839,12 @@ __SP._ck = () => (new Float64Array(17).fill(NaN));
 let _cPT = null;
 __SP._cb = () => (new THREE.Vector3(1e9, 0, 0));
 __SP._blk = () => (new Set());
-const VAO_OWN = true; 
-function vaoGeo(g) { if (!VAO_OWN || !g || !g.isBufferGeometry) return g; const w = new THREE.BufferGeometry(); for (const k in g.attributes) w.setAttribute(k, g.attributes[k]); if (g.index) w.setIndex(g.index); for (const r of g.groups) w.addGroup(r.start, r.count, r.materialIndex); w.drawRange.start = g.drawRange.start; w.drawRange.count = g.drawRange.count; w.boundingSphere = g.boundingSphere; w.boundingBox = g.boundingBox; w.userData = g.userData; w.name = g.name; w.__src = g; return w; } 
-const STATIC_CULL = true; 
+
+function vaoGeo(g) { if (!g || !g.isBufferGeometry) return g; const w = new THREE.BufferGeometry(); for (const k in g.attributes) w.setAttribute(k, g.attributes[k]); if (g.index) w.setIndex(g.index); for (const r of g.groups) w.addGroup(r.start, r.count, r.materialIndex); w.drawRange.start = g.drawRange.start; w.drawRange.count = g.drawRange.count; w.boundingSphere = g.boundingSphere; w.boundingBox = g.boundingBox; w.userData = g.userData; w.name = g.name; w.__src = g; return w; } 
+
 const SCL = { L: null, K: null, f: null, pm: null, m: null, v: null, s: null, b: null, kI: NaN }; 
 function scReg(...os) { 
-  if (!STATIC_CULL || !HS) return; for (const o of os) { if (!o || !o.isMesh || !o.geometry || !o.geometry.attributes.position) continue; const m = o.material, ink = m === inkMat || m === inkMatI; if (Array.isArray(m) || m.isShaderMaterial || (!ink && m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile)) continue;
+  if (!HS) return; for (const o of os) { if (!o || !o.isMesh || !o.geometry || !o.geometry.attributes.position) continue; const m = o.material, ink = m === inkMat || m === inkMatI; if (Array.isArray(m) || m.isShaderMaterial || (!ink && m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile)) continue;
     (HS.sc || (HS.sc = [])).push({ o, ink, c: new Float64Array(4), mw: new Float64Array(16).fill(NaN), iv: -1, n: -1, gs: null }); } }
 function scSph(e) { 
   const o = e.o, g = o.geometry, T = THREE; o.updateWorldMatrix(true, false); if (!e.gs) { const p = g.attributes.position, b = new T.Box3().setFromBufferAttribute(p), c = b.getCenter(new T.Vector3()), v = new T.Vector3(); let r = 0; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const d = v.distanceToSquared(c); if (d > r) r = d; } e.gs = new T.Sphere(c, Math.sqrt(r)); } 
@@ -1874,7 +1854,7 @@ function scSph(e) {
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2; let R = n ? 0 : -1; for (let j = 0; j < n * 4; j += 4) { const d = Math.sqrt((P[j] - cx) ** 2 + (P[j + 1] - cy) ** 2 + (P[j + 2] - cz) ** 2) + P[j + 3]; if (d > R) R = d; } C[0] = cx; C[1] = cy; C[2] = cz; C[3] = R; }
 function scPass() { 
   const L = HS && HS.sc; if (!L || !L.length) return; const T = THREE; if (!SCL.f) { SCL.f = new T.Frustum(); SCL.pm = new T.Matrix4(); SCL.m = new T.Matrix4(); SCL.v = new T.Vector3(); SCL.s = new T.Sphere(); SCL.K = new Float64Array(32).fill(NaN); }
-  const cw = camera.matrixWorld.elements, pj = camera.projectionMatrix.elements, K = SCL.K, kI = INK_MIN ? INKU.uInkMin.value * INKU.uPxView.value : 0; let same = SCL.L === L && SCL.kI === kI; SCL.L = L; SCL.kI = kI; 
+  const cw = camera.matrixWorld.elements, pj = camera.projectionMatrix.elements, K = SCL.K, kI = INKU.uInkMin.value * INKU.uPxView.value; let same = SCL.L === L && SCL.kI === kI; SCL.L = L; SCL.kI = kI; 
   for (let i = 0; i < 16; i++) { if (K[i] !== cw[i]) { same = false; K[i] = cw[i]; } if (K[16 + i] !== pj[i]) { same = false; K[16 + i] = pj[i]; } }
   if (!same) { SCL.pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); SCL.f.setFromProjectionMatrix(SCL.pm); } const cp = camera.position, S = SCL.s;
   for (const e of L) { const o = e.o; let ch = !!o.isInstancedMesh && (o.instanceMatrix.version !== e.iv || o.count !== e.n); if (!ch) { const w = o.matrixWorld.elements, mw = e.mw; for (let i = 0; i < 16; i++) if (w[i] !== mw[i]) { ch = true; break; } } 
@@ -1886,18 +1866,18 @@ function* cullInstG(geo, mat, items, opt = {}) {
   mat = inkFor(mat, true); 
   const n = items.length, m = new THREE.InstancedMesh(vaoGeo(geo), mat, n), o = opt.off || { x: 0, y: 0, z: 0 };
   const all = new Float32Array(n * 16), cols = items.length && items[0].c ? new Float32Array(n * 3) : null, sph = new Float32Array(n * 4), tid = new Int32Array(n).fill(-1);
-  const cuPut = (it, i) => { it.m.toArray(all, i * 16); m.setMatrixAt(i, it.m); if (cols) { it.c.toArray(cols, i * 3); m.setColorAt(i, it.c); } sph[i * 4] = it.p.x + o.x; sph[i * 4 + 1] = it.p.y + o.y; sph[i * 4 + 2] = it.p.z + o.z; sph[i * 4 + 3] = it.r; if (it.tid != null) tid[i] = it.tid; }; if (BUILD_TSLICE && n > 128) { for (let i = 0; i < n; i++) { cuPut(items[i], i); if ((i & 127) === 127 && bsDue()) yield; } } else items.forEach(cuPut); 
+  const cuPut = (it, i) => { it.m.toArray(all, i * 16); m.setMatrixAt(i, it.m); if (cols) { it.c.toArray(cols, i * 3); m.setColorAt(i, it.c); } sph[i * 4] = it.p.x + o.x; sph[i * 4 + 1] = it.p.y + o.y; sph[i * 4 + 2] = it.p.z + o.z; sph[i * 4 + 3] = it.r; if (it.tid != null) tid[i] = it.tid; }; if (n > 128) { for (let i = 0; i < n; i++) { cuPut(items[i], i); if ((i & 127) === 127 && bsDue()) yield; } } else items.forEach(cuPut); 
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (m.instanceColor) m.instanceColor.setUsage(THREE.DynamicDrawUsage);
   if (opt.off) m.position.copy(opt.off); if (opt.ud) Object.assign(m.userData, opt.ud);
-  const C = CULL_GC ? { m, all, cols, sph, tid, n, far: opt.hideBeyond || 1e9, farA: opt.farA || null,  lead: null, vl: null, nv: 0, fm: null, fcut2: opt.farCut ? opt.farCut * opt.farCut : 0, fd2: opt.lodD ? opt.lodD * opt.lodD : 0 , crown: !!(opt.lod && opt.lod.userData.crown), fpi: undefined, crs: undefined, oo: undefined, occOK: undefined, os: undefined, lp1: undefined, lp2: undefined, lfc: undefined, gsrc: undefined, gpuG: undefined, cc: undefined, gs: undefined, pi: undefined, fsN: undefined, fsF: undefined, lf: undefined, lb: undefined, gq: undefined, gm: undefined } : { m, all, cols, sph, tid, n, far: opt.hideBeyond || 1e9, farA: opt.farA || null,  lead: null, vl: null, nv: 0, fm: null, fcut2: opt.farCut ? opt.farCut * opt.farCut : 0, fd2: opt.lodD ? opt.lodD * opt.lodD : 0 , crown: !!(opt.lod && opt.lod.userData.crown) }; 
+  const C = { m, all, cols, sph, tid, n, far: opt.hideBeyond || 1e9, farA: opt.farA || null,  lead: null, vl: null, nv: 0, fm: null, fcut2: opt.farCut ? opt.farCut * opt.farCut : 0, fd2: opt.lodD ? opt.lodD * opt.lodD : 0 , crown: !!(opt.lod && opt.lod.userData.crown), fpi: undefined, crs: undefined, oo: undefined, occOK: undefined, os: undefined, lp1: undefined, lp2: undefined, lfc: undefined, gsrc: undefined, gpuG: undefined, cc: undefined, gs: undefined, pi: undefined, fsN: undefined, fsF: undefined, lf: undefined, lb: undefined, gq: undefined, gm: undefined }; 
   { const P = HS.cull[HS.cull.length - 1], L = P && (P.lead || P); 
     if (L && L.n === n && L.far === C.far && !!L.m.userData.tuft === !!m.userData.tuft) { let same = true; for (let i = 0; i < n * 4 && same; i += 4) same = sph[i] === L.sph[i] && sph[i + 1] === L.sph[i + 1] && sph[i + 2] === L.sph[i + 2] && tid[i >> 2] === L.tid[i >> 2];
       if (same) { for (let i = 3; i < n * 4; i += 4) L.sph[i] = Math.max(L.sph[i], sph[i]); C.lead = L; L.cc = null;  } } }
   if (opt.lod) { const f = new THREE.InstancedMesh(vaoGeo(opt.lod), mat, n); f.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (cols) { f.setColorAt(0, new THREE.Color()); f.instanceColor.setUsage(THREE.DynamicDrawUsage); }
     f.count = 0; f.visible = false; if (opt.off) f.position.copy(opt.off); if (opt.ud) Object.assign(f.userData, opt.ud); C.fm = f; C.fpi = new Int32Array(n).fill(-1); } 
-  if (FLY_CROWN_PX && C.crown) { if (C.lead && C.lead.crs) C.crs = C.lead.crs; else { const a = C.crs = new Float32Array(n); for (let i = 0; i < n; i++) { const e = all.subarray(i * 16, i * 16 + 16); a[i] = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); } } } 
-  if (TERRAIN_OCC) yield* occInstG(C, geo, opt.lod, o); 
-  HS.cull.push(C); HS.add(m); if (C.fm) HS.add(C.fm); if (GROW_GPU && FAR_GROW && MOCK_FIXED_SLOTS && C.far < 1e9 && !C.fm) growOn(C);  if (LOD_FADE && C.fm && MOCK_FIXED_SLOTS) { C.lp1 = lfPool(m, n); C.lp2 = lfPool(C.fm, n); const gt = g => g.drawRange.count !== Infinity ? g.drawRange.count / 3 : (g.index ? g.index.count : g.attributes.position.count) / 3; C.lfc = gt(m.geometry) + gt(C.fm.geometry); }  return m;
+  if (C.crown) { if (C.lead && C.lead.crs) C.crs = C.lead.crs; else { const a = C.crs = new Float32Array(n); for (let i = 0; i < n; i++) { const e = all.subarray(i * 16, i * 16 + 16); a[i] = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); } } } 
+  yield* occInstG(C, geo, opt.lod, o); 
+  HS.cull.push(C); HS.add(m); if (C.fm) HS.add(C.fm); if (C.far < 1e9 && !C.fm) growOn(C);  if (C.fm) { C.lp1 = lfPool(m, n); C.lp2 = lfPool(C.fm, n); const gt = g => g.drawRange.count !== Infinity ? g.drawRange.count / 3 : (g.index ? g.index.count : g.attributes.position.count) / 3; C.lfc = gt(m.geometry) + gt(C.fm.geometry); }  return m;
 }
 
 
@@ -1907,7 +1887,6 @@ function* cullInstG(geo, mat, items, opt = {}) {
 
 
 
-const TERRAIN_OCC = true;
 __SP.OCC = () => ({ NB: 1024, R0: 1.5, LR: Math.log(1.05), K: 0, CW: 3, M: .3, st: 0, go: false, it: null, gi: null, cull: null, u: 0, v: 0, y: 0, b0: 0, b1: 0, dh: 0, HB: null, need: null, needC: null });
 __SP.$525059dd = () => { OCC.K = Math.ceil(Math.log(4000 / OCC.R0) / OCC.LR) + 1;
 };
@@ -1919,7 +1898,7 @@ function* occInstG(C, geo, lod, off) {
   const L = C.lead || C, mt = C.m.material, ok = !C.m.userData.tuft && !mt.transparent && mt.depthTest && mt.depthFunc === THREE.LessEqualDepth && ((mt.isMeshToonMaterial && mt.onBeforeCompile === THREE.Material.prototype.onBeforeCompile) || mt === inkMat || mt === inkMatI); 
   C.oo = [off.x, off.y, off.z]; L.occOK = L.occOK !== false && ok; if (!L.occOK) { L.os = null; return; } const S = L.os || (L.os = new Float32Array(L.n * 4));
   for (const g of lod ? [geo, lod] : [geo]) { if (!g.boundingSphere) g.computeBoundingSphere(); const gs = g.boundingSphere;
-    for (let i = 0; i < C.n; i++) { if (BUILD_TSLICE && (i & 127) === 127 && bsDue()) yield; _om.fromArray(C.all, i * 16); _ov.copy(gs.center).applyMatrix4(_om); const x = _ov.x + off.x, y = _ov.y + off.y, z = _ov.z + off.z, r = gs.radius * _om.getMaxScaleOnAxis(), j = i * 4;
+    for (let i = 0; i < C.n; i++) { if ((i & 127) === 127 && bsDue()) yield; _om.fromArray(C.all, i * 16); _ov.copy(gs.center).applyMatrix4(_om); const x = _ov.x + off.x, y = _ov.y + off.y, z = _ov.z + off.z, r = gs.radius * _om.getMaxScaleOnAxis(), j = i * 4;
       if (!(S[j + 3] > 0)) { S[j] = x; S[j + 1] = y; S[j + 2] = z; S[j + 3] = r; continue; }
       const dx = x - S[j], dy = y - S[j + 1], dz = z - S[j + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz), r0 = S[j + 3]; if (d + r <= r0) continue; if (d + r0 <= r) { S[j] = x; S[j + 1] = y; S[j + 2] = z; S[j + 3] = r; continue; }
       const R = (d + r0 + r) / 2, t = (R - r0) / d; S[j] += dx * t; S[j + 1] += dy * t; S[j + 2] += dz * t; S[j + 3] = R * 1.001 + .01; } } }
@@ -1927,13 +1906,13 @@ function* occGridG(grp) {
   if (!grp) return null; const tiles = []; grp.traverse(o => { if (o.userData.courseTile) tiles.push(o); }); if (!tiles.length) return null;
   for (const t of tiles) { const m = t.material; if (t.parent !== grp || m.transparent || !m.depthWrite || !m.depthTest || m.side !== THREE.FrontSide || m.colorWrite === false) return null; } 
   let U0 = 1e9, U1 = -1e9, V0 = 1e9, V1 = -1e9; const W = [];
-  for (const t of tiles) { t.updateMatrix(); const P = t.geometry.attributes.position, A = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { if (i % 2000 === 1999 || (BUILD_TSLICE && (i & 255) === 255 && occDue())) yield; _ov.fromBufferAttribute(P, i).applyMatrix4(t.matrix); A[i * 3] = _ov.x; A[i * 3 + 1] = _ov.y; A[i * 3 + 2] = -_ov.z; if (_ov.x < U0) U0 = _ov.x; if (_ov.x > U1) U1 = _ov.x; if (-_ov.z < V0) V0 = -_ov.z; if (-_ov.z > V1) V1 = -_ov.z; } W.push(A); yield; }
+  for (const t of tiles) { t.updateMatrix(); const P = t.geometry.attributes.position, A = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { if (i % 2000 === 1999 || ((i & 255) === 255 && occDue())) yield; _ov.fromBufferAttribute(P, i).applyMatrix4(t.matrix); A[i * 3] = _ov.x; A[i * 3 + 1] = _ov.y; A[i * 3 + 2] = -_ov.z; if (_ov.x < U0) U0 = _ov.x; if (_ov.x > U1) U1 = _ov.x; if (-_ov.z < V0) V0 = -_ov.z; if (-_ov.z > V1) V1 = -_ov.z; } W.push(A); yield; }
   const CW = OCC.CW, NU = Math.floor((U1 - U0) / CW), NV = Math.floor((V1 - V0) / CW), cmin = new Float32Array(NU * NV).fill(Infinity), cmax = new Float32Array(NU * NV).fill(-Infinity); yield;
   for (let q = 0; q < tiles.length; q++) { const A = W[q], I = tiles[q].geometry.index.array;
     for (let f = 0; f < I.length; f += 3) { const i0 = I[f] * 3, i1 = I[f + 1] * 3, i2 = I[f + 2] * 3, h0 = Math.min(A[i0 + 1], A[i1 + 1], A[i2 + 1]), h1 = Math.max(A[i0 + 1], A[i1 + 1], A[i2 + 1]);
       const ca = Math.max(0, Math.floor((Math.min(A[i0], A[i1], A[i2]) - U0) / CW)), cb = Math.min(NU - 1, Math.floor((Math.max(A[i0], A[i1], A[i2]) - U0) / CW)), ra = Math.max(0, Math.floor((Math.min(A[i0 + 2], A[i1 + 2], A[i2 + 2]) - V0) / CW)), rb = Math.min(NV - 1, Math.floor((Math.max(A[i0 + 2], A[i1 + 2], A[i2 + 2]) - V0) / CW));
       for (let cj = ra; cj <= rb; cj++) for (let ci = ca; ci <= cb; ci++) { const k = cj * NU + ci; if (h0 < cmin[k]) cmin[k] = h0; if (h1 > cmax[k]) cmax[k] = h1; }
-      if (f % 4500 === 4497 || (BUILD_TSLICE && f % 384 === 381 && occDue())) yield; } }
+      if (f % 4500 === 4497 || (f % 384 === 381 && occDue())) yield; } }
   const T = [], byPos = new Map(); for (const t of tiles) { const k = t.position.x.toFixed(2) + ',' + t.position.z.toFixed(2), w = t.geometry.parameters.width / 2, h = t.geometry.parameters.height / 2; let e = byPos.get(k); 
     if (!e) { e = { u0: t.position.x - w, u1: t.position.x + w, v0: -t.position.z - h, v1: -t.position.z + h, m: [] }; byPos.set(k, e); T.push(e); } e.m.push(t); }
   return { U0, V0, NU, NV, cmin, cmax, T };
@@ -1963,7 +1942,7 @@ function* occHorizonG(g) {
   const ci0 = Math.floor((cu - g.U0) / CW), cj0 = Math.floor((cv - g.V0) / CW); if (!(ci0 >= 1 && cj0 >= 1 && ci0 <= NU - 2 && cj0 <= NV - 2)) return false; 
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) if (!(cy > g.cmax[(cj0 + dj) * NU + ci0 + di] + .05)) return false; 
   OCC.u = cu; OCC.v = cv; OCC.y = cy; const need = OCC.need || (OCC.need = new Uint8Array(NB)), needC = OCC.needC || (OCC.needC = new Int32Array(NB + 1)), HB = OCC.HB || (OCC.HB = new Float32Array(NB * K)); need.fill(0); let nn = 0;
-  let nq = 0; for (const C of CULL) { if (C.lead || !C.os || !C.vl) continue; const S = C.os; for (let q = 0; q < C.nv; q++) { if (++nq % 1000 === 0 || (BUILD_TSLICE && (nq & 127) === 0 && occDue())) yield; const j = C.vl[q] * 4; if (!occSpan(S[j], S[j + 1], S[j + 2], S[j + 3])) continue; for (let b = OCC.b0; b <= OCC.b1; b++) { const bb = ((b % NB) + NB) % NB; if (!need[bb]) { need[bb] = 1; nn++; } } } }
+  let nq = 0; for (const C of CULL) { if (C.lead || !C.os || !C.vl) continue; const S = C.os; for (let q = 0; q < C.nv; q++) { if (++nq % 1000 === 0 || ((nq & 127) === 0 && occDue())) yield; const j = C.vl[q] * 4; if (!occSpan(S[j], S[j + 1], S[j + 2], S[j + 3])) continue; for (let b = OCC.b0; b <= OCC.b1; b++) { const bb = ((b % NB) + NB) % NB; if (!need[bb]) { need[bb] = 1; nn++; } } } }
   if (!nn || !occSeams(g)) return false; const DS = OCC.DS; needC[0] = 0; for (let b = 0; b < NB; b++) needC[b + 1] = needC[b] + need[b]; HB.fill(-1e9); const bw = 4 / NB, cmin = g.cmin; yield;
   for (let cj = 0; cj < NV; cj++) { const y0 = g.V0 + cj * CW - cv, y1 = y0 + CW, ey = y0 > 0 ? y0 : y1 < 0 ? -y1 : 0;
     for (let ci = 0; ci < NU; ci++) { const h = cmin[cj * NU + ci]; if (!(h < 1e9)) continue; const x0 = g.U0 + ci * CW - cu, x1 = x0 + CW, ex = x0 > 0 ? x0 : x1 < 0 ? -x1 : 0, tn2 = ex * ex + ey * ey; if (tn2 < 1) continue;
@@ -1977,8 +1956,8 @@ function* occHorizonG(g) {
       const tf = Math.sqrt(Math.max(x0 * x0, x1 * x1) + Math.max(y0 * y0, y1 * y1)), hl = h - OCC.M - cy, sl = hl / (hl < 0 ? Math.sqrt(tn2) : tf); 
       let kf = Math.ceil(Math.log(tf / OCC.R0) / OCC.LR); if (kf < 0) kf = 0; if (kf >= K) continue;
       for (let b = bs; b <= be; b++) { const bb = b < 0 ? b + NB : b >= NB ? b - NB : b; if (!need[bb] || tf > DS[bb]) continue; const q = bb * K + kf; if (sl > HB[q]) HB[q] = sl; } }
-    if (cj % 4 === 3 || (BUILD_TSLICE && occDue())) yield; }
-  for (let b = 0; b < NB; b++) { if (b % 128 === 127 || (BUILD_TSLICE && (b & 15) === 15 && occDue())) yield; if (!need[b]) continue; let m = -1e9; for (let k = 0; k < K; k++) { const q = b * K + k; if (HB[q] > m) m = HB[q]; HB[q] = m; } }
+    if (cj % 4 === 3 || (occDue())) yield; }
+  for (let b = 0; b < NB; b++) { if (b % 128 === 127 || ((b & 15) === 15 && occDue())) yield; if (!need[b]) continue; let m = -1e9; for (let k = 0; k < K; k++) { const q = b * K + k; if (HB[q] > m) m = HB[q]; HB[q] = m; } }
   return true;
 }
 function occTick() { 
@@ -1989,44 +1968,44 @@ function occTick() {
   if (CULL.occG === 'none') { OCC.st = 3; return false; }
   for (;;) { if (!OCC.it) OCC.it = occHorizonG(CULL.occG); const r = OCC.it.next(); if (r.done) { OCC.it = null; OCC.st = r.value ? 2 : 3; OCC.go = OCC.st === 2; return false; } if (performance.now() - t0 > 2) return false; }
 }
-const HOME_FULL = true; 
+
 const FAR_CROWN = 'fly'; 
-const FAR_TRUNK = true; 
+
 const AZ_INK_CUT = 200; 
-const INTRO_NO_SNAP = true; 
+
 const HOME_PR = 1.5;    
-const OSL_HASH_FIX = true; 
+
 const WAY_UNDER = 4; 
 const OB_SPLIT2 = 4; 
 const GROUND_MORPH = { band: 20 }; 
 const GROUND_LOD = 120; 
-const FAR_DEFAULT = true; 
-const AZALEA_FAR = true; 
-const SAY_DODGE = true; 
-const ROUND_HOME_DIRECT = true; 
-const FAR_ALWAYS = true; 
-const FAR_CROWN7 = true; 
 
 
-__SP.FARLOD = () => ({ on: FAR_ALWAYS || !!store.get('farSimple', FAR_DEFAULT), d2: 120 * 120, noteT: 0 }); 
-__SP.$c4772591 = () => { $('#perf').addEventListener('click', () => { if (FAR_ALWAYS) return; FARLOD.on = !FARLOD.on; store.set('farSimple', FARLOD.on); _ck.fill(NaN); FARLOD.noteT = performance.now() + 1500; $('#perf').textContent = FARLOD.on ? 'far trees: simple' : 'far trees: full'; });
+
+
+
+
+
+
+__SP.FARLOD = () => ({ on: true, d2: 120 * 120, noteT: 0 }); 
+__SP.$c4772591 = () => { $('#perf').addEventListener('click', () => { return; });
 };
-const FAR_GROW = true; 
+
 const FLY_FAR = 2.5; 
-const GROW_GPU = true; 
+
 const FADE_K = { value: 1 }; 
 const GHOST_LINE = { near: 45 };
 __SP._gho = () => (new Set());
 __SP.GHOST_MAT = () => (new THREE.MeshBasicMaterial({ color: 0x2f6b28, transparent: true, opacity: .28, depthWrite: false }));
 __SP.$e90177c3 = () => { SHARED.add(GHOST_MAT);
 }; 
-const GHOST_GROW = true; 
-const FLY_NO_HIDE = true; 
-const CULL_ZOOM = true; 
+
+
+
 __SP._cz = () => (new Float64Array(26));
 let _czT = null;
 function cullZoomOnly(same, save) { 
-  const e = camera.matrixWorld.elements, b = ball.position; let v; if (CULL_GC) { v = CZV; v[0] = b.x; v[1] = b.y; v[2] = b.z; v[3] = updateCull.gk || 0; v[4] = G.view === 'swing' ? 1 : G.view === 'aim' ? 2 : 3; v[5] = G.aimT; v[6] = FLY.on ? 1 : 0; v[7] = MENU.on ? 1 : 0; } else v = [b.x, b.y, b.z, updateCull.gk || 0, G.view === 'swing' ? 1 : G.view === 'aim' ? 2 : 3, G.aimT, FLY.on ? 1 : 0, MENU.on ? 1 : 0]; 
+  const e = camera.matrixWorld.elements, b = ball.position; let v; v = CZV; v[0] = b.x; v[1] = b.y; v[2] = b.z; v[3] = updateCull.gk || 0; v[4] = G.view === 'swing' ? 1 : G.view === 'aim' ? 2 : 3; v[5] = G.aimT; v[6] = FLY.on ? 1 : 0; v[7] = MENU.on ? 1 : 0; 
   if (save) { for (let i = 12; i < 15; i++) _cz[i] = e[i]; for (let i = 0; i < 8; i++) _cz[16 + i] = v[i]; _czT = PLAN_TREE; _cz[25] = 1; return false; }
   if (same || !_cz[25] || _czT !== PLAN_TREE || G.view !== 'swing' || FLY.on || MENU.on) return false;
   for (let i = 12; i < 15; i++) if (_cz[i] !== e[i]) return false; for (let i = 3; i < 8; i++) if (_cz[16 + i] !== v[i]) return false; const bx = v[0] - _cz[16], by = v[1] - _cz[17], bz = v[2] - _cz[18]; return bx * bx + by * by + bz * bz <= 1e-4; } 
@@ -2035,35 +2014,30 @@ function cullZoomOnly(same, save) {
 
 
 
-const CULL_CELLS = true;
-const CULL_GC = true; 
+
 const LFX = new Float64Array(6);  const CZV = new Float64Array(8);  const UCX = new Float64Array(4); 
 
 
 
-const CULL_HOIST = true;
 
 
-const EMPTY_SKIP = true;
 function geoEmpty(g) { const ix = g.index, p = g.attributes.position; return (ix ? ix.count === 0 : !p || p.count === 0) || g.drawRange.count === 0; } 
 
 
 
-const CELL_NUMKEY = true;
-const CULL_INSIDE = true; 
-const LF_NOALLOC = true;
+
  const LF_LD = [0, 2, 1];
-const CULL_LIST = true; 
+
 function cullIter(C, RJ) { 
   const cc = C.cc; if (!cc.cs) { const k = cc.k, of = cc.of, n = C.n, cs = new Int32Array(k + 1), ci = new Int32Array(n); for (let i = 0; i < n; i++) cs[of[i] + 1]++; for (let c = 0; c < k; c++) cs[c + 1] += cs[c]; const w = cs.slice(0, k); for (let i = 0; i < n; i++) ci[w[of[i]]++] = i; cc.cs = cs; cc.ci = ci; cc.it = new Int32Array(n); } 
   const cs = cc.cs, ci = cc.ci, it = cc.it; let m = 0; for (let c = 0; c < cc.k; c++) { if (RJ[c]) continue; for (let q = cs[c], e = cs[c + 1]; q < e; q++) it[m++] = ci[q]; } cc.itn = m; return it; }
 function cullOrd(C, V, nv) { 
   const cc = C.cc, W = cc.bw || (cc.bw = new Int32Array((C.n + 31) >> 5)); for (let q = 0; q < nv; q++) { const i = V[q]; W[i >> 5] |= 1 << (i & 31); }
   let k = 0; for (let w = 0; w < W.length; w++) { let b = W[w]; if (!b) continue; W[w] = 0; const o = w << 5; while (b) { const t = b & -b; V[k++] = o + 31 - Math.clz32(t); b ^= t; } } }
-const READ_HID = true; 
+
 function cullCells(C) { 
   const n = C.n, S = C.sph, CS = 28, key = new Map(), of = new Int32Array(n); let k = 0;
-  for (let i = 0; i < n; i++) { const j = i * 4, cu = Math.floor(S[j] / CS), cw = Math.floor(S[j + 2] / CS), q = CELL_NUMKEY && Math.abs(cu) < 1e6 && Math.abs(cw) < 1e6 ? cu * 4194304 + cw : cu + ',' + cw; let c = key.get(q); if (c === undefined) { c = k++; key.set(q, c); } of[i] = c; } 
+  for (let i = 0; i < n; i++) { const j = i * 4, cu = Math.floor(S[j] / CS), cw = Math.floor(S[j + 2] / CS), q = Math.abs(cu) < 1e6 && Math.abs(cw) < 1e6 ? cu * 4194304 + cw : cu + ',' + cw; let c = key.get(q); if (c === undefined) { c = k++; key.set(q, c); } of[i] = c; } 
   const cen = new Float64Array(k * 3), cnt = new Int32Array(k); for (let i = 0; i < n; i++) { const j = i * 4, c = of[i] * 3; cen[c] += S[j]; cen[c + 1] += S[j + 1]; cen[c + 2] += S[j + 2]; cnt[of[i]]++; }
   for (let c = 0; c < k; c++) { cen[c * 3] /= cnt[c]; cen[c * 3 + 1] /= cnt[c]; cen[c * 3 + 2] /= cnt[c]; }
   const R = new Float64Array(k), D = new Float64Array(k), rm = new Float64Array(k); 
@@ -2076,7 +2050,7 @@ function hbPlanes(e) {  const P = HBC.p; for (let k = 0; k < 2; k++) { const n =
 function hbIn(x, y, z, r) { const P = HBC.p; return P[0] * x + P[1] * y + P[2] * z + P[3] < -r && P[4] * x + P[5] * y + P[6] * z + P[7] > r; } 
 function cullCellsRej(C, cx, cy, cz, fm) { 
   if (C.n < 48) return null; let cc = C.cc; 
-  if (!cc) cc = cullCells(C); const { k, cen, R, D, rm, rej } = cc, ins = cc.ins, PLi = CULL_INSIDE && CULL_FAST && ins ? _cPL : null, far = C.far < 1e9 ? C.far * fm : 0; let any = 0;
+  if (!cc) cc = cullCells(C); const { k, cen, R, D, rm, rej } = cc, ins = cc.ins, PLi = ins ? _cPL : null, far = C.far < 1e9 ? C.far * fm : 0; let any = 0;
   for (let c = 0; c < k; c++) { const x = cen[c * 3], y = cen[c * 3 + 1], z = cen[c * 3 + 2]; let r = 0;
     if (far) { const dx = x - cx, dy = y - cy, dz = z - cz, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d - D[c] > far + rm[c]) r = 1; }
     if (!r) { _csp.center.set(x, y, z); _csp.radius = R[c]; if (!_cf.intersectsSphere(_csp)) r = 1; }
@@ -2084,34 +2058,34 @@ function cullCellsRej(C, cx, cy, cz, fm) {
     if (PLi) { let a = r ? 0 : 1; if (a) { const rc = R[c]; for (let p = 0; p < 24; p += 4) if (PLi[p] * x + PLi[p + 1] * y + PLi[p + 2] * z + PLi[p + 3] < rc) { a = 0; break; } } ins[c] = a; } 
     rej[c] = r; any |= r; }
   return any ? rej : null; }
-const INST_RANGE = true; 
+
 function instR(a, lo, hi, w) { const u = a.updateRange; let o = lo * w, e = (hi + 1) * w; if (u.count !== -1 && a._pv === a.version) { o = Math.min(o, u.offset); e = Math.max(e, u.offset + u.count); } u.offset = o; u.count = e - o; a.needsUpdate = true; a._pv = a.version; } 
 
-const MOCK_HYPOT_SQRT = true; 
-const MOCK_FIXED_SLOTS = true; 
-__SP.mkHyp2 = () => (MOCK_HYPOT_SQRT ? (a, b) => Math.sqrt(a * a + b * b) : Math.hypot);
-__SP.mkHyp3 = () => (MOCK_HYPOT_SQRT ? (a, b, c) => Math.sqrt(a * a + b * b + c * c) : Math.hypot); 
+
+
+__SP.mkHyp2 = () => ((a, b) => Math.sqrt(a * a + b * b));
+__SP.mkHyp3 = () => ((a, b, c) => Math.sqrt(a * a + b * b + c * c)); 
 const LOD_FADE = { ms: 300, hy: 4, cut: 20, px: 4, room: .97 }; 
-const FLY_FAR_EASE = true; 
+
 const LOD_CAP = { hunt: 363e3, augusta: 473e3, osler: 245e3, riviera: 473e3, pinevalley: 271e3, countydown: 473e3, top: 473e3 }; 
 const FLY_LOD = { max: 240, up: 1.2, dn: 8, hold: 60, k: .9 }; 
 
-const FLY_CROWN_EASE = true; 
-const LF_BLK = true; 
+
+
 const FLYLOD = { d: 0, wait: 0 }; 
 function lodCap() { return Math.min(LOD_CAP.top, LOD_CAP[CID] || LOD_CAP.top); }
-function lodTick(tri) { if (!tri) return; if (LOD_FADE) { const H = LFQ.th, o = H[LFQ.ti % 6]; H[LFQ.ti++ % 6] = tri; const pred = tri + (o && tri > o ? (tri - o) * 3 : 0); LFQ.bud = lodCap() * LOD_FADE.room - pred; LFQ.room = LFQ.bud > 0; } if (FLY_LOD) flyLodTick(tri); } 
-function flyLodTick(tri) { if (!FLY_LOD || !tri) return; const b = Math.sqrt(FARLOD.d2); if (!FLY.on || MENU.on) { FLYLOD.d = b; FLYLOD.wait = 0; return; } if (FLYLOD.d < b) FLYLOD.d = b;
+function lodTick(tri) { if (!tri) return; { const H = LFQ.th, o = H[LFQ.ti % 6]; H[LFQ.ti++ % 6] = tri; const pred = tri + (o && tri > o ? (tri - o) * 3 : 0); LFQ.bud = lodCap() * LOD_FADE.room - pred; LFQ.room = LFQ.bud > 0; } flyLodTick(tri); } 
+function flyLodTick(tri) { if (!tri) return; const b = Math.sqrt(FARLOD.d2); if (!FLY.on || MENU.on) { FLYLOD.d = b; FLYLOD.wait = 0; return; } if (FLYLOD.d < b) FLYLOD.d = b;
   const cap = lodCap() * FLY_LOD.k; if (tri > cap) { FLYLOD.d = Math.max(b, FLYLOD.d - Math.max(FLY_LOD.dn, (FLYLOD.d - b) * .3)); FLYLOD.wait = FLY_LOD.hold; } else if (FLYLOD.wait > 0) FLYLOD.wait--; else if (tri < cap * .94 && FLY.orbK < .5) FLYLOD.d = Math.min(FLY_LOD.max, FLYLOD.d + FLY_LOD.up); }  
 __SP.LFQ = () => ({ now: 0, live: 0, cut: false, cp: null, pk: 1, pass: 0, room: true, sl: 0, bud: 1e9, th: new Float64Array(6), ti: 0 }); 
 const LF_VS = 'attribute float aFade;\nvarying float vFade;', LF_FS = 'varying float vFade;\nfloat lfB(vec2 p) { p = floor(mod(p, 4.0)); vec2 h = floor(p * 0.5), l = p - 2.0 * h; return (4.0 * mod(2.0 * l.x + 3.0 * l.y, 4.0) + mod(2.0 * h.x + 3.0 * h.y, 4.0) + 0.5) / 16.0; }';
-const GROW_CAM = true; 
+
 const GCU = { u: null }; function gcU() { return GCU.u || (GCU.u = { value: new THREE.Vector3() }); } 
 function growMat(src) { 
   const H = HS.cull, M = H.grm || (H.grm = new Map()), k = M.get(src); if (k) return k; if (src.isRawShaderMaterial) return null;
   const m = src.clone(); if (src.uniforms) m.uniforms = src.uniforms;  const ob = src.onBeforeCompile, sk = src.customProgramCacheKey ? src.customProgramCacheKey() : '';
-  m.onBeforeCompile = function (sh, r) { ob.call(src, sh, r); sh.uniforms.uGrowK = FADE_K; if (GROW_CAM) sh.uniforms.uGrowCam = gcU();  const v = sh.vertexShader, i = v.indexOf('void main() {'); if (i < 0 || v.indexOf('void main() {', i + 1) >= 0) { console.error('GROW_GPU: no main'); return; }
-    sh.vertexShader = v.slice(0, i) + 'attribute vec4 aGc;\nattribute float aGf;\nuniform float uGrowK;\n' + (GROW_CAM ? 'uniform vec3 uGrowCam;\n' : '') + 'void main() {\n#ifdef USE_INSTANCING\nmat4 gIM = instanceMatrix;\n{ float gd = length(aGc.xyz - ' + (GROW_CAM ? 'uGrowCam' : 'cameraPosition') + '), gfr = aGf * uGrowK + aGc.w, gt = clamp((gfr - gd) / max(20.0, aGf * .2), 0.0, 1.0), gk = gt * gt * (3.0 - 2.0 * gt); gIM[0].xyz *= gk; gIM[1].xyz *= gk; gIM[2].xyz *= gk; }\n#define instanceMatrix gIM\n#endif' + v.slice(i + 13); };
+  m.onBeforeCompile = function (sh, r) { ob.call(src, sh, r); sh.uniforms.uGrowK = FADE_K; sh.uniforms.uGrowCam = gcU();  const v = sh.vertexShader, i = v.indexOf('void main() {'); if (i < 0 || v.indexOf('void main() {', i + 1) >= 0) { console.error('GROW_GPU: no main'); return; }
+    sh.vertexShader = v.slice(0, i) + 'attribute vec4 aGc;\nattribute float aGf;\nuniform float uGrowK;\n' + ('uniform vec3 uGrowCam;\n') + 'void main() {\n#ifdef USE_INSTANCING\nmat4 gIM = instanceMatrix;\n{ float gd = length(aGc.xyz - ' + ('uGrowCam') + '), gfr = aGf * uGrowK + aGc.w, gt = clamp((gfr - gd) / max(20.0, aGf * .2), 0.0, 1.0), gk = gt * gt * (3.0 - 2.0 * gt); gIM[0].xyz *= gk; gIM[1].xyz *= gk; gIM[2].xyz *= gk; }\n#define instanceMatrix gIM\n#endif' + v.slice(i + 13); };
   m.customProgramCacheKey = () => 'grow|' + sk; M.set(src, m); return m; }
 function growOn(C) { 
   const m = C.m, g = m.geometry; if (!g.__src) return; const gm = growMat(m.material); if (!gm) return; C.gsrc = m.material; m.material = gm; 
@@ -2137,83 +2111,82 @@ function lfOf(C) {
   return C.lf || (C.lf = { s: new Uint8Array(C.n), v: new Int32Array(C.n).fill(-9), t0: new Float64Array(C.n), fr: new Uint8Array(C.n), to: new Uint8Array(C.n), ep: 0, fd: 0, fc: 0 }); }
 const SHOT_LOD = { hold: true, stick: true }; 
 function lfPick(C, L, i, F, S, cx, cy, cz, FD2) { 
-  if (CULL_GC) { cx = LFX[0]; cy = LFX[1]; cz = LFX[2]; FD2 = LFX[3]; }  const LD = LF_NOALLOC ? LF_LD : [0, 2, 1]; let tgt = 1; const L0 = C.lead || C, blk = L0.lb && L0.lb[i] === LFQ.pass;  const was = L.v[i] === L.ep - 1 && !LFQ.cut; L.v[i] = L.ep;
-  if (F) { const j = i * 4, dx = S[j] - cx, dy = S[j + 1] - cy, dz = S[j + 2] - cz, d = Math.sqrt(dx * dx + dy * dy + dz * dz), fc = L.fc, h = LF_NOALLOC ? LFQ.hy : FLY.on ? LOD_FADE.hy : 0;
+  cx = LFX[0]; cy = LFX[1]; cz = LFX[2]; FD2 = LFX[3];  const LD = LF_LD; let tgt = 1; const L0 = C.lead || C, blk = L0.lb && L0.lb[i] === LFQ.pass;  const was = L.v[i] === L.ep - 1 && !LFQ.cut; L.v[i] = L.ep;
+  if (F) { const j = i * 4, dx = S[j] - cx, dy = S[j + 1] - cy, dz = S[j + 2] - cz, d = Math.sqrt(dx * dx + dy * dy + dz * dz), fc = L.fc, h = LFQ.hy;
     tgt = d * d <= FD2 ? 1 : d <= fc ? 2 : 0; if (was && LD[tgt] < LD[L.s[i]]) tgt = d <= Math.sqrt(FD2) + h ? 1 : d <= fc + h ? 2 : 0; if (LFQ.sl && was) { if (tgt === 1 && L.s[i] === 2 && LFQ.sl === 2) tgt = 2; else if (tgt === 2 && L.s[i] === 1 && SHOT_LOD.stick && LFQ.room) tgt = 1; }  }
   if (blk) tgt = 0; 
   if (!was || (!L.t0[i] && tgt !== L.s[i] && (!LFQ.room || S[i * 4 + 3] * LFQ.pk < LOD_FADE.px * Math.sqrt((S[i * 4] - cx) ** 2 + (S[i * 4 + 1] - cy) ** 2 + (S[i * 4 + 2] - cz) ** 2)))) { L.s[i] = tgt; L.t0[i] = 0; return tgt; } 
   const now = LFQ.now, T = LOD_FADE.ms;
   if (L.t0[i]) { if (tgt !== L.to[i]) { if (tgt === L.fr[i]) { L.fr[i] = L.to[i]; L.t0[i] = now - Math.max(0, T - (now - L.t0[i])); } else { L.fr[i] = L.to[i]; L.t0[i] = now; } L.to[i] = tgt; L.s[i] = tgt; } 
-    const f = (now - L.t0[i]) / T; if (f >= 1) { L.t0[i] = 0; return tgt; } if (CULL_GC) LFX[4] = f; lfQ(C, i, L.fr[i], L.to[i], f); return 0; }
+    const f = (now - L.t0[i]) / T; if (f >= 1) { L.t0[i] = 0; return tgt; } LFX[4] = f; lfQ(C, i, L.fr[i], L.to[i], f); return 0; }
   if (tgt === L.s[i]) return tgt;
-  const lfc = CULL_GC ? LFX[5] : C.lfc; if (LFQ.bud < lfc) { L.s[i] = tgt; return tgt; } LFQ.bud -= lfc;  
-  L.fr[i] = L.s[i]; L.to[i] = tgt; L.s[i] = tgt; L.t0[i] = now || 1e-6; if (CULL_GC) LFX[4] = 0; lfQ(C, i, L.fr[i], tgt, 0); return 0; }
-function lfQ(C, i, fr, to, f) { LFQ.live++; const a = fr === 1 ? C.lp1 : fr === 2 ? C.lp2 : null, b = to === 1 ? C.lp1 : to === 2 ? C.lp2 : null; if (CULL_GC) { f = LFX[4]; if (a) { const k = a.qn++; if (k >= a.cap && a.cap < a.max) lfGrow(a); if (k < a.cap) { a.qc[k] = C; a.qi[k] = i; a.qf[k] = 2 + f; } } if (b) { const k = b.qn++; if (k >= b.cap && b.cap < b.max) lfGrow(b); if (k < b.cap) { b.qc[k] = C; b.qi[k] = i; b.qf[k] = f; } } return; }  if (a) a.q.push(C, i, 2 + f); if (b) b.q.push(C, i, f); } 
+  const lfc = LFX[5]; if (LFQ.bud < lfc) { L.s[i] = tgt; return tgt; } LFQ.bud -= lfc;  
+  L.fr[i] = L.s[i]; L.to[i] = tgt; L.s[i] = tgt; L.t0[i] = now || 1e-6; LFX[4] = 0; lfQ(C, i, L.fr[i], tgt, 0); return 0; }
+function lfQ(C, i, fr, to, f) { LFQ.live++; const a = fr === 1 ? C.lp1 : fr === 2 ? C.lp2 : null, b = to === 1 ? C.lp1 : to === 2 ? C.lp2 : null; f = LFX[4]; if (a) { const k = a.qn++; if (k >= a.cap && a.cap < a.max) lfGrow(a); if (k < a.cap) { a.qc[k] = C; a.qi[k] = i; a.qf[k] = 2 + f; } } if (b) { const k = b.qn++; if (k >= b.cap && b.cap < b.max) lfGrow(b); if (k < b.cap) { b.qc[k] = C; b.qi[k] = i; b.qf[k] = f; } } return;  } 
 function lfFlush() { 
-  const P = CULL.lfp; if (!P) return; for (const p of P.values()) { const m = p.m, q = p.q, n = Math.min(CULL_GC ? p.qn : q.length / 3, p.cap); if (!n && !m.count) { q.length = 0; p.qn = 0; continue; }
+  const P = CULL.lfp; if (!P) return; for (const p of P.values()) { const m = p.m, q = p.q, n = Math.min(p.qn, p.cap); if (!n && !m.count) { q.length = 0; p.qn = 0; continue; }
     if (m.instanceMatrix.count < p.cap) lfRoom(p); 
     const im = m.instanceMatrix.array, ic = p.col ? m.instanceColor.array : null, af = m.geometry.attributes.aFade;
-    for (let k = 0; k < n; k++) { const C = CULL_GC ? p.qc[k] : q[k * 3], i = CULL_GC ? p.qi[k] : q[k * 3 + 1], A = C.all, s0 = i * 16, d0 = k * 16; for (let e = 0; e < 16; e++) im[d0 + e] = A[s0 + e]; if (ic && C.cols) { ic[k * 3] = C.cols[i * 3]; ic[k * 3 + 1] = C.cols[i * 3 + 1]; ic[k * 3 + 2] = C.cols[i * 3 + 2]; } af.array[k] = CULL_GC ? p.qf[k] : q[k * 3 + 2]; }
+    for (let k = 0; k < n; k++) { const C = p.qc[k], i = p.qi[k], A = C.all, s0 = i * 16, d0 = k * 16; for (let e = 0; e < 16; e++) im[d0 + e] = A[s0 + e]; if (ic && C.cols) { ic[k * 3] = C.cols[i * 3]; ic[k * 3 + 1] = C.cols[i * 3 + 1]; ic[k * 3 + 2] = C.cols[i * 3 + 2]; } af.array[k] = p.qf[k]; }
     m.count = n; m.visible = n > 0; if (n) { const u = m.instanceMatrix.updateRange; u.offset = 0; u.count = n * 16; m.instanceMatrix.needsUpdate = true; af.updateRange.offset = 0; af.updateRange.count = n; af.needsUpdate = true; if (ic) { m.instanceColor.updateRange.offset = 0; m.instanceColor.updateRange.count = n * 3; m.instanceColor.needsUpdate = true; } }
     q.length = 0; p.qn = 0; } }
 const PLAY_FAR = 2.2; 
-function flyFarK() { const P = MENU.on ? 1 : PLAY_FAR; return FLY_FAR > 1 && FLY.on ? (FLY_FAR_EASE ? P + (FLY_FAR - P) * (1 - FLY.homeK) : FLY_FAR) : P; } 
+function flyFarK() { const P = MENU.on ? 1 : PLAY_FAR; return FLY_FAR > 1 && FLY.on ? (P + (FLY_FAR - P) * (1 - FLY.homeK)) : P; } 
 const TRI_MERGE = { crowns: false, trunks: true, mounds: false }; 
 const FLY_CROWN_PX = 24; 
 const FCQ = { on: false, kk: 0 }; 
-function fcD2(C, i, FD2) { const d = C.crs[i] * FCQ.kk; return d * d > FD2 ? d * d : FD2; } 
-const CULL_VH = true; 
-const CVH = { h: -1 }; function cullVH() { if (!CULL_VH) return innerHeight; if (CVH.h < 0) { CVH.h = innerHeight; addEventListener('resize', () => { CVH.h = innerHeight; }); } return CVH.h; } 
+
+const CVH = { h: -1 }; function cullVH() { if (CVH.h < 0) { CVH.h = innerHeight; addEventListener('resize', () => { CVH.h = innerHeight; }); } return CVH.h; } 
 function updateCull() {
   let ha = 0, hb = 0, hc = 0; 
-  if (GROUND_LOD && HS && HS.ud && HS.ud.gtiles) { const cp = camera.position; for (const T of HS.ud.gtiles) { const d = cp.distanceTo(T.c) - T.r, far = d > GROUND_LOD + (GROUND_MORPH ? GROUND_MORPH.band : 0); if (T.coarse.visible !== far) { T.coarse.visible = far; T.fine.visible = !far; } if (GROUND_MORPH) T.m = far ? 0 : clamp((GROUND_LOD + GROUND_MORPH.band - d) / GROUND_MORPH.band, 0, 1); } } 
+  if (HS && HS.ud && HS.ud.gtiles) { const cp = camera.position; for (const T of HS.ud.gtiles) { const d = cp.distanceTo(T.c) - T.r, far = d > GROUND_LOD + (GROUND_MORPH.band); if (T.coarse.visible !== far) { T.coarse.visible = far; T.fine.visible = !far; } T.m = far ? 0 : clamp((GROUND_LOD + GROUND_MORPH.band - d) / GROUND_MORPH.band, 0, 1); } } 
   if (HS && HS.ud && HS.ud.cdFine) cdFineCull(HS.ud.cdFine, camera.position); 
   { const fk = flyFarK(); if (FADE_K.value !== fk) FADE_K.value = fk; } 
   camera.updateMatrixWorld(); const e = camera.matrixWorld.elements; let same = true;
-  if (GROW_CAM) gcU().value.setFromMatrixPosition(camera.matrixWorld); 
+  gcU().value.setFromMatrixPosition(camera.matrixWorld); 
   for (let i = 0; i < 16; i++) if (_ck[i] !== e[i]) { same = false; _ck[i] = e[i]; }
   if (_ck[16] !== camera.projectionMatrix.elements[5]) { same = false; _ck[16] = camera.projectionMatrix.elements[5]; }
   if (_cb.distanceToSquared(ball.position) > 1e-4) { same = false; _cb.copy(ball.position); }
   if (_cPT !== PLAN_TREE) { same = false; _cPT = PLAN_TREE; }
-  if (GHOST_LINE) { const a = trPts[TR.segs], b = trPts[TR.segs >> 1], k = a.x + a.y * 3.1 + a.z * 7.3 + b.x * 11.7 + b.y * 13.9 + b.z * 17.3 + (tracer.visible ? 1e6 : 0) + (G.view === 'aim' ? 2e6 : 0); if (updateCull.gk !== k) { same = false; updateCull.gk = k; } } 
-  if (FAR_CROWN === 'fly' && updateCull.fly !== FLY.on) { same = false; updateCull.fly = FLY.on; } if (HOME_FULL && updateCull.menu !== MENU.on) { same = false; updateCull.menu = MENU.on; }  
-  if (LOD_FADE && LFQ.live) same = false; if ((FLY_LOD || FLY_CROWN_EASE) && FLY.on && (updateCull.fld !== FLYLOD.d || updateCull.fhk !== FLY.homeK || updateCull.fok !== FLY.orbK)) { same = false; updateCull.fld = FLYLOD.d; updateCull.fhk = FLY.homeK; updateCull.fok = FLY.orbK; }  if (FLY_FAR_EASE && updateCull.fk !== flyFarK()) { same = false; updateCull.fk = flyFarK(); } 
-  if (HOME_BAND_CULL && updateCull.hb !== HBC.key) { same = false; updateCull.hb = HBC.key; } 
-  if (STATIC_CULL) scPass(); 
-  const zoomOnly = CULL_ZOOM && cullZoomOnly(same, false); 
-  if (same) { if (!(TERRAIN_OCC && occTick())) return; } else if (TERRAIN_OCC && !zoomOnly) { OCC.st = 0; OCC.it = null; OCC.go = false; }  if (CULL_ZOOM && !zoomOnly) cullZoomOnly(same, true);  
+  { const a = trPts[TR.segs], b = trPts[TR.segs >> 1], k = a.x + a.y * 3.1 + a.z * 7.3 + b.x * 11.7 + b.y * 13.9 + b.z * 17.3 + (tracer.visible ? 1e6 : 0) + (G.view === 'aim' ? 2e6 : 0); if (updateCull.gk !== k) { same = false; updateCull.gk = k; } } 
+  if (FAR_CROWN === 'fly' && updateCull.fly !== FLY.on) { same = false; updateCull.fly = FLY.on; } if (updateCull.menu !== MENU.on) { same = false; updateCull.menu = MENU.on; }  
+  if (LFQ.live) same = false; if (FLY.on && (updateCull.fld !== FLYLOD.d || updateCull.fhk !== FLY.homeK || updateCull.fok !== FLY.orbK)) { same = false; updateCull.fld = FLYLOD.d; updateCull.fhk = FLY.homeK; updateCull.fok = FLY.orbK; }  if (updateCull.fk !== flyFarK()) { same = false; updateCull.fk = flyFarK(); } 
+  if (updateCull.hb !== HBC.key) { same = false; updateCull.hb = HBC.key; } 
+  scPass(); 
+  const zoomOnly = cullZoomOnly(same, false); 
+  if (same) { if (!(occTick())) return; } else if (!zoomOnly) { OCC.st = 0; OCC.it = null; OCC.go = false; }  if (!zoomOnly) cullZoomOnly(same, true);  
   if (!zoomOnly) {  
-    let _cEL = null;  if (!CULL_GC || _blk.size) _blk.clear(); const cx0 = camera.position.x, cy0 = camera.position.y, cz0 = camera.position.z, bx = ball.position.x, by = ball.position.y, bz = ball.position.z, dx = bx - cx0, dz = bz - cz0, L2 = dx * dx + dz * dz || 1e-6;
+    let _cEL = null;  if (_blk.size) _blk.clear(); const cx0 = camera.position.x, cy0 = camera.position.y, cz0 = camera.position.z, bx = ball.position.x, by = ball.position.y, bz = ball.position.z, dx = bx - cx0, dz = bz - cz0, L2 = dx * dx + dz * dz || 1e-6;
     const line = G.view !== 'aim' || G.aimT < .5, aimKeep = AIM_TREES_KEEP === true && !line; 
     if (!MENU.on) for (let i = 0; i < TREES.length; i++) { const t = TREES[i], tx = t.u, tz = -t.v; if (Math.abs(tx - cx0) > 70 && Math.abs(tx - bx) > 70) continue;
       const top = (t.gy ?? (t.gy = groundHeight(t.u, t.v))) + t.h; 
-      if (t !== PLAN_TREE && cy0 < top + 4 && (CULL_GC && MOCK_HYPOT_SQRT ? (ha = tx - cx0, hb = tz - cz0, Math.sqrt(ha * ha + hb * hb)) : mkHyp2(tx - cx0, tz - cz0)) < (TREE_UNSTICK ? (CULL_GC ? t.ext ?? treeExt(t) : treeExt(t)) : t.r) + 1.5 && (!aimKeep || crownAt(t, cx0, -cz0, cy0, 1.2))) { _blk.add(i); continue; }
-      if (TREE_UNSTICK && t === PLAN_TREE && crownAt(t, cx0, -cz0, cy0, 1.2)) { _blk.add(i); continue; }  
-      if (AIM_TREES && !MENU.on && G.view !== 'flight' && !aimKeep && !(FLY_NO_HIDE && FLY.on)) { 
-        let hit = false; const EL = CULL_HOIST ? (_cEL || (_cEL = (() => { const tg = !line && !AIM_TREES_KEEP ? targetUV() : null; return tg ? [[bx, by, bz, 1], [tg.u, groundHeight(tg.u, tg.v), -tg.v, 0]] : [[bx, by, bz, 1]]; })())) : null;  const tg = EL ? null : !line && !AIM_TREES_KEEP ? targetUV() : null; 
+      if (t !== PLAN_TREE && cy0 < top + 4 && ((ha = tx - cx0, hb = tz - cz0, Math.sqrt(ha * ha + hb * hb))) < ((t.ext ?? treeExt(t))) + 1.5 && (!aimKeep || crownAt(t, cx0, -cz0, cy0, 1.2))) { _blk.add(i); continue; }
+      if (t === PLAN_TREE && crownAt(t, cx0, -cz0, cy0, 1.2)) { _blk.add(i); continue; }  
+      if (!MENU.on && G.view !== 'flight' && !aimKeep && !(FLY.on)) { 
+        let hit = false; const EL = (_cEL || (_cEL = (() => { const tg = null; return tg ? [[bx, by, bz, 1], [tg.u, groundHeight(tg.u, tg.v), -tg.v, 0]] : [[bx, by, bz, 1]]; })()));  const tg = EL ? null : null; 
         for (const e of EL || (tg ? [[bx, by, bz, 1], [tg.u, groundHeight(tg.u, tg.v), -tg.v, 0]] : [[bx, by, bz, 1]])) { if (hit) break; if (!e[3] && t === PLAN_TREE) continue; 
-          const sx = e[0] - cx0, sz = e[2] - cz0, l2 = sx * sx + sz * sz || 1e-6, kk = (CULL_GC ? (hc = ((tx - cx0) * sx + (tz - cz0) * sz) / l2, Math.max(0, Math.min(1, hc))) : clamp(((tx - cx0) * sx + (tz - cz0) * sz) / l2, 0, 1)); if ((CULL_GC && MOCK_HYPOT_SQRT ? (ha = cx0 + sx * kk - tx, hb = cz0 + sz * kk - tz, Math.sqrt(ha * ha + hb * hb)) : mkHyp2(cx0 + sx * kk - tx, cz0 + sz * kk - tz)) > (CULL_GC ? t.ext ?? treeExt(t) : treeExt(t)) + .5) continue;
+          const sx = e[0] - cx0, sz = e[2] - cz0, l2 = sx * sx + sz * sz || 1e-6, kk = ((hc = ((tx - cx0) * sx + (tz - cz0) * sz) / l2, Math.max(0, Math.min(1, hc)))); if (((ha = cx0 + sx * kk - tx, hb = cz0 + sz * kk - tz, Math.sqrt(ha * ha + hb * hb))) > (t.ext ?? treeExt(t)) + .5) continue;
           for (let j = 1; j < 16; j++) { const f = j / 16; if (crownAt(t, cx0 + sx * f, -(cz0 + sz * f), cy0 + (e[1] - cy0) * f, .4)) { hit = true; break; } } }
         if (hit) { _blk.add(i); continue; } }
-      if (!line || (FLY_NO_HIDE && FLY.on)) continue; 
-      const k = (CULL_GC ? (hc = ((tx - cx0) * dx + (tz - cz0) * dz) / L2, Math.max(0, Math.min(1, hc))) : clamp(((tx - cx0) * dx + (tz - cz0) * dz) / L2, 0, 1)), qx = cx0 + dx * k - tx, qz = cz0 + dz * k - tz, segY = cy0 + (by - cy0) * k;
-      if ((CULL_GC && MOCK_HYPOT_SQRT ? (ha = qx, hb = qz, Math.sqrt(ha * ha + hb * hb)) : mkHyp2(qx, qz)) < t.r + .8 && segY < top + .5 && t !== PLAN_TREE) _blk.add(i); }  if (CD_HEDGE_CLEAR && !MENU.on && !FLY.on) cdHedgeBlk(cx0, cy0, cz0, bx, by, bz); }
-  if (!zoomOnly && (!CULL_GC || _gho.size)) _gho.clear(); if (!zoomOnly && GHOST_LINE && !MENU.on && !FLY.on && (G.view === 'swing' || G.view === 'aim') && tracer.visible) {  
+      if (!line || (FLY.on)) continue; 
+      const k = ((hc = ((tx - cx0) * dx + (tz - cz0) * dz) / L2, Math.max(0, Math.min(1, hc)))), qx = cx0 + dx * k - tx, qz = cz0 + dz * k - tz, segY = cy0 + (by - cy0) * k;
+      if (((ha = qx, hb = qz, Math.sqrt(ha * ha + hb * hb))) < t.r + .8 && segY < top + .5 && t !== PLAN_TREE) _blk.add(i); }  if (!MENU.on && !FLY.on) cdHedgeBlk(cx0, cy0, cz0, bx, by, bz); }
+  if (!zoomOnly && (_gho.size)) _gho.clear(); if (!zoomOnly && !MENU.on && !FLY.on && (G.view === 'swing' || G.view === 'aim') && tracer.visible) {  
     const cx0 = camera.position.x, cy0 = camera.position.y, cz0 = camera.position.z, bx = ball.position.x, bz = ball.position.z, N = GHOST_LINE.near, segs = TR.segs, st = Math.max(1, segs >> 4);
-    for (let i = 0; i < TREES.length; i++) { const t = TREES[i], tx = t.u, tz = -t.v; if (_blk.has(i) || t === PLAN_TREE || Math.abs(tx - bx) > N || Math.abs(tz - bz) > N) continue; const ext = (CULL_GC ? t.ext ?? treeExt(t) : treeExt(t)); let hit = false;
-      for (let q = st; q <= segs && !hit; q += st) { const P = trPts[q], sx = P.x - cx0, sz = P.z - cz0, l2 = sx * sx + sz * sz || 1e-6, kk = (CULL_GC ? (hc = ((tx - cx0) * sx + (tz - cz0) * sz) / l2, Math.max(0, Math.min(1, hc))) : clamp(((tx - cx0) * sx + (tz - cz0) * sz) / l2, 0, 1)); if ((CULL_GC && MOCK_HYPOT_SQRT ? (ha = cx0 + sx * kk - tx, hb = cz0 + sz * kk - tz, Math.sqrt(ha * ha + hb * hb)) : mkHyp2(cx0 + sx * kk - tx, cz0 + sz * kk - tz)) > ext + .5) continue;
+    for (let i = 0; i < TREES.length; i++) { const t = TREES[i], tx = t.u, tz = -t.v; if (_blk.has(i) || t === PLAN_TREE || Math.abs(tx - bx) > N || Math.abs(tz - bz) > N) continue; const ext = (t.ext ?? treeExt(t)); let hit = false;
+      for (let q = st; q <= segs && !hit; q += st) { const P = trPts[q], sx = P.x - cx0, sz = P.z - cz0, l2 = sx * sx + sz * sz || 1e-6, kk = ((hc = ((tx - cx0) * sx + (tz - cz0) * sz) / l2, Math.max(0, Math.min(1, hc)))); if (((ha = cx0 + sx * kk - tx, hb = cz0 + sz * kk - tz, Math.sqrt(ha * ha + hb * hb))) > ext + .5) continue;
         for (let j = 1; j < 16; j++) { const f = j / 16; if (crownAt(t, cx0 + sx * f, -(cz0 + sz * f), cy0 + (P.y - cy0) * f, .3)) { hit = true; break; } } }
       if (hit) _gho.add(i); } }
-  _cmx.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _cf.setFromProjectionMatrix(_cmx); if (HBC.on) hbPlanes(_cmx.elements);  if (CULL_FAST) { const PQ = _cf.planes; for (let p = 0; p < 6; p++) { const q = PQ[p]; _cPL[p * 4] = q.normal.x; _cPL[p * 4 + 1] = q.normal.y; _cPL[p * 4 + 2] = q.normal.z; _cPL[p * 4 + 3] = q.constant; } _cFk = flyFarK(); } 
+  _cmx.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _cf.setFromProjectionMatrix(_cmx); if (HBC.on) hbPlanes(_cmx.elements);  { const PQ = _cf.planes; for (let p = 0; p < 6; p++) { const q = PQ[p]; _cPL[p * 4] = q.normal.x; _cPL[p * 4 + 1] = q.normal.y; _cPL[p * 4 + 2] = q.normal.z; _cPL[p * 4 + 3] = q.constant; } _cFk = flyFarK(); } 
   const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
   const lod = FARLOD.on, FD2 = FARLOD.d2;
-  FCQ.on = !!(FLY_CROWN_PX && FLY.on && !(PV_TRI_CAP && CULL.tcFly)); if (FCQ.on) FCQ.kk = ((RECT.canvas && RECT.canvas.height) || innerHeight) / (Math.tan(camera.fov * Math.PI / 360) * FLY_CROWN_PX); 
-  if (LOD_FADE) { LFQ.now = performance.now(); LFQ.live = 0; const p = camera.position; LFQ.cut = !LFQ.cp || LFQ.cp.distanceToSquared(p) > LOD_FADE.cut * LOD_FADE.cut || LFQ.hs !== CULL; LFQ.pk = (cullVH() || 844) / 2 / Math.tan(camera.fov * Math.PI / 360);  LFQ.pass++; LFQ.hy = FLY.on ? LOD_FADE.hy : 0; LFQ.sl = !SHOT_LOD || MENU.on || FLY.on ? 0 : SHOT_LOD.hold && G.view === 'flight' ? 2 : 1;   (LFQ.cp || (LFQ.cp = new THREE.Vector3())).copy(p); LFQ.hs = CULL; } 
-  const occOn = TERRAIN_OCC && OCC.st === 2; 
+  FCQ.on = !!(FLY.on && !(CULL.tcFly)); if (FCQ.on) FCQ.kk = ((RECT.canvas && RECT.canvas.height) || innerHeight) / (Math.tan(camera.fov * Math.PI / 360) * FLY_CROWN_PX); 
+  { LFQ.now = performance.now(); LFQ.live = 0; const p = camera.position; LFQ.cut = !LFQ.cp || LFQ.cp.distanceToSquared(p) > LOD_FADE.cut * LOD_FADE.cut || LFQ.hs !== CULL; LFQ.pk = (cullVH() || 844) / 2 / Math.tan(camera.fov * Math.PI / 360);  LFQ.pass++; LFQ.hy = FLY.on ? LOD_FADE.hy : 0; LFQ.sl = MENU.on || FLY.on ? 0 : SHOT_LOD.hold && G.view === 'flight' ? 2 : 1;   (LFQ.cp || (LFQ.cp = new THREE.Vector3())).copy(p); LFQ.hs = CULL; } 
+  const occOn = OCC.st === 2; 
   UCX[0] = cx; UCX[1] = cy; UCX[2] = cz; UCX[3] = FD2; for (const C of CULL) cullGroup(C, lod, occOn); 
-  if (LOD_FADE) lfFlush(); 
+  lfFlush(); 
   if (TREE_BATCH) tbPass(); 
-  if (SWING_DRAWS && SWING_DRAWS.merge) mgPass(); 
+  if (SWING_DRAWS.merge) mgPass(); 
 }
 const CD_HEDGE_CLEAR = { ahead: 22 }; 
 function cdHedgeBlk(cx, cy, cz, bx, by, bz) { const I = AUGD && AUGD.LAB && AUGD.LAB.islands; if (!I || !I.isl) return; const H = I.hed || (I.hed = I.isl.filter(x => x[5] === 8).map(([u, v, a, b, r, k, h]) => [u, -v, Math.max(a, b), groundHeight(u, v) + h * 1.05])); if (!H.length) return;
@@ -2221,37 +2194,32 @@ function cdHedgeBlk(cx, cy, cz, bx, by, bz) { const I = AUGD && AUGD.LAB && AUGD
   for (let i = 0; i < H.length; i++) { const [x, z, a, top] = H[i]; if (cy < top + 1 && Math.hypot(x - cx, z - cz) < a + 1.5) { _blk.add(1e5 + i); continue; } const k = clamp(((x - cx) * dx + (z - cz) * dz) / (L * L), 0, far), w = k > 1 ? 1.5 : .8; if (Math.hypot(cx + dx * k - x, cz + dz * k - z) < a + w && cy + (by - cy) * Math.min(1, k) < top + .5) _blk.add(1e5 + i); } } 
 function cullGroup(C, lod, occOn) { 
   const cx = UCX[0], cy = UCX[1], cz = UCX[2], FD2 = UCX[3];
-    let lodC = lod && !(C.crown && FAR_CROWN === 'fly' && FLY.on && !(PV_TRI_CAP && CULL.tcFly) && !(FCQ.on && C.crs)) && !(HOME_FULL && MENU.on);   let FD2c = FD2; if (FLY.on && !MENU.on && lod) { const hk = FLY.homeK, b = Math.sqrt(FD2); if (!lodC) { if (FLY_CROWN_EASE && hk > 0) { lodC = true; FD2c = (b / hk) * (b / hk); } } else if (FLY_LOD && FLYLOD.d > b) { const d = b + (FLYLOD.d - b) * (1 - Math.max(smoother(clamp((FLY.orbK - .5) / .45, 0, 1)), smoother(Math.min(1, hk / .4)))); FD2c = d * d; } } if (lodC && C.fd2 && C.fd2 < FD2c) FD2c = C.fd2;    
+    let lodC = lod && !(C.crown && FAR_CROWN === 'fly' && FLY.on && !(CULL.tcFly) && !(FCQ.on && C.crs)) && !(MENU.on);   let FD2c = FD2; if (FLY.on && !MENU.on && lod) { const hk = FLY.homeK, b = Math.sqrt(FD2); if (!lodC) { if (hk > 0) { lodC = true; FD2c = (b / hk) * (b / hk); } } else if (FLYLOD.d > b) { const d = b + (FLYLOD.d - b) * (1 - Math.max(smoother(clamp((FLY.orbK - .5) / .45, 0, 1)), smoother(Math.min(1, hk / .4)))); FD2c = d * d; } } if (lodC && C.fd2 && C.fd2 < FD2c) FD2c = C.fd2;    
     if (C.fm && !lodC && C.fm.visible) { C.fm.visible = false; C.fm.count = 0; }
     if (MENU.on && C.m.userData.tuft) { C.m.visible = false; return; } 
     const S = C.sph; let V, nv = 0;
     if (C.lead) { V = C.lead.vl; nv = C.lead.nv; } 
     else { V = C.vl || (C.vl = new Int32Array(C.n)); if (C.gq) C.gq.length = 0;
-      const RJ = CULL_CELLS ? cullCellsRej(C, cx, cy, cz, flyFarK()) : null, CO = RJ && C.cc.of;  const IN = CULL_INSIDE && CULL_CELLS && CULL_FAST && C.n >= 48 && C.cc && C.cc.ins ? C.cc.ins : null, CO2 = IN && C.cc.of; 
-      const IT = CULL_LIST && RJ && (!_gho.size || (CULL_LIST_GHOST && !C.crown)) ? cullIter(C, RJ) : null, NI = IT ? C.cc.itn : C.n; 
+      const RJ = cullCellsRej(C, cx, cy, cz, flyFarK()), CO = RJ && C.cc.of;  const IN = C.n >= 48 && C.cc && C.cc.ins ? C.cc.ins : null, CO2 = IN && C.cc.of; 
+      const IT = RJ && (!_gho.size || (!C.crown)) ? cullIter(C, RJ) : null, NI = IT ? C.cc.itn : C.n; 
       const gFar = C.far, gFarA = C.farA, gTid = C.tid, gCrown = C.crown, gFk = _cFk; 
       for (let ii = 0; ii < NI; ii++) { const i = IT ? IT[ii] : ii;
-        if (RJ && RJ[CO[i]]) { if (_gho.size && (CULL_GC ? gCrown : C.crown) && (CULL_GC ? gTid : C.tid)[i] >= 0 && !(_blk.size && _blk.has((CULL_GC ? gTid : C.tid)[i])) && _gho.has((CULL_GC ? gTid : C.tid)[i])) (C.gq || (C.gq = [])).push(i); continue; } 
-        { const j = i * 4, x = S[j], y = S[j + 1], z = S[j + 2], r = S[j + 3]; if (_blk.size && (CULL_GC ? gTid : C.tid)[i] >= 0 && _blk.has((CULL_GC ? gTid : C.tid)[i])) { if (!(LF_BLK && LOD_FADE && FLY.on && C.fm && (C.lp1 || C.lp2))) continue; (C.lb || (C.lb = new Int32Array(C.n)))[i] = LFQ.pass; }  if (_gho.size && (CULL_GC ? gCrown : C.crown) && (CULL_GC ? gTid : C.tid)[i] >= 0 && _gho.has((CULL_GC ? gTid : C.tid)[i])) { (C.gq || (C.gq = [])).push(i); continue; }  if ((CULL_GC ? gFar : C.far) < 1e9) { const dx = x - cx, dy = y - cy, dz = z - cz, fr = (CULL_GC ? (gFarA ? gFarA[i] : gFar) : (C.farA ? C.farA[i] : C.far)) * (CULL_FAST ? (CULL_GC ? gFk : _cFk) : flyFarK()) + r, d2 = dx * dx + dy * dy + dz * dz; if (d2 > fr * fr) continue; if (FAR_GROW) { const B = Math.max(20, (CULL_GC ? (gFarA ? gFarA[i] : gFar) : (C.farA ? C.farA[i] : C.far)) * .2), d = Math.sqrt(d2), gs = C.gs || (C.gs = new Float32Array(C.n)); if (d <= fr - B) gs[i] = 1; else if (CULL_GC) { const st = Math.max(0, Math.min(1, (d - fr) / ((fr - B) - fr))); gs[i] = st * st * (3 - 2 * st); } else gs[i] = smooth(fr, fr - B, d);  } } if (CULL_FAST) { const P = _cPL, nr = -r; if (!(IN && IN[CO2[i]]) && (P[0] * x + P[1] * y + P[2] * z + P[3] < nr || P[4] * x + P[5] * y + P[6] * z + P[7] < nr || P[8] * x + P[9] * y + P[10] * z + P[11] < nr || P[12] * x + P[13] * y + P[14] * z + P[15] < nr || P[16] * x + P[17] * y + P[18] * z + P[19] < nr || P[20] * x + P[21] * y + P[22] * z + P[23] < nr)) continue; }   else { _csp.center.set(x, y, z); _csp.radius = r; if (!_cf.intersectsSphere(_csp)) continue; } if (occOn && C.os && occHid(C.os, j)) continue; if (HBC.on && hbIn(x, y, z, r)) { HBC.n++; continue; }  }
+        if (RJ && RJ[CO[i]]) { if (_gho.size && (gCrown) && (gTid)[i] >= 0 && !(_blk.size && _blk.has((gTid)[i])) && _gho.has((gTid)[i])) (C.gq || (C.gq = [])).push(i); continue; } 
+        { const j = i * 4, x = S[j], y = S[j + 1], z = S[j + 2], r = S[j + 3]; if (_blk.size && (gTid)[i] >= 0 && _blk.has((gTid)[i])) { if (!(FLY.on && C.fm && (C.lp1 || C.lp2))) continue; (C.lb || (C.lb = new Int32Array(C.n)))[i] = LFQ.pass; }  if (_gho.size && (gCrown) && (gTid)[i] >= 0 && _gho.has((gTid)[i])) { (C.gq || (C.gq = [])).push(i); continue; }  if ((gFar) < 1e9) { const dx = x - cx, dy = y - cy, dz = z - cz, fr = ((gFarA ? gFarA[i] : gFar)) * ((gFk)) + r, d2 = dx * dx + dy * dy + dz * dz; if (d2 > fr * fr) continue; { const B = Math.max(20, ((gFarA ? gFarA[i] : gFar)) * .2), d = Math.sqrt(d2), gs = C.gs || (C.gs = new Float32Array(C.n)); if (d <= fr - B) gs[i] = 1; else { const st = Math.max(0, Math.min(1, (d - fr) / ((fr - B) - fr))); gs[i] = st * st * (3 - 2 * st); }  } } { const P = _cPL, nr = -r; if (!(IN && IN[CO2[i]]) && (P[0] * x + P[1] * y + P[2] * z + P[3] < nr || P[4] * x + P[5] * y + P[6] * z + P[7] < nr || P[8] * x + P[9] * y + P[10] * z + P[11] < nr || P[12] * x + P[13] * y + P[14] * z + P[15] < nr || P[16] * x + P[17] * y + P[18] * z + P[19] < nr || P[20] * x + P[21] * y + P[22] * z + P[23] < nr)) continue; } if (occOn && C.os && occHid(C.os, j)) continue; if (HBC.on && hbIn(x, y, z, r)) { HBC.n++; continue; }  }
         V[nv++] = i; }
       if (IT && nv > 1) cullOrd(C, V, nv); 
       C.nv = nv; }
     const im = C.m.instanceMatrix.array, ic = C.cols && C.m.instanceColor.array, A = C.all, Cc = C.cols; let k = 0, ch = false, lo = 1e9, hi = -1; const pi = C.pi || (C.pi = new Int32Array(C.n).fill(-1));
-    const F = lodC ? C.fm : null, fim = F && F.instanceMatrix.array, fic = F && Cc && F.instanceColor.array, fpi = C.fpi; let kf = 0, chf = false, flo = 1e9, fhi = -1;
-    if (MOCK_FIXED_SLOTS) { fsPass(C, V, nv, F, im, ic, A, Cc, fim, fic, cx, cy, cz, FD2c); k = FSR.k; ch = FSR.ch; lo = FSR.lo; hi = FSR.hi; kf = FSR.kf; chf = FSR.chf; flo = FSR.flo; fhi = FSR.fhi; } else 
-    for (let q = 0; q < nv; q++) { const i = V[q];
-      if (F) { const j = i * 4, dx = S[j] - cx, dy = S[j + 1] - cy, dz = S[j + 2] - cz, d2f = dx * dx + dy * dy + dz * dz; if (d2f > (FCQ.on && C.crs ? fcD2(C, i, FD2) : FD2)) { if (C.fcut2 && d2f > C.fcut2) continue;  if (fpi[kf] !== i) { fpi[kf] = i; chf = true; if (kf < flo) flo = kf; fhi = kf; const s0 = i * 16, d0 = kf * 16; for (let e = 0; e < 16; e++) fim[d0 + e] = A[s0 + e]; if (fic) { const s1 = i * 3, d1 = kf * 3; fic[d1] = Cc[s1]; fic[d1 + 1] = Cc[s1 + 1]; fic[d1 + 2] = Cc[s1 + 2]; } } kf++; continue; } }
-      const gsv = FAR_GROW && C.far < 1e9 ? (C.lead || C).gs : null, gk = gsv ? gsv[i] : 1; if (gk < 1) { pi[k] = -1; ch = true; if (k < lo) lo = k; hi = k; const s0 = i * 16, d0 = k * 16; for (let e = 0; e < 16; e++) im[d0 + e] = (e < 11 && e % 4 !== 3) ? A[s0 + e] * gk : A[s0 + e]; if (ic) { const s1 = i * 3, d1 = k * 3; ic[d1] = Cc[s1]; ic[d1 + 1] = Cc[s1 + 1]; ic[d1 + 2] = Cc[s1 + 2]; } k++; continue; } 
-      if (pi[k] !== i) { pi[k] = i; ch = true; if (k < lo) lo = k; hi = k; const s0 = i * 16, d0 = k * 16; for (let e = 0; e < 16; e++) im[d0 + e] = A[s0 + e]; if (ic) { const s1 = i * 3, d1 = k * 3; ic[d1] = Cc[s1]; ic[d1 + 1] = Cc[s1 + 1]; ic[d1 + 2] = Cc[s1 + 2]; } } k++;
-    }
-    C.m.count = k; C.m.visible = k > 0 && !(EMPTY_SKIP && geoEmpty(C.m.geometry)); 
-    if (GHOST_LINE && C.crown && C.m.material !== inkMat && C.m.material !== inkMatI) {  const gq = (C.lead || C).gq, ng = gq ? gq.length : 0; if (ng || C.gm) { let gm = C.gm; if (GHOST_GROW ? ng && (!gm || ng > gm.cap) : !gm && ng) { if (gm) { gm.parent.remove(gm); gm.dispose(); } const cap = GHOST_GROW ? Math.max(64, ng) : 64; gm = C.gm = new THREE.InstancedMesh(C.m.geometry, GHOST_MAT, cap); gm.cap = cap; gm.frustumCulled = false; gm.renderOrder = 2; gm.instanceMatrix.setUsage(THREE.DynamicDrawUsage); C.m.parent.add(gm); }
+    const F = lodC ? C.fm : null, fim = F && F.instanceMatrix.array, fic = F && Cc && F.instanceColor.array; let kf = 0, chf = false, flo = 1e9, fhi = -1;
+    fsPass(C, V, nv, F, im, ic, A, Cc, fim, fic, cx, cy, cz, FD2c); k = FSR.k; ch = FSR.ch; lo = FSR.lo; hi = FSR.hi; kf = FSR.kf; chf = FSR.chf; flo = FSR.flo; fhi = FSR.fhi;
+    C.m.count = k; C.m.visible = k > 0 && !(geoEmpty(C.m.geometry)); 
+    if (C.crown && C.m.material !== inkMat && C.m.material !== inkMatI) {  const gq = (C.lead || C).gq, ng = gq ? gq.length : 0; if (ng || C.gm) { let gm = C.gm; if (ng && (!gm || ng > gm.cap)) { if (gm) { gm.parent.remove(gm); gm.dispose(); } const cap = Math.max(64, ng); gm = C.gm = new THREE.InstancedMesh(C.m.geometry, GHOST_MAT, cap); gm.cap = cap; gm.frustumCulled = false; gm.renderOrder = 2; gm.instanceMatrix.setUsage(THREE.DynamicDrawUsage); C.m.parent.add(gm); }
       const n = Math.min(ng, gm.cap), gim = gm.instanceMatrix.array; for (let q = 0; q < n; q++) { const s0 = gq[q] * 16; for (let e = 0; e < 16; e++) gim[q * 16 + e] = A[s0 + e]; } gm.count = n; gm.visible = n > 0; if (n) gm.instanceMatrix.needsUpdate = true; } } 
-    if (ch && INST_RANGE) { instR(C.m.instanceMatrix, lo, hi, 16); if (ic) instR(C.m.instanceColor, lo, hi, 3); } 
+    if (ch) { instR(C.m.instanceMatrix, lo, hi, 16); if (ic) instR(C.m.instanceColor, lo, hi, 3); } 
     else if (ch) { C.m.instanceMatrix.updateRange.offset = 0; C.m.instanceMatrix.updateRange.count = k * 16; C.m.instanceMatrix.needsUpdate = true;
     if (ic) { C.m.instanceColor.updateRange.offset = 0; C.m.instanceColor.updateRange.count = k * 3; C.m.instanceColor.needsUpdate = true; } } 
-    if (F) { F.count = kf; F.visible = kf > 0 && !(EMPTY_SKIP && geoEmpty(F.geometry)); 
-      if (chf && INST_RANGE) { instR(F.instanceMatrix, flo, fhi, 16); if (fic) instR(F.instanceColor, flo, fhi, 3); }  else if (chf) { F.instanceMatrix.updateRange.offset = 0; F.instanceMatrix.updateRange.count = kf * 16; F.instanceMatrix.needsUpdate = true; if (fic) { F.instanceColor.updateRange.offset = 0; F.instanceColor.updateRange.count = kf * 3; F.instanceColor.needsUpdate = true; } } }
+    if (F) { F.count = kf; F.visible = kf > 0 && !(geoEmpty(F.geometry)); 
+      if (chf) { instR(F.instanceMatrix, flo, fhi, 16); if (fic) instR(F.instanceColor, flo, fhi, 3); }  else if (chf) { F.instanceMatrix.updateRange.offset = 0; F.instanceMatrix.updateRange.count = kf * 16; F.instanceMatrix.needsUpdate = true; if (fic) { F.instanceColor.updateRange.offset = 0; F.instanceColor.updateRange.count = kf * 3; F.instanceColor.needsUpdate = true; } } }
 }
 const SWING_DRAWS = { merge: true, sky: true, trCull: true }; 
 const MG_KEYS = ['opacity', 'transparent', 'side', 'vertexColors', 'alphaTest', 'depthTest', 'depthWrite', 'depthFunc', 'blending', 'blendSrc', 'blendDst', 'blendEquation', 'fog', 'toneMapped', 'colorWrite', 'stencilWrite', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'wireframe', 'flatShading', 'dithering', 'premultipliedAlpha', 'visible', 'emissiveIntensity', 'map', 'gradientMap', 'alphaMap', 'lightMap', 'aoMap', 'emissiveMap', 'envMap', 'specularMap', 'normalMap', 'bumpMap', 'displacementMap', 'onBeforeCompile', 'clippingPlanes', 'clipIntersection', 'combine', 'reflectivity', 'refractionRatio', 'skinning', 'morphTargets', 'morphNormals']; 
@@ -2277,12 +2245,12 @@ function mgPass() {
 function mgSet(s) { const M = s.mm, im = M.instanceMatrix.array, ic = M.instanceColor ? M.instanceColor.array : null; let off = 0, lo = Infinity, hi = -1;
   for (const e of s.mem) { const o = e.o, a = o.instanceMatrix, c = o.instanceColor, n = o.visible ? o.count : 0; let s0 = 0, s1 = 0;
     if (e.n < 0 || off !== e.off) s1 = n; 
-    else { s0 = n; if (a.version !== e.va || (c && c.version !== e.vc)) { if (CULL_GC) { if (mgRg(a, n)) { s0 = 0; s1 = n; } else { s0 = Math.min(s0, MGR.s0); s1 = Math.max(s1, MGR.s1); if (c) { if (mgRg(c, n)) { s0 = 0; s1 = n; } else { s0 = Math.min(s0, MGR.s0); s1 = Math.max(s1, MGR.s1); } } } } else for (const t of c ? [a, c] : [a]) { const u = t.updateRange, w = t.itemSize; if (u.count === -1) { s0 = 0; s1 = n; break; } s0 = Math.min(s0, Math.floor(u.offset / w)); s1 = Math.max(s1, Math.ceil((u.offset + u.count) / w)); } } if (n > e.n) { s0 = Math.min(s0, e.n); s1 = n; } s1 = Math.min(s1, n); } 
+    else { s0 = n; if (a.version !== e.va || (c && c.version !== e.vc)) { if (mgRg(a, n)) { s0 = 0; s1 = n; } else { s0 = Math.min(s0, MGR.s0); s1 = Math.max(s1, MGR.s1); if (c) { if (mgRg(c, n)) { s0 = 0; s1 = n; } else { s0 = Math.min(s0, MGR.s0); s1 = Math.max(s1, MGR.s1); } } } } if (n > e.n) { s0 = Math.min(s0, e.n); s1 = n; } s1 = Math.min(s1, n); } 
     if (s1 > s0) { im.set(a.array.subarray(s0 * 16, s1 * 16), (off + s0) * 16); if (ic && c) ic.set(c.array.subarray(s0 * 3, s1 * 3), (off + s0) * 3); if (off + s0 < lo) lo = off + s0; if (off + s1 - 1 > hi) hi = off + s1 - 1; }
     a.updateRange.count = -1; if (c) c.updateRange.count = -1; e.va = a.version; e.vc = c ? c.version : -1; e.n = n; e.off = off; off += n; o.visible = false; } 
   M.count = off; M.visible = off > 0; if (hi >= lo) { instR(M.instanceMatrix, lo, hi, 16); if (ic) instR(M.instanceColor, lo, hi, 3); } }
-const TB_DEFAULT = true;  
-const TREE_BATCH = TB_DEFAULT ? { multi: true } : false;  
+ 
+const TREE_BATCH = { multi: true };  
 const TB_LEAN = !/[?&]notblean\b/.test(location.search); 
 const TB_UP_MERGE = { gap: 64 }; 
 const TBQ = { cur: null, gl: null, md: null, o: null, max: 64, up: 0, upN: 0 }; 
@@ -2329,21 +2297,21 @@ function tbSet(B) {
   for (let si = 0; si < B.sh.length; si++) { const s = B.sh[si]; let off = 0;
     for (const e of s.E) { const o = e.o, a = o.instanceMatrix, c = o.instanceColor, n = o.visible ? o.count : 0; let s0 = 0, s1 = 0;
       if (e.n < 0 || off !== e.off) s1 = n; 
-      else { s0 = n; if (a.version !== e.va || (c && c.version !== e.vc)) { if (CULL_GC) { if (mgRg(a, n)) { s0 = 0; s1 = n; } else { s0 = Math.min(s0, MGR.s0); s1 = Math.max(s1, MGR.s1); if (c) { if (mgRg(c, n)) { s0 = 0; s1 = n; } else { s0 = Math.min(s0, MGR.s0); s1 = Math.max(s1, MGR.s1); } } } } else for (const t of c ? [a, c] : [a]) { const u = t.updateRange, w = t.itemSize; if (u.count === -1) { s0 = 0; s1 = n; break; } s0 = Math.min(s0, Math.floor(u.offset / w)); s1 = Math.max(s1, Math.ceil((u.offset + u.count) / w)); } } if (n > e.n) { s0 = Math.min(s0, e.n); s1 = n; } s1 = Math.min(s1, n); } 
+      else { s0 = n; if (a.version !== e.va || (c && c.version !== e.vc)) { if (mgRg(a, n)) { s0 = 0; s1 = n; } else { s0 = Math.min(s0, MGR.s0); s1 = Math.max(s1, MGR.s1); if (c) { if (mgRg(c, n)) { s0 = 0; s1 = n; } else { s0 = Math.min(s0, MGR.s0); s1 = Math.max(s1, MGR.s1); } } } } if (n > e.n) { s0 = Math.min(s0, e.n); s1 = n; } s1 = Math.min(s1, n); } 
       if (s1 > s0) { const A = a.array, C = c ? c.array : null, d0 = s.base + off; for (let i = s0; i < s1; i++) { const d = (d0 + i) * 16, j = i * 16; for (let q = 0; q < 16; q++) D[d + q] = A[j + q]; D[d + 12] += e.tx; D[d + 13] += e.ty; D[d + 14] += e.tz; if (C) { D[d + 3] = e.cr * C[i * 3]; D[d + 7] = e.cg * C[i * 3 + 1]; D[d + 11] = e.cb * C[i * 3 + 2]; } else { D[d + 3] = e.cr; D[d + 7] = e.cg; D[d + 11] = e.cb; } }
-        const lo = d0 + s0, hi = d0 + s1 - 1; if (R.length && lo - R[R.length - 1] <= (TB_UP_MERGE ? TB_UP_MERGE.gap : 16)) R[R.length - 1] = Math.max(R[R.length - 1], hi); else R.push(lo, hi); } 
+        const lo = d0 + s0, hi = d0 + s1 - 1; if (R.length && lo - R[R.length - 1] <= (TB_UP_MERGE.gap)) R[R.length - 1] = Math.max(R[R.length - 1], hi); else R.push(lo, hi); } 
       a.updateRange.count = -1; if (c) c.updateRange.count = -1; e.va = a.version; e.vc = c ? c.version : -1; e.n = n; e.off = off; off += n; o.visible = false; } 
     s.n = off; if (off) { L.c[k] = s.ic; L.o[k] = s.off * B.be; L.n[k] = off; k++; tri += off * s.ic / 3; } }
   L.k = k; L.tri = tri; B.bm.visible = k > 0; if (R.length) tbUp(B); }
 function tbUp(B) { 
   const t = B.tex, P = renderer.properties.get(t); if (!P.__webglTexture || P.__version !== t.version) return; const gl = TBQ.gl, R = B.R, D = B.D; renderer.state.bindTexture(gl.TEXTURE_2D, P.__webglTexture); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-  if (TB_UP_MERGE) { for (let r = 0; r < R.length; r += 2) { const lo = R[r], hi = R[r + 1], r0 = lo >> 6, r1 = hi >> 6; if (r0 === r1) { gl.texSubImage2D(gl.TEXTURE_2D, 0, (lo & 63) * 4, r0, (hi - lo + 1) * 4, 1, gl.RGBA, gl.FLOAT, D, lo * 16); TBQ.up += (hi - lo + 1) * 64; } else { const nr = r1 - r0 + 1; gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, r0, 256, nr, gl.RGBA, gl.FLOAT, D, r0 * 1024); TBQ.up += nr * 4096; } TBQ.upN++; } return; } 
-  for (let r = 0; r < R.length; r += 2) { let s = R[r]; const hi = R[r + 1]; while (s <= hi) { const row = s >> 6, c0 = s & 63; if (!c0 && hi - s + 1 >= 64) { const nr = (hi - s + 1) >> 6; gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, row, 256, nr, gl.RGBA, gl.FLOAT, D, s * 16); TBQ.up += nr * 4096; s += nr * 64; } else { const e = Math.min(hi, (row << 6) + 63); gl.texSubImage2D(gl.TEXTURE_2D, 0, c0 * 4, row, (e - s + 1) * 4, 1, gl.RGBA, gl.FLOAT, D, s * 16); TBQ.up += (e - s + 1) * 64; s = e + 1; } TBQ.upN++; } } }
+  for (let r = 0; r < R.length; r += 2) { const lo = R[r], hi = R[r + 1], r0 = lo >> 6, r1 = hi >> 6; if (r0 === r1) { gl.texSubImage2D(gl.TEXTURE_2D, 0, (lo & 63) * 4, r0, (hi - lo + 1) * 4, 1, gl.RGBA, gl.FLOAT, D, lo * 16); TBQ.up += (hi - lo + 1) * 64; } else { const nr = r1 - r0 + 1; gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, r0, 256, nr, gl.RGBA, gl.FLOAT, D, r0 * 1024); TBQ.up += nr * 4096; } TBQ.upN++; } return; 
+  }
 const SKYL = { on: false, R: null }; 
 function skyLast() { 
   const R = renderer.renderLists.get(scene, 0); if (R !== SKYL.R) { SKYL.R = R; if (!R.__skyl) { R.__skyl = true; const u0 = R.unshift; R.unshift = function (o, g, m, go, z, gr) { u0(o, g, m, go, z, gr); if (m && m.name === 'BackgroundMaterial' && !m.transparent) { const L = R.opaque; if (SKYL.on && L.length > 1 && L[0].material === m) { L.push(L.shift()); m.depthTest = true; } else m.depthTest = false; } }; } }
   SKYL.on = true; }
-const CULL_LIST_GHOST = true; 
+
 const FSR = { k: 0, ch: false, lo: 1e9, hi: -1, kf: 0, chf: false, flo: 1e9, fhi: -1 };
 function fsSet(n) { return { at: new Int32Array(n), of: new Int32Array(n).fill(-1), st: new Int32Array(n), dt: new Uint8Array(n), sc: new Uint8Array(n), cnt: 0, ep: 0 }; } 
 function fsPack(Z, V, nv) { 
@@ -2351,15 +2319,15 @@ function fsPack(Z, V, nv) {
   for (let q = 0; q < nv; q++) { const i = V[q]; if (Z.st[i] !== Z.ep || Z.of[i] >= 0) continue; const t = Z.cnt++; Z.at[t] = i; Z.of[i] = t; Z.dt[t] = 1; if (t < lo) lo = t; if (t > hi) hi = t; }
   FSR._lo = lo; FSR._hi = hi; }
 function fsPass(C, V, nv, F, im, ic, A, Cc, fim, fic, cx, cy, cz, FD2) { 
-  const n = C.n, S = C.sph, Z = C.fsN || (C.fsN = fsSet(n)), ZF = F ? (C.fsF || (C.fsF = fsSet(n))) : null; Z.ep++; if (ZF) ZF.ep++; const gsv = FAR_GROW && C.far < 1e9 && !C.gpuG ? (C.lead || C).gs : null; 
+  const n = C.n, S = C.sph, Z = C.fsN || (C.fsN = fsSet(n)), ZF = F ? (C.fsF || (C.fsF = fsSet(n))) : null; Z.ep++; if (ZF) ZF.ep++; const gsv = C.far < 1e9 && !C.gpuG ? (C.lead || C).gs : null; 
   if (F && !C.fpi) C.fpi = new Int32Array(C.n).fill(-1); if (!F && C.fsF && C.fsF.cnt) { C.fsF.cnt = 0; C.fsF.of.fill(-1); } 
-  const LF = LOD_FADE && C.fm && (C.lp1 || C.lp2) ? lfOf(C) : null; if (LF) { LF.ep++; LF.fc = C.fcut2 ? Math.sqrt(C.fcut2) : Infinity; } 
-  if (CULL_GC && LF) { LFX[0] = cx; LFX[1] = cy; LFX[2] = cz; LFX[5] = C.lfc; } const crs = C.crs, fcut2 = C.fcut2; 
-  for (let q = 0; q < nv; q++) { const i = V[q]; if (LF) { let g; if (CULL_GC) { if (FCQ.on && crs) { const d = crs[i] * FCQ.kk; LFX[3] = d * d > FD2 ? d * d : FD2; } else LFX[3] = FD2;  g = lfPick(C, LF, i, F, S, 0, 0, 0, 0); } else g = lfPick(C, LF, i, F, S, cx, cy, cz, FCQ.on && C.crs ? fcD2(C, i, FD2) : FD2);  if (g === 1) Z.st[i] = Z.ep; else if (g === 2) ZF.st[i] = ZF.ep; continue; }  if (F) { const j = i * 4, dx = S[j] - cx, dy = S[j + 1] - cy, dz = S[j + 2] - cz, d2f = dx * dx + dy * dy + dz * dz; let fd2 = FD2; if (FCQ.on && (CULL_GC ? crs : C.crs)) { if (CULL_GC) { const d = crs[i] * FCQ.kk; fd2 = d * d > FD2 ? d * d : FD2; } else fd2 = fcD2(C, i, FD2); } if (d2f > fd2) {  if (CULL_GC ? fcut2 && d2f > fcut2 : C.fcut2 && d2f > C.fcut2) continue; ZF.st[i] = ZF.ep; continue; } } Z.st[i] = Z.ep; }
+  const LF = C.fm && (C.lp1 || C.lp2) ? lfOf(C) : null; if (LF) { LF.ep++; LF.fc = C.fcut2 ? Math.sqrt(C.fcut2) : Infinity; } 
+  if (LF) { LFX[0] = cx; LFX[1] = cy; LFX[2] = cz; LFX[5] = C.lfc; } const crs = C.crs, fcut2 = C.fcut2; 
+  for (let q = 0; q < nv; q++) { const i = V[q]; if (LF) { let g; if (FCQ.on && crs) { const d = crs[i] * FCQ.kk; LFX[3] = d * d > FD2 ? d * d : FD2; } else LFX[3] = FD2;  g = lfPick(C, LF, i, F, S, 0, 0, 0, 0);  if (g === 1) Z.st[i] = Z.ep; else if (g === 2) ZF.st[i] = ZF.ep; continue; }  if (F) { const j = i * 4, dx = S[j] - cx, dy = S[j + 1] - cy, dz = S[j + 2] - cz, d2f = dx * dx + dy * dy + dz * dz; let fd2 = FD2; if (FCQ.on && (crs)) { { const d = crs[i] * FCQ.kk; fd2 = d * d > FD2 ? d * d : FD2; } } if (d2f > fd2) {  if (fcut2 && d2f > fcut2) continue; ZF.st[i] = ZF.ep; continue; } } Z.st[i] = Z.ep; }
   fsPack(Z, V, nv); let lo = FSR._lo, hi = FSR._hi;
   if (gsv) for (let s = 0; s < Z.cnt; s++) { const i = Z.at[s], g = gsv[i]; if (g < 1 || Z.sc[s]) { Z.dt[s] = 1; if (s < lo) lo = s; if (s > hi) hi = s; } } 
   const GA = C.gpuG && hi >= lo ? C.m.geometry.attributes : null, gca = GA && GA.aGc.array, gfa = GA && GA.aGf.array, GL0 = C.lead || C, gFar = GL0.far, gFarA = GL0.farA; 
-  for (let s = lo; s <= hi; s++) { if (!Z.dt[s]) continue; Z.dt[s] = 0; const i = Z.at[s], s0 = i * 16, d0 = s * 16, gk = gsv ? gsv[i] : 1; if (GA) { const S = GL0.sph, j = i * 4, q = s * 4; gca[q] = S[j]; gca[q + 1] = S[j + 1]; gca[q + 2] = S[j + 2]; gca[q + 3] = S[j + 3]; gfa[s] = CULL_GC ? (gFarA ? gFarA[i] : gFar) : GL0.farA ? GL0.farA[i] : GL0.far; }  if (gk < 1) { for (let e = 0; e < 16; e++) im[d0 + e] = (e < 11 && e % 4 !== 3) ? A[s0 + e] * gk : A[s0 + e]; Z.sc[s] = 1; } else { for (let e = 0; e < 16; e++) im[d0 + e] = A[s0 + e]; Z.sc[s] = 0; } if (ic) { const s1 = i * 3, d1 = s * 3; ic[d1] = Cc[s1]; ic[d1 + 1] = Cc[s1 + 1]; ic[d1 + 2] = Cc[s1 + 2]; } }
+  for (let s = lo; s <= hi; s++) { if (!Z.dt[s]) continue; Z.dt[s] = 0; const i = Z.at[s], s0 = i * 16, d0 = s * 16, gk = gsv ? gsv[i] : 1; if (GA) { const S = GL0.sph, j = i * 4, q = s * 4; gca[q] = S[j]; gca[q + 1] = S[j + 1]; gca[q + 2] = S[j + 2]; gca[q + 3] = S[j + 3]; gfa[s] = (gFarA ? gFarA[i] : gFar); }  if (gk < 1) { for (let e = 0; e < 16; e++) im[d0 + e] = (e < 11 && e % 4 !== 3) ? A[s0 + e] * gk : A[s0 + e]; Z.sc[s] = 1; } else { for (let e = 0; e < 16; e++) im[d0 + e] = A[s0 + e]; Z.sc[s] = 0; } if (ic) { const s1 = i * 3, d1 = s * 3; ic[d1] = Cc[s1]; ic[d1 + 1] = Cc[s1 + 1]; ic[d1 + 2] = Cc[s1 + 2]; } }
   if (GA) { instR(GA.aGc, lo, hi, 4); instR(GA.aGf, lo, hi, 1); } 
   FSR.k = Z.cnt; FSR.ch = hi >= lo; FSR.lo = lo; FSR.hi = hi; FSR.kf = 0; FSR.chf = false; FSR.flo = 1e9; FSR.fhi = -1;
   if (ZF) { fsPack(ZF, V, nv); const fl = FSR._lo, fh = FSR._hi; for (let s = fl; s <= fh; s++) { if (!ZF.dt[s]) continue; ZF.dt[s] = 0; const i = ZF.at[s], s0 = i * 16, d0 = s * 16; for (let e = 0; e < 16; e++) fim[d0 + e] = A[s0 + e]; if (fic) { const s1 = i * 3, d1 = s * 3; fic[d1] = Cc[s1]; fic[d1 + 1] = Cc[s1 + 1]; fic[d1 + 2] = Cc[s1 + 2]; } } FSR.kf = ZF.cnt; FSR.chf = fh >= fl; FSR.flo = fl; FSR.fhi = fh; } }

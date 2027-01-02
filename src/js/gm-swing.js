@@ -5,7 +5,7 @@ function updateHUD0() { if (HUD_HOLD) return; if (hudDefer('hud')) return; HUDQ.
   if (G.view !== 'flight') { setDist(hudDist(), _bic); $('#distNum').classList.remove('live'); setDistLbl(G.mode === 'putt' ? 'Feet · Putter' : `Yards · ${club().name}`, HUD_LATER); const dm = $('#distMode'), mt = G.mode === 'full' || (G.mode === 'putt' && ((G.lie === 'green'))) ? '' : MODES[G.mode].name; /* PUTT_TAB_OFF: PUTT only shows when putting from off the green */ /* (MODE_ON_DIAL: the putter gets its PUTT tab too) */ dm.hidden = !mt; app.classList.toggle('hasMode', !!mt && false); /* (MODE_ON_DIAL: the bubble never moves for it) */ if (dm.textContent !== mt) dm.textContent = mt; }
   setIH($('#lieIcon'), G.lie === 'sand' && WSAND() ? lieIcons.sand.replace(/#f5dc93/g, '#f8f7f2').replace(/#c9a24e/g, '#a3abb8') : lieIcons[G.lie] || lieIcons.rough); /* (AUG_SAND_BRIGHT: the white sand's icon) */ try { setDialLie(G.lie); } catch (e) {}
   setTx($('#lieName'), LIES[G.lie].name);
-  const spl = SPLASH_PCT && G.mode === 'sand' && G.lie === 'sand' && LIES.sand.r, pct = spl ? 100 : Math.round((LIES[G.lie].f || 1) * 100), lo = spl ? Math.round((1 - LIES.sand.r / LIES.sand.f) * 100) : Math.round(((LIES[G.lie].f || 1) - (LIES[G.lie].r || 0)) * 100), lp = $('#liePct'); setTx(lp, lo < pct ? `${lo}–${LIE_RANGE_99 ? Math.min(pct, 99) : pct}%` : pct + '%'); /* LIE_RANGE_99 */ lp.classList.toggle('warn', pct < 100 || !!spl); /* SPLASH_PCT (Neil 11-22): with the bunker shot picked, its own range (it lands 74-100% of its number: the 'as short as' label), not a full swing's 52-70% */ if (lp.hidden !== (G.lie === 'green')) lp.hidden = G.lie === 'green';
+  const spl = G.mode === 'sand' && G.lie === 'sand' && LIES.sand.r, pct = spl ? 100 : Math.round((LIES[G.lie].f || 1) * 100), lo = spl ? Math.round((1 - LIES.sand.r / LIES.sand.f) * 100) : Math.round(((LIES[G.lie].f || 1) - (LIES[G.lie].r || 0)) * 100), lp = $('#liePct'); setTx(lp, lo < pct ? `${lo}–${LIE_RANGE_99 ? Math.min(pct, 99) : pct}%` : pct + '%'); /* LIE_RANGE_99 */ lp.classList.toggle('warn', pct < 100 || !!spl); /* SPLASH_PCT (Neil 11-22): with the bunker shot picked, its own range (it lands 74-100% of its number: the 'as short as' label), not a full swing's 52-70% */ if (lp.hidden !== (G.lie === 'green')) lp.hidden = G.lie === 'green';
   const putt = G.mode === 'putt'; setTx($('#clubBadge'), putt ? 'P' : club().id); setTx($('#clubName'), putt ? 'Putter' : club().name); setTx($('#clubMode'), MODES[G.mode].name);
   app.classList.toggle('putting', putt); app.classList.toggle('onGreen', G.lie === 'green'); app.classList.toggle('shortgame', shortGame()); app.classList.toggle('nocurve', noCurve());
   setTx($('#holeTag'), `Hole ${labNo()} · Par ${HOLE.par} · Shot ${G.stroke}`);
@@ -14,7 +14,7 @@ function updateHUD0() { if (HUD_HOLD) return; if (hudDefer('hud')) return; HUDQ.
   else { const ls = G.lie === 'tee' ? null : lieSlope(G.ball.u, G.ball.v, G.dir), parts = [];
     if (ls && Math.abs(ls.up) >= 1) parts.push(`${Math.round(Math.abs(ls.up))}° ${ls.up > 0 ? (LIE_ROW_B ? 'up' : 'uphill') : (LIE_ROW_B ? 'down' : 'downhill')}`);
     if (ls && Math.abs(ls.side) >= 1) { const above = G.lefty ? ls.side < 0 : ls.side > 0; parts.push(`${Math.round(Math.abs(ls.side))}° ${above ? 'above' : 'below'}${LIE_ROW_B ? '' : ' feet'}`); }
-    if (ELEV_ALL && ELEV_LIE_ROW) { LIE_PARTS = parts; _elevShown = null; } else setTx($('#lieSlope'), parts.join(' · ')); } /* ELEV_LIE_ROW: updateElev2 writes the line (below, from updateShape) */
+    LIE_PARTS = parts; _elevShown = null; } /* ELEV_LIE_ROW: updateElev2 writes the line (below, from updateShape) */
   fitLieSlope();
   setHand(false);
   setIH($('#windNum'), `${Math.round(G.wind.mph)}<small>mph</small>`);
@@ -39,7 +39,7 @@ function updateWindArrow() {
   if (k !== G._wa) { $('#windArrow').setAttribute('transform', `rotate(${k} 15 15)`); G._wa = k; }
 }
 let _elevShown = null, LIE_PARTS = [], LS_ALTS = null; /* ELEV_LIE_ROW */
-function elevRead() { if (!ELEV_PLAYER) return null; if (G.mode === 'putt') { const ih = (groundHeight(PIN.u, PIN.v) - groundHeight(G.ball.u, G.ball.v)) * 36, a = Math.abs(ih); return a < 2 ? null : { up: ih > 0, t: a < 11.5 ? Math.round(a) + '"' : (a / 12).toFixed(1).replace(/\.0$/, '') + ' ft', k: Math.round(ih) }; } const t = targetUV(), d = (groundHeight(t.u, t.v) - groundHeight(G.ball.u, G.ball.v)) * 3, th = G.mode === 'pitch' || G.mode === 'chip' || G.mode === 'flop' || G.mode === 'sand' ? 1 : 3; return Math.abs(d) < th ? null : { up: d > 0, t: Math.round(Math.abs(d)) + ' ft', k: Math.round(d) }; } /* ELEV_ALL: the rise or drop to the target for any shot (from 3 ft on full shots, 1 ft on short ones; putts: to the hole, from 2 inches) */
+function elevRead() { if (G.mode === 'putt') { const ih = (groundHeight(PIN.u, PIN.v) - groundHeight(G.ball.u, G.ball.v)) * 36, a = Math.abs(ih); return a < 2 ? null : { up: ih > 0, t: a < 11.5 ? Math.round(a) + '"' : (a / 12).toFixed(1).replace(/\.0$/, '') + ' ft', k: Math.round(ih) }; } const t = targetUV(), d = (groundHeight(t.u, t.v) - groundHeight(G.ball.u, G.ball.v)) * 3, th = G.mode === 'pitch' || G.mode === 'chip' || G.mode === 'flop' || G.mode === 'sand' ? 1 : 3; return Math.abs(d) < th ? null : { up: d > 0, t: Math.round(Math.abs(d)) + ' ft', k: Math.round(d) }; } /* ELEV_ALL: the rise or drop to the target for any shot (from 3 ft on full shots, 1 ft on short ones; putts: to the hole, from 2 inches) */
 /* FIT_LIE_FAST: v995: fitLieRow with fewer layout reads, same pick (see fitLieFast). */
 function fitLieFast(el, A, max) { const key = A.join('\u0001') + '|' + max; if (el._fk === key && el._fh === el.innerHTML) return; /* (the same wordings in the same width: already fitted) */
   const fits = f => { el.style.fontSize = f ? f + 'px' : ''; return el.scrollWidth <= max; }; let pick = null;
@@ -49,23 +49,14 @@ function fitLieFast(el, A, max) { const key = A.join('\u0001') + '|' + max; if (
   if (!pick) pick = [A.length - 1, 8.5]; if (el.innerHTML !== A[pick[0]]) el.innerHTML = A[pick[0]]; el.style.fontSize = pick[1] ? pick[1] + 'px' : ''; el._fk = key; el._fh = el.innerHTML; }
 const FITQ = { on: false, row: false, fly() { try { return FLY.on; } catch (e) { return false; } } }; /* LAY_LEAN: fits put off to the next frame's start (under a fly-over); (fly: this runs before there is a FLY, too) */
 function fitLieRow(now) { if (LAY_LEAN && !now && FITQ.fly()) { FITQ.on = FITQ.row = true; return; } FITQ.row = false; const el = $('#lieSlope'), A = LS_ALTS || []; if (!A.length) return; const max = (HUDW && HUDW.l === $('#lie') ? HUDW.lw : $('#lie').clientWidth) - 12; if (!(max > 0)) { el.innerHTML = A[0]; _elevShown = null; return; } return fitLieFast(el, A, max); } /* ELEV_LIE_ROW: the first wording that fits the card, at 11 px down to 8.5 */
-function updateElev2() { const r = elevRead(), P = ELEV_LIE_ROW && G.mode !== 'putt' ? LIE_PARTS : null, kk = (r ? r.k + r.t : '') + '|' + (P ? P.join(',') : 'p') + '|' + G.mode; if (kk === _elevShown) return; _elevShown = kk;
+function updateElev2() { const r = elevRead(), P = G.mode !== 'putt' ? LIE_PARTS : null, kk = (r ? r.k + r.t : '') + '|' + (P ? P.join(',') : 'p') + '|' + G.mode; if (kk === _elevShown) return; _elevShown = kk;
   const tri = up => `<svg viewBox="0 0 13 11" aria-hidden="true"><path d="${up ? 'M6.5 1.2 L11.8 9.8 H1.2Z' : 'M1.2 1.2 H11.8 L6.5 9.8Z'}" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`, lbl = r ? `Target ${r.t.replace('"', ' inches').replace('ft', 'feet')} ${r.up ? 'above' : 'below'} the ball` : '';
   const b = $('#aimElev'); if (b) { const on = !!r && ELEV_HUD.includes('b'); b.innerHTML = on ? tri(r.up) + r.t : ''; b.setAttribute('aria-label', on ? lbl : ''); }
   for (const id of ['elevA', 'lieElev', 'elevD', 'elevE']) { const e = $('#' + id); if (e && e.innerHTML) e.innerHTML = ''; }
   if (P && LIE_ROW_B) { const e = r ? `<b class="lse">${tri(r.up)}${r.t}</b>` : '', bar = '<i class="lsb" aria-hidden="true"></i>'; LS_ALTS = P.length ? (e ? [P.join(' · ') + bar + e, P[0] + bar + e, e] : [P.join(' · '), P[0]]) : [e ? e + ' to target' : 'Flat', e || 'Flat']; $('#lieSlope').setAttribute('aria-label', P.length || lbl ? P.join(', ') + (lbl ? (P.length ? '. ' : '') + lbl : '') : 'Flat lie, level with the target'); fitLieRow(); } /* (Neil 22:29: no slope and no rise or drop: just 'Flat') */
   else if (P) { const e = r ? tri(r.up) + r.t : '', sh = P.map(x => x.replace(' uphill', ' up').replace(' downhill', ' down').replace(' above feet', ' above').replace(' below feet', ' below')); LS_ALTS = P.length ? (e ? [P.join(' · ') + ' · ' + e, sh.join(' · ') + ' · ' + e, sh[0] + ' · ' + e, e] : [P.join(' · '), sh.join(' · '), sh[0]]) : [e ? e + ' to target' : 'Level with target', e || 'Level']; $('#lieSlope').setAttribute('aria-label', P.join(', ') + (lbl ? (P.length ? '. ' : '') + lbl : '')); fitLieRow(); } }
-function updateElev() { if (ELEV_ALL) return updateElev2(); /* ELEV_PLAYER: how far the aim point sits above or below the ball, in feet of the real ground (no plays-like number: like wind, the player does the sum). Only for the shots the player must allow for it on, from 3 ft; the DOM is touched only when the reading changes */
-  let k = '';
-  if (elevPlan()) { const t = targetUV(), d = (groundHeight(t.u, t.v) - groundHeight(G.ball.u, G.ball.v)) * 3; if (Math.abs(d) >= 3) k = String(Math.round(d)); }
-  const dn = $('#distNum'), kk = k + (ELEV_HUD.includes('d') && k ? '|' + dn.textContent : ''); if (kk === _elevShown) return; _elevShown = kk;
-  const up = +k > 0, n = Math.abs(+k), tri = `<svg viewBox="0 0 13 11" aria-hidden="true"><path d="${up ? 'M6.5 1.2 L11.8 9.8 H1.2Z' : 'M1.2 1.2 H11.8 L6.5 9.8Z'}" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
-  const lbl = k ? `Target ${n} feet ${up ? 'above' : 'below'} the ball` : '';
-  for (const [m, id, html] of [['a', 'elevA', `·&nbsp;${tri}${n} ft`], ['b', 'aimElev', `${tri}${n} ft`], ['c', 'lieElev', `Target&nbsp;${tri}${n} ft`], ['d', 'elevD', `${tri}${n}`], ['e', 'elevE', `<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="${up ? '#c9ecb4' : '#ffd6b3'}" stroke="#1d2a1a" stroke-width="2.5"/><path d="${up ? 'M15 7.6 L22.4 20.4 H7.6Z' : 'M7.6 9.6 H22.4 L15 22.4Z'}" fill="#1d2a1a" stroke="#1d2a1a" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="en">${n}<small>ft</small></span>`]]) { /* ELEV_CARD 'e': its own card under the wind card, like the wind: the rise (green) or drop (orange) to the aim point */
-    const el = $('#' + id); if (!el) continue; const on = k && ELEV_HUD.includes(m); el.innerHTML = on ? html : ''; el.setAttribute('aria-label', on ? lbl : ''); }
-  if (ELEV_HUD.includes('a')) setDistLbl(null);
-  if (ELEV_HUD.includes('c')) fitLieSlope();
-  if (ELEV_HUD.includes('d') && k) { const r = document.createRange(); r.selectNodeContents(dn); const a = r.getBoundingClientRect(), b = $('#dist').getBoundingClientRect(); const eD = $('#elevD'); let dw = (a.right - b.left) / UIS.s + 2; eD.style.setProperty('--dw', dw.toFixed(1) + 'px'); if (ELEV_D_FIT) { const tr = $('#tr').getBoundingClientRect(), e = eD.getBoundingClientRect(), over = e.right + 4 * UIS.s - tr.left; if (over > 0) { dw -= over / UIS.s; eD.style.setProperty('--dw', dw.toFixed(1) + 'px'); } } } /* ELEV_D_FIT (v815): a wide number pushed the badge under the hole card: it slides back over the number's corner instead */ }
+function updateElev() { return updateElev2(); /* ELEV_PLAYER: how far the aim point sits above or below the ball, in feet of the real ground (no plays-like number: like wind, the player does the sum). Only for the shots the player must allow for it on, from 3 ft; the DOM is touched only when the reading changes */
+  /* ELEV_D_FIT (v815): a wide number pushed the badge under the hole card: it slides back over the number's corner instead */ }
 function updateShape() {
   updateWindArrow();
   if (G.view !== 'flight') setDist(hudDist(), _bic);
@@ -147,7 +138,7 @@ __SP.$5bc59af1 = () => { (() => {
 /* HUD_CARRY_SHORT: On: short words on one line (Neil, 14 Nov): "Carry · fringe 92–95%", "Putt" for putts ("Putt · fringe 92–95%" off the green; Neil, 14 Nov), "Total" for the sand explosion (SAND_TOTAL: its numbers are the whole run, untouched by the lie); it shrinks to fit, an ellipsis only as a last resort */
 function clubNote() { const L = LIES[G.lie] || {}, lie = (L.name || '').toLowerCase();
   if (G.mode === 'putt') return G.lie === 'green' || (L.f || 1) >= 1 ? 'Putt' : `Putt · ${lie} ${$('#liePct').textContent}`;
-  if (G.mode === 'sand') return (SAND_TOTAL ? 'Total' : 'Carry Distance') + (SPLASH_PCT && G.lie === 'sand' ? ` · ${lie} ${$('#liePct').textContent}` : ''); /* SAND_CARRY: the explosion's numbers are untouched by the lie's 52-70%; SPLASH_PCT: its own 74-100% shows */
+  if (G.mode === 'sand') return (SAND_TOTAL ? 'Total' : 'Carry Distance') + (G.lie === 'sand' ? ` · ${lie} ${$('#liePct').textContent}` : ''); /* SAND_CARRY: the explosion's numbers are untouched by the lie's 52-70%; SPLASH_PCT: its own 74-100% shows */
   return (L.f || 1) < 1 ? `Carry Distance · ${lie} ${$('#liePct').textContent}` : 'Carry Distance'; } /* (v895: Carry -> Carry Distance) */
 function fitClubNote() { const el = $('#clubLieNote'); el.style.fontSize = ''; let f = 19; while (f > 14 && el.scrollWidth > el.clientWidth + 1) { f -= .5; el.style.fontSize = f + 'px'; } }
 __SP.$17d445af = () => { $('#clubSheet').classList.add('one');
@@ -263,21 +254,21 @@ __SP.$1dbf3766 = () => { dial.innerHTML = `
 <circle cx="114" cy="116" r="107.75" fill="${INK}"/>
 ${[1, 2, 3].map(sd => boilGroup(sd, null)).join('')}
 ${`<path id="perfZone" d="" stroke="#22d39a" stroke-width="12.6" fill="none" stroke-linecap="butt"/><path id="perfTicks" d="" stroke="${INK}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`}
-<path id="pwrFill" d="${arc(A0, A1, RA)}" pathLength="1" stroke="#f2b705" stroke-width="10" fill="none" stroke-linecap="${TGT_TIP ? 'butt' : 'round'}" stroke-dasharray="0 2"/>
+<path id="pwrFill" d="${arc(A0, A1, RA)}" pathLength="1" stroke="#f2b705" stroke-width="10" fill="none" stroke-linecap="${'butt'}" stroke-dasharray="0 2"/>
 <path id="tmpFill" d="${arc(T0, T1, RA)}" pathLength="1" stroke="#0f9c72" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="0 2"/>
 <path id="lblP" d="${arc(150, 112, RA + 3.4)}" fill="none"/><path id="lblT" d="${arc(68, 30, RA + 3.4)}" fill="none"/><g font-family="Patrick Hand, sans-serif" font-size="12.5" font-weight="700" fill="${INK}" text-anchor="middle" letter-spacing=".4" pointer-events="none"><text><textPath href="#lblP" startOffset="50%">power</textPath></text><text><textPath href="#lblT" startOffset="50%">tempo</textPath></text></g>
 <line id="tgtLine" x1="88" x2="132" y1="0" y2="0" stroke="${PINK}" stroke-width="3" stroke-dasharray="5 4" stroke-linecap="round"/>
 <g id="chev"></g>
 <g id="knob"></g>
-${!TGT_BADGE ? '' : TGT_STYLE === 'cup' ? `<g id="tgtCup" opacity="0">${CUP_HOLE ? `<circle id="tgtCupIn" r="10" fill="${PINK}" opacity="0"/><circle r="7.6" fill="${PINK}" stroke="${INK}" stroke-width="1.4"/><circle r="6.2" fill="#14200f"/>` : `<circle id="tgtCupIn" r="7" fill="${PINK}" opacity="0"/><circle r="8.5" fill="none" stroke="${PINK}" stroke-width="3.5"/><circle r="8.5" fill="none" stroke="${INK}" stroke-width="1.2"/>`}</g><circle id="tgtBall" r="5" fill="#fff" stroke="${INK}" stroke-width="2.2" opacity="0"/>` : `<line id="tgtTick" x1="0" y1="0" x2="0" y2="0" stroke="${INK}" stroke-width="${TGT_BADGE.tick}" stroke-linecap="round" opacity="0"/>`}<g id="badge"><rect x="-23" y="-12" width="46" height="24" rx="12" fill="${PINK}" stroke="${INK}" stroke-width="2.8"/><text id="badgeTxt" x="0" y="6.5" text-anchor="middle" font-family="Luckiest Guy, sans-serif" font-size="16" fill="#fff">165</text></g>
+${TGT_STYLE === 'cup' ? `<g id="tgtCup" opacity="0">${`<circle id="tgtCupIn" r="10" fill="${PINK}" opacity="0"/><circle r="7.6" fill="${PINK}" stroke="${INK}" stroke-width="1.4"/><circle r="6.2" fill="#14200f"/>`}</g><circle id="tgtBall" r="5" fill="#fff" stroke="${INK}" stroke-width="2.2" opacity="0"/>` : `<line id="tgtTick" x1="0" y1="0" x2="0" y2="0" stroke="${INK}" stroke-width="${TGT_BADGE.tick}" stroke-linecap="round" opacity="0"/>`}<g id="badge"><rect x="-23" y="-12" width="46" height="24" rx="12" fill="${PINK}" stroke="${INK}" stroke-width="2.8"/><text id="badgeTxt" x="0" y="6.5" text-anchor="middle" font-family="Luckiest Guy, sans-serif" font-size="16" fill="#fff">165</text></g>
 <g id="aimOv" opacity="0" pointer-events="none"><circle cx="110" cy="110" r="88" fill="rgba(29,42,26,.55)"/><text x="110" y="104" text-anchor="middle" font-family="Luckiest Guy, sans-serif" font-size="25" fill="#fff" stroke="${INK}" stroke-width="5" paint-order="stroke">Back to</text><text x="110" y="134" text-anchor="middle" font-family="Luckiest Guy, sans-serif" font-size="25" fill="#fff" stroke="${INK}" stroke-width="5" paint-order="stroke">Swing</text></g>`;
 };
-__SP.elTick = () => (TGT_BADGE ? $('#tgtTick') : null);
-__SP.elCup = () => (TGT_BADGE ? $('#tgtCup') : null);
-__SP.elBall = () => (TGT_BADGE ? $('#tgtBall') : null);
+__SP.elTick = () => ($('#tgtTick'));
+__SP.elCup = () => ($('#tgtCup'));
+__SP.elBall = () => ($('#tgtBall'));
 /* TGT_BADGE / TGT_STYLE */ __SP.$c4657a01 = () => { if (elCup && elBall) $('#badge').after(elCup, elBall);
 };
-/* (the cup and ball over the badge's edge) */ __SP.$8a9462ca = () => { if (TGT_LINE_TOP) { const l = $('#tgtLine'), k = $('#knob'); if (l && k) k.after(l); }
+/* (the cup and ball over the badge's edge) */ __SP.$8a9462ca = () => { { const l = $('#tgtLine'), k = $('#knob'); if (l && k) k.after(l); }
 };
 /* TGT_LINE_TOP: the target line over the knob */ __SP.elKnob = () => ($('#knob'));
 __SP.elChev = () => ($('#chev'));
@@ -288,7 +279,7 @@ __SP.elTgt = () => ($('#tgtLine'));
 __SP.elAimOv = () => ($('#aimOv'));
 __SP.boils = () => ([...dial.querySelectorAll('.boil')]);
 function applyModeTempo() {
-  const M = MODES[G.mode] || MODES.full; TEMPO = M.tempo; PERFECT = M.perf * (G.mode === 'putt' ? 1 : .95) * (G.mode === 'putt' ? att('putt') : ['pitch', 'flop', 'sand', 'chip'].includes(G.mode) ? att('sg') : att('acc')) * (G.mode === 'putt' ? 1 : 1 - (1 - (LIES[G.lie] ? LIES[G.lie].f || 1 : 1)) * (G.mode === 'sand' ? .43 : G.lie === 'sand' ? .667 : .8)) * clubK() * swingEase() * (HARDER && ['full', 'power', 'punch'].includes(G.mode) ? HARDER.tempo : 1); /* HARDER */ /* CLUB_DIFF: the club's own window */ /* SWING_EASE */ /* from sand: the explosion shot 13% tighter, any other swing 20% (Neil's numbers); other lies as before */ /* a worse lie (lower percent) leaves less margin: sand 76%, deep rough 79%, rough 89% of the window */ METER_RATE = M.rate; Q_LO = Math.exp(-PERFECT); Q_HI = Math.exp(PERFECT);
+  const M = MODES[G.mode] || MODES.full; TEMPO = M.tempo; PERFECT = M.perf * (G.mode === 'putt' ? 1 : .95) * (G.mode === 'putt' ? att('putt') : ['pitch', 'flop', 'sand', 'chip'].includes(G.mode) ? att('sg') : att('acc')) * (G.mode === 'putt' ? 1 : 1 - (1 - (LIES[G.lie] ? LIES[G.lie].f || 1 : 1)) * (G.mode === 'sand' ? .43 : G.lie === 'sand' ? .667 : .8)) * clubK() * swingEase() * (['full', 'power', 'punch'].includes(G.mode) ? HARDER.tempo : 1); /* HARDER */ /* CLUB_DIFF: the club's own window */ /* SWING_EASE */ /* from sand: the explosion shot 13% tighter, any other swing 20% (Neil's numbers); other lies as before */ /* a worse lie (lower percent) leaves less margin: sand 76%, deep rough 79%, rough 89% of the window */ METER_RATE = M.rate; Q_LO = Math.exp(-PERFECT); Q_HI = Math.exp(PERFECT);
   return; /* (renderDial draws it) */
 }
 let boilTimer = 0;
@@ -296,7 +287,7 @@ __SP.$625b3fca = () => { if (!RM) { let sd = 0; boilTimer = setInterval(() => { 
 };
 const DIALBAKE = { sets: {}, img: null, want: 'base', k: 0 };
 let _dialC = null;
-const dialCache = () => _dialC || (_dialC = (async () => { try { if (!window.caches) return null; const name = DIAL_KEEP_X ? ('teeparty-dial-k2') : 'teeparty-dial-' + BUILD; /* DIAL_KEEP_X (PR #23): one cache for every build (each frame's key is a hash of its own art, so changed art still bakes afresh); the old per-build caches are dropped below */ for (const k of await caches.keys()) if (k.startsWith('teeparty-dial-') && k !== name) caches.delete(k); return await caches.open(name); } catch (e) { return null; } })());
+const dialCache = () => _dialC || (_dialC = (async () => { try { if (!window.caches) return null; const name = ('teeparty-dial-k2'); /* DIAL_KEEP_X (PR #23): one cache for every build (each frame's key is a hash of its own art, so changed art still bakes afresh); the old per-build caches are dropped below */ for (const k of await caches.keys()) if (k.startsWith('teeparty-dial-') && k !== name) caches.delete(k); return await caches.open(name); } catch (e) { return null; } })());
 const dialKind = lie => { if (lie === 'sand' && WSAND()) lie = 'sandW'; return DIAL_ART(lie) ? lie : 'base'; }; /* (AUG_SAND_BRIGHT: its own baked dial set) */
 function bakeDialSet(kind) {
   if (DIALBAKE.sets[kind]) return DIALBAKE.sets[kind];
@@ -621,7 +612,7 @@ function knobClub(s) {
 const SW = { phase: 'idle', vis: 0, visV: 0, vel: 0, rel: -1, tilt: 0, head: 0, q: 0, qShow: 0, pShow: 0, pts: [] };
 /* pull <-> yards. Short-game shots (whose shortest shot is under 60% of the meter) use a knee: the shortest shot sits 60% of the way down,
    so even a little splash is a real pull, not a flick at the top; the rest of the range fills the bottom 40%. Full swings (shortest ~88%) and putts stay linear */
-const KNEE = .6, kneeK = () => (SG_KNEE && SG_KNEE[G.mode]) || KNEE, kneeOn = () => G.mode !== 'putt' && dmin() / G.Feff < kneeK(); /* (SG_KNEE: a short-game shot's own knee) */
+const KNEE = .6, kneeK = () => (SG_KNEE[G.mode]) || KNEE, kneeOn = () => G.mode !== 'putt' && dmin() / G.Feff < kneeK(); /* (SG_KNEE: a short-game shot's own knee) */
 const pOfD = D => { const F = G.Feff; if (!kneeOn()) return D / F; const m = dmin(), KNEE = kneeK(); return D <= m ? KNEE * D / m : KNEE + (1 - KNEE) * (D - m) / (F - m || 1); };
 const dOfP = p => { const F = G.Feff; if (!kneeOn()) return F * Math.min(p, 1) + F * Math.max(0, p - 1) * .6; const m = dmin(), KNEE = kneeK(); const d = p <= KNEE ? m * p / KNEE : m + (F - m) * (Math.min(p, 1) - KNEE) / (1 - KNEE); return d + F * Math.max(0, p - 1) * .6; };
 const pStar = () => clamp(pOfD(G.D), 0, 1);
@@ -876,13 +867,13 @@ function renderDial(dt, t) {
   else SW.pShow = Math.max(0, SW.pShow - dt * 1.5);
   const pf = SW.pShow / P_MAX;
   setA(elPwr, 'stroke-dasharray', `${pf.toFixed(4)} 2`); setA(elPwr, 'opacity', pf > .004 ? 1 : 0);
-  setA(elPwr, 'stroke', SW.pShow > 1.0 ? '#ff7a3d' : (G.D < G.Feff - .5 && Math.abs(SW.pShow - ps) < (PINK_TRUE ? powWin() : .015)) ? PINK : '#f2b705'); /* golden: reads on the cream track */
+  setA(elPwr, 'stroke', SW.pShow > 1.0 ? '#ff7a3d' : (G.D < G.Feff - .5 && Math.abs(SW.pShow - ps) < (powWin())) ? PINK : '#f2b705'); /* golden: reads on the cream track */
   // tempo fill
   if (SW.phase === 'down') SW.qShow = clamp(SW.q, 0, Q_MAX); else if (SW.phase !== 'release' || SW.rel > 1.2) SW.qShow = Math.max(0, SW.qShow - dt * 1.5); else SW.qShow = clamp(SW.q, 0, Q_MAX);
   const qf = SW.qShow / Q_MAX; setA(elTmp, 'stroke-dasharray', `${qf.toFixed(4)} 2`); setA(elTmp, 'opacity', qf > .004 ? 1 : 0);
   setA(elTmp, 'stroke', SW.qShow >= Q_LO && SW.qShow <= Q_HI ? SUN : SW.qShow > Q_HI ? '#ff7a3d' : '#0f9c72');
   // badge + target line
-  const bp = TGT_BADGE && TGT_BADGE.fixed ? TGT_BADGE.fixed : TGT_BADGE && TGT_BADGE.out != null ? badgeOut(ps) : pt(pAng(ps) + (TGT_BADGE && TGT_BADGE.da || 0), TGT_BADGE ? RA - TGT_BADGE.in : RA); /* (TGT_BADGE: da = degrees along the arc, fixed = a set spot, out = outside the rim) */ if (elTick) { const a = pAng(ps), t0 = pt(a, RA - 7.5), t1 = pt(a, RA + 7.5); setA(elTick, 'x1', t0.x.toFixed(1)); setA(elTick, 'y1', t0.y.toFixed(1)); setA(elTick, 'x2', t1.x.toFixed(1)); setA(elTick, 'y2', t1.y.toFixed(1)); } if (elCup) { const c = pt(pAng(ps), RA), b = pt(pAng(clamp(SW.pShow, 0, P_MAX)), RA); setA(elCup, 'transform', `translate(${c.x.toFixed(1)} ${c.y.toFixed(1)})`); setA(elBall, 'cx', b.x.toFixed(1)); setA(elBall, 'cy', b.y.toFixed(1)); setA(elBall, 'opacity', SW.pShow / P_MAX > .004 ? 1 : 0); if (PINK_TRUE) { const ci = elCup.firstElementChild; if (ci) setA(ci, 'opacity', Math.abs(SW.pShow - ps) < powWin() ? 1 : 0); } } /* PINK_TRUE: the cup fills pink exactly while a release would be perfect */ /* TGT_STYLE 'cup': the cup on the exact target, the ball on the fill's end */ setA(elBadge, 'transform', `translate(${bp.x.toFixed(1)} ${bp.y.toFixed(1)}) rotate(-4)${TGT_BADGE && TGT_BADGE.sc ? ` scale(${TGT_BADGE.sc})` : ''}`); const bt = G.mode === 'putt' ? Math.round(G.D * 3) + "'" : String(Math.round(G.D)); if (DC.bt !== bt) { $('#badgeTxt').textContent = bt; DC.bt = bt; }
+  const bp = TGT_BADGE.fixed ? TGT_BADGE.fixed : TGT_BADGE.out != null ? badgeOut(ps) : pt(pAng(ps) + (TGT_BADGE.da || 0), RA - TGT_BADGE.in); /* (TGT_BADGE: da = degrees along the arc, fixed = a set spot, out = outside the rim) */ if (elTick) { const a = pAng(ps), t0 = pt(a, RA - 7.5), t1 = pt(a, RA + 7.5); setA(elTick, 'x1', t0.x.toFixed(1)); setA(elTick, 'y1', t0.y.toFixed(1)); setA(elTick, 'x2', t1.x.toFixed(1)); setA(elTick, 'y2', t1.y.toFixed(1)); } if (elCup) { const c = pt(pAng(ps), RA), b = pt(pAng(clamp(SW.pShow, 0, P_MAX)), RA); setA(elCup, 'transform', `translate(${c.x.toFixed(1)} ${c.y.toFixed(1)})`); setA(elBall, 'cx', b.x.toFixed(1)); setA(elBall, 'cy', b.y.toFixed(1)); setA(elBall, 'opacity', SW.pShow / P_MAX > .004 ? 1 : 0); { const ci = elCup.firstElementChild; if (ci) setA(ci, 'opacity', Math.abs(SW.pShow - ps) < powWin() ? 1 : 0); } } /* PINK_TRUE: the cup fills pink exactly while a release would be perfect */ /* TGT_STYLE 'cup': the cup on the exact target, the ball on the fill's end */ setA(elBadge, 'transform', `translate(${bp.x.toFixed(1)} ${bp.y.toFixed(1)}) rotate(-4)${TGT_BADGE.sc ? ` scale(${TGT_BADGE.sc})` : ''}`); const bt = G.mode === 'putt' ? Math.round(G.D * 3) + "'" : String(Math.round(G.D)); if (DC.bt !== bt) { $('#badgeTxt').textContent = bt; DC.bt = bt; }
   const ty = HOME + ps * TRAVEL; setA(elTgt, 'y1', ty); setA(elTgt, 'y2', ty);
   const full = G.mode !== 'putt' && G.D >= G.Feff - .5; /* putts always show where to pull to */ setA(elBadge, 'opacity', full ? 0 : 1); if (elTick) setA(elTick, 'opacity', full ? 0 : 1); if (elCup) setA(elCup, 'opacity', full ? 0 : 1); setA(elTgt, 'opacity', full ? 0 : 1); // full send: no target marker needed
   // chevrons (idle hint)
@@ -933,7 +924,7 @@ function puttPace(u0, v0, a, d) { d = Math.max(.05, d); if (!PACE.on) return put
   return Math.sqrt(2 * e); }
 function launchPutt(sw) {
   const F = G.Feff, D = G.D, ps = D / F, tight = MODES.putt.tight;
-  let p = sw.p, pinHigh = false; if (Math.abs(p - ps) <= (PUTT_TOUCH ? PUTT_TOUCH.win : .02)) { p = ps; pinHigh = true; }
+  let p = sw.p, pinHigh = false; if (Math.abs(p - ps) <= (PUTT_TOUCH.win)) { p = ps; pinHigh = true; }
   const terr = Math.abs(Math.log(sw.ratio / TEMPO)), tq = terr < PERFECT ? 'perfect' : terr < PERFECT + .45 ? 'good' : 'off', quick = sw.ratio > TEMPO;
   let dist = F * Math.min(p, 1.15) * (1 - clamp((terr - PERFECT - .25) * .04, 0, .03)); // putting: a bad tempo takes a touch off (3% at most)...
   let th = sw.curveDeg; const pure = Math.abs(th) < 1.6 * tight; th = pure ? 0 : clamp(th - Math.sign(th) * 1.6 * tight, -25, 25);
@@ -946,7 +937,7 @@ function launchPutt(sw) {
   G.shot.fromTop = G.aimT > .5; G.view = 'flight'; G.aimGoal = 0; G.aimT = 0; aimFrame = null; aimDrag = null; app.classList.add('flying'); tracer.visible = tracerInk.visible = trShadow.visible = false; rings.visible = false; straightRef.visible = false; /* SREF_FLY (v909) */
   setDistLbl('Feet · rolling', true); $('#distMode').hidden = true; $('#distNum').classList.add('live');
   camFollow.copy(camera.position); lookFollow.copy(camLook);
-  if (tq === 'perfect' && pure) showStamp('PURE ROLL', ''); else if (tq === 'off') { const side = deg * hs, off = Math.abs(Math.tan(deg * Math.PI / 180)) * D; showStamp(quick ? 'TOO QUICK' : 'TOO SLOW', !PUTT_LINE_LBL ? (quick ? 'pulled it' : 'pushed it') : off < .06 ? '' : side < 0 ? 'pulled it' : 'pushed it'); } /* PUTT_LINE_LBL: pulled/pushed comes from where the ball actually started (pull = left for a righty, right for a lefty), not from the tempo alone; nothing when the line was within ~2 in at the hole */
+  if (tq === 'perfect' && pure) showStamp('PURE ROLL', ''); else if (tq === 'off') { const side = deg * hs, off = Math.abs(Math.tan(deg * Math.PI / 180)) * D; showStamp(quick ? 'TOO QUICK' : 'TOO SLOW', off < .06 ? '' : side < 0 ? 'pulled it' : 'pushed it'); } /* PUTT_LINE_LBL: pulled/pushed comes from where the ball actually started (pull = left for a righty, right for a lefty), not from the tempo alone; nothing when the line was within ~2 in at the hole */
   if (SOUND) SND.strike({ mode: 'putt', p, v: v0, tq }); /* SND_STRIKE: the putter's tock, louder with pace */
 }
 /* ================= SHOT ================= */
@@ -962,7 +953,7 @@ function treeHit(t, u, v, y) {
   else if ((t.op || t.osq) && t.lx != null) { if (rel < h * .9 && Math.hypot(u - (t.u + t.lx * rel), v - (t.v + t.lv * rel)) < (t.osq ? .42 : .55) + BALL_R) return true; } /* (OPINE: an Ontario pine's leaning trunk) */ /* a big open pine's leaning trunk (HUNT_BIG) */
   else if (d < (t.op ? .55 : .48) + BALL_R && rel < h * (t.pine ? .3 : t.op ? .9 : t.hp ? .66 : .55)) return true; /* (a Hunt pine's bare trunk runs up to its crown; a big open pine's, nearly to its top) */                          // trunk (as drawn, plus the ball)
   if (t.pine) { const c = (base, H, R) => rel >= base && rel <= base + H ? R * (1 - (rel - base) / H) : 0; return d < Math.max(c(h * .22, h * .55, t.r * .95), c(h * .5, h * .5, t.r * .7)) + BALL_R; }
-  if (t.blobs && TREE_IDX) { const B = t.blobs; for (let k = 0; k < B.length; k++) { const b = B[k], bx = b[0], by = b[1], bv = b[2], br = b[3], b4 = b[4], bvs = b4 === undefined ? 1 : b4, dx = u - (t.u + bx), dz = v - (t.v + bv), dy = rel - by, hr = br * .97 + BALL_R, vr = dy < 0 ? br * bvs * 1.08 + .3 + BALL_R : br * bvs * .97 + BALL_R;
+  if (t.blobs) { const B = t.blobs; for (let k = 0; k < B.length; k++) { const b = B[k], bx = b[0], by = b[1], bv = b[2], br = b[3], b4 = b[4], bvs = b4 === undefined ? 1 : b4, dx = u - (t.u + bx), dz = v - (t.v + bv), dy = rel - by, hr = br * .97 + BALL_R, vr = dy < 0 ? br * bvs * 1.08 + .3 + BALL_R : br * bvs * .97 + BALL_R;
       if ((dx * dx + dz * dz) / (hr * hr) + dy * dy / (vr * vr) < 1) return true; } return false; } /* TREE_IDX: the loop below, by index */
   if (t.blobs) { for (const [bx, by, bv, br, bvs = 1] of t.blobs) { const dx = u - (t.u + bx), dz = v - (t.v + bv), dy = rel - by, hr = br * .97 + BALL_R, vr = dy < 0 ? br * bvs * 1.08 + .3 + BALL_R : br * bvs * .97 + BALL_R; // canopy: each drawn blob;
       if ((dx * dx + dz * dz) / (hr * hr) + dy * dy / (vr * vr) < 1) return true; } return false; }                       // underneath, down to its inked edge (a line that looks like it goes into the leaves, does)
@@ -976,19 +967,19 @@ const WIND_SHAPE = { T: 4.5, tPow: 1.25, apex: 20, aPow: .5, pitchMax: .2 };
 function windScale(f, p, m = G.mode) { if (m === 'putt') return 0; if (!f) return 1; const W = WIND_SHAPE, T = f.t || 0, A = Math.max(0, (f.apex || 0) - p.y); const k = Math.pow(clamp(T / W.T, 0, 1), W.tPow) * Math.pow(clamp(A / W.apex, 0, 1), W.aPow); return m === 'pitch' ? Math.min(k, W.pitchMax) : k; } /* f: the shot's CALM flight (PHYS.fly, no wind), p: its start; m: the shot type (anything that flies a windy shot, e.g. a caddie fit, passes its own) */
 const SHAPE_MISS = { straight: 1.06, against: .8 }; /* SHAPE_MISS (v878, Neil 11 Dec 23:10: straight hitters had it easier): on full swings a draw / fade player's miss against his shape (a block or slice for a draw) is 20% smaller, his miss with it (the hook) as before, so his misses mostly go one way; a straight hitter's misses go either way, 6% bigger. */
 function shapeMissK(lat, full) { if (!full || !lat) return 1; const sh = ME().shape; if (sh !== 'draw' && sh !== 'fade') return SHAPE_MISS.straight; const dir = sh === 'draw' ? drawSign() : -drawSign(); return Math.sign(lat) === -dir ? SHAPE_MISS.against : 1; } /* lat: the miss's side (+ right); dir: the side the shape curves to */
-const pureWin = (tight = MODES[G.mode].tight || 1) => 1.47 * tight * att('aim', 'acc') * clubK() * swingEase() * (HARDER && ['full', 'power', 'punch'].includes(G.mode) ? HARDER.pure : 1); /* HARDER */ /* the dead-straight swipe window, degrees (CLUB_DIFF: per club) */
+const pureWin = (tight = MODES[G.mode].tight || 1) => 1.47 * tight * att('aim', 'acc') * clubK() * swingEase() * (['full', 'power', 'punch'].includes(G.mode) ? HARDER.pure : 1); /* HARDER */ /* the dead-straight swipe window, degrees (CLUB_DIFF: per club) */
 function launch(sw) {
   caddieSync(); /* CADDIE_SLICE: the strike (MP's too) uses the final pick */
   if (G.mode === 'putt') return launchPutt(sw);
   const tight = MODES[G.mode].tight || 1, mrisk = MODES[G.mode].risk || 1, risk = mrisk * 1.1; /* 1.1: every full-swing shot punishes flaws a touch more */
   const cl = club(), F = G.Feff, D = G.D, ps = pStar(), d = G.dir, r = right(d), h = G.height;
   const fullSw = G.mode === 'full' || G.mode === 'power' || G.mode === 'punch';
-  let p = sw.p, pinHigh = false; if (Math.abs(p - ps) <= (SG_POWER_WIN && SG_POWER_WIN[G.mode] ? SG_POWER_WIN[G.mode] : (PH_RULE ? (FULL_STRICT && fullSw ? FULL_STRICT.win : PH_RULE.win) : .009) * tight)) { p = ps; pinHigh = true; } /* SG_POWER_WIN: the short game's wider window */
+  let p = sw.p, pinHigh = false; if (Math.abs(p - ps) <= (SG_POWER_WIN[G.mode] ? SG_POWER_WIN[G.mode] : ((fullSw ? FULL_STRICT.win : PH_RULE.win)) * tight)) { p = ps; pinHigh = true; } /* SG_POWER_WIN: the short game's wider window */
   let carry = dOfP(p);
   const terr = Math.abs(Math.log(sw.ratio / TEMPO)); const tq = terr < PERFECT ? 'perfect' : terr < PERFECT + .12 * clubK() * swingEase() ? 'good' : 'off'; const quick = sw.ratio > TEMPO; /* CLUB_DIFF: the good band scales with the club too */
-  const sgT = SG_TEMPO && (G.mode === 'sand' || G.mode === 'chip' || G.mode === 'flop' || (G.mode === 'pitch' && D <= 50)) ? SG_TEMPO : null; /* SG_TEMPO: around the green */
-  carry *= 1 - clamp((terr - PERFECT) * .275 * (FULL_STRICT && fullSw ? FULL_STRICT.tempoK : 1) * risk * (sgT ? sgT.carry : 1), 0, .155 * risk * (sgT ? sgT.carry : 1));
-  { const L = LIES[G.lie]; if (L.r) { const k = SAND_CUT && G.lie === 'sand' && G.mode !== 'sand' ? clamp(.25 + .75 * (terr - PERFECT) / .2, .25, 1) : 1; G.lieRoll = 1 - Math.random() * k * L.r / L.f; carry *= G.lieRoll; } else G.lieRoll = 1; } /* SAND_CUT: out of sand the cut follows the strike (a perfect tempo loses at most a quarter of the range, the whole range is back by an off one) */ // bad lie: comes out anywhere in its range (shown number = top)
+  const sgT = (G.mode === 'sand' || G.mode === 'chip' || G.mode === 'flop' || (G.mode === 'pitch' && D <= 50)) ? SG_TEMPO : null; /* SG_TEMPO: around the green */
+  carry *= 1 - clamp((terr - PERFECT) * .275 * (fullSw ? FULL_STRICT.tempoK : 1) * risk * (sgT ? sgT.carry : 1), 0, .155 * risk * (sgT ? sgT.carry : 1));
+  { const L = LIES[G.lie]; if (L.r) { const k = G.lie === 'sand' && G.mode !== 'sand' ? clamp(.25 + .75 * (terr - PERFECT) / .2, .25, 1) : 1; G.lieRoll = 1 - Math.random() * k * L.r / L.f; carry *= G.lieRoll; } else G.lieRoll = 1; } /* SAND_CUT: out of sand the cut follows the strike (a perfect tempo loses at most a quarter of the range, the whole range is back by an off one) */ // bad lie: comes out anywhere in its range (shown number = top)
   const hs = G.lefty ? -1 : 1; let lat = 0;
   if (terr > PERFECT) lat += (quick ? -1 : 1) * hs * Math.min(1, terr - PERFECT) * .078 * risk / att('aim', 'acc') * D * (sgT ? sgT.side : 1);
   let th = sw.curveDeg; const pureW = pureWin(tight), pure = Math.abs(th) < pureW || !!(PERFECT_MORE && tq === 'perfect' && Math.abs(th) < pureW * PERFECT_MORE.k) /* PERFECT_MORE (v3.41): with perfect tempo the pure window is k x wider, and the shot flies pure; any other swing as before */; th = pure ? 0 : clamp((th - Math.sign(th) * pureW) * (1 + (risk - 1) * .6), -25, 25);
@@ -1032,7 +1023,7 @@ function launch(sw) {
   else gnd = PHYS.ground({ pts: air, v: fl.v, spin: fl.spin, sand: G.lie === 'sand' }, lieAt, groundHW, gradUV, 1 / 120, true);
   if (!gnd.pts.length) gnd.pts.push({ t: 0, x: A.x, y: A.y, z: A.z });
   const E = gnd.pts[gnd.pts.length - 1], end = { u: E.x, v: -E.z }; let sinkT = null;
-  if (WATER_ROLLIN && lieLand !== 'water' && lieLand !== 'trees' && gnd.events.some(ev => ev.type === 'water')) { const n = gnd.pts.length, b = gnd.pts[n - 2] || air[air.length - 2] || E; let dx = E.x - b.x, dz = E.z - b.z, l = Math.hypot(dx, dz); if (l < 1e-4) { dx = fl.v.x; dz = fl.v.z; l = Math.hypot(dx, dz) || 1; } dx /= l; dz /= l; sinkT = E.t; /* WATER_ROLLIN: on a yard into the water, then down out of sight (end stays where it crossed) */
+  if (lieLand !== 'water' && lieLand !== 'trees' && gnd.events.some(ev => ev.type === 'water')) { const n = gnd.pts.length, b = gnd.pts[n - 2] || air[air.length - 2] || E; let dx = E.x - b.x, dz = E.z - b.z, l = Math.hypot(dx, dz); if (l < 1e-4) { dx = fl.v.x; dz = fl.v.z; l = Math.hypot(dx, dz) || 1; } dx /= l; dz /= l; sinkT = E.t; /* WATER_ROLLIN: on a yard into the water, then down out of sight (end stays where it crossed) */
     for (let i = 1; i <= 10; i++) { const k = i / 10, x = E.x + dx * k, z = E.z + dz * k; gnd.pts.push({ t: E.t + k * .4, x, y: groundHW(x, z) - .25 * k * k, z }); } }
   const endLie = gnd.events.some(ev => ev.type === 'water') ? 'water' : gnd.lie;
   const lv = Math.hypot(fl.v.x, fl.v.z) || 1, rd = { u: fl.v.x / lv, v: -fl.v.z / lv };
@@ -1044,7 +1035,7 @@ function launch(sw) {
   G.prev = { u: G.ball.u, v: G.ball.v, lie: G.lie, club: G.club, mode: G.mode, dir: { ...G.dir }, D: G.D, curve: G.curve, spinX: G.spinX, height: G.height };
   G.shot = { fl: { sp: speedA, yc: yawc, ws }, sinkT, P, holed: !!gnd.holed, tEnd: 1, dur, t: 0, phase: 'air', land, rd, roll: rollY, end, endLie, lieLand, hitT: hitI >= 0 ? 1 : null, apex, lk: liftK(), carry: carryY, B, tq, ratio: sw.ratio, pinHigh, pure, th, puffAcc: 0, rollT: 0, gnd, ev: 0, spin: Math.round(spin), axis: fl.axis, q, shape: shapeName(), shapeAct: actShape(th, smk, startDeg, hs), /* v0.95 PP_WORD */ lieLoss: G.mode === 'sand' ? 0 : Math.round(carry / (G.lieRoll || 1) - carry), air };
   if (PIN_CAM) PC.arm(G.shot, fullSw); /* PIN_CAM */ G.shot.fromTop = G.aimT > .5; /* struck from the overhead view */ G.view = 'flight'; G.aimGoal = 0; G.aimT = 0; aimFrame = null; aimDrag = null; app.classList.add('flying'); peg.visible = false; tracer.visible = tracerInk.visible = trShadow.visible = false; rings.visible = false; straightRef.visible = false; /* SREF_FLY (v909) */
-  const msgs = []; if (pinHigh) msgs.push(POWER_COPY || (!PH_RULE || Math.hypot(B.u + d.u * D - PIN.u, B.v + d.v * D - PIN.v) <= PH_RULE.pinYd ? 'PIN HIGH' : 'ON THE NUMBER')); if (tq === 'perfect') msgs.push('PERFECT TEMPO'); if (pure) msgs.push('PURE');
+  const msgs = []; if (pinHigh) msgs.push(POWER_COPY); if (tq === 'perfect') msgs.push('PERFECT TEMPO'); if (pure) msgs.push('PURE');
   G.mood = (tq === 'perfect' && (pure || pinHigh)) ? 'perfect' : (tq === 'off' || Math.abs(th) > 10) ? 'bad' : null; G.moodT = 2.4;
   if (G.mood === 'perfect') AV.setMood('proud', 1.6); else if (G.mood === 'bad') AV.setMood('oops', 1.6);
   if (SZ.start(G.shot, !flub && p <= 1 && G.mood === 'perfect', msgs)) { /* a PERFECT strike past SZ_YD: the sizzle sticker stands in for the stamp */ }

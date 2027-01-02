@@ -474,7 +474,7 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
     function pre() { RC.live = false; RC.m.clear(); RC.A = null; if (!MP_BUBBLE_RECT || !S.inRound) return; const P = new Set(); for (const m of S.inbox) if ((m.t === 'chat' || m.t === 'react' || m.t === 'typing') && m.from) P.add(m.from); for (const k in bq) if (bq[k].length && !showing[k]) P.add(k); for (const h of held) P.add(h[1]); if (!P.size) return;
       RC.A = app.getBoundingClientRect(); for (const pid of P) { const a = anchor(pid); if (a) RC.m.set(a, a.getBoundingClientRect()); } RC.live = true; queueMicrotask(() => { RC.live = false; }); } 
     const stale = () => { RC.live = false; };
-    function place(b, a, kind) { const A = rect(app), r = rect(a); if (!r.width) { b.hidden = true; return; } if (CHAT_OVER && a.id === 'player') try { AV.hush(); } catch (e) {} 
+    function place(b, a, kind) { const A = rect(app), r = rect(a); if (!r.width) { b.hidden = true; return; } if (a.id === 'player') try { AV.hush(); } catch (e) {} 
       const big = a.id === 'player', side = a.closest('#mpSide'), x = r.left - A.left, y = r.top - A.top, lt = !!side && MP_SIDE_UP && !MP_SIDE_LEFT; 
       b.classList.toggle('up', !big && !side); b.classList.toggle('rt', !!side && !lt); b.classList.toggle('lt', lt); b.classList.toggle('dn', big); b.style.right = ''; b.classList.remove('upl');
       if (lt) { b.style.left = ''; b.style.right = (A.width - x + 10) + 'px'; b.style.top = (y + r.height / 2) + 'px'; b.style.bottom = ''; }
@@ -511,7 +511,7 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
     function flushHeld() { if (midSwing()) return; const h = held.splice(0); for (const [k, a, b, c, d] of h) k === 'm' ? msg(a, b) : react(a, b, c, d); }
     function tick(now) { for (const pid in dots) if (now - dots[pid] > K.TYPE_SHOW) typing(pid, false); if (held.length && !midSwing()) flushHeld(); if (MP_FEEL && !midSwing()) for (const pid in bq) if (bq[pid].length && !showing[pid]) next(pid);
       if (S.typing && now - S.typeT > K.TYPE_IDLE) typeOut(false); else if (S.typing && now - S.typeSent > K.TYPE_KEEP && now - S.typeT < K.TYPE_KEEP) { S.typeSent = now; send({ t: 'typing', on: true }); } }
-    function typeOut(on) { if (CHAT_OVER && on && S.mine) try { AV.hush(); } catch (e) {}  if (on === S.typing) return; S.typing = on; S.typeSent = performance.now(); send({ t: 'typing', on }); }
+    function typeOut(on) { if (on && S.mine) try { AV.hush(); } catch (e) {}  if (on === S.typing) return; S.typing = on; S.typeSent = performance.now(); send({ t: 'typing', on }); }
     function counter() { const n = cps(inp.value); cnt.textContent = `${n}/${K.CHAT_MAX}`; cnt.classList.toggle('hot', n >= K.CHAT_MAX - 5); el('mpChatBtn').classList.toggle('dot', !!inp.value.trim()); }
     function sendNow() { const t = inp.value.replace(/\s+/g, ' ').trim(); if (!t) return false; if (send({ t: 'chat', text: t })) { if (MP_OPT_CHAT) opt('m', t); inp.value = ''; counter(); typeOut(false); if (S.mine) close(); else if (MP_CHAT_BLUR) inp.blur(); if (MP_BLUR_FIX && (S.mine || MP_CHAT_BLUR)) letGo(); return true; } return false; }
     
@@ -580,7 +580,7 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
     function unmount() { const f = fx(); if (f) f.querySelectorAll('.mpBub,.mpEmo').forEach(x => x.remove()); for (const k in bq) delete bq[k]; for (const k in showing) delete showing[k]; for (const k in dots) delete dots[k]; if (inp) { close(true); } }
     return { pre, stale, follow, onPlayer, msg, react, typing, tick, mount, echo, unmount, open, close, yourTurn, watchMode, flushHeld, focused: () => !!inp && document.activeElement === inp, get input() { return inp; } };
   })();
-  if (CHAT_OVER) CHAT_BUSY = () => CHAT.onPlayer(); 
+  CHAT_BUSY = () => CHAT.onPlayer(); 
 
   
   const OK_ALWAYS = '#mpPanel,#mpCode,#mpKick,#mpLobby,#mpCard,#quitUI,#flyUI,#mpChatBtn,#mpToast,#result,#profChip,#profPanel'; 
@@ -786,7 +786,7 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
   }
 
   
-  { let code = null, quiet = false; try { const h = window.__mpHash || ''; if (window.__mpRoom) code = window.__mpRoom;  else if (/^#[A-Za-z0-9]{1,10}$/.test(h) && !/^#augusta$/i.test(h) && !(OSLER_DEV && (OSL_HASH_FIX ? OSL_RX.test(h.toLowerCase()) : /^#ob-004b22b2$/i.test(h))) && !(RIV_LIVE && RIV_RX.test(h.toLowerCase())) && !(PV_LIVE && PV_RX.test(h.toLowerCase())) && !(CD_ON && CD_RX.test(h.toLowerCase()))) code = h.slice(1).toUpperCase();  const j = JSON.parse(sessionStorage.getItem('tp_mp') || 'null'); if (!code && j && /^[A-Z0-9]{1,10}$/.test(j.code)) { code = j.code; quiet = true; }  } catch (e) {}
+  { let code = null, quiet = false; try { const h = window.__mpHash || ''; if (window.__mpRoom) code = window.__mpRoom;  else if (/^#[A-Za-z0-9]{1,10}$/.test(h) && !/^#augusta$/i.test(h) && !(OSLER_DEV && (OSL_RX.test(h.toLowerCase()))) && !(RIV_LIVE && RIV_RX.test(h.toLowerCase())) && !(PV_LIVE && PV_RX.test(h.toLowerCase())) && !(CD_ON && CD_RX.test(h.toLowerCase()))) code = h.slice(1).toUpperCase();  const j = JSON.parse(sessionStorage.getItem('tp_mp') || 'null'); if (!code && j && /^[A-Z0-9]{1,10}$/.test(j.code)) { code = j.code; quiet = true; }  } catch (e) {}
     if (MP_HASH_STRIP && code && !quiet && !(window.__mpRoom) && location.hash === window.__mpHash) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} 
     if (code && (WSURL || MP_CONNECT_FIRST)) { const go = () => { if (!$('#boot.home') || document.getElementById('intro')) { setTimeout(go, 300); return; } join(code, quiet); }; if (quiet && window.__mpRejoin && TO_HOME && !ROUND.auto) window.__mpJoinNow = () => join(code, quiet); else go(); } }  
   function hit(o = {}) { 
@@ -797,7 +797,7 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
   return { frame, pre: () => CHAT.pre(), get on() { return S.inRound; }, parText() { if (!S.inRound || !S.room) return null; const p = pl(S.turn) || me(); return p ? toPar(p) : null; } }; 
 })(); } catch (e) { console.error('[MP] init failed', e); MPX = null; }
 };
-__SP.$2562bc23 = () => { window.__CW = { sliceRun(u, v, l) { caddieCancel(); HUD_HOLD++; if (F3.lazy) PL_LAZY++; WSNAP = { ...G.wind }; const g = setupShotG(u, v, l), st = []; let t = performance.now(); try { while (!g.next().done) { const t2 = performance.now(); st.push(t2 - t); t = t2; } st.push(performance.now() - t); } finally { WSNAP = null; HUD_HOLD--; const t3 = performance.now(); cjLazyEnd(); updateHUD(); __CW.hudMs = performance.now() - t3; } return st; }, pickClub: () => pickClub(), setClub: i => setClub(i), get cErr() { return caddieCarry.err; }, get pcTr() { return punchClubG.tr; }, plCarry, plWind, PL, autoMode: () => autoMode(), get pcErr() { return punchClubG.err; }, flags: () => ({ CLUB_WIND, PUNCH_CLUB }) };
+__SP.$2562bc23 = () => { window.__CW = { sliceRun(u, v, l) { caddieCancel(); HUD_HOLD++; if (F3.lazy) PL_LAZY++; WSNAP = { ...G.wind }; const g = setupShotG(u, v, l), st = []; let t = performance.now(); try { while (!g.next().done) { const t2 = performance.now(); st.push(t2 - t); t = t2; } st.push(performance.now() - t); } finally { WSNAP = null; HUD_HOLD--; const t3 = performance.now(); cjLazyEnd(); updateHUD(); __CW.hudMs = performance.now() - t3; } return st; }, pickClub: () => pickClub(), setClub: i => setClub(i), get cErr() { return caddieCarry.err; }, get pcTr() { return punchClubG.tr; }, plCarry, plWind, PL, autoMode: () => autoMode(), get pcErr() { return punchClubG.err; }, flags: () => ({ CLUB_WIND: true, PUNCH_CLUB: true }) };
 };
  __SP.$b9401a93 = () => { window.__G = G;
 };

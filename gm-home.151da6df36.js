@@ -328,7 +328,7 @@ __SP.FLY = () => ((() => {
     if (!S || S.back) return; S.back = { dur: skip ? .9 : T_BACK, t: 0, pos: camera.position.clone(), look: camLook.clone(), fov: camera.fov, arc: Math.min(26, camera.position.distanceTo(ball.position) * .08), skip: !!skip, v: FLY_RETURN && skip && S.vel ? S.vel.clone() : new THREE.Vector3() };
     if (!FLY_RETURN) app.classList.remove('droning'); $('#flyUI').hidden = true; clearTimeout(settleTips.to); app.classList.add('settling');
   }
-  function done() { if (TRACER_FADE && !(S && S.back && S.back.tr)) TRF.t0 = performance.now(); if (FLY_SETTLE) FLY_CALM_AT = performance.now() + FLY_SETTLE_MS; S = null; settleTips(250); tracer.visible = tracerInk.visible = rings.visible = true; tracerDirty = true; const f = after; after = null; if (f) setTimeout(f, 300); }
+  function done() { if (TRACER_FADE && !(S && S.back && S.back.tr)) TRF.t0 = performance.now(); FLY_CALM_AT = performance.now() + FLY_SETTLE_MS; S = null; settleTips(250); tracer.visible = tracerInk.visible = rings.visible = true; tracerDirty = true; const f = after; after = null; if (f) setTimeout(f, 300); }
   function stop() { if (!S) return; S = null; after = null; app.classList.remove('droning', 'settling'); $('#flyUI').hidden = true; } 
   $('#flyUI .fskip').addEventListener('click', e => { e.stopPropagation(); end(true); });
   return { start, step, end, stop, release, get held() { return !!(S && S.hold); }, reset() { seen.clear(); }, get on() { return !!S; }, get landing() { return !!(S && S.back && S.back.tr); }, get homeK() { const B = S && S.back; return B && B.dur ? smoother(Math.min(1, B.t / B.dur)) : 0; } , get orbK() { if (!S || S.hold) return 0; if (S.back) return 1; return clamp((S.t - (T_RUN - 2.6)) / (T_ORB + .4), 0, 1); }  , get green() { return !!S; } , get fov() { return S ? S.fov : 52; } };
@@ -450,13 +450,11 @@ __SP.HOMEAV = () => ((() => {
   function place(b, quick) { if (quick && BOARD_SLC && b._g && b._g.tile === f.tile && b._g.talk === talk) { placeAt(b, b._g.cx, b._g.w, BOARD.sl, BOARD.cw, b._g.sw); return; } 
     const bd = $('#bunch'), t = f.tile, cx = t.offsetLeft + t.offsetWidth / 2, w = b.offsetWidth, sl = bd.scrollLeft, cw = bd.clientWidth, sw = bd.scrollWidth; b._g = { tile: t, talk, cx, w, sw }; placeAt(b, cx, w, sl, cw, sw); }
   function placeAt(b, cx, w, sl, cw, sw) { 
-    const reach = Math.max(0, w / 2 - 16);
-    if (BUB_FIT) { const R = b._r || (b._r = (cs => [parseFloat(cs.borderBottomLeftRadius) || 0, parseFloat(cs.borderBottomRightRadius) || 0])(getComputedStyle(b))), rl = R[0], rr = R[1], k = 10 + 14; 
+    { const R = b._r || (b._r = (cs => [parseFloat(cs.borderBottomLeftRadius) || 0, parseFloat(cs.borderBottomRightRadius) || 0])(getComputedStyle(b))), rl = R[0], rr = R[1], k = 10 + 14; 
       let lo = -(w / 2 - rl - k), hi = w / 2 - rr - k; if (lo > hi) lo = hi = (lo + hi) / 2; const tp = cx + HBUB_TAIL; 
       let x = Math.min(sl + cw - w / 2 - 8, Math.max(sl + w / 2 + 8, cx)); x = Math.min(sw - w / 2 - 8, Math.max(w / 2 + 8, Math.min(tp - lo, Math.max(tp - hi, x))));
       b.style.left = x + 'px'; b.style.setProperty('--tx', clamp(tp - x, lo, hi) + 'px'); b._x = x; b._w = w; away(b); return; }
-    let x = Math.min(sl + cw - w / 2 - 8, Math.max(sl + w / 2 + 8, cx)); x = Math.min(sw - w / 2 - 8, Math.max(w / 2 + 8, Math.min(cx + reach, Math.max(cx - reach, x))));
-    b.style.left = x + 'px'; b.style.setProperty('--tx', clamp(cx - x + HBUB_TAIL, -reach, reach) + 'px'); b._x = x;  b._w = w; away(b); }
+     }
   function away(b) { const bd = $('#bunch'), sl = BOARD_SLC ? BOARD.sl : bd.scrollLeft, cw = BOARD_SLC ? BOARD.cw : bd.clientWidth, out = b._x - b._w / 2 < sl + 2 || b._x + b._w / 2 > sl + cw - 2; if (out !== b.classList.contains('away')) b.classList.toggle('away', out); } 
   function track(full) { const b = $('#hbub'); if (f && b && !b.hidden) full || (full === 0 && b.classList.contains('away')) ? place(b) : away(b); } 
   function retile(tile) { 
@@ -504,7 +502,7 @@ function showRoundCard() {
   const stats = [['Fairways', fwH.length ? `${fwH.filter(h => h.fw).length}/${fwH.length}` : '\u2014'], ['Greens', has ? `${H.filter(h => h.gir).length}/${H.length}` : '\u2014'], ['Putts', has ? sum(H, h => h.putts || 0) : '\u2014'], ['Long drive', drv ? `${Math.round(drv)} yds` : '\u2014']];
   $('#result').classList.add('round');
   $('#resWord').textContent = ''; $('#resSub').textContent = ''; $('#resSub').classList.remove('rsRow');  { const lc = $('#resLie'); if (lc) { lc.hidden = true; lc.textContent = ''; } } 
-  $('#resCard').innerHTML = `<div class="rc"><div class="rtop">${(() => { try { const cl = (COURSES.find(c => c.id === MENU.course) || {}).logo; return cl ? `<img class="rcr" src="${cl}" alt="">` : ''; } catch (e) { return ''; } })() }<div class="rwho"><b>${d < 0 ? (WAY_UNDER && d <= -WAY_UNDER ? 'Crazy low!' : 'Under par!') : d === 0 ? 'Level par!' : 'Round done!'}</b>${course} · ${who}</div><div class="rtot"><b>${tot}</b><span>${dt}</span></div></div>${(() => { try { return REC_ON ? REC.cardHtml(H) : ''; } catch (e) { return ''; } })()}${rows.map(table).join('')}<div class="rst">${stats.map(([k, v]) => `<div><i>${k}</i><b>${v}</b></div>`).join('')}</div></div>`;
+  $('#resCard').innerHTML = `<div class="rc"><div class="rtop">${(() => { try { const cl = (COURSES.find(c => c.id === MENU.course) || {}).logo; return cl ? `<img class="rcr" src="${cl}" alt="">` : ''; } catch (e) { return ''; } })() }<div class="rwho"><b>${d < 0 ? (d <= -WAY_UNDER ? 'Crazy low!' : 'Under par!') : d === 0 ? 'Level par!' : 'Round done!'}</b>${course} · ${who}</div><div class="rtot"><b>${tot}</b><span>${dt}</span></div></div>${(() => { try { return REC_ON ? REC.cardHtml(H) : ''; } catch (e) { return ''; } })()}${rows.map(table).join('')}<div class="rst">${stats.map(([k, v]) => `<div><i>${k}</i><b>${v}</b></div>`).join('')}</div></div>`;
   $('#resBtns').innerHTML = `<button class="btn quit" data-a="quit">Home</button><button class="btn go" data-a="newround">Play again</button>`; try { if (REC_ON) REC.wire(); } catch (e) {} 
   { const k = d < 0 ? 'roundGood' : d <= H.length ? 'roundOk' : 'roundBad'; setTimeout(() => AV.say(line(k), { mood: k === 'roundGood' ? 'happy' : k === 'roundBad' ? 'sad' : 'neutral', moodFor: 2.5 }), 700); } }
 function scFit() {  try { for (const s of [document.querySelector('#result .sc'), document.getElementById('mpCard')]) if (s && s.offsetParent !== null) s.classList.toggle('scr', s.scrollHeight > s.clientHeight + 2); } catch (e) {} } 
@@ -628,8 +626,8 @@ async function runIntro() {
     if (INTRO_DECODE) { const urls = [...new Set([...grid.querySelectorAll('image, img')].map(e => e.getAttribute('href') || e.getAttribute('xlink:href') || e.getAttribute('src')).filter(Boolean))]; 
       await Promise.race([Promise.all(urls.map(u => { const im = new Image(); im.src = u; return (im.decode ? im.decode() : new Promise(r => { im.onload = im.onerror = r; })).catch(() => {}); })), wait(1200)]); if (stop) return; }
     if (INTRO_PRE) { el.classList.add('pre'); if (HOME_EARLY && !hyd && INTRO.onExit) { hydE = true; INTRO.onExit(); }  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); await wait(120); if (stop) return; } 
-    if (SHADER_WARM) { const sw = shaderWarm(); if (sw) await sw;  await wait(0); if (stop) return; }
-    if (HOMESNAP_HIDDEN && !INTRO_NO_SNAP) { try { HOMESNAP.hidden(); } catch (e) {} await wait(0); if (stop) return; } 
+    { const sw = shaderWarm(); if (sw) await sw;  await wait(0); if (stop) return; }
+    
     INTRO.fill = true;  
     
     for (const k of ring) { if (stop) return; C[k].classList.add('in'); await wait(45); }

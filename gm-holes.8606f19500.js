@@ -400,24 +400,24 @@ function teeEdgesMesh(cubes) {
       o.position.set((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2); o.rotation.set(0, 0, 0); o.lookAt(v.copy(o.position).add(d)); o.rotation.x += rnd() * E.jit; o.rotation.y += rnd() * E.jit; o.position.x += rnd() * E.jit * .3; o.position.z += rnd() * E.jit * .3; o.updateMatrix();
       M.multiplyMatrices(cm.matrix, o.matrix); g.applyMatrix4(M); const pa = g.attributes.position.array; for (let j = 0; j < pa.length; j++) P.push(pa[j]); for (const ix of g.index.array) I.push(ix + b); b += g.attributes.position.count; g.dispose(); } }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeBoundingSphere(); if (!teeEdgeMat) { teeEdgeMat = new THREE.MeshBasicMaterial({ color: INK }); SHARED.add(teeEdgeMat); } return new THREE.Mesh(geo, teeEdgeMat); }  
-const TEE_MARK_IN = true; 
-const AUG13_FLOWERS = true; 
-const AUG13_BRIDGE = true; 
-const AUG13_BRIDGE2 = true; 
-const AUG13_MAPLE = true; 
-const AUG12_FLOWERS = true; 
-const AUG12_DOGWOOD = true; 
-const AUG12_BRIDGE2 = true; 
-const AUG12_BRIDGE3 = true; 
+
+
+
+
+
+
+
+
+
 const AUG12_BR3 = {"rise":2.8,"ah":0.72,"aw":0.082,"as":0.26,"ar":4}; 
 const AUG_BK_N = { 1: 43, 2: 72, 3: 83, 4: 47, 5: 77, 6: 80, 7: 50, 8: 74, 9: 77, 10: 85, 11: 74, 12: 61, 13: 150, 14: 70, 15: 48, 16: 36, 17: 59, 18: 63 }; 
-const AUG_PATH_SNAP = true; 
-const AUG_PC_CROWNS = true; 
+
+
 function treeFix(d) { 
-  const F = d.TFIX, on = { canopy: true, pink: true, tee6: true, tee6b: true, fl13: AUG13_FLOWERS, mp13: AUG13_MAPLE, dw12: AUG12_DOGWOOD, gp: true, st: true, bk: true, dw4: true };  if (!F) return d.TREE; const drop = new Set(), add = [];
+  const F = d.TFIX, on = { canopy: true, pink: true, tee6: true, tee6b: true, fl13: true, mp13: true, dw12: true, gp: true, st: true, bk: true, dw4: true };  if (!F) return d.TREE; const drop = new Set(), add = [];
   for (const k in F) if (on[k]) { F[k].drop.forEach(i => drop.add(i)); add.push(...(k === 'pink' ? F[k].add.filter(T => !PINK_FEWER.some(([u, v]) => Math.abs(T[0] - u) < .05 && Math.abs(T[1] - v) < .05)) : F[k].add)); } 
   return drop.size || add.length ? d.TREE.filter((_, i) => !drop.has(i)).concat(add) : d.TREE; }
-const BDH_HOT = true; 
+
 function bdhDecode(raw, a) { for (let i = 0; i < a.length; i++) { const x = raw.charCodeAt(2 * i) | raw.charCodeAt(2 * i + 1) << 8; a[i] = (x & 0x8000 ? x - 0x10000 : x) / 100; } } 
 function buildDataHole(d) { const it = buildDataHoleG(d); for (;;) { const r = it.next(); if (r.done) return r.value; } } 
 function cdFineDec(G) { 
@@ -486,7 +486,7 @@ function fgCfg(d) {
 function* buildDataHoleG(d) { 
   const FGC = fgCfg(d); 
   const AN = d.course === 'augusta' ? d.HOLE.n : 0, box = P => { let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [u, v] of P) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); } return [u0, u1, v0, v1]; };
-  const H = Object.assign({}, d.H), raw = H.p2v || H.i16 ? '' : atob(H.b64), a = new Float32Array(H.nu * H.nv); if (H.i16) { const g = H.i16; for (let i = 0; i < a.length; i += 16384) { if (unpDue()) yield; i16Run(g, a, i, Math.min(a.length, i + 16384)); } }  else if (H.p2v && UNPACK) yield* pvHDecG(H.p2v, a, H.nu);  else if (H.p2v) pvHDec(H.p2v, a, H.nu);  else if (BDH_HOT && UNPACK) { for (let i = 0; i < a.length; i += 16384) { if (unpDue()) yield; bdhRun(raw, a, i, Math.min(a.length, i + 16384)); } }  else if (BDH_HOT) bdhDecode(raw, a); else for (let i = 0; i < a.length; i++) { const x = raw.charCodeAt(2 * i) | raw.charCodeAt(2 * i + 1) << 8; a[i] = (x & 0x8000 ? x - 0x10000 : x) / 100; }
+  const H = Object.assign({}, d.H), raw = H.p2v || H.i16 ? '' : atob(H.b64), a = new Float32Array(H.nu * H.nv); if (H.i16) { const g = H.i16; for (let i = 0; i < a.length; i += 16384) { if (unpDue()) yield; i16Run(g, a, i, Math.min(a.length, i + 16384)); } }  else if (H.p2v && UNPACK) yield* pvHDecG(H.p2v, a, H.nu);  else if (H.p2v) pvHDec(H.p2v, a, H.nu);  else if (UNPACK) { for (let i = 0; i < a.length; i += 16384) { if (unpDue()) yield; bdhRun(raw, a, i, Math.min(a.length, i + 16384)); } }  else bdhDecode(raw, a);
   if (d.LAB && d.LAB.terraces && d.LAB.terraces.dh) { const D = d.LAB.terraces.dh; for (let i = 0; i + 1 < D.length; i += 2) if (D[i] < a.length) a[D[i]] += D[i + 1] / 100; } 
   H.a = a; delete H.i16; delete H.b64;  yield;
   const RV9 = d.course === 'hunt' && d.HOLE.n === 9 ? a.slice() : null; 
@@ -502,7 +502,7 @@ function* buildDataHoleG(d) {
   const fs = chaikin(grow(gs, 2.6), 1), fb = box(fs), FRINGE = { c: d.GREEN.c, sm: fs, box: fb, rx: (fb[1] - fb[0]) / 2, ry: (fb[3] - fb[2]) / 2, rot: 0, s: 2 };
   const pb = P => ({ P, b: box(P) }), COLS = ['pink', 'magenta', 'white', 'coral', 'blush', 'crimson'], R = rng(42);
   const TREES = treeFix(d).filter(T => T[7] !== 10 || true).map(([u, v, r, h, lob, lean, leanA, bl]) => bl === 'bk' ? { u, v, r, h, lob: true, bk: true, lean, leanA, pine: false, k: .5 }  : bl === 9 && !(d.course === 'osler') ? { u, v, r, h, lob: true, bk: true, lean, leanA, pine: false, k: .5 }  : bl === 'pitch' ? { u, v, r, h, lob: true, pitch: true, lean, leanA, pine: false, k: R() }  : bl === 'syc' ? { u, v, r, h, syc: true, lean, leanA, pine: false, k: R() }  : bl === 'euc' ? { u, v, r, h, euc: true, lean, leanA, pine: false, k: R() } : bl === 'palm' ? { u, v, r, h, palm: true, lean, leanA, pine: false, k: R() }  : bl === 10 ? { u, v, r, h, pine: false, rock: true, rh: r + .3, yaw: leanA, k: R() }  : lob ? { u, v, r, h, lob: true, lean, leanA, pine: false, k: R() } : bl === 1 ? { u, v, r, h, pine: false, bloom: 'white', k: R() } : bl === 5 ? { u, v, r, h, pine: false, bloom: 'pink', k: R() } : bl === 6 ? { u, v, r, h, pine: false, bloom: 'plum', k: R() } : bl === 11 ? { u, v, r, h, pine: false, bloom: 'orange', k: R() } : bl >= 60 && bl < 90 && d.LAB && d.LAB.autumn && d.LAB.autumn.pal ? { u, v, r, h, pine: false, bloom: Object.keys(d.LAB.autumn.pal)[bl - 60], k: R() }  : bl === 12 ? { u, v, r, h, pine: false, bloom: 'gold', k: R() } : bl === 3 ? { u, v, r, h, pine: false, bloom: 'yellow', k: R() } : bl === 4 ? { u, v, r, h, pine: false, slim: true, k: R() } : OSLER_DEV && (bl === 7 || bl === 8) ? { u, v, r, h, pine: false, hp: true, osp: true, ...({ osq: bl === 8 ? 'red' : 'white' }), k: R() } : OSLER_DEV && bl === 9 ? { u, v, r, h, pine: false, oak: true, k: R() } : bl === 2 ? { u, v, r, h, pine: true, fir: true, k: R() } : { u, v, r, h, pine: false, k: R() }); 
-  if ((LAB_SAW_OAK || LAB_SAW_PALM) && d.LAB && (d.LAB.oaks || d.LAB.palms)) labSawTrees(d, TREES); 
+  if (d.LAB && (d.LAB.oaks || d.LAB.palms)) labSawTrees(d, TREES); 
   const FMH = d.course === 'augusta' && AUG_FMAP[AN] ? AUG_FMAP[AN] : null, FMC = ['pink', 'magenta', 'white', 'coral', 'blush', 'crimson', 'gold'];
   const BUSHES = FMH ? FMH.map(([u, v, r, c]) => ({ u, v, r, c: FMC[c], fm: true })) : d.BUSH.map(([u, v, r, c]) => ({ u, v, r, c: COLS[c] })); 
   if (d.course === 'augusta') for (const b of BUSHES) { let x = (Math.imul(Math.round(b.u * 10), 73856093) ^ Math.imul(Math.round(b.v * 10), 19349663)) >>> 0; x = Math.imul(x ^ x >>> 15, 0x2c1b3c6d) >>> 0; x = Math.imul(x ^ x >>> 12, 0x297a2d39) >>> 0; const hsh = ((x ^ x >>> 15) >>> 0) / 4294967296; if (b.c !== 'white' && hsh < .13) b.c = 'purple'; else if (b.c === 'blush' && hsh > .55) b.c = 'rose'; }  if (FMH) for (const b of BUSHES) b.fc = b.c; 
@@ -524,11 +524,11 @@ function* buildDataHoleG(d) {
   
   const water = d.WATER.map(pb), wb = water.length ? water.reduce((m, w) => [Math.min(m[0], w.b[0] - 3), Math.max(m[1], w.b[1] + 3), Math.min(m[2], w.b[2] - 3), Math.max(m[3], w.b[3] + 3)], [1e9, -1e9, 1e9, -1e9]) : [0, 0, 0, 0];
   const WG = { u0: wb[0], v0: wb[2], nu: Math.max(2, Math.ceil(wb[1] - wb[0]) + 1), nv: Math.max(2, Math.ceil(wb[3] - wb[2]) + 1) }; WG.a = new Float32Array(WG.nu * WG.nv).fill(-3); const UE = unpEnt(d), UWG = UE && UE.wg && UE.wg.length === WG.a.length ? UE.wg : null, ut0 = unpNow(); if (UWG) { WG.a.set(UWG); unpHit(UE.t.wg); } 
-  const wRow = BDH_HOT ? (w, j) => { const P = w.P, v = WG.v0 + j, X = rowX(P, v), E = rowE(P, v, 4); 
+  const wRow = (w, j) => { const P = w.P, v = WG.v0 + j, X = rowX(P, v), E = rowE(P, v, 4); 
     for (let i = Math.max(0, Math.floor(w.b[0] - 3 - WG.u0)); i <= Math.min(WG.nu - 1, Math.ceil(w.b[1] + 3 - WG.u0)); i++) {
       const u = WG.u0 + i; let d2 = 9; for (let e = 0; e < E.length; e += 2) { const r = E[e], q = E[e + 1], ax = P[r][0], ay = P[r][1], bx = P[q][0] - ax, by = P[q][1] - ay; if (Math.abs(u - ax) > 4 && Math.abs(u - P[q][0]) > 4 && (u - ax) * (u - P[q][0]) > 0) continue;
         const t = clamp(((u - ax) * bx + (v - ay) * by) / (bx * bx + by * by || 1), 0, 1), dx = u - ax - bx * t, dy = v - ay - by * t; d2 = Math.min(d2, dx * dx + dy * dy); }
-      const dd = rowIn(X, u) ? Math.sqrt(d2) : -Math.sqrt(d2), k = j * WG.nu + i; if (dd > WG.a[k]) WG.a[k] = dd; } } : null;
+      const dd = rowIn(X, u) ? Math.sqrt(d2) : -Math.sqrt(d2), k = j * WG.nu + i; if (dd > WG.a[k]) WG.a[k] = dd; } };
   for (const w of UWG ? [] : water) { const P = w.P, n = P.length;
     for (let j = Math.max(0, Math.floor(w.b[2] - 3 - WG.v0)); j <= Math.min(WG.nv - 1, Math.ceil(w.b[3] + 3 - WG.v0)); j++) { if (UNPACK ? unpDue() : j % BDH_ROWS === BDH_ROWS - 1) yield; if (wRow) { wRow(w, j); continue; } const v = WG.v0 + j, X = rowX(P, v), E = rowE(P, v, 4); 
       for (let i = Math.max(0, Math.floor(w.b[0] - 3 - WG.u0)); i <= Math.min(WG.nu - 1, Math.ceil(w.b[1] + 3 - WG.u0)); i++) {
@@ -547,9 +547,9 @@ function* buildDataHoleG(d) {
   const SSL = SOFT_SLOPES[d.course] ? { ...SOFT_SLOPES[d.course], ...((SOFT_SLOPES[d.course].hole || {})[d.HOLE && d.HOLE.n] || {}) } : null;  const ORO = d.course === 'osler' ? OSL_RUNOFF : SSL;  const ORD = ORO && ORO.holes && d.HOLE ? ORO.holes[d.HOLE.n] || null : null;  const GREEN_K = ({ 1: .65, 2: .6, 3: .7, 4: .6, 5: .75, 6: .45, 7: .35 , 8: .65, 9: .5, 10: .8, 11: .85, 12: .6, 13: .6, 14: .5, 15: .7, 16: .35, 17: .9, 18: .455 }[AN] ?? d.greenK ?? 1) * (SSL ? SSL.gk ?? 1 : 1)  * (FGC ? FGC.k : 1) , [RE0, RE1] = AN === 12 ? [5, 12] : ORO ? [0, Math.max(ORO.out, ORD ? ORD.out : 0)] : [0, 6.6],  RM = Math.max(6, RE1 - 1.6), RW = { u0: fb[0] - RM, v0: fb[2] - RM, s: .5 }; RW.nu = Math.ceil((fb[1] - fb[0] + 2 * RM) / RW.s) + 1; RW.nv = Math.ceil((fb[3] - fb[2] + 2 * RM) / RW.s) + 1; RW.a = new Float32Array(RW.nu * RW.nv);
   const ORDA = (() => { if (!ORD) return null; const C = d.CL || [], P2 = C[C.length - 1], P1 = C[C.length - 2]; if (!P1 || !P2) return null; const l = Math.hypot(P2[0] - P1[0], P2[1] - P1[1]) || 1; return { au: (P2[0] - P1[0]) / l, av: (P2[1] - P1[1]) / l, cu: (fb[0] + fb[1]) / 2, cv: (fb[2] + fb[3]) / 2 }; })(); 
   const oroF = (g, u, v) => { const S3 = t => t * t * (3 - 2 * t); let ks = ORO.ks, out = ORO.out; if (ORDA) { const du = u - ORDA.cu, dv = v - ORDA.cv, f = -(du * ORDA.au + dv * ORDA.av), r = du * ORDA.av - dv * ORDA.au, ang = Math.atan2(r, f) * 180 / Math.PI, dA = Math.abs(((ang - ORD.ang) % 360 + 540) % 360 - 180), w = S3(clamp(1 - dA / ORD.half, 0, 1)); ks += (ORD.ks - ks) * w; out += (ORD.out - out) * w; } return g <= ORO.flat ? GREEN_K - 1 + (ks - GREEN_K) * S3(clamp(g / ORO.flat, 0, 1)) : (ks - 1) * (1 - S3(clamp((g - ORO.flat) / (out - ORO.flat), 0, 1))); }; 
-  let hs = 0, hn = 0; const rwRow = BDH_HOT ? (j, s) => { const v = RW.v0 + j * RW.s, X = rowX(gs, v), E = rowE(gs, v, RE1); for (let i = 0; i < RW.nu; i++) { const u = RW.u0 + i * RW.s; let g; 
+  let hs = 0, hn = 0; const rwRow = (j, s) => { const v = RW.v0 + j * RW.s, X = rowX(gs, v), E = rowE(gs, v, RE1); for (let i = 0; i < RW.nu; i++) { const u = RW.u0 + i * RW.s; let g; 
     if (rowIn(X, u)) { g = 0; s += hAt(u, v); hn++; } else { let d2 = 1e9; for (let e = 0; e < E.length; e += 2) { const r = E[e], q = E[e + 1], ax = gs[r][0], ay = gs[r][1], bx = gs[q][0] - ax, by = gs[q][1] - ay; if (Math.abs(u - ax) > RE1 && Math.abs(u - gs[q][0]) > RE1 && (u - ax) * (u - gs[q][0]) > 0) continue; const t = clamp(((u - ax) * bx + (v - ay) * by) / (bx * bx + by * by || 1), 0, 1), dx = u - ax - bx * t, dy = v - ay - by * t; d2 = Math.min(d2, dx * dx + dy * dy); } g = Math.sqrt(d2); }
-    const x = clamp((g - RE0) / (RE1 - RE0), 0, 1); RW.a[j * RW.nu + i] = (ORO ? oroF(g, u, v) : (GREEN_K - 1) * (1 - x * x * (3 - 2 * x))) * (RE0 ? clamp((-wAt(u, v) - 1.5) / 1.5, 0, 1) : ORO && !SSL ? clamp(-wAt(u, v) / 3, 0, 1) : 1); } return s; } : null;
+    const x = clamp((g - RE0) / (RE1 - RE0), 0, 1); RW.a[j * RW.nu + i] = (ORO ? oroF(g, u, v) : (GREEN_K - 1) * (1 - x * x * (3 - 2 * x))) * (RE0 ? clamp((-wAt(u, v) - 1.5) / 1.5, 0, 1) : ORO && !SSL ? clamp(-wAt(u, v) / 3, 0, 1) : 1); } return s; };
   const hkW = rwRow && d.HOLE ? hkGet(d.course, d.HOLE.n, 'rw') : null; let hkOk = !!hkW && hkW.a.length === RW.a.length; if (hkOk) { for (const j of [Math.floor(RW.nv * .35), Math.floor(RW.nv * .6)]) { rwRow(j, 0); const k = j * RW.nu; for (let i = 0; i < RW.nu; i++) if (RW.a[k + i] !== hkW.a[k + i]) { hkOk = false; break; } } if (hkOk) { RW.a.set(hkW.a); hs = hkW.hs; hn = hkW.hn; } else { HK.st.off++; hs = hn = 0; } } 
   const USG = [RW.nu, RW.nv, RW.u0, RW.v0, GREEN_K, RE0, RE1].join(), URW = !hkOk && UE && UE.rw && UE.rw.s === USG && UE.rw.a.length === RW.a.length ? UE.rw : null, ut1 = unpNow();  if (URW) { RW.a.set(URW.a); hs = URW.hs; hn = URW.hn; unpHit(URW.ms); } else if (!hkOk) for (let j = 0; j < RW.nv; j++) { if (UNPACK ? unpDue() : j % BDH_ROWS === BDH_ROWS - 1) yield; if (rwRow) { hs = rwRow(j, hs); continue; } const v = RW.v0 + j * RW.s, X = rowX(gs, v), E = rowE(gs, v, RE1);  for (let i = 0; i < RW.nu; i++) { const u = RW.u0 + i * RW.s; let g;
     if (rowIn(X, u)) { g = 0; hs += hAt(u, v); hn++; } else { let d2 = 1e9; for (let e = 0; e < E.length; e += 2) { const r = E[e], q = E[e + 1], ax = gs[r][0], ay = gs[r][1], bx = gs[q][0] - ax, by = gs[q][1] - ay; if (Math.abs(u - ax) > RE1 && Math.abs(u - gs[q][0]) > RE1 && (u - ax) * (u - gs[q][0]) > 0) continue; const t = clamp(((u - ax) * bx + (v - ay) * by) / (bx * bx + by * by || 1), 0, 1), dx = u - ax - bx * t, dy = v - ay - by * t; d2 = Math.min(d2, dx * dx + dy * dy); } g = Math.sqrt(d2); }
@@ -569,9 +569,9 @@ function* buildDataHoleG(d) {
     const pathGap = (u, v) => { let m = 1e9; for (const P of d.PATHS0 || d.PATHS) for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], bx = b[0] - a[0], by = b[1] - a[1], t = clamp(((u - a[0]) * bx + (v - a[1]) * by) / (bx * bx + by * by || 1), 0, 1); m = Math.min(m, Math.hypot(u - a[0] - bx * t, v - a[1] - by * t)); } return m; };
     const free = (u, v, r) => wAt(u, v) < -2.9 && pathGap(u, v) > r + 1 && !TREES.some(t => t.lob && Math.hypot(t.u - u, t.v - v) < 1.4) && !inPoly(u, v, fs) && !d.BUNK.some(P => inPoly(u, v, P));
     const MIX = [['white', .32], ['magenta', .26], ['pink', .24], ['coral', .1], ['blush', .08]], col = () => { let x = Rb(); for (const [c, w] of MIX) if ((x -= w) < 0) return c; return 'pink'; };
-    for (const [d0, d1] of [[8, 11.5], [13, 17], [19, 24]]) for (let u = -24 + Rb() * 2; u < 44; u += 2.4 + Rb() * 1.1) { if (BUILD_TSLICE && bsDue()) yield; const v = back(u) + d0 + Rb() * (d1 - d0), r = 1.5 + Rb() * .85; if (free(u, v, r)) BUSHES.push({ u, v, r, c: col() }); }
+    for (const [d0, d1] of [[8, 11.5], [13, 17], [19, 24]]) for (let u = -24 + Rb() * 2; u < 44; u += 2.4 + Rb() * 1.1) { if (bsDue()) yield; const v = back(u) + d0 + Rb() * (d1 - d0), r = 1.5 + Rb() * .85; if (free(u, v, r)) BUSHES.push({ u, v, r, c: col() }); }
     for (let k = 0; k < 6; k++) { const u = -26 + Rb() * 12, v = back(u) + 6 + Rb() * 7, r = 2.3 + Rb() * .7; if (free(u, v, r)) BUSHES.push({ u, v, r, c: 'crimson' }); }
-    for (const u0 of [-19, -7, 6, 19, 32]) { const u = u0 + (Rb() - .5) * 4; let v = back(u) + 15 + Rb() * 8; if (!free(u, v, 3) || TREES.some(t => Math.hypot(t.u - u, t.v - v) < 3.5)) v += 4; if (free(u, v, 3)) TREES.push({ u, v, r: (x => AUG12_DOGWOOD ? 1.4 + (x - 3.3) * .35 : x)(3.3 + Rb() * .9), h: (x => AUG12_DOGWOOD ? 2.9 + (x - 8) * .2 : x)(8 + Rb() * 2.5), pine: false, bloom: 'white', k: Rb() });  } }
+    for (const u0 of [-19, -7, 6, 19, 32]) { const u = u0 + (Rb() - .5) * 4; let v = back(u) + 15 + Rb() * 8; if (!free(u, v, 3) || TREES.some(t => Math.hypot(t.u - u, t.v - v) < 3.5)) v += 4; if (free(u, v, 3)) TREES.push({ u, v, r: (x => 1.4 + (x - 3.3) * .35)(3.3 + Rb() * .9), h: (x => 2.9 + (x - 8) * .2)(8 + Rb() * 2.5), pine: false, bloom: 'white', k: Rb() });  } }
   
 
 
@@ -583,7 +583,7 @@ function* buildDataHoleG(d) {
     let cap = N0 - 10; const add = (u, v, r, c) => { if (BUSHES.length < cap && free(u, v, r) && !BUSHES.some(b => Math.hypot(b.u - u, b.v - v) < (b.r + r) * .55)) { BUSHES.push({ u, v, r, c }); return true; } return false; };
     { const [cu, cv] = d.GREEN.c, far = [...d.GREEN.poly, ...d.BUNK.filter(P => P.some(([u, v]) => Math.hypot(u - cu, v - cv) < 45)).flat()]; 
       const reach = a => far.reduce((m, [u, v]) => { const du = u - cu, dv = v - cv, L = Math.hypot(du, dv), c = (du * Math.cos(a) + dv * Math.sin(a)) / (L || 1); return c > .96 ? Math.max(m, L) : m; }, 12);
-      for (const [d0, d1] of [[5, 8.5], [10, 14], [16, 21]]) for (let a = 66 * Math.PI / 180; a < 192 * Math.PI / 180; ) { if (BUILD_TSLICE && bsDue()) yield; const R = reach(a) + d0 + Rb() * (d1 - d0), r = 1.5 + Rb() * .8; add(cu + Math.cos(a) * R, cv + Math.sin(a) * R, r, col()); a += (2.7 + Rb() * 1.2) / R; } } 
+      for (const [d0, d1] of [[5, 8.5], [10, 14], [16, 21]]) for (let a = 66 * Math.PI / 180; a < 192 * Math.PI / 180; ) { if (bsDue()) yield; const R = reach(a) + d0 + Rb() * (d1 - d0), r = 1.5 + Rb() * .8; add(cu + Math.cos(a) * R, cv + Math.sin(a) * R, r, col()); a += (2.7 + Rb() * 1.2) / R; } } 
     cap = N0; 
     { const T = d.TEES.find(([used]) => used)[1], tu = T.reduce((a, p) => a + p[0], 0) / T.length, tv = T.reduce((a, p) => a + p[1], 0) / T.length;
       for (let k = 0, n = 0; k < 60 && n < 10; k++) { const a = Rb() * Math.PI * 2, R = 7 + Rb() * 7; if (add(tu + Math.cos(a) * R, tv + Math.sin(a) * R, 1.3 + Rb() * .6, n < 2 ? 'gold' : Rb() < .5 ? 'white' : 'pink')) n++; } } }
@@ -598,25 +598,25 @@ function* buildDataHoleG(d) {
     const free = (u, v, r) => wAt(u, v) < -2.9 && !inPoly(u, v, d.GREEN.poly) && !d.BUNK.some(P => inPoly(u, v, P)) && !d.FWY.some(P => inPoly(u, v, P)) && !d.TEES.some(([, P]) => inPoly(u, v, P)) && !TREES.some(t => Math.hypot(t.u - u, t.v - v) < r * .6 + .8) && PS.every(([[a, b], [x, y]]) => { const ex = x - a, ey = y - b, q = clamp(((u - a) * ex + (v - b) * ey) / (ex * ex + ey * ey || 1), 0, 1); return Math.hypot(u - a - ex * q, v - b - ey * q) > r + 1; });
     for (const b of lone) { if (UNPACK && unpDue()) yield; const a0 = Rc() * 6.28; let n = 0; for (let k = 0; k < 6 && n < 2; k++) { const r = b.r * (.72 + Rc() * .3), a = a0 + n * (2 + Rc() * .9) + k * .5, dd = (b.r + r) * (.62 + Rc() * .16), u = b.u + Math.cos(a) * dd, v = b.v + Math.sin(a) * dd; 
         if (free(u, v, r)) { BUSHES.push({ u, v, r, c: b.c, ...(b.nl ? { nl: true } : {}) }); n++; } } } }
-  if (AUG12_FLOWERS && d.FLOW12 && !FMH) for (const [u, v, r, c] of d.FLOW12) BUSHES.push({ u, v, r, c: COLS[c] }); 
-  if (AUG13_FLOWERS && d.FLOW13 && !FMH) for (const [u, v, r, c] of d.FLOW13) BUSHES.push({ u, v, r, c: COLS[c] }); if (UNPACK && unpDue()) yield; if (d.course === 'augusta' && !FMH && !(AUG_AZ_ISLANDS.skip || []).includes(AN)) { const K = AUG_AZ_ISLANDS, Ra = rng(6060 + AN), az = BUSHES.filter(b => !b.nl && b.c !== 'leaf' && b.c !== 'gold'), PS = []; for (const L of d.PATHS0 || d.PATHS || []) for (let k = 1; k < L.length; k++) PS.push([L[k - 1], L[k]]);  const segD = (u, v, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], q = clamp(((u - a[0]) * ex + (v - a[1]) * ey) / (ex * ex + ey * ey || 1), 0, 1); return Math.hypot(u - a[0] - ex * q, v - a[1] - ey * q); }, edgeD = (P, u, v) => { let m = 1e9; for (let i = 0; i < P.length; i++) m = Math.min(m, segD(u, v, P[i], P[(i + 1) % P.length])); return m; }; const MIXI = ['magenta', 'pink', 'coral', 'white', 'magenta', 'crimson', 'pink', 'purple'], free = (u, v, r) => wAt(u, v) < -2.9 && !TREES.some(t => Math.hypot(t.u - u, t.v - v) < (t.lob || t.bk ? .9 : t.r * .55) + r * .5) && PS.every(([a, b]) => segD(u, v, a, b) > r + 1) && !BUSHES.some(b => Math.hypot(b.u - u, b.v - v) < (b.r + r) * K.gap) && !d.TEES.some(([, P]) => inPoly(u, v, P)) && !d.FWY.some(P => inPoly(u, v, P)) && !d.BUNK.some(P => inPoly(u, v, P)) && !inPoly(u, v, d.GREEN.poly); let added = 0; for (const P of d.PINE) { const inB = az.filter(b => inPoly(b.u, b.v, P)); if (inB.length < 3) continue; const [u0, u1, v0, v1] = box(P); let ar = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; ar += p[0] * q[1] - q[0] * p[1]; } const NR = Math.abs(ar / 2) <= K.isle ? K.nearIsle : K.near; if (!NR) continue; for (let v = v0 + 1, row = 0; v < v1 && added < K.cap; v += K.step, row++) for (let u = u0 + 1 + (row % 2) * K.step / 2; u < u1 && added < K.cap; u += K.step) { const ju = u + (Ra() - .5) * .9, jv = v + (Ra() - .5) * .9, r = K.r0 + Ra() * (K.r1 - K.r0); if (!inPoly(ju, jv, P) || edgeD(P, ju, jv) < K.rim) continue; let nb = null, nd = 1e9; for (const b of inB) { const e = Math.hypot(b.u - ju, b.v - jv); if (e < nd) { nd = e; nb = b; } } if (nd > NR || !free(ju, jv, r)) continue; BUSHES.push({ u: ju, v: jv, r, c: Ra() < .5 ? nb.c : MIXI[Math.floor(Ra() * MIXI.length)], nl: true, az: true }); added++; } } } 
+  if (d.FLOW12 && !FMH) for (const [u, v, r, c] of d.FLOW12) BUSHES.push({ u, v, r, c: COLS[c] }); 
+  if (d.FLOW13 && !FMH) for (const [u, v, r, c] of d.FLOW13) BUSHES.push({ u, v, r, c: COLS[c] }); if (UNPACK && unpDue()) yield; if (d.course === 'augusta' && !FMH && !(AUG_AZ_ISLANDS.skip || []).includes(AN)) { const K = AUG_AZ_ISLANDS, Ra = rng(6060 + AN), az = BUSHES.filter(b => !b.nl && b.c !== 'leaf' && b.c !== 'gold'), PS = []; for (const L of d.PATHS0 || d.PATHS || []) for (let k = 1; k < L.length; k++) PS.push([L[k - 1], L[k]]);  const segD = (u, v, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], q = clamp(((u - a[0]) * ex + (v - a[1]) * ey) / (ex * ex + ey * ey || 1), 0, 1); return Math.hypot(u - a[0] - ex * q, v - a[1] - ey * q); }, edgeD = (P, u, v) => { let m = 1e9; for (let i = 0; i < P.length; i++) m = Math.min(m, segD(u, v, P[i], P[(i + 1) % P.length])); return m; }; const MIXI = ['magenta', 'pink', 'coral', 'white', 'magenta', 'crimson', 'pink', 'purple'], free = (u, v, r) => wAt(u, v) < -2.9 && !TREES.some(t => Math.hypot(t.u - u, t.v - v) < (t.lob || t.bk ? .9 : t.r * .55) + r * .5) && PS.every(([a, b]) => segD(u, v, a, b) > r + 1) && !BUSHES.some(b => Math.hypot(b.u - u, b.v - v) < (b.r + r) * K.gap) && !d.TEES.some(([, P]) => inPoly(u, v, P)) && !d.FWY.some(P => inPoly(u, v, P)) && !d.BUNK.some(P => inPoly(u, v, P)) && !inPoly(u, v, d.GREEN.poly); let added = 0; for (const P of d.PINE) { const inB = az.filter(b => inPoly(b.u, b.v, P)); if (inB.length < 3) continue; const [u0, u1, v0, v1] = box(P); let ar = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; ar += p[0] * q[1] - q[0] * p[1]; } const NR = Math.abs(ar / 2) <= K.isle ? K.nearIsle : K.near; if (!NR) continue; for (let v = v0 + 1, row = 0; v < v1 && added < K.cap; v += K.step, row++) for (let u = u0 + 1 + (row % 2) * K.step / 2; u < u1 && added < K.cap; u += K.step) { const ju = u + (Ra() - .5) * .9, jv = v + (Ra() - .5) * .9, r = K.r0 + Ra() * (K.r1 - K.r0); if (!inPoly(ju, jv, P) || edgeD(P, ju, jv) < K.rim) continue; let nb = null, nd = 1e9; for (const b of inB) { const e = Math.hypot(b.u - ju, b.v - jv); if (e < nd) { nd = e; nb = b; } } if (nd > NR || !free(ju, jv, r)) continue; BUSHES.push({ u: ju, v: jv, r, c: Ra() < .5 ? nb.c : MIXI[Math.floor(Ra() * MIXI.length)], nl: true, az: true }); added++; } } } 
   
   if (UNPACK && unpDue()) yield; const c1 = d.CL[1], L1 = Math.hypot(c1[0], c1[1]) || 1, f0 = { u: c1[0] / L1, v: c1[1] / L1 };
-  if (d.bluff) yield; const bluff = d.bluff ? (HAZ_EDGE ? hzEdgeBluff(d.bluff, hAt, H) : mkBluff(d.bluff, hAt, H)) : null; if (bluff) yield; 
+  if (d.bluff) yield; const bluff = d.bluff ? (hzEdgeBluff(d.bluff, hAt, H)) : null; if (bluff) yield; 
   if (UNPACK && unpDue()) yield; const GFD = FGC ? cdFineDec(FGC.gf) : null; if (UNPACK && unpDue()) yield;
   return { ...d, H, GREEN, FRINGE, relief, RW, GFD, GFC: FGC ? FGC.c : null,  ring11: resample(grow(gs, 1.1), 200), TREES, BUSHES, hAt, wAt, dig, rav: hAt0,  haz,  MAP: M, MESH: { NU, NV, TU, TV }, f0,
     bluff, water, ob: d.OB.map(pb), fwy: d.FWY.map(pb), own: d.FWO.map(i => pb(d.FWY[i])), tees: d.TEES.map(([used, P]) => ({ used, ...pb(P) })), og: d.OG.map(pb), pine: d.PINE.map(pb), ...(FESCUE && d.FESCUE && d.FESCUE.length ? { fescue: d.FESCUE.map(pb) } : {}) }; 
 }
 
 
-const LAB_SAW_WCOL = true; 
-const LAB_SAW_BULKHEAD = true; 
-const LAB_SAW_ISLET = true; 
-const LAB_SAW_OAK = true; 
-const LAB_SAW_PALM = true; 
-const LAB_SAW_TURF = true; 
+
+
+
+
+
+
 function labSawDrop(hgt, NU, NV, du, dv) { 
-  const L = AUGD.LAB, B = L.bulkhead, I = LAB_SAW_ISLET ? L.islet : null, W1 = NU + 1, n = W1 * (NV + 1), near = new Set(), wet = new Uint8Array(n);
+  const L = AUGD.LAB, B = L.bulkhead, I = L.islet, W1 = NU + 1, n = W1 * (NV + 1), near = new Set(), wet = new Uint8Array(n);
   for (const P of B.lines) for (let k = 1; k < P.length; k++) { const a = P[k - 1], b = P[k], m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .5));
     for (let q = 0; q <= m; q++) { const i0 = Math.round((a[0] + (b[0] - a[0]) * q / m - MAP.U0) / du), j0 = Math.round((a[1] + (b[1] - a[1]) * q / m - MAP.V0) / dv); for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) { const i = i0 + di, j = j0 + dj; if (i >= 0 && i <= NU && j >= 0 && j <= NV) near.add(j * W1 + i); } } }
   for (const k of near) { const u = MAP.U0 + (k % W1) * du, v = MAP.V0 + ((k / W1) | 0) * dv; wet[k] = AUGD.water.some(q => inPB(u, v, q)) && !(I && I.poly && inPoly(u, v, I.poly)) ? 1 : 2; }
@@ -625,8 +625,8 @@ function labSawDrop(hgt, NU, NV, du, dv) {
     if (w) hgt[k] = Math.min(hgt[k], B.wl); } }
 function labSawTrees(d, TREES) { 
   const L = d.LAB || {}, at = P => (Array.isArray(P) ? P : []).map(([u, v]) => TREES.find(t => Math.abs(t.u - u) < .06 && Math.abs(t.v - v) < .06)).filter(Boolean);
-  if (LAB_SAW_OAK) for (const t of at(L.oaks)) Object.assign(t, { labOak: true, oak: false, lob: false, bk: false, pine: false, slim: false, bloom: undefined });
-  if (LAB_SAW_PALM) for (const t of at(L.palms)) Object.assign(t, { labPalm: true, oak: false, lob: false, bk: false, pine: false, slim: false, bloom: undefined, hp: false, osp: false }); }
+  for (const t of at(L.oaks)) Object.assign(t, { labOak: true, oak: false, lob: false, bk: false, pine: false, slim: false, bloom: undefined });
+  for (const t of at(L.palms)) Object.assign(t, { labPalm: true, oak: false, lob: false, bk: false, pine: false, slim: false, bloom: undefined, hp: false, osp: false }); }
 function labSawOak(t, ti, tw, trunks, crowns) { 
   const R = rng(Math.round(t.u * 31 + t.v * 7) + 901), up = new THREE.Vector3(0, 1, 0), cols = ['#3b6f2c', '#447b31', '#356528', '#4d8636', '#40752e'], bark = '#5f4d3d'; t.blobs = [];
   const H = t.h, r = t.r, hb = H * .34, n = 6, a0 = R() * 6.28;
@@ -656,7 +656,7 @@ function labSawPalm(t, ti, tw, trunks, crowns) {
     clump(top.clone().add(d1.clone().multiplyScalar(.62)), r * .26, .32); clump(p1.clone().add(dd.clone().multiplyScalar(.45)), r * .22, .3); }
   t.rh = r * 1.05 + .3; }
 function* labSawSceneryG() { 
-  const B = LAB_SAW_BULKHEAD ? AUGD.LAB.bulkhead : null, I = LAB_SAW_ISLET ? AUGD.LAB.islet : null;
+  const B = AUGD.LAB.bulkhead, I = AUGD.LAB.islet;
   if (B && B.lines && B.lines.length) {
     const cu_ = (MAP.U1 - MAP.U0) / AUGD.MESH.NU, cv_ = (MAP.V1 - MAP.V0) / AUGD.MESH.NV, REACH = 2 * Math.hypot(cu_, cv_) + .35, OUT = B.out || 0, BOT = B.wl - .2; 
     let tile = null; (HS.group || HS).traverse(o => { if (!tile && o.userData && o.userData.courseTile) tile = o; });
@@ -677,7 +677,7 @@ function* labSawSceneryG() {
         for (const o of SKIRT) { const u = wu + n[0] * o, v = wv + n[1] * o; sp.push(u, B.wl - .1, -v); su.push(arc / 2.2, o / SKIRT[SKIRT.length - 1]); } }
       for (let i = 0; i + 1 < N; i++) { for (let k = 0; k + 1 < NO; k++) { const a = c0 + i * NO + k, b = a + NO; ci.push(a, b, a + 1, a + 1, b, b + 1); } const a = f0 + i * 2, b = a + 2; fi.push(a, b, a + 1, a + 1, b, b + 1);
         for (let k = 0; k + 1 < SKIRT.length; k++) { const a2 = s0 + i * SKIRT.length + k, b2 = a2 + SKIRT.length; si.push(a2, b2, a2 + 1, a2 + 1, b2, b2 + 1); } }
-      if (BUILD_CHUNK2) yield; }
+      yield; }
     const mk = (P, U, X) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(X); g.computeVertexNormals(); g.computeBoundingSphere(); return g; };
     if (tile && cp.length) { const g = mk(cp, cu, ci), nr = g.attributes.normal; for (let k = 0; k < nr.count; k++) nr.setXYZ(k, 0, 1, 0); const m = new THREE.Mesh(g, tile.material); m.renderOrder = tile.renderOrder; HS.add(m); } 
     if (fp.length) { 
@@ -690,7 +690,7 @@ function* labSawSceneryG() {
       const tex = new THREE.CanvasTexture(c); tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4;
       HS.add(new THREE.Mesh(mk(fp, fu, fi), toon(0xffffff, { map: tex, side: THREE.DoubleSide })));
       
-      const OSW = (OSLER_DEV && AUGD.course === 'osler') || !!(AUGD.LAB && AUGD.LAB.darkWater),  wc = ((LAB_SAW_WCOL && AUGD.LAB && AUGD.LAB.waterCol) || (OSW ? '#1d4566' : '#3fb2e0')), c2 = document.createElement('canvas'); c2.width = 256; c2.height = 64; const y2 = c2.getContext('2d');
+      const OSW = (OSLER_DEV && AUGD.course === 'osler') || !!(AUGD.LAB && AUGD.LAB.darkWater),  wc = ((AUGD.LAB && AUGD.LAB.waterCol) || (OSW ? '#1d4566' : '#3fb2e0')), c2 = document.createElement('canvas'); c2.width = 256; c2.height = 64; const y2 = c2.getContext('2d');
       y2.fillStyle = wc; y2.fillRect(0, 0, 256, 64); y2.save(); y2.globalAlpha = .38; y2.scale(1, -.5); y2.drawImage(c, 0, -128, 256, 128); y2.restore();
       const fade = y2.createLinearGradient(0, 0, 0, 64); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(.25, 'rgba(0,0,0,0)'); fade.addColorStop(.6, wc); y2.globalCompositeOperation = 'source-atop'; y2.fillStyle = fade; y2.fillRect(0, 0, 256, 64);
       y2.globalCompositeOperation = 'destination-in'; const a2 = y2.createLinearGradient(0, 0, 0, 64); a2.addColorStop(0, 'rgba(0,0,0,1)'); a2.addColorStop(.78, 'rgba(0,0,0,1)'); a2.addColorStop(1, 'rgba(0,0,0,0)'); y2.fillStyle = a2; y2.fillRect(0, 0, 256, 64);
@@ -880,28 +880,28 @@ function outlineGap(u, v, e) { if (inPoly(u, v, e.sm)) return 0; let d2 = 1e18; 
 
 
 const PIN_SLOPE_MAX = .065; 
-const PIN_NEAR = true; 
-const AUG_SUNDAY_PINS = true, HUNT_PIN_ROT = true; 
-const OSL_PIN_ROT = true; 
+
+
+
 const PIN_ROT_MORE = ['riviera', 'pinevalley', 'countydown']; 
-const pinRot = cid => (cid === 'hunt' && HUNT_PIN_ROT) || (cid === 'osler' && OSL_PIN_ROT) || PIN_ROT_MORE.includes(cid);
- const pinRoll = cid => cid === 'hunt' || (cid === 'osler' && OSL_PIN_ROT) || PIN_ROT_MORE.includes(cid); 
+const pinRot = cid => (cid === 'hunt' && true) || (cid === 'osler' && true) || PIN_ROT_MORE.includes(cid);
+ const pinRoll = cid => cid === 'hunt' || (cid === 'osler' && true) || PIN_ROT_MORE.includes(cid); 
 __SP.SUNDAY_PINS = () => ({ 1: [18, 1, 5, 9.8], 2: [28, 1, 4, -31.5], 3: [11, -1, 6, 16], 4: [18, 1, 14, -3.7], 5: [28, 1, 8, -28.5], 6: [19, 1, 5, .5], 7: [5, 1, 6, AUG7_LONG ? 2.17 : 1], 8: [10, 1, 5, -22.5], 9: [12, -1, 6, -23], 10: [26, -1, 6, -10.5], 11: [36, -1, 8, 8.5], 12: [22, 1, 5, -4.2], 13: [18, 1, 6, -33.3], 14: [30, 1, 6, -10], 15: [17, 1, 8, .2], 16: [30, -1, 5, 1.2], 17: [19, -1, 15, -2.5], 18: [9, -1, 5, 20.2] });
 const HOME_FLY_A = { from: .45 }; 
-function homeE(k) { const e = k * k * (3 - 2 * k) * .25 + k * .75; return HOME_FLY_A ? HOME_FLY_A.from + (1 - HOME_FLY_A.from) * e : e; } 
-const BOOT_ALL_MID = true; 
-const KEEP_HOME1 = true; 
+function homeE(k) { const e = k * k * (3 - 2 * k) * .25 + k * .75; return HOME_FLY_A.from + (1 - HOME_FLY_A.from) * e; } 
+
+
 __SP.PINS = () => ((() => {
   const THIRDS = ['front', 'middle', 'back'], M = 3; 
   let seed = null, locked = false, fresh = true; const late = { on: false }; let oseed = null, ofresh = true;  const xs = {}, xfresh = {}; 
   const nav = (() => { try { return performance.getEntriesByType('navigation')[0].type; } catch (e) { return ''; } })();
-  try { const t = JSON.parse(sessionStorage.getItem('tp_pins') || 'null'); if (nav === 'reload' && t && Number.isFinite(t.seed)) { seed = t.seed | 0; locked = !!t.locked; if (OSL_PIN_ROT && Number.isFinite(t.os)) oseed = t.os | 0; for (const c of PIN_ROT_MORE) if (t.xs && Number.isFinite(t.xs[c])) xs[c] = t.xs[c] | 0; } } catch (e) {} 
-  const save = () => { try { sessionStorage.setItem('tp_pins', JSON.stringify(Object.assign(OSL_PIN_ROT && oseed != null ? { seed, locked, os: oseed } : { seed, locked }, { xs }))); } catch (e) {} };
+  try { const t = JSON.parse(sessionStorage.getItem('tp_pins') || 'null'); if (nav === 'reload' && t && Number.isFinite(t.seed)) { seed = t.seed | 0; locked = !!t.locked; if (Number.isFinite(t.os)) oseed = t.os | 0; for (const c of PIN_ROT_MORE) if (t.xs && Number.isFinite(t.xs[c])) xs[c] = t.xs[c] | 0; } } catch (e) {} 
+  const save = () => { try { sessionStorage.setItem('tp_pins', JSON.stringify(Object.assign(oseed != null ? { seed, locked, os: oseed } : { seed, locked }, { xs }))); } catch (e) {} };
   const roll = () => { seed = (Math.random() * 2147483647) | 0; save(); };
   if (seed == null) roll();
   const oroll = () => { oseed = (Math.random() * 2147483647) | 0; save(); }; 
   const xroll = c => { xs[c] = (Math.random() * 2147483647) | 0; save(); return xs[c]; }, xsd = c => xs[c] == null ? xroll(c) : xs[c]; 
-  const sd = () => { if (PIN_ROT_MORE.includes(CID)) return xsd(CID); if (OSL_PIN_ROT && CID === 'osler') { if (oseed == null) oroll(); return oseed; } return seed; }; 
+  const sd = () => { if (PIN_ROT_MORE.includes(CID)) return xsd(CID); if (CID === 'osler') { if (oseed == null) oroll(); return oseed; } return seed; }; 
   const dot = (p, f) => p[0] * f[0] + p[1] * f[1];
   const span = (P, f) => { let a = 1e9, b = -1e9; for (const p of P) { const t = dot(p, f); a = Math.min(a, t); b = Math.max(b, t); } return [a, b]; }; 
   const edgeD = (P, u, v) => { let d2 = 1e18; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ax = P[j][0], ay = P[j][1], bx = P[i][0] - ax, by = P[i][1] - ay, t = clamp(((u - ax) * bx + (v - ay) * by) / (bx * bx + by * by || 1), 0, 1), dx = u - ax - bx * t, dy = v - ay - by * t; d2 = Math.min(d2, dx * dx + dy * dy); } return inPoly(u, v, P) ? Math.sqrt(d2) : -Math.sqrt(d2); }; 
@@ -932,7 +932,7 @@ __SP.PINS = () => ((() => {
     try { for (const c of C) c.s = Math.round(slopeAt(c.u, c.v) * 1e4); } catch (e) { late.on = true; for (const c of C) c.s = 0; } 
     if (PIN_SLOPE_MAX && !late.on) { const cap = PIN_SLOPE_MAX * 1e4; let ok = C.filter(c => c.s <= cap); 
       if (!ok.length) { for (let j = 0; j < 600 && ok.length < 8; j++) { const t = lo + R() * (hi - lo), s = s0 + R() * (s1 - s0), u = f[0] * t + r[0] * s, v = f[1] * t + r[1] * s; if (edgeD(P, u, v) < 2 || !clear(u, v)) continue; const q = { u, v, s: Math.round(slopeAt(u, v) * 1e4) }; if (q.s <= cap) ok.push(q); } } 
-      if (PIN_NEAR && !ok.length) { const dir = k === 2 ? -1 : 1, st = (b - a) / 10; let near = dir > 0 ? hi : lo; 
+      if (!ok.length) { const dir = k === 2 ? -1 : 1, st = (b - a) / 10; let near = dir > 0 ? hi : lo; 
         for (let g = 0; g < 7 && !ok.length; g++, near += dir * st) for (let j = 0; j < 160 && ok.length < 8; j++) { const t = near + dir * R() * st, s = s0 + R() * (s1 - s0), u = f[0] * t + r[0] * s, v = f[1] * t + r[1] * s; if (edgeD(P, u, v) < 2 || !clear(u, v)) continue; const q = { u, v, s: Math.round(slopeAt(u, v) * 1e4) }; C.push(q); if (q.s <= cap) ok.push(q); } }
       if (ok.length) C = ok; else { C.sort((p, q) => p.s - q.s); C = C.slice(0, 1); } } 
     if (PIN_ROUND && PIN_ROUND.max && !late.on) { const K = PIN_ROUND, cap = K.max * 1e4; for (const c of C) c.n = slopeRound(P, c.u, c.v); const C0 = Math.max(cap + 1, C.reduce((m, c) => Math.min(m, c.n), 1e9)); let ok = C.filter(c => c.n <= cap);
@@ -946,17 +946,17 @@ __SP.PINS = () => ((() => {
     const du = c[0] - pu, dv = c[1] - pv, L = Math.hypot(du, dv) || 1; return [du / L, dv / L]; }
   function pick() { 
     const old = AUGD ? { u: AUGD.PIN[0], v: AUGD.PIN[1] } : H1_TRUE ? { u: GREEN.c[0] + .4, v: GREEN.c[1] + .6 } : { u: 0.6, v: 297.2 }, E = GREEN.sm ? GREEN : { sm: elPts(GREEN, 96), c: GREEN.c };
-    if (CID === 'augusta' && AUG_SUNDAY_PINS && SUNDAY_PINS[HOLE.n]) return sunday(HOLE.n, E);
+    if (CID === 'augusta' && SUNDAY_PINS[HOLE.n]) return sunday(HOLE.n, E);
     const f = lineIn();
     if (pinRot(CID)) { const p = rot(HOLE.n, E, f); if (p) return Object.assign(p, { seed: sd() }); } 
     return Object.assign(old, { third: third(E.sm, f, old.u, old.v) }); }
   const keep = { on: false }; 
-  function newHole() { if (keep.on) return; if (PIN_ROT_MORE.includes(CID)) { if (!xfresh[CID]) { xfresh[CID] = 1; return; } if (HOLE_N === NINE.first(CID) && !locked) xroll(CID); return; }  if (OSL_PIN_ROT && CID === 'osler') { if (ofresh) { ofresh = false; return; } if (HOLE_N === NINE.first('osler') && !locked) oroll(); return; }  if (CID !== 'hunt') return; if (fresh) { fresh = false; return; } if (HOLE_N === 1 && !locked) roll(); } 
-  return { pick, newHole, late, keep, nineSeed(c, v) {  const o = OSL_PIN_ROT && c === 'osler', x = PIN_ROT_MORE.includes(c); if (v === undefined) return o ? oseed : x ? xs[c] : null; if (o) oseed = v; else if (x) { if (v == null) delete xs[c]; else xs[c] = v; } else return; save(); }, seed(n, cid) { if (n === undefined && PIN_ROT_MORE.includes(cid)) return xsd(cid); if (n !== undefined) for (const c of PIN_ROT_MORE) xs[c] = n === null ? (Math.random() * 2147483647) | 0 : n | 0;  if (n === undefined) return OSL_PIN_ROT && cid === 'osler' ? (oseed == null ? (oroll(), oseed) : oseed) : seed; if (n === null) { locked = false; roll(); if (OSL_PIN_ROT) oroll(); } else { seed = n | 0; if (OSL_PIN_ROT) oseed = n | 0; locked = true; save(); } try { if (n === null) { HOLESYS.replay('hunt'); if (OSL_PIN_ROT) HOLESYS.replay('osler'); for (const c of PIN_ROT_MORE) HOLESYS.replay(c); } else { HOLESYS.forget('hunt'); if (OSL_PIN_ROT) HOLESYS.forget('osler'); for (const c of PIN_ROT_MORE) HOLESYS.forget(c); } } catch (e) {} return seed; } }; })()); 
+  function newHole() { if (keep.on) return; if (PIN_ROT_MORE.includes(CID)) { if (!xfresh[CID]) { xfresh[CID] = 1; return; } if (HOLE_N === NINE.first(CID) && !locked) xroll(CID); return; }  if (CID === 'osler') { if (ofresh) { ofresh = false; return; } if (HOLE_N === NINE.first('osler') && !locked) oroll(); return; }  if (CID !== 'hunt') return; if (fresh) { fresh = false; return; } if (HOLE_N === 1 && !locked) roll(); } 
+  return { pick, newHole, late, keep, nineSeed(c, v) {  const o = c === 'osler', x = PIN_ROT_MORE.includes(c); if (v === undefined) return o ? oseed : x ? xs[c] : null; if (o) oseed = v; else if (x) { if (v == null) delete xs[c]; else xs[c] = v; } else return; save(); }, seed(n, cid) { if (n === undefined && PIN_ROT_MORE.includes(cid)) return xsd(cid); if (n !== undefined) for (const c of PIN_ROT_MORE) xs[c] = n === null ? (Math.random() * 2147483647) | 0 : n | 0;  if (n === undefined) return cid === 'osler' ? (oseed == null ? (oroll(), oseed) : oseed) : seed; if (n === null) { locked = false; roll(); oroll(); } else { seed = n | 0; oseed = n | 0; locked = true; save(); } try { if (n === null) { HOLESYS.replay('hunt'); HOLESYS.replay('osler'); for (const c of PIN_ROT_MORE) HOLESYS.replay(c); } else { HOLESYS.forget('hunt'); HOLESYS.forget('osler'); for (const c of PIN_ROT_MORE) HOLESYS.forget(c); } } catch (e) {} return seed; } }; })()); 
 __SP.$fe26d00e = () => { window.PINS = PINS;
 };
 const H1_TRUE = true; 
-const H1_FWD_TEE = true, H1_FT = [[-4.4, 16.7], [-9.6, 48.3], [-1.7, 49.6], [3.5, 17.9]]; 
+const H1_FT = [[-4.4, 16.7], [-9.6, 48.3], [-1.7, 49.6], [3.5, 17.9]]; 
 let FWL, FWR, FW_V0, FW_V1, FW, GREEN, FRINGE, BUNKERS, PIN, PINE, BUSHES, BUSH_GRID, TUFTED, TREES; 
 function courseGeom() { 
   FWL = AUGD ? AUGD.FWL : H1_TRUE ? H1T.FWL : [[-20.7, 92.9], [-26.5, 95.7], [-33.5, 105.4], [-37.5, 117.0], [-41.4, 128.6], [-45.4, 140.2], [-48.3, 152.4], [-49.2, 165.7], [-50.0, 179.1], [-48.8, 193.7], [-48.7, 200.7], [-46.5, 208.9], [-44.3, 217.1], [-42.2, 225.3], [-37.9, 234.7], [-33.7, 244.2], [-30.5, 253.0], [-26.2, 262.4], [-18.7, 270.9], [-10.9, 279.0]];
@@ -1064,7 +1064,7 @@ function lieAug(u, v) { const A = AUGD;
   if (A.og.some(q => inPB(u, v, q))) return 'fringe';
   if (A.haz && A.haz(u, v) && !A.fwy.some(q => inPB(u, v, q))) return 'water'; 
   if (inBush(u, v)) return 'deep';
-  if (LAB_PV_ISLANDS && A.LAB && A.LAB.islands) { if (labIsleAt(A, u, v)) return 'deep'; if (A.LAB.islands.wasteLie && A.pine.some(q => inPB(u, v, q)) && !A.fwy.some(q => inPB(u, v, q))) return A.LAB.islands.wasteLie; } 
+  if (A.LAB && A.LAB.islands) { if (labIsleAt(A, u, v)) return 'deep'; if (A.LAB.islands.wasteLie && A.pine.some(q => inPB(u, v, q)) && !A.fwy.some(q => inPB(u, v, q))) return A.LAB.islands.wasteLie; } 
   if (A.fwy.some(q => inPB(u, v, q)) || (psOwnAt(A, u, v))) return 'fairway'; 
   if (A.rav && A.haz && h9Slope(A, u, v)) return 'rough'; 
   if (A.rav && A.haz && h9Lip(A, u, v)) return 'rough'; 
@@ -1080,7 +1080,7 @@ function lieAt(u, v) {
   if (BUNKERS.some(b => inEl(u, v, b))) return 'sand';
   if (inEl(u, v, FRINGE)) return 'fringe';
   if (Math.abs(u) <= 5 && v >= -7 && v <= 7) return 'tee';
-  if (H1_FWD_TEE && v > 16 && v < 50 && inPoly(u, v, H1_FT)) return 'tee'; 
+  if (v > 16 && v < 50 && inPoly(u, v, H1_FT)) return 'tee'; 
   if (TUFTED.some(t => Math.hypot(u - t[0], v - t[1]) < 2.6)) return 'rough';   
   if (inPoly(u, v, PRACTICE)) return 'fringe';
   if (inBush(u, v)) return 'deep';                  
@@ -1088,74 +1088,73 @@ function lieAt(u, v) {
   if (PINE.length && PINE.some(P => inPoly(u, v, P))) return 'pine';
   return isDeep(u, v) ? 'deep' : 'rough';
 }
-const TREE_UNSTICK = true; 
-const CADDIE_LINES = true; 
-const DROP_CAM = true; 
-const AIM_TREES = true; 
+
+
+
+
 const AIM_TREES_KEEP = 'ball'; 
 const MAX_TRIPLE = true; 
 
-const SAND_CUT = true; 
-const CADDIE_CARRY = true; 
-const CADDIE_WIND = true; 
-const CADDIE_PITCH_ROLL = true; 
-const CADDIE_PITCH_SLOPE = true; 
-const PITCH_FIT2 = true; 
-__SP.PF2 = () => ({ search: PITCH_FIT2, vscale: PITCH_FIT2, reach: PITCH_FIT2, lie: PITCH_FIT2, club: PITCH_FIT2, N: 6, TOL: 1.5, RF: 2, CM: 3 }); 
+
+
+
+
+
+
+__SP.PF2 = () => ({ search: true, vscale: true, reach: true, lie: true, club: true, N: 6, TOL: 1.5, RF: 2, CM: 3 }); 
 __SP.PF2_OFF = () => ({ ...PF2, search: false, vscale: false, reach: false, lie: false, club: false });
 __SP.PF2X = () => (PF2); 
-const CHIP_FIT = true; 
-const PINE_ROUGH = true; 
-__SP.CF = () => ({ on: CHIP_FIT, J: .012, JL: .02, lo: .55, hi: 1.2, N1: 5, N2: 3, SK: 5, PEN: { green: 0, fringe: 1.5, fairway: 2.5, rough: 3, pine: PINE_ROUGH ? 3 : 4, deep: 4, fescue: 4, sand: 5, trees: 6 }, BAD: 25, CL: 5, M: .3, CM: 1 }); 
-const TREE_FIT = true; 
-__SP.TF = () => ({ on: TREE_FIT, LAT: 3, NEAR: 20, OFF: [0, 8, -8, 16, -16, 26, -26, 40, -40, 60, -60, 90, -90], K: [1, .7], TRY: 26, KEEP: 3, PEN: { green: 0, fringe: 0, fairway: 0, rough: 6, sand: 12, pine: PINE_ROUGH ? 6 : 14, deep: 14, fescue: 16, trees: 30 } }); 
-const CADDIE_WIND_SHOWN = true; 
-const CADDIE_ELEV = true; 
-const AIM_GO = true; 
-const AIM_SAFE = true; 
-const AUTO_PUNCH = true; 
-const CLUB_WIND = true; 
-const PUNCH_CLUB = true; 
-const CADDIE_SHORT_WARN = true; 
-const AIM_ROLLFIT = true; 
-const SAND_SPIN = true, SAND_SPIN_K = 1.4, SAND_DOWNHILL = .65; 
-const TREE_IDX = true; 
+
+
+__SP.CF = () => ({ on: true, J: .012, JL: .02, lo: .55, hi: 1.2, N1: 5, N2: 3, SK: 5, PEN: { green: 0, fringe: 1.5, fairway: 2.5, rough: 3, pine: 3, deep: 4, fescue: 4, sand: 5, trees: 6 }, BAD: 25, CL: 5, M: .3, CM: 1 }); 
+
+__SP.TF = () => ({ on: true, LAT: 3, NEAR: 20, OFF: [0, 8, -8, 16, -16, 26, -26, 40, -40, 60, -60, 90, -90], K: [1, .7], TRY: 26, KEEP: 3, PEN: { green: 0, fringe: 0, fairway: 0, rough: 6, sand: 12, pine: 6, deep: 14, fescue: 16, trees: 30 } }); 
+
+
+
+
+
+
+
+
+const SAND_SPIN_K = 1.4, SAND_DOWNHILL = .65; 
+
 function treeExt(t) { return t.ext ?? (t.ext = t.blobs ? Math.max(...t.blobs.map(([bx, by, bv, br]) => Math.hypot(bx, bv) + br * .97 + BALL_R)) : t.lob ? Math.max(t.r, Math.hypot(t.lx || 0, t.lv || 0) * t.h + .5) : t.r); } 
 function crownAt(t, u, v, y, m) { 
   const rel = y - (t.gy ?? (t.gy = groundHeight(t.u, t.v))); if (rel < -m) return false;
-  if (t.blobs) { if (TREE_IDX) { const B = t.blobs; for (let k = 0; k < B.length; k++) { const b = B[k], bx = b[0], by = b[1], bv = b[2], br = b[3], b4 = b[4], bvs = b4 === undefined ? 1 : b4; const dx = u - (t.u + bx), dz = v - (t.v + bv), dy = rel - by, hr = br * .97 + m, vr = br * bvs * (dy < 0 ? 1.08 : .97) + m; if ((dx * dx + dz * dz) / (hr * hr) + dy * dy / (vr * vr) < 1) return true; } return false; } 
-    for (const [bx, by, bv, br, bvs = 1] of t.blobs) { const dx = u - (t.u + bx), dz = v - (t.v + bv), dy = rel - by, hr = br * .97 + m, vr = br * bvs * (dy < 0 ? 1.08 : .97) + m; if ((dx * dx + dz * dz) / (hr * hr) + dy * dy / (vr * vr) < 1) return true; } return false; }
+  if (t.blobs) { { const B = t.blobs; for (let k = 0; k < B.length; k++) { const b = B[k], bx = b[0], by = b[1], bv = b[2], br = b[3], b4 = b[4], bvs = b4 === undefined ? 1 : b4; const dx = u - (t.u + bx), dz = v - (t.v + bv), dy = rel - by, hr = br * .97 + m, vr = br * bvs * (dy < 0 ? 1.08 : .97) + m; if ((dx * dx + dz * dz) / (hr * hr) + dy * dy / (vr * vr) < 1) return true; } return false; } 
+    }
   return Math.hypot(t.u - u, t.v - v) < t.r + m && rel < t.h + m; }
-const SPLASH_PCT = true; 
-const HUNT_PIN_ROLL = true; 
-const HUNT_PIN_AT_PLAY = true; 
-const DIAL_KEEP_X = true; 
+
+
+
+
 const CHIP_UP = { rise: 1.2, k: .1, aim: .015 };  
-const FULL_RUNOUT_ON = true; 
+
 const CHIP_UP2 = { bank: 1, a: [0, -.015, -.0075, .0075, .015, .025, .04], P: 3, M: .5, rel: [.03, .05], w: [2, 1], wp: 3, qz: .0025, scan: true };  
 const CHIP_DOWN = { rise: -1, gs: -.02, a: [0, -.0075, -.015, -.025, -.04], P: 3, M: .5, rel: [.03, .05], w: [2, 1], wp: 3, qz: .0025, scan: true };   
 const CADDIE_FLOP = { min: 8, max: 28, room: 6, bank: 1, rise: 1.2, M: 3, P: 3, rel: [.03, .05], w: [2, 1], wp: 3 }; 
-__SP.FULL_RUNOUT = () => (FULL_RUNOUT_ON && { min: 60, max: 115, bank: 1, rise: 1.2, drise: -1, gs: -.02, K: 2, M: .5 }); 
-const FULL_RUNOUT_ROUGH = true; 
+__SP.FULL_RUNOUT = () => ({ min: 60, max: 115, bank: 1, rise: 1.2, drise: -1, gs: -.02, K: 2, M: .5 }); 
+
 const UP_REACH = { rise: 1, tol: 1, M: .5, off: 2, club: 9 }; 
 const DOWN_RUN = { min: 120, near: 15, past: 2, rm: 8, drop: 1, clubs: 3, fits: 2, M: 2, ok: 4, top: 3, sp: [[.97, .2], [1.03, .2], [.94, .1], [1.06, .1]], wp: .4, rough: false, pen: [0, 2, 4, 8, 25, 40, 40, 60] }; 
 const FULL_STRICT = { win: .0033, tempoK: 1.2 };  
 const PUTT_TOUCH = { win: .017, tight: 2.75 }; 
-const TGT_TIP = true; 
+
 __SP.FRINGE_PUTT = () => ({ max: Infinity });  
-const SAND_NO_UPAIM = true; 
+
 const SG_KNEE = { pitch: .25, flop: .25, sand: .25 }; 
-const CUP_HOLE = true; 
-const PINK_TRUE = true; 
-function powWin() { if (G.mode === 'putt') return PUTT_TOUCH ? PUTT_TOUCH.win : .02; const tight = (MODES[G.mode] && MODES[G.mode].tight) || 1, fullSw = G.mode === 'full' || G.mode === 'power' || G.mode === 'punch'; return SG_POWER_WIN && SG_POWER_WIN[G.mode] ? SG_POWER_WIN[G.mode] : (PH_RULE ? (FULL_STRICT && fullSw ? FULL_STRICT.win : PH_RULE.win) : .009) * tight; } 
+
+
+function powWin() { if (G.mode === 'putt') return PUTT_TOUCH.win; const tight = (MODES[G.mode] && MODES[G.mode].tight) || 1, fullSw = G.mode === 'full' || G.mode === 'power' || G.mode === 'punch'; return SG_POWER_WIN[G.mode] ? SG_POWER_WIN[G.mode] : ((fullSw ? FULL_STRICT.win : PH_RULE.win)) * tight; } 
 const TGT_STYLE = 'cup'; 
-const TGT_LINE_TOP = true; 
+
 const TGT_BADGE = { out: 9, amin: 196, amax: 236, in: 23, tick: 3 }; 
 const SG_POWER_WIN = { pitch: .02, flop: .02, sand: .02 }; 
-const SWING_EASE2 = true; 
-const DRIVE_250 = true; 
+
+
 __SP.LIES = () => ({
-  tee: { name: 'Tee box', f: 1 }, fairway: { name: 'Fairway', f: 1 }, fringe: { name: 'Fringe', f: .95, r: .03 }, rough: { name: 'Rough', f: .86, r: .1 }, deep: { name: 'Deep rough', f: .74, r: .15 }, pine: PINE_ROUGH ? { name: 'Pine straw', f: .86, r: .1 } : { name: 'Pine straw', f: .8, r: .14 },
+  tee: { name: 'Tee box', f: 1 }, fairway: { name: 'Fairway', f: 1 }, fringe: { name: 'Fringe', f: .95, r: .03 }, rough: { name: 'Rough', f: .86, r: .1 }, deep: { name: 'Deep rough', f: .74, r: .15 }, pine: { name: 'Pine straw', f: .86, r: .1 },
   sand: { name: 'Bunker', f: .7, r: .18 }, green: { name: 'Green', f: 1 }, water: { name: 'Water', f: 0 }, trees: { name: 'Trees', f: .8 }, ob: { name: 'Out of bounds', f: .86 }
 });
 __SP.$fe16458f = () => { if (FESCUE) LIES.fescue = { name: 'Fescue', f: .6, r: .18 };
@@ -1165,7 +1164,7 @@ __SP.$dcf88e68 = () => { courseGeom();
 __SP.$b3748a81 = () => { holeUI();
 }; 
 __SP.CLUBS = () => ([
-  { id: 'Dr', name: 'Driver', full: DRIVE_250 ? 250 : 255, loft: 10.5, wood: 1 }, { id: '3w', name: '3 Wood', full: 230, loft: 15, wood: 1 },
+  { id: 'Dr', name: 'Driver', full: 250, loft: 10.5, wood: 1 }, { id: '3w', name: '3 Wood', full: 230, loft: 15, wood: 1 },
   { id: '5w', name: '5 Wood', full: 212, loft: 18, wood: 1 }, { id: '4h', name: '4 Hybrid', full: 198, loft: 22, wood: 1 },
   { id: '5i', name: '5 Iron', full: 185, loft: 26 }, { id: '6i', name: '6 Iron', full: 175, loft: 30 },
   { id: '7i', name: '7 Iron', full: 165, loft: 34 }, { id: '8i', name: '8 Iron', full: 155, loft: 38 },
@@ -1175,7 +1174,7 @@ __SP.CLUBS = () => ([
 const DRIVE_LV = [238, 246, 255];  
 const CARRY_K = 246 / 250;
 __SP.$ff4ef81a = () => { if (CARRY_K) for (const c of CLUBS) { c.full = Math.round(c.full * CARRY_K); if (c.min) c.min = Math.round(c.min * CARRY_K); }
-  if (DRIVE_LV) try { Object.defineProperty(CLUBS[0], 'full', { configurable: true, enumerable: true, get() { try { return DRIVE_LV[ME().pow] / att('pow'); } catch (e) { return DRIVE_LV[1]; } } }); } catch (e) { console.error(e); } 
+  try { Object.defineProperty(CLUBS[0], 'full', { configurable: true, enumerable: true, get() { try { return DRIVE_LV[ME().pow] / att('pow'); } catch (e) { return DRIVE_LV[1]; } } }); } catch (e) { console.error(e); } 
 }; 
 
 
@@ -1188,32 +1187,31 @@ const CUP = { R: .16, tf: .18 };
 
 
 
-const CUP_OFF = true; 
-const CHIP_EASIER = true; 
+
+
 const HOLE_OUT = { land: .8, landV: 3.6, stick: .3, stickV: 4, air: .15, airH: 1, airV: 2.5, roll: .25, rollV: 3.5 }; 
-const hoSw = () => !!HOLE_OUT && (G.mode === 'full' || G.mode === 'power' || G.mode === 'punch');
-__SP.CUP_SHOT = () => (CHIP_EASIER ? { tf: .3, core: .65, crawl: .6, land: .75, landV: 3.2 } : { tf: .4, core: .5, crawl: .45, land: .6, landV: 2.5 });
+const hoSw = () => (G.mode === 'full' || G.mode === 'power' || G.mode === 'punch');
+__SP.CUP_SHOT = () => ({ tf: .3, core: .65, crawl: .6, land: .75, landV: 3.2 });
 const POWER_COPY = 'DIALED IN';  
 const PH_RULE = { win: .006, pinYd: 5 }; 
 const HBUB_TAIL = -20; 
-const BUB_FIT = true;
- __SP.$f054a5ff = () => { if (BUB_FIT) document.getElementById('app').classList.add('bubFit');
+ __SP.$f054a5ff = () => { document.getElementById('app').classList.add('bubFit');
 };
-const TRACER_WET = true; 
-const PUTT_LINE_LBL = true; 
-const CONFETTI_SCALE = true; 
-const PUTT_LEN = true; 
+
+
+
+
 const PERFECT_MORE = { k: 1.2 }; 
 const HARDER = { pure: .85, tempo: .93, cup: .85, cupOff: .022 }; 
 const PUTT_LF = { near: 2, far: 10, hi: 1.25, lo: .6 }; 
-__SP.PUTT_HELP_K = () => (HARDER ? HARDER.cup : .95); 
-function puttLenF(d) { return PUTT_LEN ? PUTT_LF.hi + (PUTT_LF.lo - PUTT_LF.hi) * clamp((d - PUTT_LF.near) / (PUTT_LF.far - PUTT_LF.near), 0, 1) : 1; }
+__SP.PUTT_HELP_K = () => (HARDER.cup); 
+function puttLenF(d) { return PUTT_LF.hi + (PUTT_LF.lo - PUTT_LF.hi) * clamp((d - PUTT_LF.near) / (PUTT_LF.far - PUTT_LF.near), 0, 1); }
 function cupStep(u, v, vu, vv, st) { 
   const dc = Math.hypot(u - PIN.u, v - PIN.v), s = Math.hypot(vu, vv), soft = st.kind === 'putt', ca = soft ? att('cup', 'putt') * (st.lf ?? 1) * PUTT_HELP_K : 1, RR = CUP.R + (soft ? .04 * ca : 0);
-  if (dc < CUP.R + (soft ? .11 * ca : (HARDER ? HARDER.cupOff : .03)) && s < (soft ? .42 : .32)) return 'holed';                 
+  if (dc < CUP.R + (soft ? .11 * ca : (HARDER.cupOff)) && s < (soft ? .42 : .32)) return 'holed';                 
   if (dc >= RR) { st.inCup = false; return null; }
   if (st.inCup) return null; st.inCup = true;
-  const off = CUP_OFF && !soft, b = s > 1e-4 ? Math.abs((u - PIN.u) * vv - (v - PIN.v) * vu) / s : 0, L = 2 * Math.sqrt(Math.max(0, RR * RR - b * b)) + .06, vmax = L / (off ? CUP_SHOT.tf : CUP.tf);
+  const off = !soft, b = s > 1e-4 ? Math.abs((u - PIN.u) * vv - (v - PIN.v) * vu) / s : 0, L = 2 * Math.sqrt(Math.max(0, RR * RR - b * b)) + .06, vmax = L / (off ? CUP_SHOT.tf : CUP.tf);
   const edge = off && b > RR * CUP_SHOT.core && s > CUP_SHOT.crawl; 
   if (off && hoSw() && b < RR * HOLE_OUT.roll && s < HOLE_OUT.rollV) return 'holed'; 
   if (s <= vmax && !edge) return 'holed';
@@ -1234,15 +1232,10 @@ function cupDrop(t, u, v, sp = .5) {
 
 
 
-const ELEV_PLAYER = true;
-const ELEV_D_FIT = true;
 const ELEV_HUD = 'b';
-const ELEV_ALL = true;
-const ELEV_LIE_ROW = true;
 const LIE_ROW_B = true;     
-__SP.TRACER_ELEV = () => (CADDIE_CARRY ? 'target' : 'real');  
-const TRACER_TREE = true; 
-const WATER_ROLLIN = true; 
-const WATER_HOP = true; 
-const elevPlan = (m = G.mode) => ELEV_PLAYER && m !== 'chip' && m !== 'sand' && m !== 'putt';
-const SHORT_TBL = true; 
+__SP.TRACER_ELEV = () => ('target');  
+
+
+
+const elevPlan = (m = G.mode) => m !== 'chip' && m !== 'sand' && m !== 'putt';
