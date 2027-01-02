@@ -146,12 +146,12 @@
   "bytes_src": 2272989,
   "bytes": 719335
  },
- "season.b5559abe2e.js": {
+ "season.946d9833f3.js": {
   "src": "src/js/season.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 321083,
-  "bytes": 280398
+  "bytes_src": 319256,
+  "bytes": 278571
  },
  "three.42d6bea8eb.js": {
   "src": "src/js/three.js",

@@ -249,7 +249,6 @@ if (HOME_WIDE) document.documentElement.classList.add('hwide');
   --sun:#ffd23f;
   --pink:#ff4f9a;
   --grass:#4f9d39;
-  --grass-dk:#2c5e27;
   --mint:#5fe0b5;
   --sky:#bfe6ff;
   --night:#1f3320;
@@ -478,7 +477,6 @@ html.bcWait #boot .bct{visibility:hidden} /* CAP_FONT_WAIT */
 #boot.home .bt span:not(.gap){animation:letterHop 2.6s cubic-bezier(.35,0,.35,1) infinite;animation-delay:calc(var(--i) * .085s)}
 @keyframes letterHop{0%,34%,100%{transform:none}8%{transform:translateY(-15px) rotate(-5deg) scale(1.04,1.06)}16%{transform:translateY(0) scale(1.1,.86)}22%{transform:translateY(-3px) scale(.97,1.03)}28%{transform:none}}
 #boot.home .bt.hg span:not(.gap),#season .sea-hub .sea-ttl.hop.hg span:not(.gap),#season .sea-hub .sea-tour.hg,#season .sea-hub .sea-tour.hg::after{will-change:transform}@media (prefers-reduced-motion:reduce){#boot.home .bt.hg span:not(.gap),#season .sea-hub .sea-ttl.hop.hg span:not(.gap),#season .sea-hub .sea-tour.hg,#season .sea-hub .sea-tour.hg::after{will-change:auto}} /* HOP_GATE: the hop's letters and the TOUR badge keep the compositing layers they have while running when the gate holds them between hops (Chrome keeps them anyway; WebKit may drop one for an animation in its delay, and re-making it every loop would repaint) */
-@keyframes logoBounce{0%,100%{transform:rotate(-3deg) translateY(0) scale(1)}12%{transform:rotate(-3deg) translateY(2px) scale(1.04,.95)}38%{transform:rotate(-1deg) translateY(-14px) scale(.98,1.03)}62%{transform:rotate(-3deg) translateY(0) scale(1)}70%{transform:rotate(-3deg) translateY(1px) scale(1.03,.97)}}
 #boot .playBtn{position:relative;flex:none;margin-top:14px;width:min(calc(var(--boardW) + 30px),calc(100% - 32px));box-sizing:border-box;transform:translate(0,16px) rotate(-.6deg);opacity:0;pointer-events:none;font:34px/1 var(--font-display);letter-spacing:.06em;color:var(--ink);background:var(--sun);border:4px solid var(--ink);border-radius:20px 16px 22px 15px;padding:17px 46px 7px;box-shadow:4px 6px 0 var(--ink);text-shadow:none;transition:opacity .3s,transform .35s cubic-bezier(.3,1.6,.5,1);-webkit-tap-highlight-color:transparent;cursor:pointer}
 #boot.home .playBtn{opacity:1;pointer-events:auto;transform:translate(0,0) rotate(-.6deg)}
 #boot .playBtn:active{transform:translate(0,3px) rotate(-.6deg);box-shadow:2px 3px 0 var(--ink)}
@@ -793,7 +791,8 @@ html.coachNote #coach::after{content:"\2193";background:none;border:0;width:auto
 #pcBars{position:absolute;inset:0;pointer-events:none;z-index:3}
 #pcBars:before,#pcBars:after{content:"";position:absolute;left:0;right:0;height:8.5%;background:#121b10;transform:scaleY(0);transition:transform .4s cubic-bezier(.3,1,.4,1)}
 #pcBars:before{top:0;transform-origin:50% 0}#pcBars:after{bottom:0;transform-origin:50% 100%}
-#pcBars.on:before,#pcBars.on:after{transform:scaleY(1)}
+#pcBars.on:before,#pcBars.on:after{transform:scaleY(1);will-change:transform}
+#pcBars:not(.on){visibility:hidden;transition:visibility 0s calc(var(--pcOut,.5s) + .1s)} /* PCBARS_LAYER (hc_01): folded away they draw nothing, but Safari kept a full-screen layer for them all round (~11 MB on a 3x iPhone); hidden once the fold-out is over */
 #pcBars.hand:not(.on):before,#pcBars.hand:not(.on):after{transition-duration:var(--pcOut,.5s)} /* v1.27 PC_HANDOFF: out with the card's drop */
 #pcFade{position:absolute;inset:0;pointer-events:none;z-index:3;background:#d6f0ff;opacity:0;transition:opacity var(--pcFo,.2s) cubic-bezier(.45,0,.55,1)}#pcFade.on{opacity:1;transition-duration:var(--pcFi,.12s)} /* v1.27 PC_HANDOFF: the far hand-off's dip to sky (the home seam's colour and ease) */
 #pcBurst{position:absolute;left:0;top:0;width:260px;height:260px;margin:-130px 0 0 -130px;pointer-events:none;z-index:4;visibility:hidden;will-change:transform,scale,opacity}
@@ -915,7 +914,6 @@ html.coachNote #coach::after{content:"\2193";background:none;border:0;width:auto
 .tbar{position:relative;width:100%;height:10px;margin-top:3px;border-radius:999px;border:2px solid var(--ink);background:var(--paper-2);overflow:hidden}
 .tbar i{position:absolute;top:0;bottom:0;background:var(--mint)}
 .tbar u{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:var(--pink);border:1px solid var(--ink)}
-.tlab{display:flex;justify-content:space-between;width:100%;font-size:9px;opacity:.7;margin-top:1px}
 .st{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 6px;border:2px dashed rgba(29,42,26,.35);border-radius:var(--wob2)}
 .st small{font-size:9px;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
 .st b{font:13px/1 var(--font-display);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1645,7 +1643,7 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (window.__cdPub /* SIX: in every boot, like the others */ || /^#countydown(?:-hole-\d+)?$/.test(h || at)) { window.__cdBoot = true; if (!__late.countydown) document.write('<script src="' + __splitN.countydown + '" onerror="__splitFail()"><\/script>'); } })(); /* CD_ON: Course 6's data, only on its own link */
 (function () { /* LATER_KEPT (v4.21): opening past a course's first hole (a link, a refresh in a round): its later data from the copy kept for offline play, through the service worker (gm-holes: ltrSync) */ try { var m = /^#(?:(osler|ob-004b22b2|augusta|riviera|pinevalley|countydown)-)?hole-(\d+)$/.exec(location.hash), c = m && (!m[1] ? 'hunt' : m[1] === 'ob-004b22b2' ? 'osler' : m[1]), u = c && +m[2] !== 1 && window.__later && window.__later[c]; if (u && navigator.serviceWorker && navigator.serviceWorker.controller) document.write('<script src="' + u + '.js"><\/script>'); } catch (e) {} })();</script>
 <script>/* SPLIT_MORE: the game's top-level names are page globals shared by its files; what changes every deploy lives here */
-const BOOT = { on: true }, BUILD = 'v4.29';
+const BOOT = { on: true }, BUILD = 'v4.30';
 const __SP = {}; /* the module files' outlined code, run by game.js in source order */ try { window.__blS.push(['course data run', performance.now()]); } catch (e) {} /* BOOT_LINE */</script>
 <script src="%%hunt%%" onerror="__splitFail()"></script>
 <script src="%%crew%%" onerror="__splitFail()"></script>

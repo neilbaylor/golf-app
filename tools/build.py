@@ -21,6 +21,28 @@ def slim(name, data):
     assert r.returncode == 0 and r.stdout, name + ': ' + r.stderr.decode()[-400:]
     return r.stdout
 
+PAGE_SLIM = True # (hc_02) the built index.html without the comments of its inline scripts (tools/slim.js: checked to be the same program) and styles; src/index.html keeps them, the line numbers stay. False = served as it is in src
+def css_slim(t):
+    """a style sheet without its comments: strings and url()s are stepped over, line breaks stay"""
+    out = []; at = 0
+    for m in re.finditer(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'|url\([^)]*\)|/\*.*?\*/', t, re.S):
+        if not m[0].startswith('/*'): continue
+        a, z = t[m.start() - 1:m.start()], t[m.end():m.end() + 1]
+        assert not a or not z or a in ' \t\r\n{};,' or z in ' \t\r\n{};,', 'css_slim: a comment between two letters: ' + t[max(0, m.start() - 40):m.end() + 20]
+        out.append(t[at:m.start()]); out.append('\n' * m[0].count('\n')); at = m.end()
+    return ''.join(out) + t[at:]
+def page_slim(page):
+    if not PAGE_SLIM: return page
+    def one(m):
+        if m[1] == 'style': return m[0][:m.start(3) - m.start()] + css_slim(m[3]) + m[0][m.end(3) - m.start():]
+        if re.search(r'\b(?:src|type)\s*=', m[2]) or '/' + '*' not in m[3] and '/' + '/' not in m[3]: return m[0]
+        js = slim('index.html', m[3].encode('utf-8')).decode('utf-8'); assert '</script' not in js.lower(), 'page_slim: a script would end early'
+        return m[0][:m.start(3) - m.start()] + js + m[0][m.end(3) - m.start():]
+    P = re.compile(r'<(script|style)((?:\s[^>]*)?)>(.*?)</\1>', re.S); r = P.sub(one, page)
+    bare = lambda t: P.sub(lambda m: '<' + m[1] + m[2] + '>' + '\n' * m[3].count('\n'), t)
+    assert bare(r) == bare(page), 'page_slim: something outside the scripts and styles changed, or the lines moved'
+    return r
+
 LATER_DATA = True # (Neil 22 Dec) the long strings of every hole but a course's first leave its script for <course>-later.<hash>.dat, fetched after the page is up (gm-holes LTR). False = whole scripts
 LATER = {'countydown': 'countydown', 'osler': 'osler', 'pinevalley': 'pinevalley', 'riviera': 'riviera', 'aug': 'augusta', 'hunt': 'hunt'} # script name: course id
 LATER_MIN = 3000
@@ -98,6 +120,7 @@ def build(check=False):
     used = set(re.findall(r'[a-z0-9-]+\.[0-9a-f]{10}\.js', page))
     missing = used - set(out); assert not missing, missing
     mused = set(re.findall(r'music/([a-z0-9-]+\.[0-9a-f]{10}\.m4a)', page)); assert not (mused - set(mus)), mused - set(mus)
+    page = page_slim(page)
     if check: print('build check ok:', len(used), 'files,', len(mused), 'music'); return
     was = json.load(open(lj)) if os.path.exists(lj) else {}; now = {k: [h] + [x for x in was.get(k, []) if x != h][:1] for k, (h, _) in dats.items()} # (the version before stays: a tab opened before a deploy may still ask for it)
     for k, (h, dat) in dats.items(): open(os.path.join(ROOT, f'{k}.{h}.dat'), 'wb').write(dat)
