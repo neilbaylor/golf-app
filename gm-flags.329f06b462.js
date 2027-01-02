@@ -228,6 +228,7 @@ const TUT_HOST = true;
 const TUT_CAM_HOLD = true; 
 
 const FADE_WARM = !/[?&]nofadewarm\b/.test(location.search); 
+const TUT_LIFT_SOFT = /[?&]tutsoft\b/.test(location.search); 
 const TUT_SPOT_EASE = { first: .6, rest: .35 }; 
 const TUT_DIP_HUD = true; 
 const TUT_HOST_LIVE = true; 
