@@ -277,8 +277,8 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
     if (G.who !== p.who) { G.who = AV.has(p.who) ? p.who : 'neil'; AV.setChar(G.who); } { const lf = S.mine ? S.myLefty : !!p.lefty; if (!same || G.lefty !== lf) { G.lefty = lf; setHand(false); } }
     G.stroke = p.ball.stroke; G.log = S.logs[p.id] || (S.logs[p.id] = []); G.gimmeAdd = 0;
     if (MP_BALL_CHECK && S.mine) try { const e = [...S.ends].reverse().find(x => x.by === 'me'), d = e && !e.holed && e.lie === 'green' && p.ball.lie === 'green' && p.ball.stroke > 1 ? Math.hypot(p.ball.u - e.u, p.ball.v - e.v) : 0; if (d > .33) { log('ball-check', 'moved', (d * 3).toFixed(1), 'ft', JSON.stringify({ end: [e.u, e.v], now: [p.ball.u, p.ball.v] })); } } catch (er) {} 
-    if (same) {}  else if (MP_TURN_SLICE) { setupShotSliced(p.ball.u, p.ball.v, p.ball.lie === 'tee' && p.ball.stroke === 1 ? 'tee' : p.ball.lie); S.preAfter = !!(PRE_LINE_LIVE && PRE_HUSHED && S.mine); if (S.preAfter && !CJ.g) { S.preAfter = false; AV.say(preShotLine(), { pre: true }); } } 
-    else { setupShot(p.ball.u, p.ball.v, p.ball.lie === 'tee' && p.ball.stroke === 1 ? 'tee' : p.ball.lie); if (PRE_LINE_LIVE && PRE_HUSHED && S.mine) AV.say(preShotLine(), { pre: true }); } 
+    if (same) {}  else if (MP_TURN_SLICE) { setupShotSliced(p.ball.u, p.ball.v, p.ball.lie === 'tee' && p.ball.stroke === 1 ? 'tee' : p.ball.lie); S.preAfter = !!(PRE_HUSHED && S.mine); if (S.preAfter && !CJ.g) { S.preAfter = false; AV.say(preShotLine(), { pre: true }); } } 
+    else { setupShot(p.ball.u, p.ball.v, p.ball.lie === 'tee' && p.ball.stroke === 1 ? 'tee' : p.ball.lie); if (PRE_HUSHED && S.mine) AV.say(preShotLine(), { pre: true }); } 
     G.view = 'swing'; G.aimGoal = 0; aimFrame = null; if (!same) G.preview = null;  if (!(MP_TURN_SLICE && CJ.g)) rings.visible = tracer.visible = tracerInk.visible = true; tracerDirty = true; 
     if (!FLY.on && !same) startCamTween(1.2); puttView(); updateHUD();
     if (app.classList.contains('mpWatch') !== !S.mine) app.classList.remove('kbWas');  app.classList.toggle('mpWatch', !S.mine); app.classList.toggle('mpMine', S.mine);

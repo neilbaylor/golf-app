@@ -2,7 +2,7 @@
 'use strict'; function updateHUD() { if (!HUD_FAST2 || (CADDIE_FAST2 && HUD_HOLD)) return updateHUD0(); try { HUDW = 1; return updateHUD0(); } finally { HUDW = null; } } 
 function updateHUD0() { if (CADDIE_FAST2 && HUD_HOLD) return; if (hudDefer('hud')) return; HUDQ.hud = false; HUDQ.n.real++; if (HUDQ.ui && !HUDQ.run) hudFlush('now'); 
   if (HUD_PAR) hudPar();  if (HUDW === 1) { const d = $('#dist'), l = $('#lie'); HUDW = d && l ? { d, dw: d.clientWidth, l, lw: l.clientWidth } : null; } 
-  if (G.view !== 'flight') { setDist(hudDist(), _bic); $('#distNum').classList.remove('live'); setDistLbl(G.mode === 'putt' ? 'Feet · Putter' : `Yards · ${club().name}`, HUD_LATER); const dm = $('#distMode'), mt = G.mode === 'full' || (G.mode === 'putt' && (!MODE_ON_DIAL || (PUTT_TAB_OFF && G.lie === 'green'))) ? '' : MODES[G.mode].name;   dm.hidden = !mt; app.classList.toggle('hasMode', !!mt && !MODE_ON_DIAL);  if (dm.textContent !== mt) dm.textContent = mt; }
+  if (G.view !== 'flight') { setDist(hudDist(), _bic); $('#distNum').classList.remove('live'); setDistLbl(G.mode === 'putt' ? 'Feet · Putter' : `Yards · ${club().name}`, HUD_LATER); const dm = $('#distMode'), mt = G.mode === 'full' || (G.mode === 'putt' && ((G.lie === 'green'))) ? '' : MODES[G.mode].name;   dm.hidden = !mt; app.classList.toggle('hasMode', !!mt && false);  if (dm.textContent !== mt) dm.textContent = mt; }
   setIH($('#lieIcon'), G.lie === 'sand' && WSAND() ? lieIcons.sand.replace(/#f5dc93/g, '#f8f7f2').replace(/#c9a24e/g, '#a3abb8') : lieIcons[G.lie] || lieIcons.rough);  try { setDialLie(G.lie); } catch (e) {}
   setTx($('#lieName'), LIES[G.lie].name);
   const spl = SPLASH_PCT && G.mode === 'sand' && G.lie === 'sand' && LIES.sand.r, pct = spl ? 100 : Math.round((LIES[G.lie].f || 1) * 100), lo = spl ? Math.round((1 - LIES.sand.r / LIES.sand.f) * 100) : Math.round(((LIES[G.lie].f || 1) - (LIES[G.lie].r || 0)) * 100), lp = $('#liePct'); setTx(lp, lo < pct ? `${lo}\u2013${LIE_RANGE_99 ? Math.min(pct, 99) : pct}%` : pct + '%');  lp.classList.toggle('warn', pct < 100 || !!spl);  if (!HUD_FAST || lp.hidden !== (G.lie === 'green')) lp.hidden = G.lie === 'green';
@@ -40,7 +40,7 @@ function updateWindArrow() {
 }
 let _elevShown = null, LIE_PARTS = [], LS_ALTS = null; 
 function elevRead() { if (!ELEV_PLAYER) return null; if (G.mode === 'putt') { const ih = (groundHeight(PIN.u, PIN.v) - groundHeight(G.ball.u, G.ball.v)) * 36, a = Math.abs(ih); return a < 2 ? null : { up: ih > 0, t: a < 11.5 ? Math.round(a) + '"' : (a / 12).toFixed(1).replace(/\.0$/, '') + ' ft', k: Math.round(ih) }; } const t = targetUV(), d = (groundHeight(t.u, t.v) - groundHeight(G.ball.u, G.ball.v)) * 3, th = G.mode === 'pitch' || G.mode === 'chip' || G.mode === 'flop' || G.mode === 'sand' ? 1 : 3; return Math.abs(d) < th ? null : { up: d > 0, t: Math.round(Math.abs(d)) + ' ft', k: Math.round(d) }; } 
-const FIT_LIE_FAST = true; 
+
 function fitLieFast(el, A, max) { const key = A.join('\u0001') + '|' + max; if (el._fk === key && el._fh === el.innerHTML) return; 
   const fits = f => { el.style.fontSize = f ? f + 'px' : ''; return el.scrollWidth <= max; }; let pick = null;
   for (let i = 0; i < A.length && !pick; i++) { el.innerHTML = A[i]; if (fits(0)) { pick = [i, 0]; break; } const w = el.scrollWidth, cs = parseFloat(getComputedStyle(el).fontSize) || 11;
@@ -48,7 +48,7 @@ function fitLieFast(el, A, max) { const key = A.join('\u0001') + '|' + max; if (
     if (fits(f)) { while (f < 10.5 && fits(f + .5)) f += .5; pick = [i, f]; } else { while (f > 8.5) { f -= .5; if (fits(f)) { pick = [i, f]; break; } } if (!pick && i === A.length - 1) pick = [i, 8.5]; } } 
   if (!pick) pick = [A.length - 1, 8.5]; if (el.innerHTML !== A[pick[0]]) el.innerHTML = A[pick[0]]; el.style.fontSize = pick[1] ? pick[1] + 'px' : ''; el._fk = key; el._fh = el.innerHTML; }
 const FITQ = { on: false, row: false, fly() { try { return FLY.on; } catch (e) { return false; } } }; 
-function fitLieRow(now) { if (LAY_LEAN && !now && FITQ.fly()) { FITQ.on = FITQ.row = true; return; } FITQ.row = false; const el = $('#lieSlope'), A = LS_ALTS || []; if (!A.length) return; const max = (HUDW && HUDW.l === $('#lie') ? HUDW.lw : $('#lie').clientWidth) - 12; if (!(max > 0)) { el.innerHTML = A[0]; _elevShown = null; return; } if (FIT_LIE_FAST) return fitLieFast(el, A, max); for (let i = 0; i < A.length; i++) { el.innerHTML = A[i]; el.style.fontSize = ''; let f = 11; while (el.scrollWidth > max && f > 8.5) { f -= .5; el.style.fontSize = f + 'px'; } if (el.scrollWidth <= max) break; } } 
+function fitLieRow(now) { if (LAY_LEAN && !now && FITQ.fly()) { FITQ.on = FITQ.row = true; return; } FITQ.row = false; const el = $('#lieSlope'), A = LS_ALTS || []; if (!A.length) return; const max = (HUDW && HUDW.l === $('#lie') ? HUDW.lw : $('#lie').clientWidth) - 12; if (!(max > 0)) { el.innerHTML = A[0]; _elevShown = null; return; } return fitLieFast(el, A, max); } 
 function updateElev2() { const r = elevRead(), P = ELEV_LIE_ROW && G.mode !== 'putt' ? LIE_PARTS : null, kk = (r ? r.k + r.t : '') + '|' + (P ? P.join(',') : 'p') + '|' + G.mode; if (kk === _elevShown) return; _elevShown = kk;
   const tri = up => `<svg viewBox="0 0 13 11" aria-hidden="true"><path d="${up ? 'M6.5 1.2 L11.8 9.8 H1.2Z' : 'M1.2 1.2 H11.8 L6.5 9.8Z'}" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`, lbl = r ? `Target ${r.t.replace('"', ' inches').replace('ft', 'feet')} ${r.up ? 'above' : 'below'} the ball` : '';
   const b = $('#aimElev'); if (b) { const on = !!r && ELEV_HUD.includes('b'); b.innerHTML = on ? tri(r.up) + r.t : ''; b.setAttribute('aria-label', on ? lbl : ''); }
@@ -83,14 +83,10 @@ function updateShape() {
 function windRel() { const wx = Math.cos(G.wind.ang), wv = Math.sin(G.wind.ang), r = right(G.dir); return { along: (wx * G.dir.u + wv * G.dir.v) * G.wind.mph, cross: (wx * r.u + wv * r.v) * G.wind.mph }; }
 
 __SP.dimples = () => ((() => { const R = rng(4), out = []; while (out.length < 15) { const a = R() * 6.28, d = Math.sqrt(R()) * 34; out.push([50 + Math.cos(a) * d, 50 + Math.sin(a) * d, R() * 6.28]); } return out; })());
-
-__SP.DIMPLES = () => ((() => { const out = [], N = 120, ga = Math.PI * (3 - Math.sqrt(5)); for (let i = 0; i < N; i++) { const z = 1 - (i + .5) / N, r = Math.sqrt(1 - z * z), a = i * ga; if (z < .08) continue; out.push([Math.cos(a) * r, Math.sin(a) * r, z]); } return out; })());
 const STRIKE_TRACK = 'data:image/webp;base64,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'; 
 const STRIKE_DOT = '#ffd23f'; 
 function ballStatic(big) {
   const k = big ? 2 : 1, cx = 50 * k, R0 = 44 * k, id = big ? 'B' : 'S';
-  const dim = STRIKE_TRACK ? '' : DIMPLES.map(([x, y, z]) => { const rr = (2.5 + 1.1 * z) * k * (big ? 1 : 1.05), sq = .45 + .55 * z, ang = Math.atan2(y, x) * 57.3;
-    return `<ellipse cx="${(cx + x * R0 * .93).toFixed(1)}" cy="${(cx + y * R0 * .93).toFixed(1)}" rx="${(rr * sq).toFixed(2)}" ry="${rr.toFixed(2)}" transform="rotate(${ang.toFixed(0)} ${(cx + x * R0 * .93).toFixed(1)} ${(cx + y * R0 * .93).toFixed(1)})" fill="url(#dimp${id})" opacity="${(.35 + .5 * z).toFixed(2)}"/>`; }).join('');
   const drawLbl = G.lefty ? ['DRAW', 'FADE'] : ['FADE', 'DRAW'];
   const labels = big ? `<g font-family="Luckiest Guy, sans-serif" font-size="13" fill="${INK}" text-anchor="middle" letter-spacing=".5"><text x="100" y="-8">LOW</text><text x="100" y="218">HIGH</text><text x="-9" y="104" transform="rotate(-90 -9 100)">${drawLbl[0]}</text><text x="209" y="104" transform="rotate(90 209 100)">${drawLbl[1]}</text></g>` : '';
   return `<defs>
@@ -98,14 +94,11 @@ function ballStatic(big) {
       <radialGradient id="dimp${id}" cx=".62" cy=".62" r=".7"><stop offset="0" stop-color="#ffffff" stop-opacity=".0"/><stop offset=".55" stop-color="#b8b3a4" stop-opacity=".55"/><stop offset="1" stop-color="#8d887a" stop-opacity=".85"/></radialGradient>
       <radialGradient id="spec${id}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
     </defs>${labels}${big ? '' : `<circle cx="${cx + 3}" cy="${cx + 4}" r="${R0 + 1.75}" fill="${INK}"/>`}
-    ${STRIKE_TRACK ? `<image href="${STRIKE_TRACK}" x="${cx - R0}" y="${cx - R0}" width="${2 * R0}" height="${2 * R0}"/>` : `<circle cx="${cx}" cy="${cx}" r="${R0}" fill="url(#shade${id})"/>${dim}
-    <ellipse cx="${cx - 14 * k}" cy="${cx - 16 * k}" rx="${13 * k}" ry="${9 * k}" fill="url(#spec${id})" transform="rotate(-35 ${cx - 14 * k} ${cx - 16 * k})"/>
-    <g transform="rotate(-3 ${cx} ${cx})" text-anchor="middle" font-weight="700"><text x="${cx}" y="${cx - 10.5 * k}" font-family="Caveat, Patrick Hand, cursive" font-size="${19 * k}" fill="${INK}" opacity=".95">Temuist</text>
-      <text transform="translate(${cx} ${cx + 6.2 * k}) scale(1 1.6)" x="0" y="0" font-family="Caveat, Patrick Hand, cursive" font-size="${12.5 * k}" fill="#d8352a">1</text></g>`}
+    ${`<image href="${STRIKE_TRACK}" x="${cx - R0}" y="${cx - R0}" width="${2 * R0}" height="${2 * R0}"/>`}
     <circle cx="${cx}" cy="${cx}" r="${R0}" fill="none" stroke="${INK}" stroke-width="${3.2 * (big ? 1.4 : 1)}"/>
     <path d="M${cx} ${cx - 40 * k} V${cx + 40 * k} M${cx - 40 * k} ${cx} H${cx + 40 * k}" stroke="${INK}" stroke-width="${1.1 * k}" stroke-dasharray="${2 * k} ${4 * k}" opacity=".35"/>
-    <line class="dl" x1="${cx}" y1="${cx}" x2="${cx}" y2="${cx}" stroke="${STRIKE_DOT || PINK}" stroke-width="${2.2 * k}" stroke-linecap="round" opacity="0"/>
-    <g class="dg"><circle r="${8.5 * k}" fill="${STRIKE_DOT || PINK}" stroke="${INK}" stroke-width="${2.8 * (big ? 1.2 : 1)}"/><circle cx="${-2.6 * k}" cy="${-2.6 * k}" r="${2.3 * k}" fill="#fff" opacity=".85"/></g>`;
+    <line class="dl" x1="${cx}" y1="${cx}" x2="${cx}" y2="${cx}" stroke="${STRIKE_DOT}" stroke-width="${2.2 * k}" stroke-linecap="round" opacity="0"/>
+    <g class="dg"><circle r="${8.5 * k}" fill="${STRIKE_DOT}" stroke="${INK}" stroke-width="${2.8 * (big ? 1.2 : 1)}"/><circle cx="${-2.6 * k}" cy="${-2.6 * k}" r="${2.3 * k}" fill="#fff" opacity=".85"/></g>`;
 }
 const strikeViews = [];
 function buildStrikeViews() {
@@ -151,33 +144,32 @@ __SP.$5bc59af1 = () => { (() => {
 })();
 };
 
-const HUD_CARRY_SHORT = true; 
+
 function clubNote() { const L = LIES[G.lie] || {}, lie = (L.name || '').toLowerCase();
   if (G.mode === 'putt') return G.lie === 'green' || (L.f || 1) >= 1 ? 'Putt' : `Putt · ${lie} ${$('#liePct').textContent}`;
-  if (G.mode === 'sand' && (SAND_TOTAL || SAND_CARRY)) return (SAND_TOTAL ? 'Total' : 'Carry Distance') + (SPLASH_PCT && G.lie === 'sand' ? ` · ${lie} ${$('#liePct').textContent}` : ''); 
+  if (G.mode === 'sand') return (SAND_TOTAL ? 'Total' : 'Carry Distance') + (SPLASH_PCT && G.lie === 'sand' ? ` · ${lie} ${$('#liePct').textContent}` : ''); 
   return (L.f || 1) < 1 ? `Carry Distance · ${lie} ${$('#liePct').textContent}` : 'Carry Distance'; } 
 function fitClubNote() { const el = $('#clubLieNote'); el.style.fontSize = ''; let f = 19; while (f > 14 && el.scrollWidth > el.clientWidth + 1) { f -= .5; el.style.fontSize = f + 'px'; } }
-__SP.$17d445af = () => { if (HUD_CARRY_SHORT) $('#clubSheet').classList.add('one');
+__SP.$17d445af = () => { $('#clubSheet').classList.add('one');
 };
 function openSheet(which) {
   if (G.view === 'flight') return; 
   $('#scrim').hidden = false; if (HAS_CLASS) document.body.classList.add('scrimOn'); 
   if (which === 'club') {
-    const cad = pickClub(); const f = LIES[G.lie].f || 1;
-    $('#clubLieNote').textContent = HUD_CARRY_SHORT ? clubNote() : f < 1 ? `carry distance · ${LIES[G.lie].name.toLowerCase()} ${$("#liePct").textContent}` : "carry distance";
+    const cad = pickClub(); $('#clubLieNote').textContent = clubNote();
     const putt = G.mode === 'putt', modes = G.lie === 'green' ? ['putt'] : modesHere();
     $('#modeRow').innerHTML = modes.map(m => `<button class="mc${m === G.mode ? ' sel' : ''}" data-m="${m}" ${CLUBS.some((c, i) => modeAllowed(m, i)) ? '' : 'disabled'}>${MODES[m].name}</button>`).join('');
     $('#clubGrid').innerHTML = putt ? `<button class="ct sel" data-i="${G.club}"><b>P</b><span>Putter</span></button>` : CLUBS.map((c, i) => { const ok = modeAllowed(G.mode, i), r = modeRange(i, G.mode); return `<button class="ct${i === G.club ? ' sel' : ''}${i === cad && G.mode === 'full' ? ' cad' : ''}" data-i="${i}" ${ok ? '' : 'disabled'}><b>${c.id}</b><span>${ok ? r[0] + '\u2013' + r[1] : '\u2014'}</span></button>`; }).join('');
-    $('#clubSheet').hidden = false; if (HUD_CARRY_SHORT) fitClubNote();
+    $('#clubSheet').hidden = false; fitClubNote();
   } else { $('#strikeSheet').hidden = false; G._dotDrawn = null; }
 }
-const PUTT_CLOSE = true; 
+
 function closeSheets() { $('#scrim').hidden = true; if (HAS_CLASS) document.body.classList.remove('scrimOn');  $('#clubSheet').hidden = true; $('#strikeSheet').hidden = true; }
 __SP.$b202e082 = () => { $('#scrim').addEventListener('click', closeSheets);
 };
 __SP.$3609e323 = () => { $('#clubBtn').addEventListener('click', () => { if (G.view !== 'flight' && $('#result').hidden) openSheet('club'); });
 };
-__SP.$594d416d = () => { $('#modeRow').addEventListener('click', e => { const b = e.target.closest('.mc'); if (!b || b.disabled) return; caddieSync(); G.modeManual = true; G.autoPunch = null;  setMode(b.dataset.m); if (PUTT_CLOSE && b.dataset.m === 'putt') closeSheets(); else openSheet('club'); });
+__SP.$594d416d = () => { $('#modeRow').addEventListener('click', e => { const b = e.target.closest('.mc'); if (!b || b.disabled) return; caddieSync(); G.modeManual = true; G.autoPunch = null;  setMode(b.dataset.m); if (b.dataset.m === 'putt') closeSheets(); else openSheet('club'); });
 };
 __SP.$399839ad = () => { $('#clubGrid').addEventListener('click', e => { const b = e.target.closest('.ct'); if (!b || b.disabled) return; caddieSync(); const i = +b.dataset.i, cad = pickClub(); G.modeManual = true; G.autoPunch = null;  setClub(i); closeSheets(); if (G.mode !== 'full') return;
   AV.say(line(i === cad ? 'clubRight' : i < cad ? 'clubBold' : 'clubShort'), { mood: i === cad ? 'happy' : 'neutral', moodFor: 1.2 }); });
@@ -306,7 +298,6 @@ let boilTimer = 0;
 __SP.$625b3fca = () => { if (!RM) { let sd = 0; boilTimer = setInterval(() => { boils[sd].setAttribute('visibility', 'hidden'); sd = (sd + 1) % 3; boils[sd].setAttribute('visibility', 'visible'); }, 160); }
 };
 const DIALBAKE = { sets: {}, img: null, want: 'base', k: 0 };
-const DIAL_KEEP = true; 
 let _dialC = null;
 const dialCache = () => _dialC || (_dialC = (async () => { try { if (!window.caches) return null; const name = DIAL_KEEP_X ? (DIAL_ZONE ? 'teeparty-dial-k2' : 'teeparty-dial-k1') : 'teeparty-dial-' + BUILD;  for (const k of await caches.keys()) if (k.startsWith('teeparty-dial-') && k !== name) caches.delete(k); return await caches.open(name); } catch (e) { return null; } })());
 const dialKind = lie => { if (lie === 'sand' && WSAND()) lie = 'sandW'; return DIAL_ART(lie) ? lie : 'base'; }; 
@@ -315,35 +306,33 @@ function bakeDialSet(kind) {
   const defs = dial.querySelector('defs').outerHTML, px = Math.ceil(240 * Math.min(3, (window.devicePixelRatio || 1) * (UIS.sb || UIS.s))),  shadow = `<circle cx="114" cy="116" r="107.75" fill="${INK}"/>`;
   const frames = [1, 2, 3].map(sd => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="${px}" height="${px}">${defs}${shadow}${boilGroup(sd, kind === 'base' ? null : kind).replace(/visibility="hidden"/, '')}</svg>`);
   const bake = (svg, C, key) => new Promise((ok, no) => { const im = new Image(); im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = px; c.getContext('2d').drawImage(im, 0, 0, px, px); if (c.toBlob) c.toBlob(b => { if (b && C) C.put(key, new Response(b, { headers: { 'Content-Type': 'image/png' } })).catch(() => {}); b ? ok(URL.createObjectURL(b)) : ok(c.toDataURL('image/png')); }, 'image/png'); else ok(c.toDataURL('image/png')); } catch (e) { no(e); } }; im.onerror = no; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
-  return DIALBAKE.sets[kind] = (async () => { const C = DIAL_KEEP ? await dialCache() : null; 
+  return DIALBAKE.sets[kind] = (async () => { const C = await dialCache(); 
     return Promise.all(frames.map(async (svg, i) => { let hh = 2166136261; for (let j = 0; j < svg.length; j++) hh = Math.imul(hh ^ svg.charCodeAt(j), 16777619); const key = `/dial/${px}/${(hh >>> 0).toString(36)}`;  if (C) try { const r = await C.match(key); if (r) return URL.createObjectURL(await r.blob()); } catch (e) {} return bake(svg, C, key); })); })();
 }
 function setDialLie(lie) {
   const kind = dialKind(lie); DIALBAKE.want = kind;
-  bakeDialSet(kind).then(urls => { if (DIALBAKE.want !== kind) return; DIALBAKE.urls = urls; if (DIAL_CSS_ANIM && DCA.on) { dcaBoil(urls); return; }  if (DIALBAKE.img) DIALBAKE.img.setAttribute('href', urls[DIALBAKE.k]); else installDialImg(urls); }).catch(() => {});
+  bakeDialSet(kind).then(urls => { if (DIALBAKE.want !== kind) return; DIALBAKE.urls = urls; if (DCA.on) { dcaBoil(urls); return; }  if (DIALBAKE.img) DIALBAKE.img.setAttribute('href', urls[DIALBAKE.k]); else installDialImg(urls); }).catch(() => {});
 }
 
 
 
 
-const BOIL_PARK = true;
-const DIAL_PARK = true; 
 const DPK = { d: false, h: false, he: null, bn: 0, k: false, ka: null, ke: null }; 
-const PARK_BATCH = true; 
+
 function dpkSet(k, els, hide) { 
-  if (PARK_BATCH) { if (!hide) { PARK.wakeAll(els); DPK[k] = false; } else if (PARK.parkAll(els)) DPK[k] = true; else PARK.wakeAll(els); return; } 
-  if (!hide) { for (const e of els) PARK.wake(e); DPK[k] = false; return; } let ok = true; for (const e of els) if (!PARK.park(e)) ok = false; if (ok) DPK[k] = true; else for (const e of els) PARK.wake(e); }
+  if (!hide) { PARK.wakeAll(els); DPK[k] = false; } else if (PARK.parkAll(els)) DPK[k] = true; else PARK.wakeAll(els); return; 
+  }
 function dialPark() { 
   if (DCA.layers) { const u = boilUnseen(); if (u !== DPK.d) dpkSet('d', [...(DCA.boil || []), ...DCA.layers.chev.children], u); }
   if (DIAL_PARK_LATE) { const B = DCA.boil; if (!DPK.d) DPK.bn = B ? B.length : 0; else if (B && DPK.bn !== B.length) { let ok = true; for (const e of B) if (!PARK.park(e)) ok = false; if (ok) DPK.bn = B.length; } 
-    const ka = KG.a || null; if (ka !== DPK.ka) { if (DPK.k && DPK.ke) PARK.wake(DPK.ke); DPK.k = false; DPK.ka = ka; DPK.ke = KG.div; } if (ka) { const u = app.classList.contains('atHome') || (KNOB_PARK && boilUnseen());  if (u !== DPK.k) dpkSet('k', [KG.div], u); } } 
+    const ka = KG.a || null; if (ka !== DPK.ka) { if (DPK.k && DPK.ke) PARK.wake(DPK.ke); DPK.k = false; DPK.ka = ka; DPK.ke = KG.div; } if (ka) { const u = app.classList.contains('atHome') || (boilUnseen());  if (u !== DPK.k) dpkSet('k', [KG.div], u); } } 
   if (DCA.head) { const hk = HEAD_WRAP ? DCA.head.a : DCA.head.el;  if (DPK.he !== hk) { if (DPK.h && DPK.he && !HEAD_WRAP) PARK.wake(DPK.he); DPK.h = false; DPK.he = hk; } const u = app.classList.contains('atHome'); if (u !== DPK.h) dpkSet('h', [DCA.head.el], u); } }
-function boilUnseen() { try { const c = app.classList; if (c.contains('atHome')) return true;  return DH.h && DH.run === 0 && (c.contains('flying') || c.contains('previewing') || c.contains('resulting') || (DIAL_PARK && c.contains('droning')));  } catch (e) { return false; } } 
+function boilUnseen() { try { const c = app.classList; if (c.contains('atHome')) return true;  return DH.h && DH.run === 0 && (c.contains('flying') || c.contains('previewing') || c.contains('resulting') || (c.contains('droning')));  } catch (e) { return false; } } 
 function boilWake() { if (DIALBAKE.park && DIALBAKE.img && DIALBAKE.urls) { DIALBAKE.park = false; DIALBAKE.img.setAttribute('href', DIALBAKE.urls[DIALBAKE.k]); } }
-const DIAL_CSS_ANIM = true; 
+
 const DCA = { layers: null, boil: null, chev: null, ro: null, head: null, on: false };
-const KNOB_PARK = true; 
-const CHEV_WRAP = true; 
+
+
 function chWrap(L, s) { const w = document.createElement('div'); w.setAttribute('aria-hidden', 'true'); s.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible'; w.appendChild(s); L.appendChild(w); return w; } 
 function dcaLayers() { 
   if (DCA.layers) return DCA.layers; const W = dial.parentElement; if (!W) return null; const mk = cls => { const d = document.createElement('div'); d.className = 'dialLayer ' + cls; d.setAttribute('aria-hidden', 'true'); return d; };
@@ -352,7 +341,7 @@ function dcaLayers() {
   fit(); if (typeof ResizeObserver === 'function') { DCA.ro = new ResizeObserver(fit); DCA.ro.observe(dial); DCA.ro.observe(W); } 
   const A = (el, kf, ms) => { if (RM) return; const a = el.animate(kf, { duration: ms, iterations: Infinity }); a.startTime = 0; return a; }; 
   for (let i = 0; i < 3; i++) { let s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 220 220'); const y = 110 + i * 16; 
-    s.innerHTML = `<path d="M100 ${y} L110 ${y + 7} L120 ${y}" stroke="${SUN}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`; if (CHEV_WRAP) s = chWrap(chev, s); else chev.appendChild(s); 
+    s.innerHTML = `<path d="M100 ${y} L110 ${y + 7} L120 ${y}" stroke="${SUN}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`; s = chWrap(chev, s); 
     const op = o => +((1 - (i * 16 + o) / 48) * .9).toFixed(2), kf = [{ offset: 0, translate: '0px 0%', opacity: op(0), easing: 'steps(1, end)' }]; 
     for (let j = 1; j <= 28; j++) kf.push({ offset: (j - .5) / 2 / 14, translate: `0px ${(j / 2 / 220 * 100).toFixed(5)}%`, opacity: op(j / 2), easing: 'steps(1, end)' });
     kf.push({ offset: 1, translate: `0px ${(14 / 220 * 100).toFixed(5)}%`, opacity: op(14) }); if (RM) s.style.opacity = op(0); else A(s, kf, 14 / 18 * 1000); }
@@ -369,11 +358,11 @@ function dcaHead(el) {
   const H = HEAD_WRAP ? hwWrap(el) : el;  const a = [H.animate(R, { duration: 2 * Math.PI / .7 * 1000, iterations: Infinity }), H.animate(T, { duration: 2 * Math.PI / 1.3 * 1000, iterations: Infinity })]; a.forEach(x => { x.startTime = 0; }); DCA.head = { el: H, sv: el, a }; }
 function installDialImg(urls) { 
   const shadow = dial.querySelector(':scope > circle'); if (!shadow) return;
-  if (DIAL_CSS_ANIM && dcaBoil(urls)) { shadow.remove(); boils.forEach(b => b.remove()); clearInterval(boilTimer); DIALBAKE.urls = urls; DCA.on = true; return; } 
+  if (dcaBoil(urls)) { shadow.remove(); boils.forEach(b => b.remove()); clearInterval(boilTimer); DIALBAKE.urls = urls; DCA.on = true; return; } 
   const img = document.createElementNS('http://www.w3.org/2000/svg', 'image');
   img.setAttribute('x', 0); img.setAttribute('y', 0); img.setAttribute('width', 220); img.setAttribute('height', 220); img.setAttribute('href', urls[0]);
   shadow.replaceWith(img); boils.forEach(b => b.remove()); clearInterval(boilTimer); DIALBAKE.img = img; DIALBAKE.urls = urls;
-  if (!RM) setInterval(() => { DIALBAKE.k = (DIALBAKE.k + 1) % 3; if (BOIL_PARK && boilUnseen()) { DIALBAKE.park = true; return; } DIALBAKE.park = false; img.setAttribute('href', DIALBAKE.urls[DIALBAKE.k]); }, 160); 
+  if (!RM) setInterval(() => { DIALBAKE.k = (DIALBAKE.k + 1) % 3; if (boilUnseen()) { DIALBAKE.park = true; return; } DIALBAKE.park = false; img.setAttribute('href', DIALBAKE.urls[DIALBAKE.k]); }, 160); 
 }
 __SP.$6c799449 = () => { try { setDialLie('tee'); } catch (e) {}
 }; 
@@ -490,7 +479,7 @@ function knobSling(s) {
     ${launchBall(s, 110, 52, 8.5)}</g>`;
 }
 
-const PLUNGER_SPRING = true;  
+
 function knobPlunger(s) {
   const p = clamp(s.pull, -.3, P_MAX), over = Math.max(0, p - 1);
   const jit = over > 0 && !RM ? Math.sin(s.t * 75) * over * 14 : 0;
@@ -513,9 +502,9 @@ function knobPlunger(s) {
     ${impactBurst(s, 110, ballY, SUN)}
     ${ballIn ? golfBallSvg(110, ballY, 8) : ''}
     <g transform="rotate(${f1(lean)} 110 ${collar})">
-      <path d="${PLUNGER_SPRING ? back : 'M' + back}" stroke="${INK}" stroke-width="4.5" fill="none" stroke-linecap="round" opacity=".9"/><path d="${PLUNGER_SPRING ? back : 'M' + back}" stroke="#7d8a93" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="${back}" stroke="${INK}" stroke-width="4.5" fill="none" stroke-linecap="round" opacity=".9"/><path d="${back}" stroke="#7d8a93" stroke-width="2" fill="none" stroke-linecap="round"/>
       <rect x="107" y="${f1(ballY + 8 + strike)}" width="6" height="${f1(Math.max(4, cy - ballY - 16 - strike))}" rx="3" fill="url(#gChrome)" stroke="${INK}" stroke-width="2"/>
-      <path d="${PLUNGER_SPRING ? front : 'M' + front}" stroke="${INK}" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="${PLUNGER_SPRING ? front : 'M' + front}" stroke="${hot || 'url(#gChrome)'}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="${front}" stroke="${INK}" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="${front}" stroke="${hot || 'url(#gChrome)'}" stroke-width="3" fill="none" stroke-linecap="round"/>
       <rect x="95" y="${collar - 3}" width="30" height="9" rx="3" fill="url(#gChrome)" stroke="${INK}" stroke-width="2.5"/>
       <g transform="translate(${f1(cx)} ${f1(cy)})">
         <rect x="-8" y="-16" width="16" height="6" rx="2" fill="url(#gChrome)" stroke="${INK}" stroke-width="2"/>
@@ -607,10 +596,9 @@ __SP.CLUBHEAD = () => ((() => {
 const PUTTER = { id: 'P', name: 'Putter', loft: 0, putter: 1 };
 
 
-const CLUB_CUE = true;
 function knobClub(s) {
   const cl = G.mode === 'putt' ? PUTTER : club(), hs = G.lefty ? -1 : 1, p = clamp(s.pull, -.3, P_MAX);
-  const over = CLUB_CUE ? Math.max(0, p - 1) : 0, jit = over > 0 && !RM ? Math.sin(s.t * 70) * over * 18 : 0;
+  const over = Math.max(0, p - 1), jit = over > 0 && !RM ? Math.sin(s.t * 70) * over * 18 : 0;
   const kind = cl.wood ? (cl.loft >= 20 ? 'hybrid' : 'wood') : cl.loft >= 44 ? 'wedge' : 'iron';
   const down = s.phase === 'down', back = s.phase === 'back';
   const waggle = s.phase === 'idle' && s.rel < 0 && !RM && !s.frz ? q4(Math.sin(s.t * 2.2) * Math.max(0, Math.sin(s.t * .55)) * 3) : 0;
@@ -624,7 +612,7 @@ function knobClub(s) {
   const hx = cl.wood ? -26 : -22, y = hy, shaft = `<ellipse cx="4" cy="${cl.wood ? 12 : f1(y + 3)}" rx="${cl.wood ? 30 : 27}" ry="${cl.wood ? 14 : 9}" fill="#000" opacity=".18"/>
       <path d="M${hx - 3} ${f1(y)} L-56 ${f1(y + 11)}" stroke="${INK}" stroke-width="7.5" stroke-linecap="round"/><path d="M${hx - 3} ${f1(y)} L-56 ${f1(y + 11)}" stroke="url(#gShaft)" stroke-width="3.6" stroke-linecap="round"/><path d="M${hx - 6} ${f1(y + .3)} L-50 ${f1(y + 7.8)}" stroke="#fff" stroke-width="1" opacity=".7" stroke-linecap="round"/>
       <path d="M${hx - 5} ${f1(y - 3.5)} Q${hx} ${f1(y - 7)} ${hx + 5} ${f1(y - 4)} L${hx + 5} ${f1(y + 3)} Q${hx} ${f1(y + 5.5)} ${hx - 5} ${f1(y + 3.5)}Z" fill="${cl.wood ? '#262c33' : 'url(#gChrome)'}" stroke="${INK}" stroke-width="2"/><path d="M${hx - 8} ${f1(y - 2)} L${hx - 4} ${f1(y - 3.8)} L${hx - 3} ${f1(y + 3.6)} L${hx - 7} ${f1(y + 4.8)}Z" fill="${INK}"/><path d="M${hx - 7.4} ${f1(y - .8)} L${hx - 4.6} ${f1(y - 2)}" stroke="#c9d3da" stroke-width=".8"/>`;
-  const ring = !CLUB_CUE || !back ? '' : over > .02 ? 'hot' : s.near ? 'near' : '', gy = cl.wood ? 4 : -6, gr = ring ? `<ellipse cx="2" cy="${gy}" rx="${f1(36 + Math.sin(s.t * 18) * 1.5)}" ry="${f1((cl.wood ? 25 : 17) + Math.sin(s.t * 18) * 1.2)}" fill="none" stroke="${ring === 'hot' ? '#e8352f' : PINK}" stroke-width="3" opacity=".8"/>` : '';
+  const ring = !back ? '' : over > .02 ? 'hot' : s.near ? 'near' : '', gy = cl.wood ? 4 : -6, gr = ring ? `<ellipse cx="2" cy="${gy}" rx="${f1(36 + Math.sin(s.t * 18) * 1.5)}" ry="${f1((cl.wood ? 25 : 17) + Math.sin(s.t * 18) * 1.2)}" fill="none" stroke="${ring === 'hot' ? '#e8352f' : PINK}" stroke-width="3" opacity=".8"/>` : '';
   const club1 = `${T(0, 1)}${gr}${shaft}${head}</g>`;
   const ghosts = down && Math.abs(s.vel) > 1.5 ? [14, 28].map((dy, i) => `${T(dy, (.3 - i * .13).toFixed(2))}<path d="M-24 -9 L26 -9 Q31 -8 30 1 Q28 12 2 13 Q-22 13 -26 3Z" fill="#fff"/></g>`).join('') : '';
   const aimArc = s.phase === 'idle' && s.rel < 0 ? `<path d="M88 30 Q110 20 132 30" fill="none" stroke="${SUN}" stroke-width="2.4" stroke-dasharray="3 4" stroke-linecap="round" opacity=".8"/>` : '';
@@ -643,9 +631,7 @@ const pStar = () => clamp(pOfD(G.D), 0, 1);
 
 
 
-const PULL_FROM_HOME = true;
-const PULL_REACH = true; 
-const pullFrom = y => { if (!PULL_FROM_HOME) return y; const d = dial.getBoundingClientRect(); return d.height > 0 ? d.top + d.height * HOME / 220 : y; };
+const pullFrom = y => { const d = dial.getBoundingClientRect(); return d.height > 0 ? d.top + d.height * HOME / 220 : y; };
 let lastTickSide = 0;
 const swOther = e => (SW.phase === 'back' || SW.phase === 'down') && e.pointerId !== SW.id; 
 __SP.$77ebc744 = () => { dial.addEventListener('pointerdown', e => {
@@ -656,7 +642,7 @@ __SP.$77ebc744 = () => { dial.addEventListener('pointerdown', e => {
   audioInit(); e.preventDefault();
   dial.setPointerCapture(e.pointerId);
   const r = RECT.app;
-  Object.assign(SW, { phase: 'back', id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), max: 0, pts: [{ x: e.clientX, y: e.clientY, t: performance.now(), p: 0 }], pullPx: PULL_REACH ? clamp(Math.min(clamp(r.bottom - pullFrom(e.clientY) - 14, 105, 190), r.bottom - e.clientY - 14), 60, 190) : clamp(r.bottom - pullFrom(e.clientY) - 14, 105, 190), rel: -1, q: 0, vis: 0, fp: 0, tm: performance.now(), tTop: performance.now(), lowY: null, tLow: performance.now() });
+  Object.assign(SW, { phase: 'back', id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), max: 0, pts: [{ x: e.clientX, y: e.clientY, t: performance.now(), p: 0 }], pullPx: clamp(Math.min(clamp(r.bottom - pullFrom(e.clientY) - 14, 105, 190), r.bottom - e.clientY - 14), 60, 190), rel: -1, q: 0, vis: 0, fp: 0, tm: performance.now(), tTop: performance.now(), lowY: null, tLow: performance.now() });
   lastTickSide = 0; app.classList.add('swinging'); AV.focus(true); setTimeout(measure, 300); $('#coach').classList.add('off'); trailReset();
 });
 };
@@ -742,37 +728,36 @@ function buzz(ms) { if (BOOT.on) return; try { navigator.vibrate && navigator.vi
 __SP.trail = () => ($('#trail'));
 __SP.tctx = () => (trail.getContext('2d'));
 let trailPts = [], trailAlpha = 0, trailFading = false, trailHold = 0, trailLabel = '', trailSub = '';
-const TRAIL_LAZY = true; 
-function sizeTrail() { const r = RECT.app; if (TRAIL_LAZY && !trail._on) { if (trail.width || trail.height) trail.width = trail.height = 0; trail._k = null; return; }  trail.width = r.width * PR; trail.height = r.height * PR; trail._k = null;  }
+
+function sizeTrail() { const r = RECT.app; if (!trail._on) { if (trail.width || trail.height) trail.width = trail.height = 0; trail._k = null; return; }  trail.width = r.width * PR; trail.height = r.height * PR; trail._k = null;  }
 const TRAIL_ARM = { calm: .3, ric: 300 }; 
 const TRAIL_LONG = { full: 1, power: 1, punch: 1 }; 
 function trailCan() { return !BOOT.on && !!G.ball && (G.view === 'swing' || G.view === 'aim') && SW.phase === 'idle' && !HOLESYS.busy && !app.classList.contains('flying') && !app.classList.contains('droning') && !app.classList.contains('atHome'); } 
 function trailGone() { return BOOT.on || HOLESYS.busy || app.classList.contains('droning') || app.classList.contains('atHome') || ((G.view === 'flight' || G.view === 'result') && !!TRAIL_LONG[G.mode]); } 
-function trailArm() { if (!TRAIL_LAZY || trail._on) return; trail._on = true; sizeTrail(); tctx.clearRect(0, 0, 1, 1); } 
-function trailFree() { if (!TRAIL_LAZY) return; trail._calm = 0; if (!trail._on) return; trail._on = false; sizeTrail(); } 
+function trailArm() { if (trail._on) return; trail._on = true; sizeTrail(); tctx.clearRect(0, 0, 1, 1); } 
+function trailFree() { trail._calm = 0; if (!trail._on) return; trail._on = false; sizeTrail(); } 
 function trailWatch(dt) { 
   if (trail._on) { if (SW.phase !== 'back' && SW.phase !== 'down' && trailGone()) trailFree(); return; }
   if (!trailCan()) { trail._calm = 0; return; } trail._calm = (trail._calm || 0) + dt; if (trail._calm < TRAIL_ARM.calm || trail._ric) return;
   if (typeof requestIdleCallback === 'function') { trail._ric = 1; requestIdleCallback(() => { trail._ric = 0; if (!trail._on && trailCan()) trailArm(); }, { timeout: TRAIL_ARM.ric }); } else trailArm(); }
-function trailReset() { if (TRAIL_LAZY && !trail._on) { trail._on = true; sizeTrail(); tctx.clearRect(0, 0, 1, 1); trail._late = (trail._late || 0) + 1; }  trailPts = []; trailAlpha = 1; trailFading = false; trailHold = 0; trailLabel = ''; trailSub = ''; }
+function trailReset() { if (!trail._on) { trail._on = true; sizeTrail(); tctx.clearRect(0, 0, 1, 1); trail._late = (trail._late || 0) + 1; }  trailPts = []; trailAlpha = 1; trailFading = false; trailHold = 0; trailLabel = ''; trailSub = ''; }
 function trailPush(x, y, ph) { const r = RECT.app; trailPts.push({ x: (x - r.left) * PR, y: (y - r.top) * PR, ph }); }
 function trailFade() { trailFading = true; }
 let trailDirty = false;
 
 
-const TRAIL_FAST = true;
 function trailDer() { const c = trail._d; if (c && c.p === trailPts && c.n === trailPts.length) return c; let hi = Infinity, lo = -Infinity; const dn = []; 
   for (const p of trailPts) { hi = Math.min(hi, p.y); lo = Math.max(lo, p.y); if (p.ph === 'down') dn.push(p); } return (trail._d = { p: trailPts, n: trailPts.length, hi, lo, dn }); }
 function drawTrail(dt) {
   const live = trailAlpha > 0 && trailPts.length > 1; if (live !== trail._live) { trail.style.visibility = live ? 'visible' : 'hidden'; trail._live = live; }
-  if (TRAIL_LAZY && live && !trail._on) { trail._on = true; sizeTrail(); } 
-  if (!trailDirty && !live) { if (TRAIL_LAZY) trailWatch(dt);  return; }
+  if (live && !trail._on) { trail._on = true; sizeTrail(); } 
+  if (!trailDirty && !live) { trailWatch(dt);  return; }
   const was = trailAlpha > 0 && trailPts.length > 1;
   if (trailFading) { if (trailHold > 0) trailHold -= dt; else trailAlpha = Math.max(0, trailAlpha - dt * (trailLabel ? 1.4 : 2.2)); }
   trailDirty = was;
   const K = trail._k; if (K && K[0] === trailPts && K[1] === trailPts.length && K[2] === trailAlpha && K[3] === trailLabel && K[4] === trailSub) return; 
   trail._k = [trailPts, trailPts.length, trailAlpha, trailLabel, trailSub];
-  const TD = TRAIL_FAST ? trailDer() : null; 
+  const TD = trailDer(); 
   tctx.clearRect(0, 0, trail.width, trail.height);
   if (trailAlpha <= 0 || trailPts.length < 2) return;
   tctx.globalAlpha = trailAlpha; tctx.lineCap = tctx.lineJoin = 'round';
@@ -798,7 +783,7 @@ function drawTrail(dt) {
   tctx.globalAlpha = 1;
 }
 
-const KNOB_MORPH = true; 
+
 function morphSVG(el, html) { const T = morphSVG.t || (morphSVG.t = document.createElementNS('http://www.w3.org/2000/svg', 'g')); T.innerHTML = html;
   const same = (a, b) => { if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) return false; const A = a.childNodes, B = b.childNodes; if (A.length !== B.length) return false; for (let i = 0; i < A.length; i++) if (!same(A[i], B[i])) return false; return true; };
   { const A = el.childNodes, B = T.childNodes; if (!A.length || A.length !== B.length) return false; for (let i = 0; i < A.length; i++) if (!same(A[i], B[i])) return false; }
@@ -807,16 +792,14 @@ function morphSVG(el, html) { const T = morphSVG.t || (morphSVG.t = document.cre
     for (let i = OA.length - 1; i >= 0; i--) { const x = OA[i]; if (!n.hasAttributeNS(x.namespaceURI, x.localName)) o.removeAttributeNS(x.namespaceURI, x.localName); }
     const oc = o.childNodes, nc = n.childNodes; for (let i = 0; i < nc.length; i++) patch(oc[i], nc[i]); };
   const oc = el.childNodes, nc = T.childNodes; for (let i = 0; i < nc.length; i++) patch(oc[i], nc[i]); return true; }
-const KNOB_FAST = true; 
 
 
-const KF_LAST = true;
+
 const KF = { el: null, skel: null, nodes: null, first: null, n: 0, vals: null }, KF_TAG = /<(\/?)([^\s\/>!]+)([^>]*)>/g, KF_ATT = /([^\s="]+)\s*=\s*"([^"]*)"/g, KF_SAFE = /^[^"=]*$/;
 function kfTok(html) { if (html.indexOf('&') >= 0 || html.indexOf('<!') >= 0) return null; let skel = '', last = 0; const vals = [], at = [], names = []; 
   KF_TAG.lastIndex = 0; for (let m; (m = KF_TAG.exec(html));) { skel += html.slice(last, m.index); last = KF_TAG.lastIndex; if (m[1]) { skel += m[0]; continue; } const ei = names.length; names.push(m[2].toLowerCase()); skel += '<' + m[2];
     const a = m[3]; let la = 0; KF_ATT.lastIndex = 0; for (let q; (q = KF_ATT.exec(a));) { const gap = a.slice(la, q.index); if (!KF_SAFE.test(gap)) return null; skel += gap + q[1] + '=""'; la = KF_ATT.lastIndex; vals.push(q[2]); at.push(ei, q[1]); } if (!KF_SAFE.test(a.slice(la))) return null; skel += a.slice(la) + '>'; }
   skel += html.slice(last); return { skel, vals, at, names }; }
-const KF_SPLIT = true; 
 const KFS = { segs: null, T: null };
 function kfTokS(html) { 
   const s = html.split('"'), C = KFS, T0 = C.T;
@@ -829,8 +812,8 @@ function kfBind(el, T) { KF.el = el; KF.skel = null; KF.nodes = null; if (!T) re
   const nodes = [], seen = new Set(); for (let i = 0; i < T.vals.length; i++) { const nd = E[T.at[2 * i]].getAttributeNode(T.at[2 * i + 1]); if (!nd || nd.value !== T.vals[i] || seen.has(nd)) return; seen.add(nd); nodes.push(nd); }
   KF.skel = T.skel; KF.nodes = nodes; KF.first = el.firstChild; KF.n = el.childNodes.length; KF.vals = T.vals; } 
 __SP.kfW = () => ((a, v) => { a.value = v; });
-function kfPatch(el, T) { if (!T || KF.el !== el || !KF.nodes || KF.skel !== T.skel || el.firstChild !== KF.first || el.childNodes.length !== KF.n) return false; const N = KF.nodes, V = T.vals; if (KF_LAST && KF.vals && KF.vals.length === V.length) { const L = KF.vals; for (let i = 0; i < V.length; i++) if (L[i] !== V[i]) kfW(N[i], V[i]); } else for (let i = 0; i < V.length; i++) if (N[i].value !== V[i]) kfW(N[i], V[i]); KF.vals = V; return true; } 
-const DIAL_CHEV_KEEP = true; 
+function kfPatch(el, T) { if (!T || KF.el !== el || !KF.nodes || KF.skel !== T.skel || el.firstChild !== KF.first || el.childNodes.length !== KF.n) return false; const N = KF.nodes, V = T.vals; if (KF.vals && KF.vals.length === V.length) { const L = KF.vals; for (let i = 0; i < V.length; i++) if (L[i] !== V[i]) kfW(N[i], V[i]); } else for (let i = 0; i < V.length; i++) if (N[i].value !== V[i]) kfW(N[i], V[i]); KF.vals = V; return true; } 
+
 __SP.DC = () => ({ knob: null, chev: null, attrs: new Map() });
 function setA(el, k, v) { let m = DC.attrs.get(el); if (!m) DC.attrs.set(el, m = {}); if (m[k] !== v) { el.setAttribute(k, v); m[k] = v; } }
 function badgeOut(ps) { 
@@ -841,12 +824,11 @@ function badgeOut(ps) {
 
 
 
-const DIAL_HIDE = true;
 __SP.DH = () => ({ h: false, b: $('#bottom'), run: 0 });
-__SP.$b6116971 = () => { if (DIAL_HIDE && DH.b) { const B = DH.b, on = e => { if (e.target === B) DH.run++; }, off = e => { if (e.target === B) DH.run = Math.max(0, DH.run - 1); }; B.addEventListener('transitionrun', on); B.addEventListener('transitionend', off); B.addEventListener('transitioncancel', off); }
+__SP.$b6116971 = () => { if (DH.b) { const B = DH.b, on = e => { if (e.target === B) DH.run++; }, off = e => { if (e.target === B) DH.run = Math.max(0, DH.run - 1); }; B.addEventListener('transitionrun', on); B.addEventListener('transitionend', off); B.addEventListener('transitioncancel', off); }
 }; 
 function dialHidden() { 
-  const c = app.classList; if (!(c.contains('flying') || c.contains('previewing') || c.contains('resulting') || (DIAL_PARK && c.contains('droning')))) { DH.h = false; return false; } 
+  const c = app.classList; if (!(c.contains('flying') || c.contains('previewing') || c.contains('resulting') || (c.contains('droning')))) { DH.h = false; return false; } 
   if (!DH.b || DH.run > 0) { DH.h = false; return false; } 
   if (DH.h) return true; if (DIAL_LAZY) { DH.ask = true; return false; } 
   const r = dial.getBoundingClientRect(), A = app.getBoundingClientRect(); DH.h = r.height > 0 && r.top >= A.bottom + 48; return DH.h; } 
@@ -864,21 +846,21 @@ function kgpu(st) {
   const c = L.chev.style, box = c.left + c.top + c.width + c.height; if (box !== KG.box) { KG.box = box; for (const e of [KG.div, KG.div2]) { const d = e.style; d.left = c.left; d.top = c.top; d.width = c.width; d.height = c.height; } }
   if (!KG.on) { KG.on = true; KG.div.style.display = ''; KG.div2.style.display = ''; elKnob.innerHTML = ''; DC.knob = null; for (let n = elKnob.nextSibling; n;) { const nx = n.nextSibling; KG.mv.push(n); KG.svg2.appendChild(n); n = nx; } } 
   if (KG.k !== G.knob) { KG.k = G.knob; if (KG.a) { KG.a.cancel(); KG.a = null; } const M = KG_MOT[G.knob]; if (M) { const [T, N, f, piv] = M, kf = []; for (let i = 0; i <= N; i++) kf.push({ offset: i / N, ...f(i / N * T) }); KG.div.style.transformOrigin = piv ? `${(st.cx / 2.2).toFixed(3)}% ${(st.cy / 2.2).toFixed(3)}%` : ''; KG.a = KG.div.animate(kf, { duration: T * 1000, iterations: Infinity }); KG.a.startTime = 0; } } 
-  const kh = GC_SCRATCH && GC_SCRATCH.dial ? kgDraw(st) : KNOBS[G.knob].draw({ ...st, frz: true }); if (kh !== KG.h) { if (KG_FAST) kgSet(KG.g, kh); else KG.g.innerHTML = kh; KG.h = kh; } return true; }
+  const kh = GC_SCRATCH && GC_SCRATCH.dial ? kgDraw(st) : KNOBS[G.knob].draw({ ...st, frz: true }); if (kh !== KG.h) { kgSet(KG.g, kh); KG.h = kh; } return true; }
 const KGM = { h: null, k: -1, head: 0, prog: 0, cx: 0, cy: 0, pull: 0, vel: 0, tilt: 0, rel: 0, near: false, ph: '', mood: null, blink: false, cl: null, mode: '', lefty: false, n: 0, hit: 0 }; 
 function kgDraw(st) { 
   const M = KGM, K = G.knob, cl = club(), blink = (st.t % 3.4) < .13, I = Object.is; M.n++;
   if (M.h !== null && st.pull <= 1 && M.k === K && I(M.head, st.head) && I(M.prog, st.prog) && I(M.cx, st.cx) && I(M.cy, st.cy) && I(M.pull, st.pull) && I(M.vel, st.vel) && I(M.tilt, st.tilt) && I(M.rel, st.rel) && M.near === st.near && M.ph === st.phase && M.mood === st.mood && M.blink === blink && M.cl === cl && M.mode === G.mode && M.lefty === G.lefty) { M.hit++; return M.h; }
   const h = KNOBS[K].draw({ ...st, frz: true }); M.h = h; M.k = K; M.head = st.head; M.prog = st.prog; M.cx = st.cx; M.cy = st.cy; M.pull = st.pull; M.vel = st.vel; M.tilt = st.tilt; M.rel = st.rel; M.near = st.near; M.ph = st.phase; M.mood = st.mood; M.blink = blink; M.cl = cl; M.mode = G.mode; M.lefty = G.lefty; return h; }
-const KG_FAST = true; 
+
 const KGF = { kf: { el: null, skel: null, nodes: null, first: null, n: 0, vals: null }, kfs: { segs: null, T: null } };
 function kgSet(el, kh) { 
   const a = { ...KF }, b = { ...KFS }; Object.assign(KF, KGF.kf); Object.assign(KFS, KGF.kfs);
-  try { const T = KF_SPLIT ? kfTokS(kh) : kfTok(kh); if (!(T && kfPatch(el, T))) { el.innerHTML = kh; kfBind(el, T); } }
+  try { const T = kfTokS(kh); if (!(T && kfPatch(el, T))) { el.innerHTML = kh; kfBind(el, T); } }
   catch (e) { el.innerHTML = kh; KF.el = null; KF.nodes = null; KFS.T = null; KFS.segs = null; }
   finally { Object.assign(KGF.kf, KF); Object.assign(KGF.kfs, KFS); Object.assign(KF, a); Object.assign(KFS, b); } }
 function renderDial(dt, t) {
-  if (BOIL_PARK && DIALBAKE.park && !boilUnseen()) boilWake(); 
+  if (DIALBAKE.park && !boilUnseen()) boilWake(); 
   if (SW.phase === 'release' || SW.phase === 'idle') {
     const a = -320 * SW.vis - 16 * SW.visV; SW.visV += a * dt; SW.vis += SW.visV * dt;
     if (SW.phase === 'release') { SW.rel += dt; if (SW.rel > 1.6 && Math.abs(SW.vis) < .003) { SW.phase = 'idle'; SW.rel = -1; } }
@@ -886,7 +868,7 @@ function renderDial(dt, t) {
   }
   const prevVis = SW._pv ?? SW.vis; SW.vel = (SW.vis - prevVis) / Math.max(dt, .001) * .1 * 10; SW._pv = SW.vis;
   const ps = pStar();
-  if (DIAL_HIDE && SW.phase === 'idle' && dialHidden()) { 
+  if (SW.phase === 'idle' && dialHidden()) { 
     SW.pShow = Math.max(0, SW.pShow - dt * 1.5); SW.qShow = Math.max(0, SW.qShow - dt * 1.5);
     if (G.moodT > 0) { G.moodT -= dt; if (G.moodT <= 0) G.mood = null; }
     SW.head *= Math.pow(.02, dt); return; }
@@ -907,16 +889,10 @@ function renderDial(dt, t) {
   const ty = HOME + ps * TRAVEL; setA(elTgt, 'y1', ty); setA(elTgt, 'y2', ty);
   const full = G.mode !== 'putt' && G.D >= G.Feff - .5;  setA(elBadge, 'opacity', full ? 0 : 1); if (elTick) setA(elTick, 'opacity', full ? 0 : 1); if (elCup) setA(elCup, 'opacity', full ? 0 : 1); setA(elTgt, 'opacity', full ? 0 : 1); 
   
-  if (DIAL_CHEV_KEEP) { if (SW.phase === 'idle' && G.aimT < .05 && SW.vis < .02) { const o = RM ? 0 : Math.round((t * 18) % 14 * 2) / 2; 
-      if (DIAL_CSS_ANIM) { const L = dcaLayers(); if (L) { if (DC.chOff !== false) { L.chev.style.display = ''; DC.chOff = false; } } } else { 
-      if (!DC.cp) { elChev.innerHTML = [0, 1, 2].map(() => `<path stroke="${SUN}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join(''); DC.cp = [...elChev.children]; DC.co = null; }
-      if (o !== DC.co) { DC.co = o; DC.cp.forEach((p, i) => { const y = 110 + i * 16 + o; p.setAttribute('d', `M100 ${y} L110 ${y + 7} L120 ${y}`); p.setAttribute('opacity', ((1 - (i * 16 + o) / 48) * .9).toFixed(2)); }); }
-      if (DC.chOff !== false) { elChev.style.display = ''; DC.chOff = false; } } }
-    else if (DIAL_CSS_ANIM && DCA.layers && !DC.chOff) { DCA.layers.chev.style.display = 'none'; DC.chOff = true; } 
-    else if (DC.cp && !DC.chOff) { elChev.style.display = 'none'; DC.chOff = true; } }
-  else {
-  if (SW.phase === 'idle' && G.aimT < .05 && SW.vis < .02) { const o = RM ? 0 : Math.round((t * 18) % 14 * 2) / 2; const ch =  [0, 1, 2].map(i => { const y = 110 + i * 16 + o; return `<path d="M100 ${y} L110 ${y + 7} L120 ${y}" stroke="${SUN}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="${((1 - (i * 16 + o) / 48) * .9).toFixed(2)}"/>`; }).join(''); if (ch !== DC.chev) { elChev.innerHTML = ch; DC.chev = ch; } }
-  else if (DC.chev) { elChev.innerHTML = ''; DC.chev = ''; } }
+  if (SW.phase === 'idle' && G.aimT < .05 && SW.vis < .02) { 
+      { const L = dcaLayers(); if (L) { if (DC.chOff !== false) { L.chev.style.display = ''; DC.chOff = false; } } } }
+    else if (DCA.layers && !DC.chOff) { DCA.layers.chev.style.display = 'none'; DC.chOff = true; } 
+    else if (DC.cp && !DC.chOff) { elChev.style.display = 'none'; DC.chOff = true; }
   
   if (G.moodT > 0) { G.moodT -= dt; if (G.moodT <= 0) G.mood = null; }
   { const P = SW.pts, act = SW.phase === 'back' || SW.phase === 'down';
@@ -924,7 +900,7 @@ function renderDial(dt, t) {
     else SW.head *= Math.pow(.02, dt); }
   const prog = SW.phase === 'back' ? clamp(SW.vis, 0, 1.1) : SW.phase === 'down' && SW.max > 0 ? clamp(1 - SW.vis / SW.max, 0, 1) : 0;
   const st = { head: SW.head, prog, cx: 110 + SW.tilt, cy: HOME + SW.vis * TRAVEL, pull: SW.vis, vel: SW.vel, tilt: SW.tilt, phase: SW.phase === 'release' ? 'idle' : SW.phase, rel: SW.rel, t, mood: G.mood, near: Math.abs(SW.vis - ps) < .03 && SW.max > .1 };
-  if (kgpu(st)) {} else {  const kh = KNOBS[G.knob].draw(st); if (kh !== DC.knob) { const KT = KNOB_FAST ? (KF_SPLIT ? kfTokS(kh) : kfTok(kh)) : null;  if (!(KT && kfPatch(elKnob, KT))) { if (!KNOB_MORPH || !morphSVG(elKnob, kh)) elKnob.innerHTML = kh; if (KNOB_FAST) kfBind(elKnob, KT); } DC.knob = kh; } } 
+  if (kgpu(st)) {} else {  const kh = KNOBS[G.knob].draw(st); if (kh !== DC.knob) { const KT = (kfTokS(kh));  if (!(KT && kfPatch(elKnob, KT))) { if (!morphSVG(elKnob, kh)) elKnob.innerHTML = kh; kfBind(elKnob, KT); } DC.knob = kh; } } 
 }
 
 
@@ -1000,9 +976,9 @@ function treeHit(t, u, v, y) {
 
 
 const WIND_SHAPE = { T: 4.5, tPow: 1.25, apex: 20, aPow: .5, pitchMax: .2 };
-function windScale(f, p, m = G.mode) { if (m === 'putt') return 0; if (!WIND_SHAPE || !f) return 1; const W = WIND_SHAPE, T = f.t || 0, A = Math.max(0, (f.apex || 0) - p.y); const k = Math.pow(clamp(T / W.T, 0, 1), W.tPow) * Math.pow(clamp(A / W.apex, 0, 1), W.aPow); return m === 'pitch' ? Math.min(k, W.pitchMax) : k; } 
+function windScale(f, p, m = G.mode) { if (m === 'putt') return 0; if (!f) return 1; const W = WIND_SHAPE, T = f.t || 0, A = Math.max(0, (f.apex || 0) - p.y); const k = Math.pow(clamp(T / W.T, 0, 1), W.tPow) * Math.pow(clamp(A / W.apex, 0, 1), W.aPow); return m === 'pitch' ? Math.min(k, W.pitchMax) : k; } 
 const SHAPE_MISS = { straight: 1.06, against: .8 }; 
-function shapeMissK(lat, full) { if (!SHAPE_MISS || !full || !lat) return 1; const sh = ME().shape; if (sh !== 'draw' && sh !== 'fade') return SHAPE_MISS.straight; const dir = sh === 'draw' ? drawSign() : -drawSign(); return Math.sign(lat) === -dir ? SHAPE_MISS.against : 1; } 
+function shapeMissK(lat, full) { if (!full || !lat) return 1; const sh = ME().shape; if (sh !== 'draw' && sh !== 'fade') return SHAPE_MISS.straight; const dir = sh === 'draw' ? drawSign() : -drawSign(); return Math.sign(lat) === -dir ? SHAPE_MISS.against : 1; } 
 const pureWin = (tight = MODES[G.mode].tight || 1) => 1.47 * tight * att('aim', 'acc') * clubK() * swingEase() * (HARDER && ['full', 'power', 'punch'].includes(G.mode) ? HARDER.pure : 1);  
 function launch(sw) {
   caddieSync(); 
@@ -1027,7 +1003,7 @@ function launch(sw) {
   const wob = G.lastSwing && G.lastSwing.wob ? G.lastSwing.wob.rms : 0;
   const q = clamp(1 - Math.min(1, terr / .3) * .45 - Math.min(1, Math.abs(th) / 15) * .3 - Math.min(1, wob / 3) * .12 - Math.max(0, p - 1) * 2.5, 0, 1);
   const plan = planShot(), part = clamp(D / F, .5, 1);
-  const sEz = SAND_EASY && G.mode === 'sand', flub = mrisk > 1 && terr > PERFECT + (sEz ? .26 : .17) + (BLADE_EASE && quick ? (sEz ? BLADE_EASE.sand : BLADE_EASE.other) : 0) + (BLADE_EASE2 && quick ? (sEz ? BLADE_EASE2.sand : BLADE_EASE2.other) : 0) ? (quick ? 'blade' : 'chunk') : null;  
+  const sEz = G.mode === 'sand', flub = mrisk > 1 && terr > PERFECT + (sEz ? .26 : .17) + (quick ? (sEz ? BLADE_EASE.sand : BLADE_EASE.other) : 0) + (quick ? (sEz ? BLADE_EASE2.sand : BLADE_EASE2.other) : 0) ? (quick ? 'blade' : 'chunk') : null;  
   const spin = shotSpec(cl, G.mode, h, q, D, F).spin * (plan.spinMul || 1) * (flub === 'blade' ? (sEz ? .55 : .35) : 1);
   if (flub === 'blade') carry *= sEz ? 1.1 : 1.18; else if (flub === 'chunk') carry *= sEz ? .6 : .5;
   if (G.mode === 'chip') carry *= plan.cf || .45;                              
@@ -1069,7 +1045,7 @@ function launch(sw) {
   const apex = fl.apex - startP.y; 
   const dur = Tair / 1.6 + .1;
   G.prev = { u: G.ball.u, v: G.ball.v, lie: G.lie, club: G.club, mode: G.mode, dir: { ...G.dir }, D: G.D, curve: G.curve, spinX: G.spinX, height: G.height };
-  G.shot = { fl: { sp: speedA, yc: yawc, ws }, sinkT, P, holed: !!gnd.holed, tEnd: 1, dur, t: 0, phase: 'air', land, rd, roll: rollY, end, endLie, lieLand, hitT: hitI >= 0 ? 1 : null, apex, lk: liftK(), carry: carryY, B, tq, ratio: sw.ratio, pinHigh, pure, th, puffAcc: 0, rollT: 0, gnd, ev: 0, spin: Math.round(spin), axis: fl.axis, q, shape: shapeName(), shapeAct: PP_WORD ? actShape(th, smk, startDeg, hs) : null,  lieLoss: G.mode === 'sand' ? 0 : Math.round(carry / (G.lieRoll || 1) - carry), air };
+  G.shot = { fl: { sp: speedA, yc: yawc, ws }, sinkT, P, holed: !!gnd.holed, tEnd: 1, dur, t: 0, phase: 'air', land, rd, roll: rollY, end, endLie, lieLand, hitT: hitI >= 0 ? 1 : null, apex, lk: liftK(), carry: carryY, B, tq, ratio: sw.ratio, pinHigh, pure, th, puffAcc: 0, rollT: 0, gnd, ev: 0, spin: Math.round(spin), axis: fl.axis, q, shape: shapeName(), shapeAct: actShape(th, smk, startDeg, hs),  lieLoss: G.mode === 'sand' ? 0 : Math.round(carry / (G.lieRoll || 1) - carry), air };
   if (PIN_CAM) PC.arm(G.shot, fullSw);  G.shot.fromTop = G.aimT > .5;  G.view = 'flight'; G.aimGoal = 0; G.aimT = 0; aimFrame = null; aimDrag = null; app.classList.add('flying'); peg.visible = false; tracer.visible = tracerInk.visible = trShadow.visible = false; rings.visible = false; if (SREF_FLY) straightRef.visible = false; 
   const msgs = []; if (pinHigh) msgs.push(POWER_COPY || (!PH_RULE || Math.hypot(B.u + d.u * D - PIN.u, B.v + d.v * D - PIN.v) <= PH_RULE.pinYd ? 'PIN HIGH' : 'ON THE NUMBER')); if (tq === 'perfect') msgs.push('PERFECT TEMPO'); if (pure) msgs.push('PURE');
   G.mood = (tq === 'perfect' && (pure || pinHigh)) ? 'perfect' : (tq === 'off' || Math.abs(th) > 10) ? 'bad' : null; G.moodT = 2.4;

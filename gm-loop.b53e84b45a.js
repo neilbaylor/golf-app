@@ -586,12 +586,12 @@ function hrNext(now, cvr) {
 const GCF_MS = { putt: .045, chip: .3, pitch: .45, flop: .4, sand: .4 }, GCF_RD = ['putt', 'pitch', 'flop', 'sand']; 
 function frame(now) {
   if (HOME_RATE) hrIv(now); 
-  if (DIAL_LAZY && DH.ask) { DH.ask = false; try { const c = app.classList; if ((c.contains('flying') || c.contains('previewing') || c.contains('resulting') || (DIAL_PARK && c.contains('droning'))) && DH.b && !(DH.run > 0) && !DH.h) { const r = dial.getBoundingClientRect(), A = app.getBoundingClientRect(); DH.h = r.height > 0 && r.top >= A.bottom + 48; } } catch (e) {} } 
+  if (DIAL_LAZY && DH.ask) { DH.ask = false; try { const c = app.classList; if ((c.contains('flying') || c.contains('previewing') || c.contains('resulting') || (c.contains('droning'))) && DH.b && !(DH.run > 0) && !DH.h) { const r = dial.getBoundingClientRect(), A = app.getBoundingClientRect(); DH.h = r.height > 0 && r.top >= A.bottom + 48; } } catch (e) {} } 
   if (HOME_NEAR) { const nn = MENU.on ? HOME_NEAR : .3; if (camera.near !== nn) { camera.near = nn; camera.updateProjectionMatrix(); } } 
   if (INK_MIN) { INKU.uInkMin.value = MENU.on ? INK_MIN.px : PLAY_TX ? INK_MIN.px * PTX.hcl() : 0; INKU.uPxView.value = RECT.canvas ? 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, RECT.canvas.height * glPR) : 0; } 
   if (MPX && MP_BUBBLE_RECT) MPX.pre(); 
   if (FITQ.on) { FITQ.on = false; try { if (DL_LATER) setDistLbl(null); if (LS_LATER) fitLieSlope(); if (FITQ.row) { FITQ.row = false; fitLieRow(true); } } catch (e) { console.error(e); } } 
-  const _rest = seaRest();  if (ANIM_PARK && !_rest) try { animPark(); } catch (e) {}  if (INTRO_TITLE_PARK) try { titlePark(); } catch (e) {}  if (HOP_GATE) try { hopGate(); } catch (e) {}  if (DIAL_PARK) try { dialPark(); } catch (e) {} 
+  const _rest = seaRest();  if (ANIM_PARK && !_rest) try { animPark(); } catch (e) {}  if (INTRO_TITLE_PARK) try { titlePark(); } catch (e) {}  if (HOP_GATE) try { hopGate(); } catch (e) {}  try { dialPark(); } catch (e) {} 
   if (DROP_DRAG && G.drop) try { DROP.flush(); } catch (e) { console.error(e); } 
   const rawDt = Math.max(0, (now - last) / 1000), dt = clamp(rawDt, 0, .05) || 0; last = now; if (CAM_UP) { CAMU.n++; CAMU.dt = dt; }  HOLESYS.tick(now); if (TUT_ON && window.__TUTOR) __TUTOR.tick(now);  if (CJ.g && !(HOME_CAD_GAP && hcgHome())) {  if (CADDIE_FREE) { const t = performance.now(); caddieStep(CADDIE_BG_SLICE && FLY.on ? 2.5 : 6, cadFree()); HOLESYS.cadMs(performance.now() - t); } else caddieStep(CADDIE_BG_SLICE && FLY.on ? 2.5 : 6); }  if (CAD_FILL) cfArm(rawDt * 1000);  renderer.info.reset(); GBQ.sk = 0;  if (ROT_CHEAP) rzTick(now); applyPendingPR(true); 
   if (INTRO.on || BOOT_HOLD) { HOLESYS.fend(); if (HOME_RATE) hrRaf(); else requestAnimationFrame(frame); return; }  

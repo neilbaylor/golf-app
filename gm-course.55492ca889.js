@@ -52,7 +52,7 @@
     const out = lastOnly ? { a: [], push(...q) { if (q.length) this.a[0] = q[q.length - 1]; } } : [], events = []; let t = 0, air = false, first = true, lie = CADDIE_FAST ? null : lieAt(x / YD, -z / YD), rolling = false, holed = false; const cst = { inCup: false }; 
     let hX = NaN, hZ = NaN, hY = 0; const gH = (a, b) => { if (Object.is(a, hX) && Object.is(b, hZ)) return hY; hX = a; hZ = b; return hY = groundH(a, b); }; 
     for (let i = 0; i < 2400; i++) {
-      if (F3.slice && (i & (TEE_FINISH ? 31 : 255)) === (TEE_FINISH ? 31 : 255)) yield; 
+      if (F3.slice && (i & (31)) === (31)) yield; 
       lie = lieAt(x / YD, -z / YD);
       if (lie === 'water' && !(WATER_HOP && air)) { events.push({ t, type: 'water' }); break; }
       const L = (PEACH_SLOPES && lie === 'fairway' && psBankL(x / YD, -z / YD)) || (CD_FIRM && CD_FIRM.k && CID === 'countydown' && cdFirm(lie)) || LIE[lie] || LIE.rough, gu0 = x / YD, gv0 = -z / YD;  let g = CADDIE_FAST ? null : grad(gu0, gv0); 

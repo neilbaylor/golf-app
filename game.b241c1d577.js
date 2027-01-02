@@ -243,7 +243,6 @@ const lieIcons = __SP.lieIcons();
 __SP.$d067291a();
 const HP = __SP.HP();
 const dimples = __SP.dimples();
-const DIMPLES = __SP.DIMPLES();
 __SP.$5bc59af1();
 __SP.$17d445af();
 __SP.$b202e082();

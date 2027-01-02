@@ -652,7 +652,7 @@ function updateFlight(dt) {
   if (S.nearGreen ?? (S.nearGreen = greenGap(S.land.u, S.land.v) <= 25)) { 
     const gx = PIN.u - S.land.u, gz = -PIN.v + S.land.v, gl = Math.hypot(gx, gz) || 1, back = 9 + Math.min(S.carry, 150) * .04;
     bcast.set(L.x - gx / gl * back - gz / gl * 3.5 * side, 0, L.z - gz / gl * back + gx / gl * 3.5 * side); bcast.y = groundHW(bcast.x, bcast.z) + 4 + S.apex * (S.lk || SHOT_LIFT) * .06; }
-  if (CAM_SMART && S.lcam === undefined) { if (PICKCAM_SLICE && S.phase === 'air' && tau < PICKCAM_SLICE.by) { if (!S.lcG) S.lcG = pickCamG(S, fd.clone()); const t0 = performance.now(); let r; do { r = S.lcG.next(); } while (!r.done && performance.now() - t0 < PICKCAM_SLICE.ms); if (r.done) { S.lcam = r.value; S.lcG = null; } } else if (S.lcG) { let r; while (!(r = S.lcG.next()).done); S.lcam = r.value; S.lcG = null; } else S.lcam = pickCam(S, fd); }  
+  if (CAM_SMART && S.lcam === undefined) { if (S.phase === 'air' && tau < PICKCAM_SLICE.by) { if (!S.lcG) S.lcG = pickCamG(S, fd.clone()); const t0 = performance.now(); let r; do { r = S.lcG.next(); } while (!r.done && performance.now() - t0 < PICKCAM_SLICE.ms); if (r.done) { S.lcam = r.value; S.lcG = null; } } else if (S.lcG) { let r; while (!(r = S.lcG.next()).done); S.lcam = r.value; S.lcG = null; } else S.lcam = pickCam(S, fd); }  
   if (CAM_SMART && S.lcam) bcast.copy(S.lcam.pos);
   { const lim = bluffU(-bcast.z) - 3; if (bcast.x > lim) { bcast.x = lim; bcast.y = Math.max(bcast.y, groundHW(bcast.x, bcast.z) + 4.5); } } 
   const cliff = S.lieLand === 'water' && S.land.u > bluffU(S.land.v) - 1; 
@@ -749,7 +749,7 @@ function finishShot() {
   const ACE = ACE_WORD && holed && G.stroke === 1; 
   const hpEarly = !!(HOLED_SPLIT && PAR_AT_CARD && holed); if (hpEarly) { G.parPend = holed && !water ? { n: HOLE_N, len: (ROUND.holes || []).length, d: G.stroke - HOLE.par } : null; const hv = HSP.S === S ? HSP.par : null; HSP.par = null; let ok = false; try { ok = !!hv && hudParUse(hv); } catch (e) {} if (!ok) try { hudPar(); } catch (e) {} } 
   const SCORE = { '-3': 'ALBATROSS!', '-2': 'EAGLE!', '-1': 'BIRDIE!', '0': 'PAR', '1': 'BOGEY', '2': 'DOUBLE BOGEY', ...(MAX_TRIPLE ? { '3': 'TRIPLE BOGEY' } : {}) };
-  let word = ACE ? 'HOLE IN ONE!' : holed ? (SCORE[G.stroke - HOLE.par] || `+${G.stroke - HOLE.par}`) : water ? (ob ? (red2() ? 'IN THE HAZARD' : 'OUT OF BOUNDS') : rav ? ravWord(endU, endV) : hzSplash(endU, endV)) : S.putt ? (toPin * 3 < 4.5 ? 'TAP-IN LEFT' : 'MISSED') : lie === 'green' ? 'ON THE GREEN!' : (S.lieLand === 'trees' ? 'IN THE TREES' : FESCUE && lie === 'fescue' ? 'IN THE FESCUE!' : LIES[lie].name.toUpperCase() + '!');
+  let word = ACE ? 'HOLE IN ONE!' : holed ? (SCORE[G.stroke - HOLE.par] || `+${G.stroke - HOLE.par}`) : water ? (ob ? ('IN THE HAZARD') : rav ? ravWord(endU, endV) : hzSplash(endU, endV)) : S.putt ? (toPin * 3 < 4.5 ? 'TAP-IN LEFT' : 'MISSED') : lie === 'green' ? 'ON THE GREEN!' : (S.lieLand === 'trees' ? 'IN THE TREES' : FESCUE && lie === 'fescue' ? 'IN THE FESCUE!' : LIES[lie].name.toUpperCase() + '!');
   { const L = G.log || (G.log = []); 
     L.push({ n: pickup ? n0 : G.stroke - (gimme ? 1 : 0), club: S.putt ? 'Putter' : club().name, mode: G.mode, putt: !!S.putt, carry: Math.round(S.carry), total: Math.round(total), lie: ob ? 'ob' : water ? (rav ? ravLie(endU, endV) : 'water') : S.lieLand === 'trees' ? 'trees' : lie, pin: toPin, holed: !!S.holed, gimme });
     if (gimme) L.push({ n: G.stroke, club: 'Putter', putt: true, gimme: true, conceded: true, lie: 'green', pin: 0, holed: true });
@@ -1135,7 +1135,7 @@ function camOrbitAt(T, pos, look, k) { const P = T.piv, o = T.orb, h = o.h0 + o.
   const p1 = loc(pos, o.h0 + o.d), l1 = loc(look, o.h0 + o.d), c = Math.cos(h), s = Math.sin(h);
   const put = (a, b, out) => { const x = lerp(a[0], b[0], k), y = lerp(a[1], b[1], k), z = lerp(a[2], b[2], k); out.set(P.x + x * c - z * s, P.y + y, P.z + x * s + z * c); };
   put(o.p0, p1, pos); put(o.l0, l1, look); }
-function enterAim() { if (TUT_PLAY && TUT_ON && CID === 'tut' && window.__TUTOR && !__TUTOR.aimOK) return;  if (AIM_NOSYNC && CJ.g) AIMQ.rush = true; else caddieSync();  if (G.view !== 'swing') return; measure(); aimFrame = null; G.view = 'aim'; G.aimGoal = 1; $('#coach').classList.add('off'); if (!G.aimed) { G.aimed = true; store.set('aimed', true); } }
+function enterAim() { if (TUT_PLAY && TUT_ON && CID === 'tut' && window.__TUTOR && !__TUTOR.aimOK) return;  if (CJ.g) AIMQ.rush = true; else caddieSync();  if (G.view !== 'swing') return; measure(); aimFrame = null; G.view = 'aim'; G.aimGoal = 1; $('#coach').classList.add('off'); if (!G.aimed) { G.aimed = true; store.set('aimed', true); } }
 function exitAim() { G.aimGoal = 0; G.view = 'swing'; }
 __SP._cp = () => (new THREE.Vector3());
 __SP._cl = () => (new THREE.Vector3());
@@ -1348,8 +1348,8 @@ function planShot(warm) {
   
   let cf = 1;
   if (G.mode === 'sand' && SAND_TOTAL) { let ct = G.D * .8; 
-    const sl = SAND_FIT ? lieSlope(G.ball.u, G.ball.v, G.dir) : null, fLa = SAND_FIT ? Math.max(3, launch + sl.up * .85) : launch, fSp = SAND_FIT ? shotSpec(cl, G.mode, h, .9, G.D, G.Feff).spin * (1 + sl.up * .02) : spin, fTi = SAND_FIT ? tilt - sideTilt(sl.side) : tilt; 
-    const fSpd = c => { let s = PHYS.speedFromTable(tableCache.tbl, c); if (SAND_FIT) for (let j = 0; j < 2; j++) { const f0 = PHYS.fly({ p, yaw, launch: fLa, spin: fSp, tilt: fTi, speed: s }, groundHW, 1 / 120), L0 = f0.pts[f0.pts.length - 1], c0 = Math.hypot(L0.x - p.x, L0.z - p.z); if (c0 > .5) s *= Math.pow(c / c0, .6); } return s; }; 
+    const sl = lieSlope(G.ball.u, G.ball.v, G.dir), fLa = Math.max(3, launch + sl.up * .85), fSp = shotSpec(cl, G.mode, h, .9, G.D, G.Feff).spin * (1 + sl.up * .02), fTi = tilt - sideTilt(sl.side); 
+    const fSpd = c => { let s = PHYS.speedFromTable(tableCache.tbl, c); for (let j = 0; j < 2; j++) { const f0 = PHYS.fly({ p, yaw, launch: fLa, spin: fSp, tilt: fTi, speed: s }, groundHW, 1 / 120), L0 = f0.pts[f0.pts.length - 1], c0 = Math.hypot(L0.x - p.x, L0.z - p.z); if (c0 > .5) s *= Math.pow(c / c0, .6); } return s; }; 
     for (let k = 0; k < 3; k++) { const fl = PHYS.fly({ p, yaw, launch: fLa, spin: fSp, tilt: fTi, speed: fSpd(ct) }, groundHW, 1 / 120), gd = PHYS.ground(Object.assign(fl, { sand: true }), lieAt, groundHW, gradUV), E = gd.pts[gd.pts.length - 1] || fl.pts[fl.pts.length - 1], tot = (E.x - p.x) * Math.sin(yaw) - (E.z - p.z) * Math.cos(yaw); ct = tot < G.D * .3 ? Math.min(ct * 1.4, G.D * 1.4) : clamp(ct * G.D / tot, G.D * .4, G.D * 1.4); } 
     cf = ct / G.D; }
   if (G.mode === 'chip') { let ct = G.D * .42;
@@ -1425,8 +1425,8 @@ function* planShotG(warm = true) {
   
   let cf = 1;
   if (G.mode === 'sand' && SAND_TOTAL) { let ct = G.D * .8; 
-    const sl = SAND_FIT ? lieSlope(G.ball.u, G.ball.v, G.dir) : null, fLa = SAND_FIT ? Math.max(3, launch + sl.up * .85) : launch, fSp = SAND_FIT ? shotSpec(cl, G.mode, h, .9, G.D, G.Feff).spin * (1 + sl.up * .02) : spin, fTi = SAND_FIT ? tilt - sideTilt(sl.side) : tilt; 
-    const fSpd = c => { let s = PHYS.speedFromTable(tableCache.tbl, c); if (SAND_FIT) for (let j = 0; j < 2; j++) { const f0 = PHYS.fly({ p, yaw, launch: fLa, spin: fSp, tilt: fTi, speed: s }, groundHW, 1 / 120), L0 = f0.pts[f0.pts.length - 1], c0 = Math.hypot(L0.x - p.x, L0.z - p.z); if (c0 > .5) s *= Math.pow(c / c0, .6); } return s; }; 
+    const sl = lieSlope(G.ball.u, G.ball.v, G.dir), fLa = Math.max(3, launch + sl.up * .85), fSp = shotSpec(cl, G.mode, h, .9, G.D, G.Feff).spin * (1 + sl.up * .02), fTi = tilt - sideTilt(sl.side); 
+    const fSpd = c => { let s = PHYS.speedFromTable(tableCache.tbl, c); for (let j = 0; j < 2; j++) { const f0 = PHYS.fly({ p, yaw, launch: fLa, spin: fSp, tilt: fTi, speed: s }, groundHW, 1 / 120), L0 = f0.pts[f0.pts.length - 1], c0 = Math.hypot(L0.x - p.x, L0.z - p.z); if (c0 > .5) s *= Math.pow(c / c0, .6); } return s; }; 
     for (let k = 0; k < 3; k++) { const fl = PHYS.fly({ p, yaw, launch: fLa, spin: fSp, tilt: fTi, speed: fSpd(ct) }, groundHW, 1 / 120), gd = PHYS.ground(Object.assign(fl, { sand: true }), lieAt, groundHW, gradUV), E = gd.pts[gd.pts.length - 1] || fl.pts[fl.pts.length - 1], tot = (E.x - p.x) * Math.sin(yaw) - (E.z - p.z) * Math.cos(yaw); ct = tot < G.D * .3 ? Math.min(ct * 1.4, G.D * 1.4) : clamp(ct * G.D / tot, G.D * .4, G.D * 1.4); } 
     cf = ct / G.D; }
   if (G.mode === 'chip') { let ct = G.D * .42;
@@ -1630,7 +1630,7 @@ __SP.MINI = () => ((() => {
     g.save(); g.translate(W / 2, H * .8); g.rotate(-th); g.scale(sc, sc); g.translate(-px(G.ball.u), -py(G.ball.v));
     g.drawImage(base, 0, 0);
     const pts = plan.track || plan.f.pts; g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(px(q.x), py(-q.z)) : g.moveTo(px(q.x), py(-q.z)));
-    g.lineWidth = 4.2 / sc; g.strokeStyle = INK; g.lineCap = 'round'; g.stroke(); g.lineWidth = 2.2 / sc; g.strokeStyle = plan.tree && !(HUNT2_WIND_RIGHT && h2wHeld()) ? '#ff6a55' : SUN; g.stroke(); 
+    g.lineWidth = 4.2 / sc; g.strokeStyle = INK; g.lineCap = 'round'; g.stroke(); g.lineWidth = 2.2 / sc; g.strokeStyle = plan.tree && !(h2wHeld()) ? '#ff6a55' : SUN; g.stroke(); 
     const tg = targetUV(); g.beginPath(); g.arc(px(tg.u), py(tg.v), 4.5 / sc, 0, 7); g.lineWidth = 2 / sc; g.strokeStyle = INK; g.fillStyle = SUN; g.fill(); g.stroke();
     g.beginPath(); g.moveTo(px(PIN.u), py(PIN.v)); g.lineTo(px(PIN.u), py(PIN.v) - 9 / sc); g.lineWidth = 1.6 / sc; g.strokeStyle = INK; g.stroke();
     g.beginPath(); g.moveTo(px(PIN.u), py(PIN.v) - 9 / sc); g.lineTo(px(PIN.u) + 6 / sc, py(PIN.v) - 6.5 / sc); g.lineTo(px(PIN.u), py(PIN.v) - 4 / sc); g.fillStyle = SUN; g.fill(); g.stroke();
@@ -1737,7 +1737,7 @@ function updateTracer() {
     if (Math.abs(dx) + Math.abs(dz) > 1e-3) for (let s = 1; s <= TR.segs; s++) { const k = trT[s] * trT[s] * (3 - 2 * trT[s]), x = trPts[s].x + dx * k, z = trPts[s].z + dz * k, gy = groundHW(x, z);
       trPts[s].set(x, s === TR.segs ? gy + .15 : Math.max(trPts[s].y, gy + .15), z); shPts[s].set(x, gy + .06, z); } }
   { 
-    const hit = plan.tree && !(HUNT2_WIND_RIGHT && h2wHeld()) ? plan.tree : null; TT.red = !!hit; 
+    const hit = plan.tree && !(h2wHeld()) ? plan.tree : null; TT.red = !!hit; 
     if (hit) { let sH = 1; while (sH < TR.segs && trT[sH] < hit.t) sH++; const k = clamp((hit.t - trT[sH - 1]) / Math.max(1e-6, trT[sH] - trT[sH - 1]), 0, 1);
       _hp.lerpVectors(trPts[sH - 1], trPts[sH], k); }
     let wet = false; if (TRACER_WET && !hit) { const tw = targetUV(), lw = lieAt(tw.u, tw.v); wet = lw === 'water' || lw === 'ob'; } TT.wet = wet; 
@@ -1888,7 +1888,7 @@ function edgePanStep(dt) {
 }
 const AIM_PIN_SNAP = 0; 
 function dragTarget(e) {
-  if (AIM_NOSYNC && CJ.g && !e.g) { const q = groundAt(e.clientX, e.clientY); if (q) AIMQ.g = q; AIMQ.rush = true; return; } 
+  if (CJ.g && !e.g) { const q = groundAt(e.clientX, e.clientY); if (q) AIMQ.g = q; AIMQ.rush = true; return; } 
   caddieSync();
   if (!G.aimUsed) { G.aimUsed = true; store.set('aimUsed', true); }
   const g = e.g || groundAt(e.clientX, e.clientY); if (!g) return; 

@@ -1652,9 +1652,9 @@ function* buildSceneryG() {
   if (BUILD_TSLICE && bsDue()) yield; if (AUGD && ((COURSE_DEF[CID].obGrey && !(LAB_SA_OBPLAIN && AUGD.LAB && AUGD.LAB.noObGrey)) || (LAB_OB && AUGD.LAB && AUGD.LAB.ob && AUGD.LAB.ob.stakes)) && AUGD.ob.length) {  const C = AUGD.CROP, edge = (u, v) => Math.abs(u - C.U0) < .6 || Math.abs(u - C.U1) < .6 || Math.abs(v - C.V0) < .6 || Math.abs(v - C.V1) < .6, list = [];
     for (const q of AUGD.ob) { const P = q.P; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1 || (edge(a[0], a[1]) && edge(b[0], b[1]))) continue;
       for (let d = 7; d < L; d += 14) { const u = a[0] + (b[0] - a[0]) * d / L, v = a[1] + (b[1] - a[1]) * d / L; if (!edge(u, v) && !(H2_WIDE && CID === 'hunt' && HOLE.n === 2 && (u > C.U1 + 8 || v > C.V1 || v < C.V0 + 1)) ) list.push([u, v]); } } }
-    if (list.length) { const sg = new THREE.CylinderGeometry(.09, .09, 1.1, 6), im = new THREE.InstancedMesh(sg, toon(red2() ? 0xe0383a : 0xffffff), list.length), M = new THREE.Matrix4(); list.forEach(([u, v], i) => im.setMatrixAt(i, M.makeTranslation(u, groundHeight(u, v) + .55, -v))); HS.add(im); scReg(im);  } }
+    if (list.length) { const sg = new THREE.CylinderGeometry(.09, .09, 1.1, 6), im = new THREE.InstancedMesh(sg, toon(14694458), list.length), M = new THREE.Matrix4(); list.forEach(([u, v], i) => im.setMatrixAt(i, M.makeTranslation(u, groundHeight(u, v) + .55, -v))); HS.add(im); scReg(im);  } }
   if (BUILD_TSLICE && bsDue()) yield; if (LAB_BARRANCA && AUGD && AUGD.LAB && (AUGD.BARR || AUGD.LAB.obStakes)) labStakes(); 
-  if (BUILD_TSLICE && bsDue()) yield; if (!AUGD) { const sg = new THREE.CylinderGeometry(.09, .09, 1.1, 6), sm = toon(red2() ? 0xe0383a : 0xffffff), list = []; for (let v = 20; v <= 330; v += 14) list.push([pathU(v) - 1.6, v]);
+  if (BUILD_TSLICE && bsDue()) yield; if (!AUGD) { const sg = new THREE.CylinderGeometry(.09, .09, 1.1, 6), sm = toon(14694458), list = []; for (let v = 20; v <= 330; v += 14) list.push([pathU(v) - 1.6, v]);
     const im = new THREE.InstancedMesh(sg, sm, list.length), M = new THREE.Matrix4(); list.forEach(([u, v], i) => im.setMatrixAt(i, M.makeTranslation(u, groundHeight(u, v) + .55, -v))); HS.add(im); scReg(im);  }
   
   if (BUILD_TSLICE && bsDue()) yield; (TEE_MARK_IN ? teeMarks() : AUGD ? (() => { const f = AUGD.f0, rt = { u: f.v, v: -f.u }, T = AUGD.tees.find(q => q.used) || AUGD.tees[0], ws = T.P.map(([u, v]) => u * rt.u + v * rt.v), hw = clamp(Math.min(-Math.min(...ws), Math.max(...ws)) - .6, 2.4, 4.2);
@@ -3404,7 +3404,7 @@ __SP.AV = () => ((() => {
     let rot = idle * (Math.sin(t * .7) * 2.2 + st.look.x * 3) + (talking ? Math.sin(t * 11) * 1.6 : 0) + Math.sin(t * 22) * 9 * st.shake;
     let ty = idle * Math.sin(t * 1.3) * .5 + (talking ? Math.abs(Math.sin(t * 9)) * -1.1 : 0) + Math.sin(st.nod * Math.PI * 4) * 2.4 * st.nod + st.look.y * 1.2 - Math.sin(st.hop * Math.PI) * 5;
     if (st.focus) { rot = rot * .3 + SW.tilt * .25; ty += 2; }
-    if (DIAL_CSS_ANIM && idle) { dcaHead(headL); const hs = `translate(${(st.look.x * 1.2).toFixed(1)}%,${(ty - Math.sin(t * 1.3) * .5).toFixed(1)}%) rotate(${(rot - Math.sin(t * .7) * 2.2).toFixed(1)}deg)`; if (hs !== lastH) { headL.style.transform = hs; lastH = hs; } } 
+    if (idle) { dcaHead(headL); const hs = `translate(${(st.look.x * 1.2).toFixed(1)}%,${(ty - Math.sin(t * 1.3) * .5).toFixed(1)}%) rotate(${(rot - Math.sin(t * .7) * 2.2).toFixed(1)}deg)`; if (hs !== lastH) { headL.style.transform = hs; lastH = hs; } } 
     else { const hs = `translate(${(st.look.x * 1.2).toFixed(1)}%,${ty.toFixed(1)}%) rotate(${rot.toFixed(1)}deg)`; if (hs !== lastH) { headL.style.transform = hs; lastH = hs; } } 
     setA(body, 'transform', `translate(0 ${(-Math.sin(st.hop * Math.PI) * 2).toFixed(1)})`);
   }
@@ -3420,8 +3420,8 @@ function preShotLine() {
   caddieSync(); 
   if (AUTO_PUNCH && G.autoPunch && G.mode === 'punch') return line('autoPunch'); 
   if (CADDIE_SHORT_WARN && G.shortWarn) return line('shortWarn'); 
-  if (TEE_FINISH && G.ta && G.ta.say && G.ta.ball === G.ball && G.ta.club === G.club && G.mode === 'full' && G.lie === 'tee' && !G.autoPunch) return line('preLayupG').replace(/\{Y\}/g, LINES2 ? sayYd(G.D) : G.ta.yd); 
-  { const P = HUNT_TEE_PLAN && G.teePlan; if (P && P.club === G.club && G.mode === 'full' && G.lie === 'tee' && !G.autoPunch) return line('preLayup', s => P.bunker || !/bunker/i.test(s)).replace(/\{Y\}/g, LINES2 ? sayYd(G.D) : P.yd); } 
+  if (G.ta && G.ta.say && G.ta.ball === G.ball && G.ta.club === G.club && G.mode === 'full' && G.lie === 'tee' && !G.autoPunch) return line('preLayupG').replace(/\{Y\}/g, LINES2 ? sayYd(G.D) : G.ta.yd); 
+  { const P = G.teePlan; if (P && P.club === G.club && G.mode === 'full' && G.lie === 'tee' && !G.autoPunch) return line('preLayup', s => P.bunker || !/bunker/i.test(s)).replace(/\{Y\}/g, LINES2 ? sayYd(G.D) : P.yd); } 
   if (LINES2) return G.mode === 'putt' ? puttLine() : shotLine();
   const t = targetUV(), tl = lieAt(t.u, t.v), atGreen = tl === 'green' || tl === 'fringe' || Math.hypot(t.u - PIN.u, t.v - PIN.v) < 12, full = G.mode === 'full' || G.mode === 'power';
   const ok = s => (atGreen ? !/fairway/i.test(s) : !/green/i.test(s)) && (full || !/rip it|big swing|send it/i.test(s)); 

@@ -52,7 +52,7 @@ __SP.PHYS = () => ((() => {
     const out = lastOnly ? { a: [], push(...q) { if (q.length) this.a[0] = q[q.length - 1]; } } : [], events = []; let t = 0, air = false, first = true, lie = CADDIE_FAST ? null : lieAt(x / YD, -z / YD), rolling = false, holed = false; const cst = { inCup: false }; /* CADDIE_FAST: the loop reads the lie first thing anyway */
     let hX = NaN, hZ = NaN, hY = 0; const gH = (a, b) => { if (Object.is(a, hX) && Object.is(b, hZ)) return hY; hX = a; hZ = b; return hY = groundH(a, b); }; /* CADDIE_FAST: the height at the spot it just stopped on is the height at the top of the next step */
     for (let i = 0; i < 2400; i++) {
-      if (F3.slice && (i & (TEE_FINISH ? 31 : 255)) === (TEE_FINISH ? 31 : 255)) yield; /* CADDIE_FAST3: a pause point every 256 steps (the numbers don't change) (TEE_FINISH: every 32: the tee check's roll of a long drive's run-out was one 17-27 ms slice at 4x) */
+      if (F3.slice && (i & (31)) === (31)) yield; /* CADDIE_FAST3: a pause point every 256 steps (the numbers don't change) (TEE_FINISH: every 32: the tee check's roll of a long drive's run-out was one 17-27 ms slice at 4x) */
       lie = lieAt(x / YD, -z / YD);
       if (lie === 'water' && !(WATER_HOP && air)) { events.push({ t, type: 'water' }); break; }
       const L = (PEACH_SLOPES && lie === 'fairway' && psBankL(x / YD, -z / YD)) || (CD_FIRM && CD_FIRM.k && CID === 'countydown' && cdFirm(lie)) || LIE[lie] || LIE.rough, gu0 = x / YD, gv0 = -z / YD; /* (PEACH_SLOPES F3/F4: a shaved bank's roll) */ let g = CADDIE_FAST ? null : grad(gu0, gv0); // dh/du, dh/dv (unitless)

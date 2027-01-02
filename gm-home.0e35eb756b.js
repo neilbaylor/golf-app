@@ -430,7 +430,7 @@ function setHome(on) {
   if (!on && TUT_PRE && TPS.css && !TUT_ON) tutCssDrop(); 
   if (!on && BOARD_LAZYPICK) PICKQ.flush(); 
   if (!LTR.net) { LTR.net = true; __SP.$ltrNet(); } ltrAhead();  BOOT_AHEAD_ON = false;  MENU.on = on; if (!on) hudFlush('play');  app.classList.toggle('atHome', on); if (!on) animWakeHud();  try { HOLESYS.ahead(); } catch (e) {} 
-  tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = !on; if (on) { straightRef.visible = false; if (TRAIL_LAZY) trailFree();  treeMk.visible = false; try { ttx.setTransform(1, 0, 0, 1, 0, 0); ttx.clearRect(0, 0, trTop.width, trTop.height); TT.drawn = false; trTop.style.visibility = 'hidden'; } catch (e) {} } 
+  tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = !on; if (on) { straightRef.visible = false; trailFree();  treeMk.visible = false; try { ttx.setTransform(1, 0, 0, 1, 0, 0); ttx.clearRect(0, 0, trTop.width, trTop.height); TT.drawn = false; trTop.style.visibility = 'hidden'; } catch (e) {} } 
   if (PR_FORCE) {} else if (on) { MENU.pr = glPR; SC.pending = Math.min(GLMAX, HOME_PR, HOME_PR_PLAY ? glPR : 1e9); }   else { SC.pending = MENU.pr || GLMAX; SC.hist.length = 0; if (PR_ALIGN) { if (SC.ownH) SC.ownH.length = 0; if (SC.vH) SC.vH.length = 0; }  tracerDirty = true; } 
   if (DESK_FULL && DESK_FULL.play !== !on) { DESK_FULL.play = !on; try { dispatchEvent(new Event('resize')); } catch (e) {} } 
 }
@@ -514,7 +514,7 @@ function holeCard(L) {
   const tee = L[0], fw = tee && !tee.putt ? (tee.lie === 'fairway' || tee.lie === 'green') : null;
   const girIdx = L.findIndex(s => s.lie === 'green' || s.holed), gir = girIdx >= 0 && L[girIdx].n <= HOLE.par - 2;
   const d1 = L.find(s => !s.putt && s.n === 1 && !['water', 'ob', 'ravine', 'bluff', 'barranca'].includes(s.lie)), drive = d1 && d1.total, long = !!d1 && d1.total >= CLUBS[0].full * att('pow') - .5; 
-  const LIE = { fairway: 'Fairway', rough: 'Rough', deep: 'Deep rough', fescue: 'Fescue', pine: 'Pine straw', sand: 'Bunker', green: 'Green', fringe: 'Fringe', water: 'Water', trees: 'Trees', tee: 'Tee', ob: red2() ? 'In the hazard' : 'Out of bounds', ravine: 'Ravine', bluff: 'Over the bluff', barranca: 'Barranca' };
+  const LIE = { fairway: 'Fairway', rough: 'Rough', deep: 'Deep rough', fescue: 'Fescue', pine: 'Pine straw', sand: 'Bunker', green: 'Green', fringe: 'Fringe', water: 'Water', trees: 'Trees', tee: 'Tee', ob: 'In the hazard', ravine: 'Ravine', bluff: 'Over the bluff', barranca: 'Barranca' };
   const rowOf = s => { if (!s) return `<li class="gap"><span>\u2014\u2014 too many to show \u2014\u2014</span></li>`; const res = s.pickup ? 'Picked up' : s.conceded ? 'Gimme' : s.holed ? 'In the hole!' : s.putt ? `${(s.pin * 3).toFixed(s.pin * 3 < 10 ? 1 : 0)} ft left` : `${LIE[s.lie] || s.lie}${s.lie === 'green' || s.pin < 60 ? ` · ${s.lie === 'green' ? Math.round(s.pin * 3) + ' ft' : Math.round(s.pin) + ' yds'}` : ''}`;
     const what = s.pickup ? 'Pick up' : s.conceded ? 'Putter' : s.putt ? 'Putter' : `${s.club}${s.mode && s.mode !== 'full' ? ' ' + MODES[s.mode].name : ''}`, dist = s.putt || s.conceded ? '' : `${s.total} yds`;
     return `<li class="${s.holed && !s.conceded ? 'in' : ''}${s.pen ? ' pen' : ''}"><i>${s.n}</i><span>${what}</span><em>${dist}</em><b>${res}${s.pen ? ' +1' : ''}</b></li>`; };
