@@ -1,0 +1,55 @@
+diff --git a/tools/switch_cut.js b/tools/switch_cut.js
+index 13b253f..3361cdb 100644
+--- a/tools/switch_cut.js
++++ b/tools/switch_cut.js
+@@ -7,12 +7,13 @@
+    if / ?: / && / || / ! on a known switch are folded, statements left with nothing to do go, then the switch's own declaration and its comment.
+    --keep-notes: the note after a switch's declaration stays where it was, named ("NAME: why"), without its way-back wording ("ROLLBACK: false -> as v390.",
+    "false = ..."); other notes that start with the name lose that wording too and stay. Without it those notes go with the switch.
++   NAME.part=true (false, null): one part of a settings object that is only ever that (nothing writes it): reads of NAME.part are folded; the object itself stays.
+    name()=true (false, null): a function with no arguments that now only returns that: its calls are folded the same way and the function goes.
+    What it can't fold is put in as the plain value and listed. Then it lists names nothing uses any more (take those out with DEAD=name,name).
+    Proof: tools/switch_proof.js (the old source compiled with the switches set = the new source compiled). */
+ const acorn = require(process.env.ACORN || '/opt/npm-tools/node_modules/acorn'), fs = require('fs'), path = require('path');
+-const ON = { on: 1 } /* NAME=on: known to be truthy, value kept */, R = path.join(__dirname, '..'), A = process.argv.slice(2), dry = A.includes('--dry'), V = {}, CF = {} /* name()=value */; let DEAD = [], NOOP = new Set(); /* NOOP=f,g: functions that do nothing any more: their calls go (when the arguments do nothing either), then the functions */
+-for (const a of A) { const m = /^([A-Z][A-Z0-9_]*)=(true|false|null|on)$/.exec(a); if (m && m[1] !== 'DEAD') V[m[1]] = m[2] === 'on' ? ON : JSON.parse(m[2]); { const c = /^([A-Za-z_$][\w$]*)\(\)=(true|false|null)$/.exec(a); if (c) CF[c[1]] = JSON.parse(c[2]); } if (/^DEAD=/.test(a)) DEAD = a.slice(5).split(',').filter(Boolean); if (/^NOOP=/.test(a)) NOOP = new Set(a.slice(5).split(',')); }
++const ON = { on: 1 } /* NAME=on: known to be truthy, value kept */, R = path.join(__dirname, '..'), A = process.argv.slice(2), dry = A.includes('--dry'), V = {}, CF = {} /* name()=value */, MV = {} /* NAME.part=value */; let DEAD = [], NOOP = new Set(); /* NOOP=f,g: functions that do nothing any more: their calls go (when the arguments do nothing either), then the functions */
++for (const a of A) { const m = /^([A-Z][A-Z0-9_]*)=(true|false|null|on)$/.exec(a); if (m && m[1] !== 'DEAD') V[m[1]] = m[2] === 'on' ? ON : JSON.parse(m[2]); { const c = /^([A-Za-z_$][\w$]*)\(\)=(true|false|null)$/.exec(a); if (c) CF[c[1]] = JSON.parse(c[2]); const q = /^([A-Z][A-Z0-9_]*\.[A-Za-z_$][\w$]*)=(true|false|null)$/.exec(a); if (q) MV[q[1]] = JSON.parse(q[2]); } if (/^DEAD=/.test(a)) DEAD = a.slice(5).split(',').filter(Boolean); if (/^NOOP=/.test(a)) NOOP = new Set(a.slice(5).split(',')); }
+ const has = n => Object.prototype.hasOwnProperty.call(V, n), log = [], KEEPN = A.includes('--keep-notes');
+ /* the way-back wording of a note: "ROLLBACK: false -> as v390." / "(false = as v433)" / "false = the old tab" / "null = off", to the end of its sentence */
+ const END = '(?:\\.(?=\\s|$|\\))|$)', calm = t => { let r = t.replace(new RegExp('\\s*\\(\\s*(?:ROLLBACK|Rollback|rollback)\\b[^()]*\\)', 'g'), '').replace(new RegExp('(?:ROLLBACK|Rollback)\\s*:?\\s[^]*?' + END + '\\s*', 'g'), '')
+@@ -40,6 +41,7 @@ function ev(n, b) { switch (n.type) {
+   case 'Identifier': return has(n.name) ? (V[n.name] === ON ? (b ? K(true) : undefined) : K(V[n.name])) : undefined;
+   case 'Literal': return n.regex || n.bigint ? undefined : K(n.value);
+   case 'CallExpression': return isCF(n) ? K(CF[n.callee.name]) : undefined;
++  case 'MemberExpression': return isMV(n) ? K(MV[n.object.name + '.' + n.property.name]) : undefined;
+   case 'UnaryExpression': if (n.operator === '!') { const a = ev(n.argument, true); return a && K(!a.v); } if (n.operator === 'typeof' && n.argument.type === 'Identifier' && has(n.argument.name) && V[n.argument.name] !== ON) return K(typeof V[n.argument.name]); return undefined;
+   case 'BinaryExpression': { if (!/^[!=]==$/.test(n.operator)) return undefined; const a = ev(n.left), c = ev(n.right); return a && c ? K(n.operator === '===' ? a.v === c.v : a.v !== c.v) : undefined; }
+   case 'LogicalExpression': { const a = ev(n.left, b), at = a || ev(n.left, true); /* (at: only whether the left side is true, which is all that picks the side) */ if (n.operator === '&&') { if (a) return a.v ? ev(n.right, b) : a; if (at && at.v) return ev(n.right, b); if (b && pure(n.left)) { const c = ev(n.right, true); if (c && !c.v) return K(false); } } else if (n.operator === '||') { if (a) return a.v ? a : ev(n.right, b); if (at && !at.v) return ev(n.right, b); if (b && pure(n.left)) { const c = ev(n.right, true); if (c && c.v) return K(true); } } return undefined; }
+@@ -47,7 +49,8 @@ function ev(n, b) { switch (n.type) {
+   } return undefined; }
+ const isOn = n => n.type === 'Identifier' && has(n.name) && V[n.name] === ON;
+ const isCF = n => n.type === 'CallExpression' && n.callee.type === 'Identifier' && Object.prototype.hasOwnProperty.call(CF, n.callee.name) && !n.arguments.length && !n.optional;
+-const uses = n => { let y = false; walk(n, (x, p, k) => { if ((isRef(x, p, k) && has(x.name) && !isDecl(x, p, k)) || isCF(x)) y = true; }); return y; };
++const isMV = n => n.type === 'MemberExpression' && !n.computed && !n.optional && n.object.type === 'Identifier' && n.property.type === 'Identifier' && Object.prototype.hasOwnProperty.call(MV, n.object.name + '.' + n.property.name);
++const uses = n => { let y = false; walk(n, (x, p, k) => { if ((isRef(x, p, k) && has(x.name) && !isDecl(x, p, k)) || isCF(x) || isMV(x)) y = true; }); return y; };
+ function pass(u) { const s0 = u.get(), T = parse(u, s0), off = u.wrap ? 1 : 0, E = []; const src = n => s0.slice(n.start - off, n.end - off), put = (n, t) => E.push([n.start - off, n.end - off, t]);
+   const local = new Set(); walk(T, (n, p, k) => { if (n.type === 'Identifier' && has(n.name) && isDecl(n, p, k)) local.add(n.name + ':' + (p.type) + ':' + k); }); u.decl = [...local];
+   const stmts = (n) => n.type === 'BlockStatement' && !n.body.some(x => (x.type === 'VariableDeclaration' && x.kind !== 'var') || x.type === 'FunctionDeclaration' || x.type === 'ClassDeclaration');
+@@ -61,6 +64,7 @@ function pass(u) { const s0 = u.get(), T = parse(u, s0), off = u.wrap ? 1 : 0, E
+     if (n.type === 'IfStatement') { const t = ev(n.test, true); if (t) { const c = t.v ? n.consequent : n.alternate; if (c) { const txt = list(p) ? inner(c) : src(c); put(n, txt || (list(p) ? '' : '{}')); } else put(n, list(p) ? '' : '{}'); return; } }
+     if (n.type === 'ExpressionStatement') { const x = n.expression; if (ev(x, true) && (ev(x) || pure(x))) { put(n, list(p) ? '' : '{}'); return; } }
+     if (isCF(n)) { put(n, String(CF[n.callee.name])); return; }
++    if (isMV(n)) { if ((p.type === 'AssignmentExpression' && k === 'left') || p.type === 'UpdateExpression') { log.push('WRITTEN ' + s0.slice(n.start - off, n.end - off) + ' ' + u.file); return; } put(n, String(MV[n.object.name + '.' + n.property.name])); log.push(`value put in: ${s0.slice(n.start - off, n.end - off)} ${u.file} | ${s0.slice(Math.max(0, n.start - off - 70), n.end - off + 70).replace(/\s+/g, ' ')}`); return; }
+     if (/^(ConditionalExpression|LogicalExpression|UnaryExpression|BinaryExpression)$/.test(n.type)) { const e = ev(n, b); if (e && typeof e.v !== 'string') { put(n, b ? String(!!e.v) : e.v === undefined ? 'undefined' : JSON.stringify(e.v)); return; } }
+     if (n.type === 'ConditionalExpression') { const t = ev(n.test, true); if (t) { const c = t.v ? n.consequent : n.alternate; if (p.type === 'TemplateLiteral' && c.type === 'Literal' && c.value === '') { let i = n.start - off, j = n.end - off; while (s0.slice(i - 2, i) !== '${') i--; while (s0[j] !== '}') j++; E.push([i - 2, j + 1, '']); E.raw = true; return; }
+       if (p.type === 'TemplateLiteral' && c.type === 'TemplateLiteral' && /^\$\{\s*$/.test(s0.slice(Math.max(0, n.start - off - 3), n.start - off)) && /^\s*\}/.test(s0.slice(n.end - off, n.end - off + 3))) { /* ${X ? `a` : `b`} inside a template: a */ let i = n.start - off, j = n.end - off; while (s0.slice(i - 2, i) !== '${') i--; while (s0[j] !== '}') j++; E.push([i - 2, j + 1, s0.slice(c.start - off + 1, c.end - off - 1)]); return; }
+@@ -89,7 +93,7 @@ const onNames = new Set(Object.keys(V).filter(n => V[n] === ON)), names = new Se
+ const count = () => { const c = {}; for (const u of U) { const seen = {}; walk(parse(u, u.get()), (n, p, k) => { if (n.type === 'Identifier' && !isDecl(n, p, k) && !(p && p.type === 'MemberExpression' && k === 'property' && !p.computed)) c[n.name] = (c[n.name] || 0) + 1; }); } return c; };
+ const constFns = () => { const r = {}; for (const u of U) walk(parse(u, u.get()), n => { if (n.type === 'FunctionDeclaration' && !n.params.length && !n.generator && !n.async && n.body.body.length === 1 && n.body.body[0].type === 'ReturnStatement' && n.body.body[0].argument && (n.body.body[0].argument.type === 'Literal' || isOn(n.body.body[0].argument))) r[n.id.name] = u.get().slice(n.body.body[0].argument.start - (u.wrap ? 1 : 0), n.body.body[0].argument.end - (u.wrap ? 1 : 0)); }); return r; };
+ const CONST0 = constFns(), before = count(); let all = {}; for (const u of U) walk(parse(u, u.get()), (n, p, k) => { if (n.type === 'Identifier' && isDecl(n, p, k) && k === 'id') all[n.name] = u.file; });
+-if (names.size + onNames.size + Object.keys(CF).length) { for (const u of U) { let g = 0; while (pass(u)) if (++g > 30) throw new Error('loops ' + u.file); if (onNames.size) unwrap(u); } if (!A.includes('--keep-decl')) for (const u of U) { dropDecl(u, names); dropNotes(u, names); if (KEEPN && onNames.size) onNotes(u); } }
++if (names.size + onNames.size + Object.keys(CF).length + Object.keys(MV).length) { for (const u of U) { let g = 0; while (pass(u)) if (++g > 30) throw new Error('loops ' + u.file); if (onNames.size) unwrap(u); } if (!A.includes('--keep-decl')) for (const u of U) { dropDecl(u, names); dropNotes(u, names); if (KEEPN && onNames.size) onNotes(u); } }
+ if (NOOP.size) { for (const u of U) dropCalls(u); DEAD = DEAD.concat([...NOOP]); }
+ DEAD = DEAD.concat(Object.keys(CF));
+ if (DEAD.length) { const D = new Set(DEAD); for (const u of U) { dropDecl(u, D, true); dropNotes(u, D); } }

@@ -5,7 +5,7 @@ function updateHUD0() { if (HUD_HOLD) return; if (hudDefer('hud')) return; HUDQ.
   if (G.view !== 'flight') { setDist(hudDist(), _bic); $('#distNum').classList.remove('live'); setDistLbl(G.mode === 'putt' ? 'Feet · Putter' : `Yards · ${club().name}`, HUD_LATER); const dm = $('#distMode'), mt = G.mode === 'full' || (G.mode === 'putt' && ((G.lie === 'green'))) ? '' : MODES[G.mode].name; /* PUTT_TAB_OFF: PUTT only shows when putting from off the green */ /* (MODE_ON_DIAL: the putter gets its PUTT tab too) */ dm.hidden = !mt; app.classList.toggle('hasMode', !!mt && false); /* (MODE_ON_DIAL: the bubble never moves for it) */ if (dm.textContent !== mt) dm.textContent = mt; }
   setIH($('#lieIcon'), G.lie === 'sand' && WSAND() ? lieIcons.sand.replace(/#f5dc93/g, '#f8f7f2').replace(/#c9a24e/g, '#a3abb8') : lieIcons[G.lie] || lieIcons.rough); /* (AUG_SAND_BRIGHT: the white sand's icon) */ try { setDialLie(G.lie); } catch (e) {}
   setTx($('#lieName'), LIES[G.lie].name);
-  const spl = G.mode === 'sand' && G.lie === 'sand' && LIES.sand.r, pct = spl ? 100 : Math.round((LIES[G.lie].f || 1) * 100), lo = spl ? Math.round((1 - LIES.sand.r / LIES.sand.f) * 100) : Math.round(((LIES[G.lie].f || 1) - (LIES[G.lie].r || 0)) * 100), lp = $('#liePct'); setTx(lp, lo < pct ? `${lo}–${LIE_RANGE_99 ? Math.min(pct, 99) : pct}%` : pct + '%'); /* LIE_RANGE_99 */ lp.classList.toggle('warn', pct < 100 || !!spl); /* SPLASH_PCT (Neil 11-22): with the bunker shot picked, its own range (it lands 74-100% of its number: the 'as short as' label), not a full swing's 52-70% */ if (lp.hidden !== (G.lie === 'green')) lp.hidden = G.lie === 'green';
+  const spl = G.mode === 'sand' && G.lie === 'sand' && LIES.sand.r, pct = spl ? 100 : Math.round((LIES[G.lie].f || 1) * 100), lo = spl ? Math.round((1 - LIES.sand.r / LIES.sand.f) * 100) : Math.round(((LIES[G.lie].f || 1) - (LIES[G.lie].r || 0)) * 100), lp = $('#liePct'); setTx(lp, lo < pct ? `${lo}–${Math.min(pct, 99)}%` : pct + '%'); /* LIE_RANGE_99 */ lp.classList.toggle('warn', pct < 100 || !!spl); /* SPLASH_PCT (Neil 11-22): with the bunker shot picked, its own range (it lands 74-100% of its number: the 'as short as' label), not a full swing's 52-70% */ if (lp.hidden !== (G.lie === 'green')) lp.hidden = G.lie === 'green';
   const putt = G.mode === 'putt'; setTx($('#clubBadge'), putt ? 'P' : club().id); setTx($('#clubName'), putt ? 'Putter' : club().name); setTx($('#clubMode'), MODES[G.mode].name);
   app.classList.toggle('putting', putt); app.classList.toggle('onGreen', G.lie === 'green'); app.classList.toggle('shortgame', shortGame()); app.classList.toggle('nocurve', noCurve());
   setTx($('#holeTag'), `Hole ${labNo()} · Par ${HOLE.par} · Shot ${G.stroke}`);
@@ -312,7 +312,7 @@ function dpkSet(k, els, hide) { /* DIAL_PARK: park (hide) or wake one group; a g
   }
 function dialPark() { /* DIAL_PARK: once a frame, before anything is drawn */
   if (DCA.layers) { const u = boilUnseen(); if (u !== DPK.d) dpkSet('d', [...(DCA.boil || []), ...DCA.layers.chev.children], u); }
-  if (DIAL_PARK_LATE) { const B = DCA.boil; if (!DPK.d) DPK.bn = B ? B.length : 0; else if (B && DPK.bn !== B.length) { let ok = true; for (const e of B) if (!PARK.park(e)) ok = false; if (ok) DPK.bn = B.length; } /* DIAL_PARK_LATE: the boil's images made after the group was parked join it (woken with it, it lists them) */
+  { const B = DCA.boil; if (!DPK.d) DPK.bn = B ? B.length : 0; else if (B && DPK.bn !== B.length) { let ok = true; for (const e of B) if (!PARK.park(e)) ok = false; if (ok) DPK.bn = B.length; } /* DIAL_PARK_LATE: the boil's images made after the group was parked join it (woken with it, it lists them) */
     const ka = KG.a || null; if (ka !== DPK.ka) { if (DPK.k && DPK.ke) PARK.wake(DPK.ke); DPK.k = false; DPK.ka = ka; DPK.ke = KG.div; } if (ka) { const u = app.classList.contains('atHome') || (boilUnseen()); /* KNOB_PARK */ if (u !== DPK.k) dpkSet('k', [KG.div], u); } } /* DIAL_PARK_LATE: the knob's idle bob while the HUD is hidden at home */
   if (DCA.head) { const hk = HEAD_WRAP ? DCA.head.a : DCA.head.el; /* HEAD_WRAP: the wrapper stays from golfer to golfer: a new sway is a new head */ if (DPK.he !== hk) { if (DPK.h && DPK.he && !HEAD_WRAP) PARK.wake(DPK.he); DPK.h = false; DPK.he = hk; } const u = app.classList.contains('atHome'); if (u !== DPK.h) dpkSet('h', [DCA.head.el], u); } }
 function boilUnseen() { try { const c = app.classList; if (c.contains('atHome')) return true; /* the HUD's visibility:hidden at home */ return DH.h && DH.run === 0 && (c.contains('flying') || c.contains('previewing') || c.contains('resulting') || (c.contains('droning'))); /* (DIAL_PARK: the fly-over) */ } catch (e) { return false; } } /* DIAL_HIDE's parked state, re-checked against the classes it needs */
@@ -325,7 +325,7 @@ function chWrap(L, s) { const w = document.createElement('div'); w.setAttribute(
 function dcaLayers() { /* DIAL_CSS_ANIM: the two layers in #dialWrap, kept at #dial's box */
   if (DCA.layers) return DCA.layers; const W = dial.parentElement; if (!W) return null; const mk = cls => { const d = document.createElement('div'); d.className = 'dialLayer ' + cls; d.setAttribute('aria-hidden', 'true'); return d; };
   const boil = mk('dialBoil'), chev = mk('dialChev'); W.insertBefore(boil, dial); dial.after(chev); chev.style.display = 'none';
-  const fit = () => { const w = dial.clientWidth, h = dial.clientHeight, r = dial.getBoundingClientRect(), q = W.getBoundingClientRect(), k = DIAL_LAYER_SCALE && W.offsetWidth > 0 && q.width > 0 ? q.width / W.offsetWidth : 1, b = [(r.left - q.left) / k + (r.width / k - w) / 2, (r.top - q.top) / k + (r.height / k - h) / 2, w, h]; /* DIAL_LAYER_SCALE: k, the bar's on-screen scale */ /* (an svg has no offsetLeft / offsetWidth: its layout box from clientWidth / Height, placed by its on-screen box less any swing zoom, which scales about the centre) */ for (const L of [boil, chev]) { L.style.left = b[0] + 'px'; L.style.top = b[1] + 'px'; L.style.width = b[2] + 'px'; L.style.height = b[3] + 'px'; } };
+  const fit = () => { const w = dial.clientWidth, h = dial.clientHeight, r = dial.getBoundingClientRect(), q = W.getBoundingClientRect(), k = W.offsetWidth > 0 && q.width > 0 ? q.width / W.offsetWidth : 1, b = [(r.left - q.left) / k + (r.width / k - w) / 2, (r.top - q.top) / k + (r.height / k - h) / 2, w, h]; /* DIAL_LAYER_SCALE: k, the bar's on-screen scale */ /* (an svg has no offsetLeft / offsetWidth: its layout box from clientWidth / Height, placed by its on-screen box less any swing zoom, which scales about the centre) */ for (const L of [boil, chev]) { L.style.left = b[0] + 'px'; L.style.top = b[1] + 'px'; L.style.width = b[2] + 'px'; L.style.height = b[3] + 'px'; } };
   fit(); if (typeof ResizeObserver === 'function') { DCA.ro = new ResizeObserver(fit); DCA.ro.observe(dial); DCA.ro.observe(W); } /* (the box only: the swing zoom comes from .dialLayer's own transform rule) */
   const A = (el, kf, ms) => { if (RM) return; const a = el.animate(kf, { duration: ms, iterations: Infinity }); a.startTime = 0; return a; }; /* startTime 0: in phase with the document clock, the same clock as the frame's t */
   for (let i = 0; i < 3; i++) { let s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 220 220'); const y = 110 + i * 16; /* (CHEV_WRAP: let) */
@@ -818,8 +818,8 @@ __SP.$b6116971 = () => { if (DH.b) { const B = DH.b, on = e => { if (e.target ==
 function dialHidden() { /* DIAL_HIDE */
   const c = app.classList; if (!(c.contains('flying') || c.contains('previewing') || c.contains('resulting') || (c.contains('droning')))) { DH.h = false; return false; } /* (DIAL_PARK: the fly-over parks #bottom below the screen too) */
   if (!DH.b || DH.run > 0) { DH.h = false; return false; } /* sliding (either way): drawn as before */
-  if (DH.h) return true; if (DIAL_LAZY) { DH.ask = true; return false; } /* DIAL_LAZY: measured at the next frame's top */
-  const r = dial.getBoundingClientRect(), A = app.getBoundingClientRect(); DH.h = r.height > 0 && r.top >= A.bottom + 48; return DH.h; } /* (+48 px: room for anything the knob draws above its box) */
+  if (DH.h) return true; DH.ask = true; return false; /* DIAL_LAZY: measured at the next frame's top */
+  } /* (+48 px: room for anything the knob draws above its box) */
 const KG = { on: false, div: null, svg: null, g: null, div2: null, svg2: null, h: null, k: -1, a: null, box: '', mv: [] }; /* MOCK_KNOB_GPU */
 __SP.KG_MOT = () => ([ /* MOCK_KNOB_GPU: each knob's idle motion as a transform of its layer (u: dial units of the 220 viewBox): [period s, samples, f(t) -> keyframe, uses the pivot] */
   [2 * Math.PI / 2.4, 64, t => ({ translate: `0px ${(Math.sin(t * 2.4) * 1.2 / 2.2).toFixed(4)}%` }), false], /* Critter: its bob (v830: the same sine, in 0.3-unit steps) */
@@ -938,12 +938,12 @@ function launchPutt(sw) {
   setDistLbl('Feet · rolling', true); $('#distMode').hidden = true; $('#distNum').classList.add('live');
   camFollow.copy(camera.position); lookFollow.copy(camLook);
   if (tq === 'perfect' && pure) showStamp('PURE ROLL', ''); else if (tq === 'off') { const side = deg * hs, off = Math.abs(Math.tan(deg * Math.PI / 180)) * D; showStamp(quick ? 'TOO QUICK' : 'TOO SLOW', off < .06 ? '' : side < 0 ? 'pulled it' : 'pushed it'); } /* PUTT_LINE_LBL: pulled/pushed comes from where the ball actually started (pull = left for a righty, right for a lefty), not from the tempo alone; nothing when the line was within ~2 in at the hole */
-  if (SOUND) SND.strike({ mode: 'putt', p, v: v0, tq }); /* SND_STRIKE: the putter's tock, louder with pace */
+  SND.strike({ mode: 'putt', p, v: v0, tq }); /* SND_STRIKE: the putter's tock, louder with pace */
 }
 /* ================= SHOT ================= */
 // does a point (yards, world height) touch this tree? Matches what's drawn: trunk, then a round canopy (or two stacked cones for pines)
 function treeHit(t, u, v, y) {
-  const d = F3.hyp ? hyp2(t.u - u, t.v - v) : Math.hypot(t.u - u, t.v - v); /* (CADDIE_FAST3: the same number) */ if (d > (t.rh || t.r * 1.6) + .3) return false;
+  const d = hyp2(t.u - u, t.v - v); /* (CADDIE_FAST3: the same number) */ if (d > (t.rh || t.r * 1.6) + .3) return false;
   const rel = y - (t.gy ?? (t.gy = groundHeight(t.u, t.v))), h = t.h;
   if (rel < 0) return false;
   if (t.rock) { const q = d / (t.r + BALL_R); return q < 1 && rel < t.h * (1 - .45 * q * q) + BALL_R; } /* OSL_ROCK: a boulder: a low dome, its footprint and height */
@@ -998,8 +998,8 @@ function launch(sw) {
   if (G.mode === 'sand' && SAND_TOTAL) carry *= plan.cf || 1;                 /* sand: meter = where it finishes, fly only the carry part */
   if (G.mode === 'sand' && G.lieRoll < 1) carry /= G.lieRoll; // explosion shot: the sand is already priced in
   let launchA = plan.launchL + (Math.random() - .5) * (1.2 + (1 - q) * 2.5) * risk; if (flub === 'blade') launchA *= .4; const startP = plan.p;
-  const lad = LIE_APEX ? (LIE_THIN && !quick ? 1 : lieApexDrop(q)) : 1; /* (v1.10 LIE_THIN: only a thin strike) */ if (lad !== 1) launchA *= lad; /* LIE_APEX: a worse strike from a bad lie launches lower */
-  if ((LIES[G.lie].f || 1) < 1 && G.mode !== 'putt' && !(LIE_APEX && lieApexOn())) { // off a less-than-perfect lie the ball comes out a bit higher or lower: a flush strike barely varies, a poor one a little more (never wild)
+  const lad = (!quick ? 1 : lieApexDrop(q)); /* (v1.10 LIE_THIN: only a thin strike) */ if (lad !== 1) launchA *= lad; /* LIE_APEX: a worse strike from a bad lie launches lower */
+  if ((LIES[G.lie].f || 1) < 1 && G.mode !== 'putt' && !(lieApexOn())) { // off a less-than-perfect lie the ball comes out a bit higher or lower: a flush strike barely varies, a poor one a little more (never wild)
     const spread = .04 + .1 * (1 - q); launchA *= 1 + clamp((Math.random() * 2 - 1) * spread, -.13, .13); }
   const tilt = clamp(plan.tiltL - th * smk * 1.6, -48, 48);                         // swing path: curve opposite the swipe
   let startDeg = th * smk * .35;                                                     // ...after starting a touch along it
@@ -1034,7 +1034,7 @@ function launch(sw) {
   const dur = Tair / 1.6 + .1;
   G.prev = { u: G.ball.u, v: G.ball.v, lie: G.lie, club: G.club, mode: G.mode, dir: { ...G.dir }, D: G.D, curve: G.curve, spinX: G.spinX, height: G.height };
   G.shot = { fl: { sp: speedA, yc: yawc, ws }, sinkT, P, holed: !!gnd.holed, tEnd: 1, dur, t: 0, phase: 'air', land, rd, roll: rollY, end, endLie, lieLand, hitT: hitI >= 0 ? 1 : null, apex, lk: liftK(), carry: carryY, B, tq, ratio: sw.ratio, pinHigh, pure, th, puffAcc: 0, rollT: 0, gnd, ev: 0, spin: Math.round(spin), axis: fl.axis, q, shape: shapeName(), shapeAct: actShape(th, smk, startDeg, hs), /* v0.95 PP_WORD */ lieLoss: G.mode === 'sand' ? 0 : Math.round(carry / (G.lieRoll || 1) - carry), air };
-  if (PIN_CAM) PC.arm(G.shot, fullSw); /* PIN_CAM */ G.shot.fromTop = G.aimT > .5; /* struck from the overhead view */ G.view = 'flight'; G.aimGoal = 0; G.aimT = 0; aimFrame = null; aimDrag = null; app.classList.add('flying'); peg.visible = false; tracer.visible = tracerInk.visible = trShadow.visible = false; rings.visible = false; straightRef.visible = false; /* SREF_FLY (v909) */
+  PC.arm(G.shot, fullSw); /* PIN_CAM */ G.shot.fromTop = G.aimT > .5; /* struck from the overhead view */ G.view = 'flight'; G.aimGoal = 0; G.aimT = 0; aimFrame = null; aimDrag = null; app.classList.add('flying'); peg.visible = false; tracer.visible = tracerInk.visible = trShadow.visible = false; rings.visible = false; straightRef.visible = false; /* SREF_FLY (v909) */
   const msgs = []; if (pinHigh) msgs.push(POWER_COPY); if (tq === 'perfect') msgs.push('PERFECT TEMPO'); if (pure) msgs.push('PURE');
   G.mood = (tq === 'perfect' && (pure || pinHigh)) ? 'perfect' : (tq === 'off' || Math.abs(th) > 10) ? 'bad' : null; G.moodT = 2.4;
   if (G.mood === 'perfect') AV.setMood('proud', 1.6); else if (G.mood === 'bad') AV.setMood('oops', 1.6);
@@ -1048,7 +1048,7 @@ function launch(sw) {
   const bp = ball.position, gy0 = groundHeight(G.ball.u, G.ball.v);
   if (G.lie !== 'sand') for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; puff(bp.clone().setY(gy0 + .12), .32, .45, 0xffffff, new THREE.Vector3(Math.cos(a) * 2.2, .6, Math.sin(a) * 2.2)); }
   TURF.strike(G.club, G.lie, plan.yaw);
-  if (SOUND) SND.strike({ club: G.club, mode: G.mode, lie: G.lie, p: sw.p, q, tq, flub, wood: !!cl.wood, fire: tq === 'perfect' && !flub ? G.shot.dur / 1.15 : 0 }); /* SND_STRIKE: also runs for MP watchers (replays come through here). fire (SND_PERFECT): the flame trail's planned air time, wall clock (the flight plays 1.15x) */
+  SND.strike({ club: G.club, mode: G.mode, lie: G.lie, p: sw.p, q, tq, flub, wood: !!cl.wood, fire: tq === 'perfect' && !flub ? G.shot.dur / 1.15 : 0 }); /* SND_STRIKE: also runs for MP watchers (replays come through here). fire (SND_PERFECT): the flame trail's planned air time, wall clock (the flight plays 1.15x) */
 }
 async function shotWarm(frames) { /* SHOT_WARM (v3.60): see gm-flags */
   caddieSync(); if (G.mode === 'putt' || G.view !== 'swing' || G.drop) return null;

@@ -4,130 +4,123 @@
 
 
 
-const MP_BTN_PINK = true; 
-const MP_EMO_LONG = true; 
-const MP_CARD_TOSS = true; 
-const MP_CHAT_COVER = true; 
-const MP_CD_BTN = true; 
-try { if (MP_CHAT_COVER) document.documentElement.classList.add('mpChatCover'); } catch (e) {}
-const MP_CARD_NOHUD = true; 
-const MP_CHAT_LEFT = true;
- __SP.$ab35a2f0 = () => { try { if (MP_CHAT_LEFT) document.getElementById('app').classList.add('chatL'); } catch (e) {}
+
+
+
+
+
+try { document.documentElement.classList.add('mpChatCover'); } catch (e) {}
+
+ __SP.$ab35a2f0 = () => { try { document.getElementById('app').classList.add('chatL'); } catch (e) {}
 };
-const HAS_KID = true; 
+
 __SP.$71d56e06 = () => { try { } catch (e) {}
 }; 
 __SP.$7e48f8c7 = () => { try { if (typeof LIE_ROW_B !== 'undefined' && LIE_ROW_B) document.documentElement.classList.add('lieRowB'); } catch (e) {}
 };
 __SP.$eafad936 = () => { try { document.documentElement.classList.add('cselFit'); } catch (e) {}
 };
- const MP_CHAT_TOG = true;
- __SP.$40754dfe = () => { try { if (MP_CHAT_TOG) document.documentElement.classList.add('mpChatTog'); } catch (e) {}
+
+ __SP.$40754dfe = () => { try { document.documentElement.classList.add('mpChatTog'); } catch (e) {}
 };
-const MP_CHAT_HOME = true;
- __SP.$fd5f95bc = () => { try { if (MP_CHAT_HOME) { const c = document.getElementById('mpChatBtn'), h = document.getElementById('homeBtn'); if (c && h) { h.before(c);  document.documentElement.classList.add('mpChatHome'); } } } catch (e) {}
+ __SP.$fd5f95bc = () => { try { { const c = document.getElementById('mpChatBtn'), h = document.getElementById('homeBtn'); if (c && h) { h.before(c);  document.documentElement.classList.add('mpChatHome'); } } } catch (e) {}
 };
-const MP_FLY_NO_CHAT = true;
- __SP.$3ede4346 = () => { try { if (MP_FLY_NO_CHAT) document.documentElement.classList.add('mpFlyNoChat'); } catch (e) {}
+ __SP.$3ede4346 = () => { try { document.documentElement.classList.add('mpFlyNoChat'); } catch (e) {}
 };
-const MP_BUB_FOLLOW = true; 
-const MP_ME_BUB = true; 
-const MP_BALL_CHECK = true; 
-const MP_LOAD_CARD = true; 
+
+
+
+
 const MP_FF_SHARE = true; 
-const MP_KB_LIFT = true; 
-const MP_CHAT_BLUR = true; 
 
-const MP_NO_TOP = true; 
-const MP_STRIP_3 = true; 
-const MP_RES_UP = true; 
-const MP_SIDE_UP = true; 
-const MP_TRACER_NEXT = true; 
-const MP_KB_NATIVE = true; 
-const MP_CODE_NOFOCUS = true; 
-const MP_CHAT_NOFOCUS = true; 
-const MP_KB_NATIVE_GAME = true; 
-const MP_KB_DOCK = true; 
-const MP_KB_INSLOT = true; 
-const MP_ME_BUB_WAIT = true; 
-const MP_FLY_HUD1 = true; 
-const MP_KB_VVY = true; 
-const MP_KICK_SNOOZE = true; 
-const MP_KB_SLOT = true; 
-const MP_KB_UNPAN = true; 
-const MP_BLUR_FIX = true; 
-const MP_SIDE_LEFT = true; 
-const MP_AIM_TAG_LIVE = true; 
-const MP_BUB_ALIGN = true; 
-const LIE_RANGE_99 = true; 
-const DIAL_LAYER_SCALE = true; 
-const WIND_IN_LIE = true; 
-const WIND_HIDE_PUTT = true; 
-const MP_CHAT_BOX = true; 
-const MP_ONE_HOLE_CARD = true; 
-const MP_SLOPE_MINE = true; 
-const MP_BV_MINE = true; 
-__SP.$c1e9fba6 = () => { try { const H = document.documentElement; if (WIND_IN_LIE) { const L = document.getElementById('lie'), Wd = document.getElementById('wind'); if (L && Wd) { L.appendChild(Wd); H.classList.add('windIn'); } } if (WIND_HIDE_PUTT) H.classList.add('windPutt'); if (MP_CHAT_BOX) H.classList.add('mpChatBox'); if (MP_SIDE_LEFT) H.classList.add('mpSideLeft'); if (MP_SLOPE_MINE) H.classList.add('mpSlopeMine'); if (MP_BV_MINE) H.classList.add('mpBvMine'); if (MP_NO_TOP) H.classList.add('mpNoTop'); if (MP_SIDE_UP) H.classList.add('mpSideUp'); } catch (e) {}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+__SP.$c1e9fba6 = () => { try { const H = document.documentElement; { const L = document.getElementById('lie'), Wd = document.getElementById('wind'); if (L && Wd) { L.appendChild(Wd); H.classList.add('windIn'); } } H.classList.add('windPutt'); H.classList.add('mpChatBox'); H.classList.add('mpSideLeft'); H.classList.add('mpSlopeMine'); H.classList.add('mpBvMine'); H.classList.add('mpNoTop'); H.classList.add('mpSideUp'); } catch (e) {}
 };
 
 
 
 
-const MP_BUBBLE_RECT = true;
-const MP_TURN_SLICE = true; 
-const MP_FEEL = true; 
+
+
 
 const MP_EARLY_NEXT = true; 
 const MP_AIM_LEAD = 1; 
-const MP_LOBBY_SCROLL = true; 
-const MP_CSEL_KEEP = true;
-const MP_LOBBY_CHAT = true; 
-const MP_REACT_BATCH = true; 
-const MP_STRIP_DIFF = true; 
-const MP_OPT_CHAT = true; 
-const MP_FLY_FF_ALL = true; 
-const MP_FLY_SKIP_ALL = true; 
-const MP_FLY_SHOT_GLIDE = true; 
-const MP_CATCHUP = true; 
-const MP_LIVE = true; 
+
+
+
+
+
+
+
+
+
+
 const MP_CARD18 = 'C'; 
-const MP_ROUNDCARD = true; 
-const MP_HOLECARD_9 = true; 
-const MP_CONNECT_FIRST = true; 
-const MP_AUTO_VARY = true; 
-
-const MP_QUIET_REJOIN = true; 
 
 
 
-const MP_TEE_COURSE = true; 
+
+
+
+
+
+
 const MP_GONE_NEXT = true; 
 
-const MP_READY_ACT = true; 
 
-const MP_AIM_EDGE = true; 
-const MP_HASH_STRIP = true; 
 
-const DEV_ID = true; 
-const LEAVE_ACK = true; 
-const MP_SHOT_CATCH = true; 
 
-const MP_LIVE_BUSY = true; 
 
-const MP_SEND_NOW = true; 
+
+
+
+
+
+
+
+
 
 const MP_KICK = true; 
 const MP_KICK_STYLE = 'B'; 
 const MP_EMPTY_END = true; 
-const MP_GO_SPIN = true; 
+
 const MP_MIN2 = true; 
 const MP_AUTH = { gTol: .003, aTol: .02, max: 90 }; 
 const MP_CARD_SELF = { hold: 1200, holed: 1800, word: true }; 
-const MP_PIN_SEED = true; 
-const TURN_STAMP = true; 
-const TURN_GLOW = true; 
-const TURN_BUZZ = true; 
-const TURN_REMIND = true; 
+
+
+
+
+
 __SP.$df53cdc8 = () => { try { MPX = (() => {
   const K = { 
     CODE: 'HUNT', REACT_WIN: 600, REACT_FLOATS: 3, REACT_GAP: 140,  AIM_MS: 100, POP_AFTER: 450, ACT_MS: 2000, TYPE_KEEP: 2500, TYPE_IDLE: 6000, TYPE_SHOW: 8000, BUB_MS: 3000, CHAT_MAX: 40, EMO: ['\u2764\ufe0f', '\ud83d\ude02', '\ud83d\udd25', '\ud83d\udc4f', '\ud83d\ude2e', '\ud83d\ude48'],
@@ -136,13 +129,13 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
     AIM_MIN: 60, LIVE_SLEEP: 10000, RETRY_LIVE: [150, 1000, 2000, 4000, 8000], LIVE_QUIET: 4000, LIVE_DEAD: 3000, LIVE_OPEN: 8000, LIVE_RESEND: 10000, RES_MS: 2750, 
   };
   const URLQ = new URLSearchParams(location.search), WSURL = URLQ.get('mp') || (/^https?:$/.test(location.protocol) ? (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/mp' : null);
-  const KBD = MP_KB_DOCK && !MP_KB_NATIVE_GAME && !!window.matchMedia && (matchMedia('(pointer: coarse)').matches || URLQ.has('kbdock')); 
+  const KBD = false; 
   const SERVED = !!document.querySelector('link[rel="manifest"][href="/manifest.webmanifest"]') || URLQ.has('mp'); 
-  const CAN = !!WSURL && (!MP_CONNECT_FIRST || SERVED), MSG_OFF = 'Multiplayer works at teeparty.fun', MSG_DOWN = ["Can't reach the game server", 'Try again in a moment.'];
+  const CAN = !!WSURL && (SERVED), MSG_OFF = 'Multiplayer works at teeparty.fun', MSG_DOWN = ["Can't reach the game server", 'Try again in a moment.'];
   const S = { ws: null, code: '', you: null, sid: null, room: null, T: null, want: false, tries: 0, inRound: false, loaded: false, hole: 0, turnN: -1, turn: null, mine: false, shootAs: null, pend: null,
     Q: [], inbox: [], outbox: [], welcomed: false, launchAt: 0, aim: null, aimT: 0, aimLast: '', actT: 0, logs: {}, resAt: 0, flightN: -1, mute: !!store.get('mpMute', false), draft: '', compOpen: false, typing: false, typeT: 0, typeSent: 0, myWho: G.who, myLefty: G.lefty, timer: null, offline: !WSURL, stats: { shots: 0, replays: 0, mismatch: 0, aimIn: 0, aimOut: 0 }, ends: [] };
   const log = (...a) => { try { console.log('[MP]', ...a); } catch (e) {} };
-  const DEV = DEV_ID ? (() => { const mk = () => { const a = new Uint8Array(16), c = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'; try { crypto.getRandomValues(a); } catch (e) { for (let i = 0; i < 16; i++) a[i] = Math.random() * 256; } return [...a].map(x => c[x % 62]).join(''); }; try { let d = localStorage.getItem('tp_dev'); if (!/^[A-Za-z0-9]{16}$/.test(d || '')) { d = mk(); localStorage.setItem('tp_dev', d); } return d; } catch (e) { return mk(); } })() : null; 
+  const DEV = (() => { const mk = () => { const a = new Uint8Array(16), c = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'; try { crypto.getRandomValues(a); } catch (e) { for (let i = 0; i < 16; i++) a[i] = Math.random() * 256; } return [...a].map(x => c[x % 62]).join(''); }; try { let d = localStorage.getItem('tp_dev'); if (!/^[A-Za-z0-9]{16}$/.test(d || '')) { d = mk(); localStorage.setItem('tp_dev', d); } return d; } catch (e) { return mk(); } })(); 
   const el = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const me = () => S.room && S.room.players.find(p => p.id === S.you), pl = id => S.room && S.room.players.find(p => p.id === id);
   const nm = p => p ? p.name : 'Someone', cps = s => [...s].length;
@@ -154,59 +147,59 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
   
   function connect() {
     if (!WSURL) return status('offline'); if (S.ws && S.ws.readyState <= 1) return;
-    let ws; try { ws = new WebSocket(WSURL); } catch (e) { if (MP_CONNECT_FIRST && S.joining) return joinFail(true); return status('error'); } S.ws = ws; status('connecting'); 
-    if (MP_LIVE) { S.openAt = performance.now(); S.rxAt = S.openAt; S.pingAt = 0; }
-    ws.onopen = () => { if (!MP_LIVE) S.tries = 0;  if (MP_CONNECT_FIRST && S.joining) joinWait(); hello(); }; 
-    ws.onmessage = e => { if (MP_LIVE) { if (S.ws !== ws) return; S.rxAt = performance.now(); S.pingAt = 0; } let m; try { m = JSON.parse(e.data); } catch (er) { return; } if (MP_FEEL && S.inRound) S.inbox.push(m); else recv(m); }; 
-    ws.onclose = e => { if (S.ws !== ws) return; if (MP_CONNECT_FIRST && S.joining) return joinFail();  S.ws = null; S.welcomed = false; if (!S.want) return; status('reconnecting'); if (MP_LIVE) { if (e && e.code === 1012) S.sent = []; else resend(); }  const d = (MP_LIVE ? K.RETRY_LIVE : K.RETRY)[Math.min(S.tries++, (MP_LIVE ? K.RETRY_LIVE : K.RETRY).length - 1)]; setTimeout(() => { if (S.want && !S.ws) connect(); }, d); };
+    let ws; try { ws = new WebSocket(WSURL); } catch (e) { if (S.joining) return joinFail(true); return status('error'); } S.ws = ws; status('connecting'); 
+    S.openAt = performance.now(); S.rxAt = S.openAt; S.pingAt = 0;
+    ws.onopen = () => {  if (S.joining) joinWait(); hello(); }; 
+    ws.onmessage = e => { if (S.ws !== ws) return; S.rxAt = performance.now(); S.pingAt = 0; let m; try { m = JSON.parse(e.data); } catch (er) { return; } if (S.inRound) S.inbox.push(m); else recv(m); }; 
+    ws.onclose = e => { if (S.ws !== ws) return; if (S.joining) return joinFail();  S.ws = null; S.welcomed = false; if (!S.want) return; status('reconnecting'); if (e && e.code === 1012) S.sent = []; else resend();  const d = (K.RETRY_LIVE)[Math.min(S.tries++, (K.RETRY_LIVE).length - 1)]; setTimeout(() => { if (S.want && !S.ws) connect(); }, d); };
     ws.onerror = () => {};
   }
   
 
   function drop(why) { const ws = S.ws; if (!ws) return; log('socket dead:', why); S.ws = null; S.welcomed = false; ws.onmessage = null; ws.onclose = null; try { ws.close(); } catch (e) {} if (!S.want) return; status('reconnecting'); resend(); S.tries = Math.max(S.tries, 1); connect(); }
-  function liveTick() { const now = performance.now(), gap = now - (S.liveT || now), late = MP_LIVE_BUSY ? gap > K.LIVE_SLEEP : gap > 2500; S.liveT = now; const ws = S.ws; if (!MP_LIVE || !S.want || !ws || (MP_CONNECT_FIRST && S.joining)) return;
+  function liveTick() { const now = performance.now(), gap = now - (S.liveT || now), late = gap > K.LIVE_SLEEP; S.liveT = now; const ws = S.ws; if (!S.want || !ws || (S.joining)) return;
     if (late) { S.pingAt = 0; S.rxAt = Math.max(S.rxAt || 0, now - K.LIVE_QUIET); return; }
-    if (MP_LIVE_BUSY && gap > 2500) { if (S.pingAt) S.pingAt += gap - 1000; if (S.openAt) S.openAt += gap - 1000; } 
+    if (gap > 2500) { if (S.pingAt) S.pingAt += gap - 1000; if (S.openAt) S.openAt += gap - 1000; } 
     if (ws.readyState === 0) { if (now - (S.openAt || now) > K.LIVE_OPEN) drop('no answer to connect'); return; }
     if (ws.readyState !== 1 || !S.welcomed) return;
     if (S.pingAt) { if (now - S.pingAt > K.LIVE_DEAD) drop('no pong'); return; }
     if (now - (S.rxAt || 0) > K.LIVE_QUIET) { S.pingAt = now; send({ t: 'ping', at: Date.now() }); } }
-  function liveCheck() { if (!MP_LIVE || !S.want) return; S.liveT = performance.now(); const ws = S.ws; if (!ws || ws.readyState >= 2) { S.ws = null; S.welcomed = false; status('reconnecting'); connect(); return; } 
+  function liveCheck() { if (!S.want) return; S.liveT = performance.now(); const ws = S.ws; if (!ws || ws.readyState >= 2) { S.ws = null; S.welcomed = false; status('reconnecting'); connect(); return; } 
     if (ws.readyState === 1 && S.welcomed && !S.pingAt) { S.pingAt = performance.now(); send({ t: 'ping', at: Date.now() }); } }
-  if (MP_CATCHUP) document.addEventListener('visibilitychange', () => { const now = performance.now(); if (document.hidden) { S.hidAt = now; return; } if (S.inRound && S.hidAt && now - S.hidAt > 2000) S.catchT = now + 600; S.hidAt = 0; }); 
+  document.addEventListener('visibilitychange', () => { const now = performance.now(); if (document.hidden) { S.hidAt = now; return; } if (S.inRound && S.hidAt && now - S.hidAt > 2000) S.catchT = now + 600; S.hidAt = 0; }); 
   if (MP_GONE_NEXT) { const vis = on => { if (S.inRound && S.welcomed) send({ t: 'vis', on }); }; document.addEventListener('visibilitychange', () => vis(!document.hidden)); window.addEventListener('pagehide', () => vis(false)); } 
-  if (MP_LIVE) { setInterval(liveTick, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) liveCheck(); }); window.addEventListener('online', liveCheck); window.addEventListener('pageshow', e => { if (e.persisted) liveCheck(); }); }
-  function resend() { if (!MP_FEEL || !S.sent) return; const now = performance.now(), back = S.sent.filter(x => now - x.at < K.LIVE_RESEND && !S.outbox.includes(x.o)).map(x => x.o); S.sent = []; if (back.length) { S.outbox.unshift(...back); log('resend after drop', back.map(o => o.t + ' ' + o.id).join(', ')); } } 
+  setInterval(liveTick, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) liveCheck(); }); window.addEventListener('online', liveCheck); window.addEventListener('pageshow', e => { if (e.persisted) liveCheck(); });
+  function resend() { if (!S.sent) return; const now = performance.now(), back = S.sent.filter(x => now - x.at < K.LIVE_RESEND && !S.outbox.includes(x.o)).map(x => x.o); S.sent = []; if (back.length) { S.outbox.unshift(...back); log('resend after drop', back.map(o => o.t + ' ' + o.id).join(', ')); } } 
   const MP_RESTORE = true; 
-  const hello = () => send({ t: 'hello', code: S.code, sid: sid(), ...(DEV ? { dev: DEV } : {}), who: S.myWho, name: CHARS[S.myWho] ? CHARS[S.myWho].name : 'Golfer', lefty: S.myLefty, course: MENU.course, ...(MP_RESTORE && S.you && S.room && S.room.code === S.code && S.room.phase !== 'lobby' ? { you: S.you, snap: S.room } : {}), ...(MP_QUIET_REJOIN && S.rejoin ? { rejoin: 1, ...(S.rejoin.you ? { you: S.rejoin.you } : {}) } : {}), ...(MP_SHOT_CATCH && S.inRound ? { shotSeen: S.shotSeen || 0 } : {}) });
+  const hello = () => send({ t: 'hello', code: S.code, sid: sid(), ...(DEV ? { dev: DEV } : {}), who: S.myWho, name: CHARS[S.myWho] ? CHARS[S.myWho].name : 'Golfer', lefty: S.myLefty, course: MENU.course, ...(MP_RESTORE && S.you && S.room && S.room.code === S.code && S.room.phase !== 'lobby' ? { you: S.you, snap: S.room } : {}), ...(S.rejoin ? { rejoin: 1, ...(S.rejoin.you ? { you: S.rejoin.you } : {}) } : {}), ...(S.inRound ? { shotSeen: S.shotSeen || 0 } : {}) });
   function send(o) { const ws = S.ws; if (!ws || ws.readyState !== 1) return false; ws.send(JSON.stringify(o)); return true; }
-  let oid = 0; function sendR(o) { if (!MP_FEEL) return send(o); o.id = (S.sid || 'x').slice(0, 6) + '.' + Date.now().toString(36) + '.' + (++oid); S.outbox.push(o); flushOut(); return true; } 
-  function flushOut() { while (S.outbox.length && S.welcomed && S.ws && S.ws.readyState === 1) { send(S.outbox[0]); if (MP_LIVE) { const now = performance.now(); (S.sent || (S.sent = [])).push({ o: S.outbox[0], at: now }); S.sent = S.sent.filter(x => now - x.at < K.LIVE_RESEND); } S.outbox.shift(); } } 
+  let oid = 0; function sendR(o) { o.id = (S.sid || 'x').slice(0, 6) + '.' + Date.now().toString(36) + '.' + (++oid); S.outbox.push(o); flushOut(); return true; } 
+  function flushOut() { while (S.outbox.length && S.welcomed && S.ws && S.ws.readyState === 1) { send(S.outbox[0]); { const now = performance.now(); (S.sent || (S.sent = [])).push({ o: S.outbox[0], at: now }); S.sent = S.sent.filter(x => now - x.at < K.LIVE_RESEND); } S.outbox.shift(); } } 
   function drain() { if (!S.inbox.length) return; const q = S.inbox.splice(0); let aim = null; for (const m of q) { if (m.t === 'aim') aim = m; else { if (m.t !== 'chat' && m.t !== 'react' && m.t !== 'typing') CHAT.stale(); recv(m); } } if (aim) recv(aim); }  
   const sid = () => { try { const j = JSON.parse(sessionStorage.getItem('tp_mp') || 'null'); return j && j.code === S.code ? j.sid : null; } catch (e) { return null; } };
-  function remember(on) { try { if (on) sessionStorage.setItem('tp_mp', JSON.stringify({ code: S.code, sid: S.sid, ...(MP_QUIET_REJOIN && S.you ? { you: S.you } : {}) })); else sessionStorage.removeItem('tp_mp'); } catch (e) {} }
+  function remember(on) { try { if (on) sessionStorage.setItem('tp_mp', JSON.stringify({ code: S.code, sid: S.sid, ...(S.you ? { you: S.you } : {}) })); else sessionStorage.removeItem('tp_mp'); } catch (e) {} }
   function status(s) { S.status = s; const t = el('mpConn'); if (t) { t.textContent = s === 'reconnecting' ? 'Reconnecting\u2026' : s === 'connecting' ? 'Connecting\u2026' : ''; t.hidden = !(s === 'reconnecting' || (s === 'connecting' && S.room)); }
-    const m = el('mpCodeMsg'); if (m && !el('mpCode').hidden && S.status !== 'idle') { m.classList.remove('stk'); m.classList.toggle('wait', !MP_GO_SPIN && MP_CONNECT_FIRST && s === 'connecting' && !S.room); m.textContent = MP_GO_SPIN && s === 'connecting' ? '' : s === 'offline' ? (MP_CONNECT_FIRST ? MSG_OFF : 'Multiplayer needs the online game at teeparty.fun') : s === 'error' ? "Can't reach the game server" : s === 'connecting' && !S.room ? (MP_CONNECT_FIRST ? 'Connecting\u2026' : 'Joining\u2026') : ''; } }
+    const m = el('mpCodeMsg'); if (m && !el('mpCode').hidden && S.status !== 'idle') { m.classList.remove('stk'); m.classList.toggle('wait', false); m.textContent = s === 'connecting' ? '' : s === 'offline' ? (MSG_OFF) : s === 'error' ? "Can't reach the game server" : s === 'connecting' && !S.room ? ('Connecting\u2026') : ''; } }
 
   function recv(m) {
     switch (m.t) {
-      case 'welcome': if (MP_QUIET_REJOIN && S.rejoin) { const q = S.rejoin; S.rejoin = null; if (m.sid !== q.sid) { log('rejoin: not my seat any more, leaving', S.code); quietOut(); break; } } 
-        joinDone(); S.welcomed = true; if (MP_LIVE) S.tries = 0; setTimeout(flushOut, 0); if (S.switchTo) { S.code = S.switchTo; store.set('mpCode', S.code); S.switchTo = null; tiles(); } S.you = m.you; S.sid = m.sid; S.T = m.T; remember(true); status('ok'); el('mpCode').hidden = true; room(m.room, true); if (!(m.room && m.room.phase === 'play')) mpHoldDone();  try { const n = ((m.room && m.room.players) || []).length; tpa('mp_join', { players: n, new_room: n <= 1, course: m.room && m.room.course }); } catch (e) {}  break;
+      case 'welcome': if (S.rejoin) { const q = S.rejoin; S.rejoin = null; if (m.sid !== q.sid) { log('rejoin: not my seat any more, leaving', S.code); quietOut(); break; } } 
+        joinDone(); S.welcomed = true; S.tries = 0; setTimeout(flushOut, 0); if (S.switchTo) { S.code = S.switchTo; store.set('mpCode', S.code); S.switchTo = null; tiles(); } S.you = m.you; S.sid = m.sid; S.T = m.T; remember(true); status('ok'); el('mpCode').hidden = true; room(m.room, true); if (!(m.room && m.room.phase === 'play')) mpHoldDone();  try { const n = ((m.room && m.room.players) || []).length; tpa('mp_join', { players: n, new_room: n <= 1, course: m.room && m.room.course }); } catch (e) {}  break;
       case 'room': room(m.room); break;
       case 'aim': S.aimBuf = { n: m.n, d: m.d }; S.stats.aimIn++; if (m.n === S.curN && m.from === S.turn) { if (MP_AIM_LEAD === 2) { const t = performance.now(); S.aimP = S.aim && S.aimN === m.n ? { d: S.aim, at: S.aimAt } : null; S.aimAt = t; S.aimN = m.n; } S.aim = m.d; } break;  
-      case 'shot': if (MP_SHOT_CATCH) { if (S.shotSeen != null && m.n <= S.shotSeen && m.re) break; S.shotSeen = Math.max(S.shotSeen || 0, m.n || 0); } S.Q.push({ k: 'shot', m }); break; 
+      case 'shot': if (S.shotSeen != null && m.n <= S.shotSeen && m.re) break; S.shotSeen = Math.max(S.shotSeen || 0, m.n || 0); S.Q.push({ k: 'shot', m }); break; 
       case 'auto': S.Q.push({ k: 'auto', pid: m.pid }); break;
       case 'auto-cancel': S.Q = S.Q.filter(e => !(e.k === 'auto' && e.pid === m.pid)); break; 
       case 'timer': timer(m); break;
-      case 'flyff': if (MP_FLY_FF_ALL && S.room && m.hole === S.room.hole) { S.flyFF = S.flyFF && S.flyFF.hole === m.hole ? S.flyFF : { hole: m.hole, by: {} }; S.flyFF.by[m.from] = !!m.on; } break; 
-      case 'flyskip': if (MP_FLY_SKIP_ALL && S.room && m.hole === S.room.hole) S.flySkip = m.hole; break; 
+      case 'flyff': if (S.room && m.hole === S.room.hole) { S.flyFF = S.flyFF && S.flyFF.hole === m.hole ? S.flyFF : { hole: m.hole, by: {} }; S.flyFF.by[m.from] = !!m.on; } break; 
+      case 'flyskip': if (S.room && m.hole === S.room.hole) S.flySkip = m.hole; break; 
       case 'go': if (MP_EARLY_NEXT) { S.goSeen = m.n; if (S.resN === m.n && !$('#result').hidden) S.resHold = Math.min(S.resHold || 0, S.resAt + K.CARD_HOLD); } break; 
       case 'chat': if (!CHAT.echo('m', m.from, m.text)) { CHAT.msg(m.from, m.text); } break; 
       case 'typing': CHAT.typing(m.from, m.on); break;
       case 'camff': break;
         case 'ff': if (MP_FF_SHARE) S.ffR = { n: m.n, from: m.from, on: !!m.on }; break; 
-      case 'react': if (MP_REACT_BATCH) { if (m.from !== S.you) { const k = m.from + m.e, t = performance.now(), B = S.rin || (S.rin = {}), o = B[k], n = m.n > 1 ? Math.min(m.n, 99) : 1, tot = o && t - o.at < K.REACT_WIN * 2.5 ? o.tot + n : n; B[k] = { tot, at: t }; CHAT.react(m.from, m.e, n, tot); } break; }  if (!CHAT.echo('r', m.from, m.e)) CHAT.react(m.from, m.e); break;
-      case 'err': log('err', m.code, m.msg); if (MP_QUIET_REJOIN && S.rejoin && /^(taken|full|code|gone)$/.test(m.code)) { const q = S.rejoin, code = S.code; S.rejoin = null; if (m.code === 'gone' && q.you && !q.again) { joinDone(); S.want = false; const ws = S.ws; S.ws = null; S.welcomed = false; try { ws && ws.close(); } catch (e) {} S.code = ''; S.status = 'idle'; setTimeout(() => { if (!S.code && !S.room) { S.again = true; join(code, true); } }, 3000); break; } quietOut(); break; } 
+      case 'react': if (m.from !== S.you) { const k = m.from + m.e, t = performance.now(), B = S.rin || (S.rin = {}), o = B[k], n = m.n > 1 ? Math.min(m.n, 99) : 1, tot = o && t - o.at < K.REACT_WIN * 2.5 ? o.tot + n : n; B[k] = { tot, at: t }; CHAT.react(m.from, m.e, n, tot); } break; 
+      case 'err': log('err', m.code, m.msg); if (S.rejoin && /^(taken|full|code|gone)$/.test(m.code)) { const q = S.rejoin, code = S.code; S.rejoin = null; if (m.code === 'gone' && q.you && !q.again) { joinDone(); S.want = false; const ws = S.ws; S.ws = null; S.welcomed = false; try { ws && ws.close(); } catch (e) {} S.code = ''; S.status = 'idle'; setTimeout(() => { if (!S.code && !S.room) { S.again = true; join(code, true); } }, 3000); break; } quietOut(); break; } 
         if (S.joining && /^(taken|full|code)$/.test(m.code)) joinDone(); 
         if (S.switchTo && /^(taken|full|code|rate)$/.test(m.code)) { S.switchTo = null; tiles(); const x = el('mpCodeMsg'); x.classList.add('stk'); x.innerHTML = '<b></b><small></small>'; 
           x.firstChild.textContent = m.code === 'taken' ? `${CHARS[m.who] ? CHARS[m.who].name : 'That golfer'} is already in that room` : m.msg; x.lastChild.textContent = `You're still in ${S.code}.`; break; }
@@ -222,19 +215,19 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
   function room(R, fresh) {
     const was = S.room; S.room = R; if (NINES_PICK) NINE.mp = R.nine || '18';  { const m = R.players.find(p => p.id === S.you); if (m && m.who !== S.myWho) { S.myWho = m.who; S.myLefty = m.who === S.homeWho ? S.homeLefty : handFor(m.who); const f = el('mpMe'); if (f && S.inRound) f.innerHTML = face(m.who, '', true); } } 
     if (R.phase === 'lobby') { S.lobHold = false; el('mpLobby').classList.remove('ld'); if (S.inRound) endRound(); LOBBY.show(); LOBBY.draw(); CARD.hide(); return; }
-    if (MP_LOAD_CARD && !S.inRound && !el('mpLobby').hidden && R.phase === 'play') { S.lobHold = true; el('mpLobby').classList.add('ld'); } 
+    if (!S.inRound && !el('mpLobby').hidden && R.phase === 'play') { S.lobHold = true; el('mpLobby').classList.add('ld'); } 
     if (!S.lobHold) LOBBY.hide();
     if (R.phase === 'play' || R.phase === 'hole' || R.phase === 'done') {
       if (!S.inRound) startRound(R);
       if (R.hole !== S.hole) { S.Q.push({ k: 'hole', n: R.hole, course: R.course }); S.hole = R.hole; S.logs = {}; S.flySkip = 0; S.flyFF = null; }
       if (R.phase === 'play' && R.turn && R.shotN !== S.turnN) { S.Q.push({ k: 'turn', n: R.shotN, R }); S.turnN = R.shotN;
-        if (MP_READY_ACT && R.turn === S.you && R.tstate === 'aim' && S.waitHold !== R.shotN && (!S.loaded || FLY.on || HOLESYS.busy || S.Q.some(e => e.k === 'hole'))) { S.waitHold = R.shotN; S.waitAt = performance.now(); send({ t: 'act', hold: true }); } } 
+        if (R.turn === S.you && R.tstate === 'aim' && S.waitHold !== R.shotN && (!S.loaded || FLY.on || HOLESYS.busy || S.Q.some(e => e.k === 'hole'))) { S.waitHold = R.shotN; S.waitAt = performance.now(); send({ t: 'act', hold: true }); } } 
       if (R.phase !== 'play' && (!was || was.phase !== R.phase || fresh)) S.Q.push({ k: 'card', R });
     }
     STRIP.draw(); pump(); hudPar(); if (MP_KICK) { KICK.tick(performance.now()); const A = R.auto; if (A && A.by !== A.pid && R.away === A.pid) { const k = A.pid + ':' + A.by + ':' + R.shotN; if (k !== S.autoKey) { S.autoKey = k; if (A.by !== S.you) toast(`${nm(pl(A.by))} auto-hit for ${A.pid === S.you ? 'you' : nm(pl(A.pid))}`, 2600); } } }
   }
   function startRound(R) { window.__mpIn = true; try { tpa('mp_round_start', { players: (R.players || []).length, course: R.course }); } catch (e) {} 
-    S.inRound = true; S.loaded = false; S.hole = 0; S.turnN = -1; S.strN = null;  S.flySkip = 0; S.Q.length = 0; if (MP_SHOT_CATCH) S.shotSeen = null; S.myWho = S.myWho || G.who; S.myLefty = G.lefty;
+    S.inRound = true; S.loaded = false; S.hole = 0; S.turnN = -1; S.strN = null;  S.flySkip = 0; S.Q.length = 0; S.shotSeen = null; S.myWho = S.myWho || G.who; S.myLefty = G.lefty;
     clearInterval(S.iv); S.iv = setInterval(() => { if (S.inRound && MENU.on) { drain(); if (S.Q.length) pump(); } }, 250); 
     app.classList.add('mp'); CHAT.mount(); el('mpMe').innerHTML = face(S.myWho, '', true); }
   function endRound() {  clearTimeout(S.holdTO); G.camHold = false; S.keepPred = null; if (window.__mpIn) tpa('mp_round_end', { hole: S.hole || null }); window.__mpIn = false; 
@@ -244,9 +237,9 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
     if (!MENU.on) { try { QUIT.home(); } catch (e) { console.error(e); } } }
   function loadHole(n, course) { 
     S.loaded = false; const seedH = (S.room.seed ^ Math.imul(n, 0x9E3779B1)) >>> 0, cid = course || S.room.course;
-    let fresh = false; if (MP_PIN_SEED && (cid === 'hunt' || pinRot(cid)) && typeof PINS === 'object') { const ps = pinSeed(); S.pinSeeded = true; if (PINS.seed(undefined, cid) !== ps) { PINS.seed(ps); fresh = true; log('pins seed', ps); } }  
+    let fresh = false; if ((cid === 'hunt' || pinRot(cid)) && typeof PINS === 'object') { const ps = pinSeed(); S.pinSeeded = true; if (PINS.seed(undefined, cid) !== ps) { PINS.seed(ps); fresh = true; log('pins seed', ps); } }  
     const go = () => { setTimeout(mpHoldDone, 0); clearTimeout(S.holdTO); G.camHold = false; S.keepPred = null; WIND.rng(rng(seedH), S.room.seed); if (n === 1) FLY.reset(); BOOT.on = false; if (MENU.on) setHome(false); playHole(); const bt = $('#boot'); if (bt && !bt.hidden) { bt.classList.add('done'); setTimeout(() => { if (!BOOT.on) bt.hidden = true; }, 600); } S.loaded = true; log('hole', n, 'ready'); pump(); };
-    const card = !!(MP_LOAD_CARD && MENU.on); 
+    const card = !!(MENU.on); 
     const goC = () => { if (S.lobHold) { S.lobHold = false; LOBBY.hide(); el('mpLobby').classList.remove('ld'); } go(); };
     if (MENU.on) { MENU.course = cid; } const hold = !!window.__mpHoldDone; HOLESYS.go(cid, NINE.first(cid) + n - 1, [], goC, { pill: !hold && (!MENU.on || card), fresh, card: card && !hold });  
   }
@@ -260,12 +253,12 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
     const keep = Q.filter((e, i) => e.k === 'auto' || (e.k === 'hole' ? i === lh : e.k === 'turn' ? i === lt && i > lh : e.k === 'shot' ? i > lt && i > lh : e.k === 'card' ? i > lh : true)); log('catch-up', Q.length, '->', keep.length); Q.length = 0; Q.push(...keep);
     const R = S.room; if (R && R.phase === 'play' && R.turn === S.you && R.tstate === 'aim') send({ t: 'act' }); } 
   function pump() {
-    if (MP_CATCHUP && S.catchT) { if (performance.now() < S.catchT) return; S.catchT = 0; catchUp(); }
+    if (S.catchT) { if (performance.now() < S.catchT) return; S.catchT = 0; catchUp(); }
     while (S.Q.length) { const e = S.Q[0];
       if (e.k === 'hole') { if (G.view === 'flight' || HOLESYS.busy || !CARD.done()) return; S.Q.shift(); CARD.hide(); loadHole(e.n, e.course); return; }
       if (!S.loaded) return;
       if (e.k === 'turn') { if (busy(K.CARD_HOLD) || S.pend || (MP_EARLY_NEXT && !$('#result').hidden && performance.now() < (S.resHold || 0)) || performance.now() < (S.qHold || 0)) return;  S.Q.shift(); turn(e.R); continue; } 
-      if ((e.k === 'shot' || e.k === 'auto') && MP_FLY_SHOT_GLIDE && FLY.on) { FLY.end(true); return; } 
+      if ((e.k === 'shot' || e.k === 'auto') && FLY.on) { FLY.end(true); return; } 
       if (e.k === 'shot') { if (G.view === 'flight') return; S.Q.shift(); replay(e.m); continue; }
       if (e.k === 'auto') { if (G.view === 'flight') return; S.Q.shift(); autoHit(e.pid); continue; }
       if (e.k === 'card') { if (busy(K.HOLE_CARD_HOLD) || S.pend || performance.now() < (S.qHold || 0)) return; S.Q.shift(); CARD.show(e.R); continue; }
@@ -276,32 +269,31 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
     clearTimeout(G.resTO); $('#result').hidden = true; app.classList.remove('resulting', 'flying', 'previewing', 'swinging'); if (G.drop) DROP.close();
     if (G.who !== p.who) { G.who = AV.has(p.who) ? p.who : 'neil'; AV.setChar(G.who); } { const lf = S.mine ? S.myLefty : !!p.lefty; if (!same || G.lefty !== lf) { G.lefty = lf; setHand(false); } }
     G.stroke = p.ball.stroke; G.log = S.logs[p.id] || (S.logs[p.id] = []); G.gimmeAdd = 0;
-    if (MP_BALL_CHECK && S.mine) try { const e = [...S.ends].reverse().find(x => x.by === 'me'), d = e && !e.holed && e.lie === 'green' && p.ball.lie === 'green' && p.ball.stroke > 1 ? Math.hypot(p.ball.u - e.u, p.ball.v - e.v) : 0; if (d > .33) { log('ball-check', 'moved', (d * 3).toFixed(1), 'ft', JSON.stringify({ end: [e.u, e.v], now: [p.ball.u, p.ball.v] })); } } catch (er) {} 
-    if (same) {}  else if (MP_TURN_SLICE) { setupShotSliced(p.ball.u, p.ball.v, p.ball.lie === 'tee' && p.ball.stroke === 1 ? 'tee' : p.ball.lie); S.preAfter = !!(PRE_HUSHED && S.mine); if (S.preAfter && !CJ.g) { S.preAfter = false; AV.say(preShotLine(), { pre: true }); } } 
-    else { setupShot(p.ball.u, p.ball.v, p.ball.lie === 'tee' && p.ball.stroke === 1 ? 'tee' : p.ball.lie); if (PRE_HUSHED && S.mine) AV.say(preShotLine(), { pre: true }); } 
-    G.view = 'swing'; G.aimGoal = 0; aimFrame = null; if (!same) G.preview = null;  if (!(MP_TURN_SLICE && CJ.g)) rings.visible = tracer.visible = tracerInk.visible = true; tracerDirty = true; 
+    if (S.mine) try { const e = [...S.ends].reverse().find(x => x.by === 'me'), d = e && !e.holed && e.lie === 'green' && p.ball.lie === 'green' && p.ball.stroke > 1 ? Math.hypot(p.ball.u - e.u, p.ball.v - e.v) : 0; if (d > .33) { log('ball-check', 'moved', (d * 3).toFixed(1), 'ft', JSON.stringify({ end: [e.u, e.v], now: [p.ball.u, p.ball.v] })); } } catch (er) {} 
+    if (same) {}  else { setupShotSliced(p.ball.u, p.ball.v, p.ball.lie === 'tee' && p.ball.stroke === 1 ? 'tee' : p.ball.lie); S.preAfter = !!(PRE_HUSHED && S.mine); if (S.preAfter && !CJ.g) { S.preAfter = false; AV.say(preShotLine(), { pre: true }); } } 
+    G.view = 'swing'; G.aimGoal = 0; aimFrame = null; if (!same) G.preview = null;  if (!(CJ.g)) rings.visible = tracer.visible = tracerInk.visible = true; tracerDirty = true; 
     if (!FLY.on && !same) startCamTween(1.2); puttView(); updateHUD();
     if (app.classList.contains('mpWatch') !== !S.mine) app.classList.remove('kbWas');  app.classList.toggle('mpWatch', !S.mine); app.classList.toggle('mpMine', S.mine);
     if (S.mine) { S.aimLast = ''; if (S.compOpen || CHAT.focused()) CHAT.yourTurn(); else CHAT.close(); }
     else CHAT.watchMode();
-    if (MP_BUB_FOLLOW) { requestAnimationFrame(() => CHAT.follow()); setTimeout(() => CHAT.follow(), 450); } 
+    requestAnimationFrame(() => CHAT.follow()); setTimeout(() => CHAT.follow(), 450); 
     if (S.mine && !S.shootAs) NUDGE.arm(same); else NUDGE.stop(); 
-    if (MP_SIDE_UP && S.mine) sideTop();
+    if (S.mine) sideTop();
     BANNER.set(); STRIP.draw(); RING.set(); log('turn', S.turnN, nm(p), S.mine ? '(me)' : '');
   }
 
   
   const r4 = x => Math.round(x * 1e4) / 1e4;
-  function aimOut(now) { if (now - S.aimT < (MP_AIM_EDGE ? K.AIM_MIN : K.AIM_MS)) return; if (!MP_AIM_EDGE) S.aimT = now; if (G.view !== 'swing' && G.view !== 'aim') return; if (MP_TURN_SLICE && CJ.g) return;  
+  function aimOut(now) { if (now - S.aimT < (K.AIM_MIN)) return; if (G.view !== 'swing' && G.view !== 'aim') return; if (CJ.g) return;  
     const d = { u: r4(G.dir.u), v: r4(G.dir.v), D: r4(G.D), c: r4(G.curve || 0), h: r4(G.height || 0), s: r4(G.spinX || 0), k: G.club, m: G.mode, g: G.aimGoal ? 1 : 0, w: [Math.round(G.wind.mph * 10) / 10, Math.round(G.wind.ang * 100) / 100], l: G.lefty ? 1 : 0 }, j = JSON.stringify(d);
-    if (j !== S.aimLast) { let own = 0; if (MP_KICK || MP_AIM_EDGE) { const k = j.replace(/"w":\[[^\]]*\],?/, ''); own = k !== S.aimOwn ? 1 : 0; if (MP_AIM_EDGE && !own && now - S.aimT < K.AIM_MS) return; S.aimOwn = k; } S.aimLast = j; if (MP_AIM_EDGE) S.aimT = now; if (send(own && MP_KICK ? { t: 'aim', d, in: 1 } : { t: 'aim', d })) S.stats.aimOut++; } }  
-  function aimIn(dt) { const A = S.aim; if (!A || (G.view !== 'swing' && G.view !== 'aim') || FLY.on) return; if (MP_TURN_SLICE && CJ.g) return; 
+    if (j !== S.aimLast) { let own = 0; { const k = j.replace(/"w":\[[^\]]*\],?/, ''); own = k !== S.aimOwn ? 1 : 0; if (!own && now - S.aimT < K.AIM_MS) return; S.aimOwn = k; } S.aimLast = j; S.aimT = now; if (send(own && MP_KICK ? { t: 'aim', d, in: 1 } : { t: 'aim', d })) S.stats.aimOut++; } }  
+  function aimIn(dt) { const A = S.aim; if (!A || (G.view !== 'swing' && G.view !== 'aim') || FLY.on) return; if (CJ.g) return; 
     if (A.m !== G.mode) setMode(A.m, true); if (A.k !== G.club) setClub(A.k, false);
     if (!!A.l !== !!G.lefty) { G.lefty = !!A.l; setHand(false); }
     if ((A.g ? 1 : 0) !== (G.aimGoal ? 1 : 0)) { G.aimGoal = A.g ? 1 : 0; G.view = A.g ? 'aim' : 'swing'; aimFrame = null; measure(); }
     let Au = A.u, Av = A.v, AD = A.D, Ac = A.c; if (MP_AIM_LEAD === 2 && S.aimP && S.aimN === S.curN) { const P0 = S.aimP.d, gap = S.aimAt - S.aimP.at, age = performance.now() - S.aimAt; 
       if (gap < K.AIM_MS * 2.2 && age < K.AIM_MS * 1.5 && P0.k === A.k && P0.m === A.m) { const f = Math.min(age, 60) / Math.max(K.AIM_MS * .8, gap); Au += (A.u - P0.u) * f; Av += (A.v - P0.v) * f; AD += (A.D - P0.D) * f; Ac += ((A.c || 0) - (P0.c || 0)) * f; } }
-    const k = 1 - Math.exp(-dt * (MP_AIM_LEAD ? 16 : 12)), du = Au - G.dir.u, dv = Av - G.dir.v, dD = AD - G.D, dc = Ac - (G.curve || 0); 
+    const k = 1 - Math.exp(-dt * (16)), du = Au - G.dir.u, dv = Av - G.dir.v, dD = AD - G.D, dc = Ac - (G.curve || 0); 
     if (Math.abs(du) + Math.abs(dv) > 1e-5 || Math.abs(dD) > 1e-3 || Math.abs(dc) > 1e-4 || G.height !== A.h || G.spinX !== A.s) {
       const u = G.dir.u + du * k, v = G.dir.v + dv * k, L = Math.hypot(u, v) || 1; G.dir = { u: u / L, v: v / L }; G.D += dD * k; G.curve = (G.curve || 0) + dc * k; G.height = A.h; G.spinX = A.s; tracerDirty = true;
       if (performance.now() - (S.hudT || 0) > 120) { S.hudT = performance.now(); updateHUD(); } }
@@ -326,28 +318,28 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
   const pathUse = (R, o) => { if (!o || !o.g || !o.e) return; const gp = kfUnpack(o.g); 
     R.gnd = { pts: gp, events: (o.ev || []).map(e => e[2] ? { t: e[0], type: e[1], lie: e[2] } : { t: e[0], type: e[1] }), lie: o.gl, holed: !!o.gh }; R.end = { u: o.e[0], v: o.e[1] }; R.endLie = o.el; R.holed = !!o.h; R.lieLand = o.ll; if (Number.isFinite(o.r)) R.roll = o.r;
     if (!R.putt && o.a) { const air = kfUnpack(o.a), Ta = air[air.length - 1].t; R.air = air; R.P = t => { const a = sampleAt(air, t * Ta); return { u: a.x, v: -a.z, y: a.y + BALL_R }; }; R.dur = Ta / 1.6 + .1; R.land = { u: o.la[0], v: o.la[1] }; R.carry = o.c; R.apex = o.ap; R.hitT = o.ht; R.sinkT = o.st; if (o.rd) R.rd = { u: o.rd[0], v: o.rd[1] }; PLAN_TREE = o.ti != null ? TREES[o.ti] || null : R.lieLand === 'trees' ? PLAN_TREE : null; R.landSide = undefined; R.nearGreen = undefined; R.lcam = undefined;
-      if (PIN_CAM) PC.arm(R, G.mode === 'full' || G.mode === 'power' || G.mode === 'punch'); } };
+      PC.arm(R, G.mode === 'full' || G.mode === 'power' || G.mode === 'punch'); } };
   const unpackPts = A => (A || []).map(([x, y, d, w, t]) => ({ x, y, ph: d ? 'down' : 'back', w, t }));
   launch = function (sw) {
     if (!S.inRound) return _launch(sw);
-    const as = S.shootAs || (S.mine ? S.you : null); if (!as) return; if (MP_AUTH && S.strN != null && S.strN === S.curN && performance.now() - S.launchAt < 20000) { log('second strike on turn', S.curN, 'dropped'); return; }  
-    if (MP_TURN_SLICE && CJ.g) caddieSync(); 
+    const as = S.shootAs || (S.mine ? S.you : null); if (!as) return; if (S.strN != null && S.strN === S.curN && performance.now() - S.launchAt < 20000) { log('second strike on turn', S.curN, 'dropped'); return; }  
+    if (CJ.g) caddieSync(); 
     const seed = (Math.random() * 4294967296) >>> 0, ls = G.lastSwing || { pts: [], curveDeg: sw.curveDeg, q: 1, wob: { rms: 0, word: 'smooth' } };
     const d = { sw: { p: sw.p, ratio: sw.ratio, curveDeg: sw.curveDeg }, seed, ball: { ...G.ball }, lie: G.lie, club: G.club, mode: G.mode, dir: { ...G.dir }, D: G.D, Feff: G.Feff, curve: G.curve, spinX: G.spinX, height: G.height, wind: { ...G.wind }, lefty: !!G.lefty, who: G.who, puttMax: G.puttMax, aimT: G.aimT,
       lsw: { curveDeg: ls.curveDeg, q: ls.q, wob: ls.wob, pts: packPts(ls.pts || []) }, tb: tableCache && tableCache.mp ? tableCache.mp : null, stroke: G.stroke };
     seeded(seed, () => _launch(sw));
     const R = G.shot; if (!R) return; const ob = R.endLie === 'ob' && R.lieLand !== 'water', water = R.endLie === 'water' || R.lieLand === 'water' || ob;
-    d.chk = { u: R.end.u, v: R.end.v, lu: R.land.u, lv: R.land.v }; if (R.fl) d.fl = R.fl; if (MP_AUTH) try { d.path = pathPack(R); } catch (e) { console.error(e); } 
-    if (MP_SHOT_CATCH) S.shotSeen = Math.max(S.shotSeen || 0, S.curN); S.strN = S.curN; 
+    d.chk = { u: R.end.u, v: R.end.v, lu: R.land.u, lv: R.land.v }; if (R.fl) d.fl = R.fl; try { d.path = pathPack(R); } catch (e) { console.error(e); } 
+    S.shotSeen = Math.max(S.shotSeen || 0, S.curN); S.strN = S.curN; 
     sendR({ t: 'shot', as: as !== S.you ? as : undefined, auto: !!S.autoNow, d, ...(MP_GONE_NEXT ? { dur: flightMs(R) } : {}), res: { u: R.end.u, v: R.end.v, lie: R.endLie, holed: !!R.holed, water, toPin: Math.hypot(PIN.u - R.end.u, PIN.v - R.end.v) } });
     S.ends.push({ n: S.curN, u: R.end.u, v: R.end.v, lie: R.endLie, holed: !!R.holed, by: 'me' }); if (S.ends.length > 200) S.ends.shift();
-    if (MP_AIM_TAG_LIVE) S.hitN = S.curN;  S.lastBy = S.you;
-    S.pend = { as, auto: !!S.autoNow, n: S.curN, sentNext: false }; S.autoNow = false; S.stats.shots++; S.launchAt = performance.now(); if (MP_FEEL) setTimeout(() => { BANNER.set(); STRIP.draw(); }, 0); else { BANNER.set(); STRIP.draw(); CHAT.flushHeld(); }  log('shot', S.curN, 'end', R.end.u.toFixed(3), R.end.v.toFixed(3), R.endLie);
+    S.hitN = S.curN;  S.lastBy = S.you;
+    S.pend = { as, auto: !!S.autoNow, n: S.curN, sentNext: false }; S.autoNow = false; S.stats.shots++; S.launchAt = performance.now(); setTimeout(() => { BANNER.set(); STRIP.draw(); }, 0);  log('shot', S.curN, 'end', R.end.u.toFixed(3), R.end.v.toFixed(3), R.endLie);
   };
   function flightMs(R) { try { const gp = R.gnd && R.gnd.pts, T = gp && gp.length ? gp[gp.length - 1].t : 0; return Math.min(60000, Math.round(((R.dur || 0) + T / (R.putt ? 2.7 : 1.25)) * 1000)); } catch (e) { return 0; } } 
   function replay(m) { 
     const d = m.d; if (!d) return; 
-    if (MP_TURN_SLICE && CJ.g) caddieSync(); 
+    if (CJ.g) caddieSync(); 
     if (MP_KICK && m.from === S.you) NUDGE.stop(); 
     if (FLY.on) FLY.stop(); clearTimeout(G.resTO); $('#result').hidden = true; app.classList.remove('resulting');
     if (G.who !== d.who) { G.who = AV.has(d.who) ? d.who : 'neil'; AV.setChar(G.who); } G.lefty = d.lefty; setHand(false);
@@ -356,8 +348,8 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
     placeBall(); G.lastSwing = { pts: unpackPts(d.lsw && d.lsw.pts), curveDeg: d.lsw ? d.lsw.curveDeg : d.sw.curveDeg, q: d.lsw ? d.lsw.q : 1, wob: d.lsw && d.lsw.wob || { rms: 0, word: 'smooth' } };
     if (d.tb && d.mode !== 'putt') { const k = { dir: G.dir, D: G.D, Feff: G.Feff, h: G.height, c: G.curve, s: G.spinX }; G.dir = { ...d.tb.dir }; G.D = d.tb.D; G.Feff = d.tb.Feff; G.height = d.tb.h; if (d.tb.c != null) { G.curve = d.tb.c; G.spinX = d.tb.s; } planCache = { key: '' }; tableCache = { key: '' }; planShot(); G.dir = k.dir; G.D = k.D; G.Feff = k.Feff; G.height = k.h; G.curve = k.c; G.spinX = k.s; } 
     planCache = { key: '' }; G.aimT = d.aimT || 0; G.aimGoal = 0; G.view = 'swing';
-    S.replaying = { n: m.n, auto: !!m.auto, from: m.from }; S.lastBy = m.by || m.from; if (MP_AIM_TAG_LIVE) S.hitN = S.curN; 
-    REPLAY_FL = d.fl && Number.isFinite(d.fl.sp) ? d.fl : null; try { seeded(d.seed, () => _launch(d.sw)); } finally { REPLAY_FL = null; }  S.stats.replays++; if (MP_AUTH && d.path && G.shot) { const R = G.shot, e = Math.hypot(R.end.u - d.path.e[0], R.end.v - d.path.e[1]), hm = !!R.holed !== !!d.path.h; if (e > 1e-6 || hm) { S.stats.simOff = (S.stats.simOff || 0) + 1; if (hm) S.stats.simHoled = (S.stats.simHoled || 0) + 1; log('replay sim off', e.toFixed(4), hm ? 'holed ' + !!R.holed + ' vs ' + !!d.path.h : ''); } try { seeded((d.seed + 1) >>> 0, () => pathUse(R, d.path)); } catch (er) { console.error(er); } } 
+    S.replaying = { n: m.n, auto: !!m.auto, from: m.from }; S.lastBy = m.by || m.from; S.hitN = S.curN; 
+    REPLAY_FL = d.fl && Number.isFinite(d.fl.sp) ? d.fl : null; try { seeded(d.seed, () => _launch(d.sw)); } finally { REPLAY_FL = null; }  S.stats.replays++; if (d.path && G.shot) { const R = G.shot, e = Math.hypot(R.end.u - d.path.e[0], R.end.v - d.path.e[1]), hm = !!R.holed !== !!d.path.h; if (e > 1e-6 || hm) { S.stats.simOff = (S.stats.simOff || 0) + 1; if (hm) S.stats.simHoled = (S.stats.simHoled || 0) + 1; log('replay sim off', e.toFixed(4), hm ? 'holed ' + !!R.holed + ' vs ' + !!d.path.h : ''); } try { seeded((d.seed + 1) >>> 0, () => pathUse(R, d.path)); } catch (er) { console.error(er); } } 
     const R = G.shot, c = d.chk; if (R) { S.ends.push({ n: m.n, u: R.end.u, v: R.end.v, lie: R.endLie, holed: !!R.holed, by: 'replay' }); if (S.ends.length > 200) S.ends.shift(); }
     if (R && c) { const e = Math.hypot(R.end.u - c.u, R.end.v - c.v); S.lastMiss = e; if (e > 1e-6) { S.stats.mismatch++; log('replay mismatch', e); } else log('replay ok', m.n, R.end.u.toFixed(3), R.end.v.toFixed(3)); }
     BANNER.set(); STRIP.draw();
@@ -365,11 +357,11 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
   finishShot = function () {
     if (!S.inRound) return _finish();
     const P = S.pend, mine = !!P && !P.sentNext, auto = mine ? P.auto : !!(S.replaying && S.replaying.auto), rn = mine ? P.n : S.replaying ? S.replaying.n : null, byP = mine ? P.as : S.replaying ? S.replaying.from : null; 
-    if (MP_TRACER_NEXT) { const by = mine ? P.as : S.replaying ? S.replaying.from : null; S.trWait = by && rn != null ? { n: rn, pid: by } : null; } 
-    const Sh = G.shot, quiet = !!MP_CARD_SELF && !!Sh && (!mine || (Sh.endLie !== 'water' && Sh.endLie !== 'ob' && Sh.lieLand !== 'water' && (!!Sh.putt || (['chip', 'pitch', 'flop', 'sand'].includes(G.prev && G.prev.mode) && (!!Sh.holed || Sh.endLie === 'green')))));  
+    { const by = mine ? P.as : S.replaying ? S.replaying.from : null; S.trWait = by && rn != null ? { n: rn, pid: by } : null; } 
+    const Sh = G.shot, quiet = !!Sh && (!mine || (Sh.endLie !== 'water' && Sh.endLie !== 'ob' && Sh.lieLand !== 'water' && (!!Sh.putt || (['chip', 'pitch', 'flop', 'sand'].includes(G.prev && G.prev.mode) && (!!Sh.holed || Sh.endLie === 'green')))));  
     RES_QUIET = quiet; let held = false; try { _finish(); } finally { held = RES_QUIET === 2 && G.view === 'result'; RES_QUIET = false; } S.resAt = performance.now(); S.replaying = null; 
     const res = $('#result'), holed = res.classList.contains('final'), water = !!res.querySelector('[data-a="penalty"]');
-    if (MP_ONE_HOLE_CARD && holed) { res.classList.remove('final'); const c = $('#resCard'); if (c) c.innerHTML = ''; } 
+    if (holed) { res.classList.remove('final'); const c = $('#resCard'); if (c) c.innerHTML = ''; } 
     res.querySelectorAll('.mpAuto').forEach(x => x.remove()); if (auto) { const t = document.createElement('span'); t.className = 'mpAuto'; t.textContent = 'AUTO'; $('#resWord').appendChild(t); }
     S.keepPred = water ? null : predictKeep(byP, holed); if (S.keepPred === false && !G.drop) { G.camTween = null; G.camHold = true; clearTimeout(S.holdTO); S.holdTO = setTimeout(unhold, 9000); } 
     const keep = a => { res.querySelectorAll('#resBtns .btn').forEach(b => { if (!a.includes(b.dataset.a)) b.remove(); }); };
@@ -377,7 +369,7 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
     else if (holed) { keep([]); clearTimeout(G.resTO); const hh = held ? MP_CARD_SELF.holed : K.HOLE_CARD_HOLD; if (held && MP_CARD_SELF.word) { const w = $('#resWord').textContent; if (w) showStamp(w, ''); } if (MP_EARLY_NEXT) nextOut(true, null, hh); else setTimeout(() => nextOut(true), hh); }  
     else if (water) { keep(['penalty', 'drop']); if (P.auto || P.as !== S.you) setTimeout(() => { const b = $('#resBtns [data-a="penalty"]'); if (b) b.click(); }, 1400); }
     else if (MP_EARLY_NEXT && !res.hidden && !G.drop) { nextOut(false, G.stroke + 1, K.RES_MS); S.goN = rn; } 
-    if (MP_RES_UP && !mine && holed) { const pnl = el('mpPanel'); app.style.removeProperty('--mpFinTop'); if (pnl && pnl.offsetHeight) { const h = res.offsetHeight, room = pnl.offsetTop - 12; if (res.offsetTop + h > room) app.style.setProperty('--mpFinTop', Math.max(8, room - h) + 'px'); } } 
+    if (!mine && holed) { const pnl = el('mpPanel'); app.style.removeProperty('--mpFinTop'); if (pnl && pnl.offsetHeight) { const h = res.offsetHeight, room = pnl.offsetTop - 12; if (res.offsetTop + h > room) app.style.setProperty('--mpFinTop', Math.max(8, room - h) + 'px'); } } 
     S.qHold = held ? S.resAt + (holed ? MP_CARD_SELF.holed : MP_CARD_SELF.hold) : 0; 
     if (MP_EARLY_NEXT) { S.resN = rn; S.resHold = res.hidden ? 0 : S.resAt + (holed ? K.HOLE_CARD_HOLD : !mine && rn != null && S.goSeen === rn ? K.CARD_HOLD : 6000); } 
     BANNER.set(); setTimeout(pump, 50);
@@ -400,9 +392,9 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
     setupShot(G.ball.u, G.ball.v, G.lie); G.view = 'swing'; G.aimGoal = 0; G.aimT = 0;
     const putt = G.mode === 'putt', ps = pStar(); G.lastSwing = { pts: [], curveDeg: K.AUTO_CURVE, q: 1 / K.AUTO_TEMPO, wob: { rms: 1.2, word: 'wobbly' } };
     log('auto', nm(pl(pid)));
-    if (MP_AUTO_VARY) { const r = Math.random(), sg = Math.random() < .5 ? -1 : 1, terr = PERFECT * .4 + r * (PERFECT * .6 + .15), cv = (Math.random() * 2 - 1) * 4 * r, pw = putt ? .95 + Math.random() * .07 : 1 - r * .05 + (Math.random() - .5) * .02; 
+    { const r = Math.random(), sg = Math.random() < .5 ? -1 : 1, terr = PERFECT * .4 + r * (PERFECT * .6 + .15), cv = (Math.random() * 2 - 1) * 4 * r, pw = putt ? .95 + Math.random() * .07 : 1 - r * .05 + (Math.random() - .5) * .02; 
       G.lastSwing.curveDeg = cv; G.lastSwing.q = 1 / Math.exp(terr); launch({ p: ps * pw, ratio: TEMPO * Math.exp(sg * terr), curveDeg: cv }); return; }
-    launch({ p: ps * (putt ? K.AUTO_PUTT_P : K.AUTO_P), ratio: TEMPO * K.AUTO_TEMPO, curveDeg: K.AUTO_CURVE }); }
+    }
 
   
   function timer(m) { S.timer = MP_KICK && m.nudge ? { pid: m.pid, nudge: true, why: 'nudge' } : m.ms == null ? null : { pid: m.pid, end: performance.now() + m.ms, total: m.total || m.ms, why: m.why };  RING.set(); STRIP.draw(); }
@@ -413,107 +405,107 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
   
   const NUDGE = (() => { const NK = { REMIND: 20000, GAP: 8000, BUZZ: [60, 80, 60], BUZZ2: [90, 90, 90] }; 
     let armed = -1, n = -1, t0 = 0, rem = false, tag = null, still = false;
-    const any = TURN_STAMP || TURN_GLOW || TURN_BUZZ || TURN_REMIND, first = () => String(nm(me())).trim().split(/\s+/)[0] || 'you';
+    const any = true, first = () => String(nm(me())).trim().split(/\s+/)[0] || 'you';
     const ready = () => S.loaded && !FLY.on && !HOLESYS.busy && (G.view === 'swing' || G.view === 'aim') && $('#result').hidden && SW.phase === 'idle' && CARD.done();
     function stop() { armed = -1; n = -1; rem = false; app.classList.remove('turnGlow', 'turnGlow2'); if (tag) tag.hidden = true; }
     function arm(st) { stop(); still = !!st; if (any && S.mine && !S.shootAs) armed = S.curN; } 
     function go(now) { n = armed; armed = -1; t0 = now;
-      if (TURN_STAMP) showStamp(`${face(S.myWho, 'turnFace', true)}${still ? 'STILL YOUR TURN!' : 'YOUR TURN!'}`, still ? `Go again, ${esc(first())}` : `You're up, ${esc(first())}`);
-      if (TURN_GLOW) app.classList.add('turnGlow'); if (TURN_BUZZ) buzz(NK.BUZZ); log('nudge', n); }
+      showStamp(`${face(S.myWho, 'turnFace', true)}${still ? 'STILL YOUR TURN!' : 'YOUR TURN!'}`, still ? `Go again, ${esc(first())}` : `You're up, ${esc(first())}`);
+      app.classList.add('turnGlow'); buzz(NK.BUZZ); log('nudge', n); }
     function remind() { rem = true; log('nudge: reminder', n);
       AV.say(`Still you, ${first()}!`, { mood: 'sad', force: true });
       if (!tag) { tag = document.createElement('div'); tag.id = 'turnTag'; tag.textContent = 'Still your turn'; } const w = el('dialWrap'); if (w && tag.parentNode !== w) w.appendChild(tag); tag.hidden = false;
-      if (TURN_GLOW) app.classList.add('turnGlow', 'turnGlow2'); if (TURN_BUZZ) buzz(NK.BUZZ2); }
+      app.classList.add('turnGlow', 'turnGlow2'); buzz(NK.BUZZ2); }
     function tick(now) {
       if (armed >= 0) { if (armed !== S.curN || !S.mine || S.shootAs) { armed = -1; return; } if (ready()) go(now); return; }
       if (n < 0) return; if (n !== S.curN || !S.mine || S.shootAs || S.pend) { stop(); return; }
-      if (TURN_REMIND && !rem && !S.compOpen && now >= Math.max((MP_READY_ACT && S.readyN === S.curN && S.readyAt ? S.readyAt : S.turnAt) + NK.REMIND, t0 + NK.GAP) && ready()) remind(); }  
+      if (!rem && !S.compOpen && now >= Math.max((S.readyN === S.curN && S.readyAt ? S.readyAt : S.turnAt) + NK.REMIND, t0 + NK.GAP) && ready()) remind(); }  
     return { arm, stop, tick, get on() { return armed >= 0 || n >= 0; } }; })();
   window.addEventListener('pointerdown', e => { if (!NUDGE.on || !S.inRound || !S.mine) return; const t = e.target; if (t && t.closest && t.closest(OK_ALWAYS)) return; NUDGE.stop(); }, { capture: true, passive: true }); 
 
   
   const BANNER = { set() { const b = el('mpBanner'); if (!b) return; const p = pl(S.turn), fl = G.view === 'flight' && G.shot;
-    const struck = MP_AIM_TAG_LIVE && S.hitN === S.curN, show = S.inRound && p && !S.mine && !FLY.on && (fl || (!struck && (G.view === 'swing' || G.view === 'aim'))); 
+    const struck = S.hitN === S.curN, show = S.inRound && p && !S.mine && !FLY.on && (fl || (!struck && (G.view === 'swing' || G.view === 'aim'))); 
     b.hidden = !show; if (!show) return; const n = nm(p).toUpperCase();
-    b.textContent = fl ? `${n}'S ${G.shot.putt ? 'PUTT' : G.stroke === 1 && HOLE.par > 3 && G.club === 0 ? 'DRIVE' : 'SHOT'}` : `${n} IS AIMING`; if (MP_BANNER_LOW) BANNER.low(); },
+    b.textContent = fl ? `${n}'S ${G.shot.putt ? 'PUTT' : G.stroke === 1 && HOLE.par > 3 && G.club === 0 ? 'DRIVE' : 'SHOT'}` : `${n} IS AIMING`; BANNER.low(); },
     low() {  const b = el('mpBanner'), P = el('mpPanel'); if (!b || b.hidden || !P) return; const A = app.getBoundingClientRect(), r = P.getBoundingClientRect(), dock = r.height > 0 && r.bottom > A.bottom - 60 && r.width > A.width * .6;
       if (dock) { b.style.top = 'auto'; b.style.bottom = Math.round(A.bottom - r.top + 16) + 'px'; } else { b.style.top = ''; b.style.bottom = ''; } } };
-  if (MP_BANNER_LOW) window.addEventListener('resize', () => BANNER.low());
+  window.addEventListener('resize', () => BANNER.low());
 
   
   function sayReach() { const sy = el('say'); if (!sy) return 0; const A = app.getBoundingClientRect(); 
     const c = sy.cloneNode(false); c.hidden = false; c.classList.remove('short'); c.style.visibility = 'hidden'; c.style.animation = 'none'; c.removeAttribute('aria-live'); c.style.width = c.style.fontSize = ''; c.classList.remove('bwide');  c.innerHTML = 'Ag<br>Ag'; sy.parentNode.insertBefore(c, sy.nextSibling); const r = c.getBoundingClientRect(); c.remove(); 
     return r.height ? Math.round(r.bottom - A.top) : 0; }
-  function sideTop() { const t = el('tr'); if (!t) return; const v = MP_SIDE_LEFT ? Math.max(Math.round(el('player').getBoundingClientRect().bottom - app.getBoundingClientRect().top + 14), sayReach() + 14) : Math.round(t.getBoundingClientRect().bottom - app.getBoundingClientRect().top + 14); if (v > 0 && v !== S.sideTop) { S.sideTop = v; app.style.setProperty('--mpSideTop', v + 'px'); } }
-  if (MP_SIDE_UP) window.addEventListener('resize', () => { if (S.inRound && S.mine) sideTop(); });
+  function sideTop() { const t = el('tr'); if (!t) return; const v = Math.max(Math.round(el('player').getBoundingClientRect().bottom - app.getBoundingClientRect().top + 14), sayReach() + 14); if (v > 0 && v !== S.sideTop) { S.sideTop = v; app.style.setProperty('--mpSideTop', v + 'px'); } }
+  window.addEventListener('resize', () => { if (S.inRound && S.mine) sideTop(); });
   
   const STRIP = (() => { let key = '';
     function tag(p) { const T = S.timer; if (!p.conn) return 'RECONNECTING\u2026';
-      if (MP_AIM_TAG_LIVE && S.hitN === S.curN) { const R = S.room; if (p.id === S.turn && G.view === 'flight') return 'SWINGING'; if (R && R.phase === 'play' && R.turn === p.id && R.shotN !== S.curN) return 'UP NEXT'; if (p.id === S.turn) return ''; }  if (p.id === S.turn) return G.view === 'flight' ? 'SWINGING' : T && T.pid === p.id ? 'HURRY UP' : 'AIMING'; if (p.wait) return 'NEXT HOLE'; if (p.ball && p.ball.holed) return 'IN!'; if (p.pu || (p.ball && p.ball.done)) return 'PICKED UP'; return ''; } 
+      if (S.hitN === S.curN) { const R = S.room; if (p.id === S.turn && G.view === 'flight') return 'SWINGING'; if (R && R.phase === 'play' && R.turn === p.id && R.shotN !== S.curN) return 'UP NEXT'; if (p.id === S.turn) return ''; }  if (p.id === S.turn) return G.view === 'flight' ? 'SWINGING' : T && T.pid === p.id ? 'HURRY UP' : 'AIMING'; if (p.wait) return 'NEXT HOLE'; if (p.ball && p.ball.holed) return 'IN!'; if (p.pu || (p.ball && p.ball.done)) return 'PICKED UP'; return ''; } 
     function draw() { const R = S.room; if (!R || !S.inRound) return; const others = R.players.filter(p => p.id !== S.you && !p.out), k = others.map(p => p.id + p.who).join() + '|' + others.length;
       const strip = el('mpStrip'), side = el('mpSide');
-      if (MP_SIDE_LEFT) { const mf = el('mpMe'), m0 = me(); if (mf && m0) { let ms = mf.querySelector('.mpWs'); if (!ms) { ms = document.createElement('em'); ms.className = 'mpWs'; mf.appendChild(ms); } const t = toPar(m0); if (ms.textContent !== t) ms.textContent = t; } } 
-      if (MP_STRIP_3) app.classList.toggle('mp2p', R.players.filter(p => !p.out).length === 2); 
+      { const mf = el('mpMe'), m0 = me(); if (mf && m0) { let ms = mf.querySelector('.mpWs'); if (!ms) { ms = document.createElement('em'); ms.className = 'mpWs'; mf.appendChild(ms); } const t = toPar(m0); if (ms.textContent !== t) ms.textContent = t; } } 
+      app.classList.toggle('mp2p', R.players.filter(p => !p.out).length === 2); 
       if (k !== key) { key = k; strip.style.setProperty('--n', Math.max(1, others.length));
         strip.innerHTML = others.map(p => `<div class="mpT" data-id="${p.id}">${faceP(p)}<b>${esc(p.name)}</b><small></small><i></i></div>`).join('') || '<div class="mpT none">Waiting for friends\u2026</div>';
-        side.innerHTML = others.length ? `<span class="lbl">Watching</span>` + others.map(p => `<div class="mpW" data-id="${p.id}">${faceP(p)}<i></i>${MP_SIDE_LEFT ? '<em class="mpWs"></em>' : ''}</div>`).join('') : ''; } 
+        side.innerHTML = others.length ? `<span class="lbl">Watching</span>` + others.map(p => `<div class="mpW" data-id="${p.id}">${faceP(p)}<i></i>${'<em class="mpWs"></em>'}</div>`).join('') : ''; } 
       for (const p of others) { const t = strip.querySelector(`.mpT[data-id="${p.id}"]`), w = side.querySelector(`.mpW[data-id="${p.id}"]`), tg = tag(p), act = p.id === S.turn;
-        if (t && MP_STRIP_DIFF) { t.classList.toggle('on', act); t.classList.toggle('off', !p.conn); const sm = t.querySelector('small'), ti = t.querySelector('i'), tp = toPar(p); if (sm.textContent !== tp) sm.textContent = tp; if (ti.textContent !== tg) ti.textContent = tg; if (ti.hidden !== !tg) ti.hidden = !tg; } 
+        if (t) { t.classList.toggle('on', act); t.classList.toggle('off', !p.conn); const sm = t.querySelector('small'), ti = t.querySelector('i'), tp = toPar(p); if (sm.textContent !== tp) sm.textContent = tp; if (ti.textContent !== tg) ti.textContent = tg; if (ti.hidden !== !tg) ti.hidden = !tg; } 
         else if (t) { t.classList.toggle('on', act); t.classList.toggle('off', !p.conn); t.querySelector('small').textContent = toPar(p); t.querySelector('i').textContent = tg; t.querySelector('i').hidden = !tg; }
-        if (w) { w.classList.toggle('off', !p.conn); { const wi = w.querySelector('i'), wt = !p.conn ? '\u2026' : ''; if (!MP_STRIP_DIFF || wi.textContent !== wt) wi.textContent = wt; }  const sc = MP_SIDE_LEFT && w.querySelector('.mpWs'); if (sc) { const t = toPar(p); if (sc.textContent !== t) sc.textContent = t; } } } }
+        if (w) { w.classList.toggle('off', !p.conn); { const wi = w.querySelector('i'), wt = !p.conn ? '\u2026' : ''; if (wi.textContent !== wt) wi.textContent = wt; }  const sc = w.querySelector('.mpWs'); if (sc) { const t = toPar(p); if (sc.textContent !== t) sc.textContent = t; } } } }
     return { draw, reset() { key = ''; } }; })();
 
   
   const CHAT = (() => {
     const bq = {}, showing = {}, dots = {}, held = []; let inp, cnt;
     const anchor = pid => { if (pid === S.turn && (pid !== S.you || S.mine)) return el('player'); if (pid === S.you) return S.mine ? el('player') : el('mpMe');
-      if (MP_STRIP_3 && !S.mine && app.classList.contains('mp2p')) return el('mpPanel'); 
+      if (!S.mine && app.classList.contains('mp2p')) return el('mpPanel'); 
       return (S.mine ? el('mpSide') : el('mpStrip')).querySelector(`[data-id="${pid}"] .mpFace`); };
     const RC = { live: false, A: null, m: new Map() }; 
     const rect = e => { if (RC.live) { if (e === app) return RC.A; const r = RC.m.get(e); if (r) return r; } return e.getBoundingClientRect(); };
-    function pre() { RC.live = false; RC.m.clear(); RC.A = null; if (!MP_BUBBLE_RECT || !S.inRound) return; const P = new Set(); for (const m of S.inbox) if ((m.t === 'chat' || m.t === 'react' || m.t === 'typing') && m.from) P.add(m.from); for (const k in bq) if (bq[k].length && !showing[k]) P.add(k); for (const h of held) P.add(h[1]); if (!P.size) return;
+    function pre() { RC.live = false; RC.m.clear(); RC.A = null; if (!S.inRound) return; const P = new Set(); for (const m of S.inbox) if ((m.t === 'chat' || m.t === 'react' || m.t === 'typing') && m.from) P.add(m.from); for (const k in bq) if (bq[k].length && !showing[k]) P.add(k); for (const h of held) P.add(h[1]); if (!P.size) return;
       RC.A = app.getBoundingClientRect(); for (const pid of P) { const a = anchor(pid); if (a) RC.m.set(a, a.getBoundingClientRect()); } RC.live = true; queueMicrotask(() => { RC.live = false; }); } 
     const stale = () => { RC.live = false; };
     function place(b, a, kind) { const A = rect(app), r = rect(a); if (!r.width) { b.hidden = true; return; } if (a.id === 'player') try { AV.hush(); } catch (e) {} 
-      const big = a.id === 'player', side = a.closest('#mpSide'), x = r.left - A.left, y = r.top - A.top, lt = !!side && MP_SIDE_UP && !MP_SIDE_LEFT; 
+      const big = a.id === 'player', side = a.closest('#mpSide'), x = r.left - A.left, y = r.top - A.top, lt = !!side && true && false; 
       b.classList.toggle('up', !big && !side); b.classList.toggle('rt', !!side && !lt); b.classList.toggle('lt', lt); b.classList.toggle('dn', big); b.style.right = ''; b.classList.remove('upl');
       if (lt) { b.style.left = ''; b.style.right = (A.width - x + 10) + 'px'; b.style.top = (y + r.height / 2) + 'px'; b.style.bottom = ''; }
       else if (big) { b.style.left = (x + 4) + 'px'; b.style.top = (y + r.height + 14) + 'px'; b.style.bottom = ''; }
-      else if (MP_BUB_ALIGN && !side && a.closest('#mpPanel')) { const L = panelLine(), mine = a.closest('#mpMe'); 
-        b.classList.toggle('up', !mine); b.classList.toggle('upl', !!mine); b.style.top = ''; b.style.bottom = (MP_ME_BUB && mine ? A.height - y + 8 : A.height - L + 10) + 'px'; b.classList.toggle('me', !!(MP_ME_BUB && mine)); 
+      else if (!side && a.closest('#mpPanel')) { const L = panelLine(), mine = a.closest('#mpMe'); 
+        b.classList.toggle('up', !mine); b.classList.toggle('upl', !!mine); b.style.top = ''; b.style.bottom = (mine ? A.height - y + 8 : A.height - L + 10) + 'px'; b.classList.toggle('me', !!(mine)); 
         if (mine) b.style.left = Math.max(8, Math.round(x + r.width / 2 - 25)) + 'px'; 
         else { const w = b.offsetWidth, c = x + r.width / 2; b.style.left = Math.round(Math.min(Math.max(c, 8 + w / 2), A.width - 8 - w / 2)) + 'px'; } }
       else if (side) { b.style.left = (x + r.width + 10) + 'px'; b.style.top = (y + r.height / 2) + 'px'; b.style.bottom = ''; }
       else { b.style.left = (x + r.width / 2) + 'px'; b.style.top = ''; b.style.bottom = (A.height - y + 8) + 'px'; } }
     const fx = () => el('mpFx');
     function panelLine() { const A = rect(app), p = el('mpPanel'), P = p.getBoundingClientRect(); let t = P.top; if (app.classList.contains('kbDock')) { const rw = p.querySelector('.mpRow'); if (rw) t = Math.min(t, rw.getBoundingClientRect().top); } return t - A.top; } 
-    function midSwing() { return S.inRound && S.mine && (SW.phase === 'back' || SW.phase === 'down' || (MP_FEEL && performance.now() - S.launchAt < K.POP_AFTER)); } 
-    function msg(pid, text) { if (MP_LOBBY_CHAT && !S.inRound && LOBBY.chat(pid, text)) return;  if (midSwing()) { held.push(['m', pid, text]); return; } if (S.mute && pid !== S.you) return; (bq[pid] || (bq[pid] = [])).push(text); typing(pid, false, true); next(pid); }
-    let kbWait0 = 0; const kbOpen = () => { if (!KBD && !(MP_KB_NATIVE_GAME && window.matchMedia && matchMedia('(pointer: coarse)').matches)) return false; const vv = window.visualViewport; return app.classList.contains('kbDock') || document.activeElement === inp || !!(vv && (vv.offsetTop > 1 || vv.height < window.innerHeight - 60)); }; 
-    function next(pid) { if (showing[pid] || !(bq[pid] || []).length) return; if (MP_FEEL && midSwing()) return;
-      if (MP_ME_BUB_WAIT && pid === S.you && !S.mine) { const now = performance.now(); if (kbOpen() && (!kbWait0 || now - kbWait0 < 1500)) { kbWait0 = kbWait0 || now; setTimeout(() => next(pid), 60); return; } if (kbWait0) { kbWait0 = 0; setTimeout(() => next(pid), 120); return; } }   const a = anchor(pid); const text = bq[pid].shift(); if (!a) { next(pid); return; }
+    function midSwing() { return S.inRound && S.mine && (SW.phase === 'back' || SW.phase === 'down' || (performance.now() - S.launchAt < K.POP_AFTER)); } 
+    function msg(pid, text) { if (!S.inRound && LOBBY.chat(pid, text)) return;  if (midSwing()) { held.push(['m', pid, text]); return; } if (S.mute && pid !== S.you) return; (bq[pid] || (bq[pid] = [])).push(text); typing(pid, false, true); next(pid); }
+    let kbWait0 = 0; const kbOpen = () => { if (!KBD && !(window.matchMedia && matchMedia('(pointer: coarse)').matches)) return false; const vv = window.visualViewport; return app.classList.contains('kbDock') || document.activeElement === inp || !!(vv && (vv.offsetTop > 1 || vv.height < window.innerHeight - 60)); }; 
+    function next(pid) { if (showing[pid] || !(bq[pid] || []).length) return; if (midSwing()) return;
+      if (pid === S.you && !S.mine) { const now = performance.now(); if (kbOpen() && (!kbWait0 || now - kbWait0 < 1500)) { kbWait0 = kbWait0 || now; setTimeout(() => next(pid), 60); return; } if (kbWait0) { kbWait0 = 0; setTimeout(() => next(pid), 120); return; } }   const a = anchor(pid); const text = bq[pid].shift(); if (!a) { next(pid); return; }
       const b = document.createElement('div'); b.className = 'mpBub card'; b.textContent = text; fx().appendChild(b); place(b, a); showing[pid] = b; hideDots(pid);
       if (pid === S.you || pid === S.turn) try { AV.setMood('happy', 1); } catch (e) {}
       setTimeout(() => { b.classList.add('out'); setTimeout(() => { b.remove(); if (showing[pid] === b) showing[pid] = null; if (dots[pid]) showDots(pid); next(pid); }, 240); }, K.BUB_MS); }
     function react(pid, e, n, tot) { if (midSwing()) { held.push(['r', pid, e, n, tot]); return; } if (S.mute && pid !== S.you) return; const a = anchor(pid); if (!a) return;
-      const f = document.createElement('div'); f.className = MP_EMO_LONG ? 'mpEmo long' : 'mpEmo'; f.textContent = e; if (MP_REACT_BATCH && tot > 1) { const x = document.createElement('b'), kx = pid + e; x.className = 'mpX'; x.textContent = '×' + tot; f.appendChild(x); if (RX[kx] && RX[kx].isConnected) RX[kx].remove(); RX[kx] = x; }  if (MP_REACT_BATCH && n > 1) for (let i = 1; i < Math.min(n, K.REACT_FLOATS); i++) setTimeout(() => react(pid, e, 1, 0), i * K.REACT_GAP);  fx().appendChild(f); const A = rect(app), r = rect(a);
-      if (MP_ME_BUB && a.closest && a.closest('#mpMe')) { const sb = showing[pid]; let cx = r.left - A.left + r.width / 2, top = r.top - A.top - 42; if (sb && sb.isConnected && !sb.hidden) { cx = sb.offsetLeft + sb.offsetWidth + 22; top = sb.offsetTop + sb.offsetHeight / 2 - 17; } 
+      const f = document.createElement('div'); f.className = 'mpEmo long'; f.textContent = e; if (tot > 1) { const x = document.createElement('b'), kx = pid + e; x.className = 'mpX'; x.textContent = '×' + tot; f.appendChild(x); if (RX[kx] && RX[kx].isConnected) RX[kx].remove(); RX[kx] = x; }  if (n > 1) for (let i = 1; i < Math.min(n, K.REACT_FLOATS); i++) setTimeout(() => react(pid, e, 1, 0), i * K.REACT_GAP);  fx().appendChild(f); const A = rect(app), r = rect(a);
+      if (a.closest && a.closest('#mpMe')) { const sb = showing[pid]; let cx = r.left - A.left + r.width / 2, top = r.top - A.top - 42; if (sb && sb.isConnected && !sb.hidden) { cx = sb.offsetLeft + sb.offsetWidth + 22; top = sb.offsetTop + sb.offsetHeight / 2 - 17; } 
         f.style.left = Math.round(Math.min(cx, A.width - 24) + (Math.random() - .5) * 12) + 'px'; f.style.top = Math.round(top) + 'px'; }
-      else if (MP_BUB_ALIGN && a.closest && a.closest('#mpPanel')) { const sb = showing[pid]; let cx = r.left - A.left + r.width / 2; if (sb && sb.isConnected && !sb.hidden) cx = (sb.classList.contains('up') ? sb.offsetLeft + sb.offsetWidth / 2 : sb.offsetLeft + sb.offsetWidth) + 22; 
+      else if (a.closest && a.closest('#mpPanel')) { const sb = showing[pid]; let cx = r.left - A.left + r.width / 2; if (sb && sb.isConnected && !sb.hidden) cx = (sb.classList.contains('up') ? sb.offsetLeft + sb.offsetWidth / 2 : sb.offsetLeft + sb.offsetWidth) + 22; 
         f.style.left = Math.round(Math.min(cx, A.width - 24) + (Math.random() - .5) * 12) + 'px'; f.style.top = (panelLine() - 44) + 'px'; } 
-      else { f.style.left = (r.left - A.left + r.width / 2 + (Math.random() - .5) * r.width * .5) + 'px'; f.style.top = (r.top - A.top + r.height * .3) + 'px'; } setTimeout(() => f.remove(), MP_EMO_LONG ? 3700 : 1600); }
+      else { f.style.left = (r.left - A.left + r.width / 2 + (Math.random() - .5) * r.width * .5) + 'px'; f.style.top = (r.top - A.top + r.height * .3) + 'px'; } setTimeout(() => f.remove(), 3700); }
     function typing(pid, on, quiet) { if (pid === S.you) return; if (on) { dots[pid] = performance.now(); if (!S.mute && !midSwing()) showDots(pid); } else { delete dots[pid]; hideDots(pid); } }
     function showDots(pid) { if (showing[pid] || midSwing()) return; let d = fx().querySelector(`.mpDots[data-id="${pid}"]`); const a = anchor(pid); if (!a) return;
       if (!d) { d = document.createElement('div'); d.className = 'mpBub mpDots card'; d.dataset.id = pid; d.innerHTML = '<i></i><i></i><i></i>'; fx().appendChild(d); } place(d, a); }
-    function follow() { if (!MP_BUB_FOLLOW) return; stale(); for (const pid in showing) { const b = showing[pid]; if (!b || !b.isConnected) continue; const a = anchor(pid); if (a) { b.hidden = false; place(b, a); } else b.hidden = true; } const f = fx(); if (f) for (const d of f.querySelectorAll('.mpDots')) { const a = anchor(d.dataset.id); if (a) place(d, a); else d.remove(); } } 
+    function follow() { stale(); for (const pid in showing) { const b = showing[pid]; if (!b || !b.isConnected) continue; const a = anchor(pid); if (a) { b.hidden = false; place(b, a); } else b.hidden = true; } const f = fx(); if (f) for (const d of f.querySelectorAll('.mpDots')) { const a = anchor(d.dataset.id); if (a) place(d, a); else d.remove(); } } 
     function onPlayer() { if (!S.inRound) return false; if (S.mine && S.typing) return true; const P = el('player'); for (const pid in showing) { const b = showing[pid]; if (b && b.isConnected && !b.hidden && anchor(pid) === P) return true; } const f = fx(); if (f) for (const d of f.querySelectorAll('.mpDots')) if (!d.hidden && anchor(d.dataset.id) === P) return true; return false; } 
     function hideDots(pid) { const d = fx() && fx().querySelector(`.mpDots[data-id="${pid}"]`); if (d) d.remove(); }
     function flushHeld() { if (midSwing()) return; const h = held.splice(0); for (const [k, a, b, c, d] of h) k === 'm' ? msg(a, b) : react(a, b, c, d); }
-    function tick(now) { for (const pid in dots) if (now - dots[pid] > K.TYPE_SHOW) typing(pid, false); if (held.length && !midSwing()) flushHeld(); if (MP_FEEL && !midSwing()) for (const pid in bq) if (bq[pid].length && !showing[pid]) next(pid);
+    function tick(now) { for (const pid in dots) if (now - dots[pid] > K.TYPE_SHOW) typing(pid, false); if (held.length && !midSwing()) flushHeld(); if (!midSwing()) for (const pid in bq) if (bq[pid].length && !showing[pid]) next(pid);
       if (S.typing && now - S.typeT > K.TYPE_IDLE) typeOut(false); else if (S.typing && now - S.typeSent > K.TYPE_KEEP && now - S.typeT < K.TYPE_KEEP) { S.typeSent = now; send({ t: 'typing', on: true }); } }
     function typeOut(on) { if (on && S.mine) try { AV.hush(); } catch (e) {}  if (on === S.typing) return; S.typing = on; S.typeSent = performance.now(); send({ t: 'typing', on }); }
     function counter() { const n = cps(inp.value); cnt.textContent = `${n}/${K.CHAT_MAX}`; cnt.classList.toggle('hot', n >= K.CHAT_MAX - 5); el('mpChatBtn').classList.toggle('dot', !!inp.value.trim()); }
-    function sendNow() { const t = inp.value.replace(/\s+/g, ' ').trim(); if (!t) return false; if (send({ t: 'chat', text: t })) { if (MP_OPT_CHAT) opt('m', t); inp.value = ''; counter(); typeOut(false); if (S.mine) close(); else if (MP_CHAT_BLUR) inp.blur(); if (MP_BLUR_FIX && (S.mine || MP_CHAT_BLUR)) letGo(); return true; } return false; }
+    function sendNow() { const t = inp.value.replace(/\s+/g, ' ').trim(); if (!t) return false; if (send({ t: 'chat', text: t })) { opt('m', t); inp.value = ''; counter(); typeOut(false); if (S.mine) close(); else inp.blur(); letGo(); return true; } return false; }
     
     function letGo() { S.blurAt = performance.now(); const go = () => { const a = document.activeElement; if (a === inp || (a && a !== document.body && el('mpPanel').contains(a))) { if (a === inp) { inp.setAttribute('readonly', ''); inp.blur(); setTimeout(() => inp.removeAttribute('readonly'), 120); } else a.blur(); } };
     window.__mpLetGo = letGo; 
@@ -527,25 +519,21 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
       else { const r = okRate('r', 4.5, 6); if (!r || !K.EMO.includes(v)) return; S.opt.push({ k, v, at: now }); react(S.you, v); } }
     const RB = {}, RX = {}; function tap(e) { if (!K.EMO.includes(e)) return; react(S.you, e); const W = RB[e]; if (W) { W.k++; return; } if (send({ t: 'react', e, n: 1 })) RB[e] = { k: 0, t: setTimeout(() => rbFlush(e), K.REACT_WIN) }; } 
     function rbFlush(e) { const W = RB[e]; if (!W) return; if (W.k > 0 && send({ t: 'react', e, n: W.k })) { W.k = 0; W.t = setTimeout(() => rbFlush(e), K.REACT_WIN); } else delete RB[e]; } 
-    function echo(k, pid, v) { if (!MP_OPT_CHAT || pid !== S.you || !S.opt) return false; const i = S.opt.findIndex(x => x.k === k && x.v === v); if (i < 0) return false; S.opt.splice(i, 1); return true; } 
-    let floatRO = null; function chatFloat(on) { if (!MP_CHAT_TOG || MP_CHAT_COVER) return;  const b = el('mpChatBtn'), h = document.getElementById('homeBtn'), P = el('mpPanel'); if (!b) return; if (!on) { if (b.classList.contains('mpFloat')) { b.classList.remove('mpFloat'); b.style.left = b.style.top = b.style.right = b.style.bottom = ''; if (MP_CHAT_HOME && h) h.before(b); } return; } const place = () => { if (!b.classList.contains('mpFloat') || !P.offsetHeight) return; const same = P.offsetParent && P.offsetParent === b.offsetParent, a = app.getBoundingClientRect(), r = P.getBoundingClientRect(), L = same ? P.offsetLeft + P.offsetWidth : r.right - a.left, T = same ? P.offsetTop : r.top - a.top; b.style.right = b.style.bottom = 'auto'; b.style.left = Math.round(L - (b.offsetWidth || 44) - 12) + 'px'; b.style.top = Math.round(T - (b.offsetHeight || 40) - 6) + 'px'; };  if (!b.classList.contains('mpFloat')) { b.classList.add('mpFloat'); app.appendChild(b); } place(); requestAnimationFrame(place); setTimeout(place, 450); P.addEventListener('animationend', place, { once: true }); if (!floatRO && window.ResizeObserver) { floatRO = new ResizeObserver(() => { if (b.classList.contains('mpFloat')) place(); }); floatRO.observe(P); } } 
-    function open() { if (!S.mine) return; chatFloat(true); S.compOpen = true; app.classList.add('mpComp'); el('mpPanel').classList.add('sheet'); el('mpTurnTag').hidden = true; if (!MP_CHAT_NOFOCUS) inp.focus({ preventScroll: true }); send({ t: 'act', hold: true }); } 
-    function close(silent) { const was = S.compOpen; S.compOpen = false; chatFloat(false); app.classList.remove('mpComp', 'kbWas'); el('mpPanel').classList.remove('sheet'); el('mpTurnTag').hidden = true;
+    function echo(k, pid, v) { if (pid !== S.you || !S.opt) return false; const i = S.opt.findIndex(x => x.k === k && x.v === v); if (i < 0) return false; S.opt.splice(i, 1); return true; } 
+    function open() { if (!S.mine) return; S.compOpen = true; app.classList.add('mpComp'); el('mpPanel').classList.add('sheet'); el('mpTurnTag').hidden = true; send({ t: 'act', hold: true }); } 
+    function close(silent) { const was = S.compOpen; S.compOpen = false; app.classList.remove('mpComp', 'kbWas'); el('mpPanel').classList.remove('sheet'); el('mpTurnTag').hidden = true;
       if (document.activeElement === inp) inp.blur(); typeOut(false); counter(); if (was && S.mine && !silent) send({ t: 'act', hold: false }); }
-    function yourTurn() { chatFloat(true); S.compOpen = true; app.classList.add('mpComp'); el('mpPanel').classList.add('sheet'); el('mpTurnTag').hidden = false; send({ t: 'act', hold: true }); } 
+    function yourTurn() { S.compOpen = true; app.classList.add('mpComp'); el('mpPanel').classList.add('sheet'); el('mpTurnTag').hidden = false; send({ t: 'act', hold: true }); } 
     function watchMode() { if (S.compOpen) { S.compOpen = false; app.classList.remove('mpComp'); el('mpPanel').classList.remove('sheet'); el('mpTurnTag').hidden = true; } counter(); }
-    function mount() { if (inp) return; inp = el('mpIn'); cnt = el('mpCnt'); if (MP_BUB_FOLLOW && window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (!S.inRound) return; follow(); setTimeout(follow, 350); }); 
-      if (MP_NO_TOP) { const c = el('mpConn'), p = el('mpPanel'); if (c && p && c.parentNode !== p) p.appendChild(c); if (S.mute) { S.mute = false; store.set('mpMute', false); } }  el('mpMe').innerHTML = face(S.myWho, '', true); el('mpReacts').innerHTML = K.EMO.map(e => `<button type="button" data-e="${e}" aria-label="React ${e}">${e}</button>`).join('');
+    function mount() { if (inp) return; inp = el('mpIn'); cnt = el('mpCnt'); if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (!S.inRound) return; follow(); setTimeout(follow, 350); }); 
+      { const c = el('mpConn'), p = el('mpPanel'); if (c && p && c.parentNode !== p) p.appendChild(c); if (S.mute) { S.mute = false; store.set('mpMute', false); } }  el('mpMe').innerHTML = face(S.myWho, '', true); el('mpReacts').innerHTML = K.EMO.map(e => `<button type="button" data-e="${e}" aria-label="React ${e}">${e}</button>`).join('');
       inp.addEventListener('input', () => { let v = inp.value; if (cps(v) > K.CHAT_MAX) { v = [...v].slice(0, K.CHAT_MAX).join(''); inp.value = v; } counter(); const now = performance.now(); S.typeT = now; if (v.trim()) typeOut(true); else typeOut(false); });
       inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); sendNow(); } else if (e.key === 'Escape') close(); });
       inp.addEventListener('blur', () => { if (!inp.value.trim()) typeOut(false); });
-      if (MP_KB_NATIVE_GAME) inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); }, 350)); 
-      else if (MP_KB_LIFT && !KBD && window.visualViewport) { const vv = window.visualViewport; 
-        const lift = () => { const p = el('mpPanel'); if (!p) return; if (document.activeElement === inp && window.scrollY) window.scrollTo(0, 0); const kb = document.activeElement === inp ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0; p.style.translate = kb > 40 ? `0 ${-kb}px` : ''; };
-        vv.addEventListener('resize', lift); vv.addEventListener('scroll', lift); inp.addEventListener('focus', lift); inp.addEventListener('blur', lift); } 
-      if (MP_BLUR_FIX) { inp.addEventListener('pointerdown', () => { S.inpTouchAt = performance.now(); }); inp.addEventListener('touchstart', () => { S.inpTouchAt = performance.now(); }, { passive: true });
-        inp.addEventListener('focus', e => { const now = performance.now(); if (S.blurAt && now - S.blurAt < 800 && !((S.inpTouchAt || 0) > S.blurAt)) { e.stopImmediatePropagation(); inp.blur(); } }); } 
-      if (KBD && MP_KB_INSLOT) { const vv = window.visualViewport, row = inp.closest('.mpRow'), gap = document.createElement('div'), app0 = app; gap.className = 'mpRowGap'; row.parentNode.insertBefore(gap, row); 
+      inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); }, 350)); 
+      inp.addEventListener('pointerdown', () => { S.inpTouchAt = performance.now(); }); inp.addEventListener('touchstart', () => { S.inpTouchAt = performance.now(); }, { passive: true });
+        inp.addEventListener('focus', e => { const now = performance.now(); if (S.blurAt && now - S.blurAt < 800 && !((S.inpTouchAt || 0) > S.blurAt)) { e.stopImmediatePropagation(); inp.blur(); } }); 
+      if (KBD) { const vv = window.visualViewport, row = inp.closest('.mpRow'), gap = document.createElement('div'), app0 = app; gap.className = 'mpRowGap'; row.parentNode.insertBefore(gap, row); 
         let docked = false, fixedOn = false, undockT = 0;
         const vy = () => vv ? vv.offsetTop : 0, keysTop = () => Math.round(vy() + (vv ? vv.height : window.innerHeight) - row.offsetHeight - 8), slotTop = () => Math.round((fixedOn ? gap : row).getBoundingClientRect().top + vy()); 
         const fix = on => { if (on === fixedOn) return; if (on) { const r = row.getBoundingClientRect(); gap.style.height = r.height + 'px'; row.style.left = r.left + 'px'; row.style.width = r.width + 'px'; row.style.transition = 'none'; row.style.top = (r.top + vy()) + 'px'; app0.classList.add('kbDock'); void row.offsetWidth; row.style.transition = ''; }
@@ -557,21 +545,21 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
         if (vv) { vv.addEventListener('resize', follow); vv.addEventListener('scroll', follow); } window.addEventListener('scroll', follow); window.addEventListener('resize', () => { if (fixedOn) { const g = gap.getBoundingClientRect(); row.style.left = g.left + 'px'; row.style.width = g.width + 'px'; } follow(); }); }
       else if (KBD) { const vv = window.visualViewport, row = inp.closest('.mpRow'), gap = document.createElement('div'), app0 = app; gap.className = 'mpRowGap'; row.parentNode.insertBefore(gap, row); 
         let docked = false, undockT = 0;
-        const target = () => { const h = row.offsetHeight, vh = vv ? vv.height : window.innerHeight, vt = vv ? vv.offsetTop : 0, keys = Math.round(vt + vh - h - 8); if (!MP_KB_SLOT) return keys; const slot = Math.round(gap.getBoundingClientRect().top + (MP_KB_VVY ? vt : 0)); return Math.min(keys, slot); };  
-        const unpan = () => { if (!MP_KB_UNPAN) return; for (const e of [app0, document.body, document.documentElement]) if (e.scrollTop) e.scrollTop = 0; }; 
-        const follow = () => { if (!docked) return; row.style.top = target() + 'px'; if (MP_KB_UNPAN && document.activeElement === inp && (app0.scrollTop || document.body.scrollTop)) unpan();
+        const target = () => { const h = row.offsetHeight, vh = vv ? vv.height : window.innerHeight, vt = vv ? vv.offsetTop : 0, keys = Math.round(vt + vh - h - 8); const slot = Math.round(gap.getBoundingClientRect().top + (vt)); return Math.min(keys, slot); };  
+        const unpan = () => { for (const e of [app0, document.body, document.documentElement]) if (e.scrollTop) e.scrollTop = 0; }; 
+        const follow = () => { if (!docked) return; row.style.top = target() + 'px'; if (document.activeElement === inp && (app0.scrollTop || document.body.scrollTop)) unpan();
           if (vv && document.activeElement === inp && (vv.offsetTop > 0 || window.scrollY) && row.getBoundingClientRect().bottom <= window.innerHeight) { requestAnimationFrame(() => { if (docked && (window.scrollY || (vv && vv.offsetTop > 0))) window.scrollTo(0, 0); }); } }; 
-        const vy = () => MP_KB_VVY && vv ? vv.offsetTop : 0; 
+        const vy = () => vv ? vv.offsetTop : 0; 
         const dock = () => { clearTimeout(undockT); const r = row.getBoundingClientRect(); gap.style.height = r.height + 'px'; row.style.left = r.left + 'px'; row.style.width = r.width + 'px';
           if (!docked) { row.style.transition = 'none'; row.style.top = (r.top + vy()) + 'px'; app0.classList.add('kbDock'); void row.offsetWidth; row.style.transition = ''; } docked = true; follow(); }; 
-        const undock = () => { if (!docked) return; docked = false; unpan(); const g = gap.getBoundingClientRect(); clearTimeout(undockT); if (MP_KB_SLOT && Math.abs(row.getBoundingClientRect().top - g.top) < 3) { app0.classList.remove('kbDock'); row.style.top = row.style.left = row.style.width = ''; gap.style.height = ''; return; }  row.style.top = (g.top + vy()) + 'px';
+        const undock = () => { if (!docked) return; docked = false; unpan(); const g = gap.getBoundingClientRect(); clearTimeout(undockT); if (Math.abs(row.getBoundingClientRect().top - g.top) < 3) { app0.classList.remove('kbDock'); row.style.top = row.style.left = row.style.width = ''; gap.style.height = ''; return; }  row.style.top = (g.top + vy()) + 'px';
           undockT = setTimeout(() => { if (docked) return; unpan(); app0.classList.remove('kbDock'); row.style.top = row.style.left = row.style.width = ''; gap.style.height = ''; }, 260); }; 
         inp.addEventListener('focus', dock); inp.addEventListener('blur', undock);
-        if (vv) { vv.addEventListener('resize', follow); vv.addEventListener('scroll', follow); } window.addEventListener('scroll', follow); if (MP_KB_UNPAN) app0.addEventListener('scroll', follow); window.addEventListener('resize', () => { if (docked) { const g = gap.getBoundingClientRect(); row.style.left = g.left + 'px'; row.style.width = g.width + 'px'; follow(); } }); }
+        if (vv) { vv.addEventListener('resize', follow); vv.addEventListener('scroll', follow); } window.addEventListener('scroll', follow); app0.addEventListener('scroll', follow); window.addEventListener('resize', () => { if (docked) { const g = gap.getBoundingClientRect(); row.style.left = g.left + 'px'; row.style.width = g.width + 'px'; follow(); } }); }
       inp.addEventListener('focus', () => { if (S.mine && !S.compOpen) open(); });
-      el('mpSend').addEventListener('click', e => { e.preventDefault(); const sent = sendNow(); if (!S.mine && !(MP_BLUR_FIX && sent)) inp.focus({ preventScroll: true }); }); 
+      el('mpSend').addEventListener('click', e => { e.preventDefault(); const sent = sendNow(); if (!S.mine && !(sent)) inp.focus({ preventScroll: true }); }); 
       el('mpSend').addEventListener('pointerdown', e => e.preventDefault()); 
-      el('mpReacts').addEventListener('click', e => { const b = e.target.closest('button'); if (b && MP_REACT_BATCH) { if (S.ws && S.ws.readyState === 1) tap(b.dataset.e); return; }  if (b && send({ t: 'react', e: b.dataset.e }) && MP_OPT_CHAT) opt('r', b.dataset.e); }); 
+      el('mpReacts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { if (S.ws && S.ws.readyState === 1) tap(b.dataset.e); return; }  if (b && send({ t: 'react', e: b.dataset.e })) opt('r', b.dataset.e); }); 
       el('mpReacts').addEventListener('pointerdown', e => e.preventDefault());
       el('mpChatBtn').addEventListener('click', e => { e.stopPropagation(); S.compOpen ? close() : open(); });
       el('mpMute').addEventListener('click', e => { e.stopPropagation(); S.mute = !S.mute; store.set('mpMute', S.mute); el('mpMute').classList.toggle('on', S.mute); el('mpMute').setAttribute('aria-pressed', S.mute); if (S.mute) fx().querySelectorAll('.mpBub,.mpEmo').forEach(x => x.remove()); });
@@ -587,50 +575,50 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
   function gate(e) {
     if (!S.inRound) return; const t = e.target, inMP = t.closest && t.closest(OK_ALWAYS);
     if (S.mine && S.compOpen && !inMP) { if (e.type === 'pointerdown') CHAT.close(); e.stopPropagation(); e.preventDefault(); return; } 
-    if (!S.mine && !inMP) { if (MP_FLY_FF_ALL && FLY_FF && FLY.on && e.type === 'pointerdown') G.ff = true;  e.stopPropagation(); if (e.type !== 'pointerdown') e.preventDefault(); return; }
-    if (S.mine && e.type === 'pointerdown' && !inMP) { const now = performance.now(); if (now - S.actT > K.ACT_MS) { S.actT = now; if (MP_FEEL) setTimeout(() => send({ t: 'act' }), 0); else send({ t: 'act' }); } } } 
+    if (!S.mine && !inMP) { if (FLY.on && e.type === 'pointerdown') G.ff = true;  e.stopPropagation(); if (e.type !== 'pointerdown') e.preventDefault(); return; }
+    if (S.mine && e.type === 'pointerdown' && !inMP) { const now = performance.now(); if (now - S.actT > K.ACT_MS) { S.actT = now; setTimeout(() => send({ t: 'act' }), 0); } } } 
   for (const ty of ['pointerdown', 'click', 'wheel']) window.addEventListener(ty, gate, { capture: true, passive: false });
   
   for (const id of ['mpPanel', 'mpChatBtn']) { const x = el(id); if (x) x.addEventListener('pointerdown', e => e.stopPropagation()); } 
-  if (MP_EARLY_NEXT) $('#resBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.a !== 'next' || S.goN == null) return; const n = S.goN; S.goN = null; if (performance.now() - S.resAt < K.RES_MS - 150) { if (MP_SEND_NOW) send({ t: 'go', n }); else setTimeout(() => send({ t: 'go', n }), 0); } }, MP_SEND_NOW);  
-  if (MP_FLY_SKIP_ALL) { const b = $('#flyUI .fskip'); if (b) b.addEventListener('click', () => { if (S.inRound && S.loaded && S.room && S.hole === S.room.hole && FLY.on) { const h = S.hole; S.flySkip = h; if (MP_SEND_NOW) send({ t: 'flyskip', hole: h }); else setTimeout(() => send({ t: 'flyskip', hole: h }), 0); } }, MP_SEND_NOW); }  
+  if (MP_EARLY_NEXT) $('#resBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.a !== 'next' || S.goN == null) return; const n = S.goN; S.goN = null; if (performance.now() - S.resAt < K.RES_MS - 150) { send({ t: 'go', n }); } }, true);  
+  { const b = $('#flyUI .fskip'); if (b) b.addEventListener('click', () => { if (S.inRound && S.loaded && S.room && S.hole === S.room.hole && FLY.on) { const h = S.hole; S.flySkip = h; send({ t: 'flyskip', hole: h }); } }, true); }  
   $('#quitUI').addEventListener('pointerup', e => { const b = e.target.closest('[data-q="quit"]'); if (b && S.code) leave(); }, true);
 
   
-  const btn = el('mpBtn'); btn.hidden = !!(OSLER_DEV && CID === 'osler' && !OSLER_PUBLIC) || CID === 'tut' || (CID === 'riviera' && !PAL_PUBLIC)  || CID === 'lab' || (CID === 'pinevalley' && !PV_PUBLIC)  || (CID === 'countydown' && !CD_PUBLIC)  || (OSL_BACK_LINK && CID === 'osler'); btn.classList.toggle('offline', !CAN && !MP_BTN_PINK); 
+  const btn = el('mpBtn'); btn.hidden = !!(OSLER_DEV && CID === 'osler' && !OSLER_PUBLIC) || CID === 'tut' || (CID === 'riviera' && !PAL_PUBLIC)  || CID === 'lab' || (CID === 'pinevalley' && !PV_PUBLIC)  || (CID === 'countydown' && !CD_PUBLIC)  || (OSL_BACK_LINK && CID === 'osler'); btn.classList.toggle('offline', !CAN && false); 
   const CODE_RE = /^[A-Z0-9]{1,10}$/; 
   function codeVal() { return (el('mpCodeIn').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10); }
-  function tiles() { const i = el('mpCodeIn'), v = codeVal(); if (i.value !== v) i.value = v; el('mpGo').disabled = !CODE_RE.test(v) || !CAN || !!S.joining || (MP_GO_SPIN && !!S.switchTo); goSpin(MP_GO_SPIN && !!(S.joining || S.switchTo)); }
+  function tiles() { const i = el('mpCodeIn'), v = codeVal(); if (i.value !== v) i.value = v; el('mpGo').disabled = !CODE_RE.test(v) || !CAN || !!S.joining || (!!S.switchTo); goSpin(!!(S.joining || S.switchTo)); }
   function goSpin(on) { const g = el('mpGo'); if (!g || g.classList.contains('busy') === on) return; g.classList.toggle('busy', on); if (on) { const sp = document.createElement('i'); sp.className = 'spin'; sp.setAttribute('aria-hidden', 'true'); g.appendChild(sp); g.setAttribute('aria-busy', 'true'); } else { g.querySelectorAll('.spin').forEach(x => x.remove()); g.removeAttribute('aria-busy'); } } 
   function openCode(msg, hint, cur) { const c = el('mpCode'); c.hidden = false; el('mpCodeIn').value = cur || store.get('mpCode', K.CODE); tiles(); const m = el('mpCodeMsg'); m.classList.toggle('stk', !!hint); m.classList.remove('wait');
-    if (hint) { m.innerHTML = `<b></b><small></small>`; m.firstChild.textContent = msg; m.lastChild.textContent = hint; } else m.textContent = msg || (CAN ? '' : MP_CONNECT_FIRST ? MSG_OFF : 'Multiplayer needs the online game at teeparty.fun'); }
-  btn.addEventListener('click', e => { e.stopPropagation(); tpa('mp_open');  openCode(); if (!MP_CODE_NOFOCUS || !matchMedia('(pointer: coarse)').matches) setTimeout(() => el('mpCodeIn').focus({ preventScroll: true }), 60);  });
+    if (hint) { m.innerHTML = `<b></b><small></small>`; m.firstChild.textContent = msg; m.lastChild.textContent = hint; } else m.textContent = msg || (CAN ? '' : MSG_OFF); }
+  btn.addEventListener('click', e => { e.stopPropagation(); tpa('mp_open');  openCode(); if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => el('mpCodeIn').focus({ preventScroll: true }), 60);  });
   el('mpCodeIn').addEventListener('input', tiles); el('mpCodeIn').addEventListener('focus', tiles); el('mpCodeIn').addEventListener('blur', tiles);
   el('mpCodeIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); el('mpGo').click(); } });
   el('mpCodeX').addEventListener('click', () => { if (S.joining) joinFail(false, true); el('mpCode').hidden = true; }); 
   el('mpGo').addEventListener('click', () => { const v = codeVal(); if (!CODE_RE.test(v)) return;
     if (S.room && S.code && S.room.phase === 'lobby' && S.ws && S.ws.readyState === 1) { 
       if (v === S.code) { el('mpCode').hidden = true; return; }
-      S.switchTo = v; const m = el('mpCodeMsg'); m.classList.remove('stk'); m.textContent = MP_GO_SPIN ? '' : 'Joining\u2026'; tiles(); 
+      S.switchTo = v; const m = el('mpCodeMsg'); m.classList.remove('stk'); m.textContent = ''; tiles(); 
       send({ t: 'hello', code: v, sid: null, ...(DEV ? { dev: DEV } : {}), who: S.myWho, name: CHARS[S.myWho] ? CHARS[S.myWho].name : 'Golfer', lefty: S.myLefty, course: S.room.course }); return; }
     join(v); });
-  el('mpLRoom').addEventListener('click', () => { openCode('', null, S.code); if (!MP_CODE_NOFOCUS || !matchMedia('(pointer: coarse)').matches) setTimeout(() => el('mpCodeIn').focus({ preventScroll: true }), 60);  }); 
+  el('mpLRoom').addEventListener('click', () => { openCode('', null, S.code); if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => el('mpCodeIn').focus({ preventScroll: true }), 60);  }); 
   function homePick() { if (G.who !== S.homeWho && S.homeWho) { G.who = S.homeWho; AV.setChar(G.who); } G.lefty = S.homeLefty ?? G.lefty; setHand(false); } 
   const mpHoldDone = () => { const f = window.__mpHoldDone; if (f) { window.__mpHoldDone = null; f(); } }; 
-  function quietOut() { mpHoldDone(); joinDone(); leave(true); if (MP_CONNECT_FIRST) el('mpCode').hidden = true; } 
-  function join(code, quiet) { if (MP_QUIET_REJOIN) { S.rejoin = null; if (quiet) try { const j = JSON.parse(sessionStorage.getItem('tp_mp') || 'null'); if (j && j.code === code && j.sid) S.rejoin = { sid: j.sid, you: typeof j.you === 'string' ? j.you : null, again: !!S.again }; } catch (e) {} S.again = false; }  if (BOARD_LAZYPICK) PICKQ.flush();  store.set('mpCode', code); if (S.code && S.code !== code) leave(true); S.code = code; S.want = true; S.myWho = S.homeWho = G.who; S.myLefty = S.homeLefty = G.lefty;
-    if (MP_CONNECT_FIRST) { 
-      if (!CAN) { S.want = false; S.code = ''; if (MP_QUIET_REJOIN && S.rejoin) { S.rejoin = null; return; } openCode(MSG_OFF, null, code); return; } 
+  function quietOut() { mpHoldDone(); joinDone(); leave(true); el('mpCode').hidden = true; } 
+  function join(code, quiet) { S.rejoin = null; if (quiet) try { const j = JSON.parse(sessionStorage.getItem('tp_mp') || 'null'); if (j && j.code === code && j.sid) S.rejoin = { sid: j.sid, you: typeof j.you === 'string' ? j.you : null, again: !!S.again }; } catch (e) {} S.again = false;  PICKQ.flush();  store.set('mpCode', code); if (S.code && S.code !== code) leave(true); S.code = code; S.want = true; S.myWho = S.homeWho = G.who; S.myLefty = S.homeLefty = G.lefty;
+    
+      if (!CAN) { S.want = false; S.code = ''; if (S.rejoin) { S.rejoin = null; return; } openCode(MSG_OFF, null, code); return; } 
       S.joining = true; joinWait(); 
-      if (!quiet || !el('mpCode').hidden) openCode('', null, code); tiles(); status('connecting'); connect(); return; } 
-    status('connecting'); LOBBY.show(); LOBBY.draw(); connect(); }
+      if (!quiet || !el('mpCode').hidden) openCode('', null, code); tiles(); status('connecting'); connect(); return; 
+    }
   function joinWait() { clearTimeout(S.joinTO); const t0 = performance.now(); let due = t0 + K.JOIN_MS; 
     const chk = () => { const now = performance.now(); if (now - due > 1000 && now - t0 < K.JOIN_MS * 3) { due = now + 1500; S.joinTO = setTimeout(chk, 1500); return; } joinFail(); }; S.joinTO = setTimeout(chk, K.JOIN_MS); }
   function joinDone() { if (!S.joining) return; S.joining = false; clearTimeout(S.joinTO); tiles(); }
   function joinFail(off, silent) { mpHoldDone(); 
-    if (!S.joining) return; if (MP_QUIET_REJOIN && S.rejoin) { S.rejoin = null; silent = true; }  S.joining = false; clearTimeout(S.joinTO); S.want = false; const ws = S.ws, code = S.code; S.ws = null; S.welcomed = false; try { ws && ws.close(); } catch (e) {} S.code = ''; S.status = 'idle'; LOBBY.hide();
+    if (!S.joining) return; if (S.rejoin) { S.rejoin = null; silent = true; }  S.joining = false; clearTimeout(S.joinTO); S.want = false; const ws = S.ws, code = S.code; S.ws = null; S.welcomed = false; try { ws && ws.close(); } catch (e) {} S.code = ''; S.status = 'idle'; LOBBY.hide();
     log('join failed', code, off ? 'no multiplayer here' : silent ? 'cancelled' : 'unreachable'); if (silent) return; if (off) openCode(MSG_OFF, null, code); else openCode(MSG_DOWN[0], MSG_DOWN[1], code); }
-  function leave(quiet) { clearTimeout(S.holdTO); G.camHold = false; S.keepPred = null; tpa('mp_leave', { in_round: !!S.inRound, hole: S.hole || null }); window.__mpIn = false;  send({ t: 'leave' }); S.want = false; const ws = S.ws; S.ws = null; if (LEAVE_ACK && ws && ws.readyState === 1) { const shut = () => { try { ws.close(); } catch (e) {} }, to = setTimeout(shut, 800); ws.addEventListener('message', e => { if (typeof e.data === 'string' && e.data.indexOf('"t":"left"') >= 0) { clearTimeout(to); shut(); } }); }  else try { ws && ws.close(); } catch (e) {} remember(false); const wasRound = S.inRound; S.room = null; S.code = '';
+  function leave(quiet) { clearTimeout(S.holdTO); G.camHold = false; S.keepPred = null; tpa('mp_leave', { in_round: !!S.inRound, hole: S.hole || null }); window.__mpIn = false;  send({ t: 'leave' }); S.want = false; const ws = S.ws; S.ws = null; if (ws && ws.readyState === 1) { const shut = () => { try { ws.close(); } catch (e) {} }, to = setTimeout(shut, 800); ws.addEventListener('message', e => { if (typeof e.data === 'string' && e.data.indexOf('"t":"left"') >= 0) { clearTimeout(to); shut(); } }); }  else try { ws && ws.close(); } catch (e) {} remember(false); const wasRound = S.inRound; S.room = null; S.code = '';
     if (wasRound) { clearInterval(S.iv); S.inRound = false; app.classList.remove('mp', 'mpWatch', 'mpMine', 'mpComp'); WIND.rng(null); unpin(); CHAT.unmount(); CARD.hide(); if (MP_KICK) KICK.hide(); timer({ ms: null }); BANNER.set(); homePick(); hudPar(); }
     S.inbox.length = 0;  S.Q.length = 0; S.pend = null; S.turn = null; S.mine = false; S.hole = 0; S.turnN = -1; LOBBY.hide(); STRIP.reset(); status('');
     if (NINES_PICK && NINE.mp) { NINE.mp = null; NINEUI.drawHome(); if (NINEUI.home) NINEUI.home(MENU.course); } } 
@@ -650,14 +638,14 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
       const c = R ? R.course : MENU.course, C = COURSES.find(x => x.id === c) || COURSES[0], n = (COURSE_DEF[C.id].list || (COURSE_DEF[C.id].list = COURSE_DEF[C.id].holes())).length;
       if (NINES_PICK) NINEUI.drawHome(); 
       { const box = el('mpCourse'), home = $('#courses'), c = R ? R.course : MENU.course; 
-        if (home && (MP_CSEL_KEEP ? box._key !== [...home.querySelectorAll('.course')].map(x => x.dataset.id).join() || !box.querySelector('.course') : box._src !== home.innerHTML)) { box._src = home.innerHTML; box._key = [...home.querySelectorAll('.course')].map(x => x.dataset.id).join(); box.innerHTML = home.innerHTML; } 
+        if (home && (box._key !== [...home.querySelectorAll('.course')].map(x => x.dataset.id).join() || !box.querySelector('.course'))) { box._src = home.innerHTML; box._key = [...home.querySelectorAll('.course')].map(x => x.dataset.id).join(); box.innerHTML = home.innerHTML; } 
         courseFlip(box, () => box.querySelectorAll('.course').forEach(x => { const on = x.dataset.id === c; x.classList.toggle('sel', on); x.setAttribute('aria-checked', on); })); 
         if (CSEL2) box.classList.remove('two'), box.classList.add('cs2'); if (NINES_PICK || CSEL2) NINEUI.draw(box, R ? (id, v) => send({ t: 'nine', v }) : null); } 
       const solo = MP_MIN2 && P.length < 2; el('mpTee').disabled = !R || !S.you || solo; el('mpTee').classList.toggle('solo', solo); { const o = el('mpSeats').querySelectorAll('.mpSeat.open'); o.forEach((x, i) => x.classList.toggle('pulse', solo && i === 0)); }  { const w = el('mpLWait'), tx = !R ? (S.status === 'offline' ? 'Offline' : S.status === 'error' ? "Can't reach the server" : 'Joining\u2026') : '';  w.textContent = tx; w.hidden = !tx; } 
       if (R && MENU.on && MENU.course !== R.course) { const b = $(`#courses .course[data-id="${R.course}"]`); if (b) b.click(); }  else if (R && NINES_PICK && NINEUI.home) NINEUI.home(R.course);  }
     el('mpLBack').addEventListener('click', () => leave());
     el('mpCourse').addEventListener('click', e => { const b = e.target.closest('.course'), R = S.room; if (!b || !R || b.dataset.id === R.course) return; send({ t: 'course', id: b.dataset.id }); }); 
-    el('mpTee').addEventListener('click', () => { const R = S.room; if (!R || (MP_MIN2 && R.players.length < 2)) return; const C = COURSE_DEF[R.course], list = C.list || (C.list = C.holes()); send({ t: 'teeoff', pars: list.slice(NINE.first(R.course) - 1, NINE.last(R.course)).map(h => h.par), ...(MP_TEE_COURSE ? { course: R.course, ...(NINES_PICK ? { nine: R.nine || '18' } : {}) } : {}) }); });  
+    el('mpTee').addEventListener('click', () => { const R = S.room; if (!R || (MP_MIN2 && R.players.length < 2)) return; const C = COURSE_DEF[R.course], list = C.list || (C.list = C.holes()); send({ t: 'teeoff', pars: list.slice(NINE.first(R.course) - 1, NINE.last(R.course)).map(h => h.par), ...({ course: R.course, ...(NINES_PICK ? { nine: R.nine || '18' } : {}) }) }); });  
     const link = () => (/^https?:$/.test(location.protocol) ? location.origin + location.pathname : 'https://teeparty.fun/') + '?room=' + encodeURIComponent(S.code); 
     async function share() { if (!S.code) return; const url = link(); try { if (navigator.share) { await navigator.share({ title: 'Tee Party', text: `Golf? Join room ${S.code}`, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } copy(url); } 
     function copyOld(t) { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0'; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); return ok; } 
@@ -666,25 +654,25 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
     L.classList.add('mpS'); el('mpLShare').hidden = false; el('mpLShare').addEventListener('click', e => { e.stopPropagation(); share(); });
     
     const LC = { box: null, list: null, inp: null, log: [], code: '', shift: 0 };
-    if (MP_LOBBY_CHAT) { L.classList.add('lc'); const c = document.createElement('div'); c.id = 'mpLChat'; c.innerHTML = '<div class="lines" aria-live="polite"></div><div class="cRow"><input id="mpLIn" type="text" enterkeyhint="send" autocomplete="off" autocorrect="on" placeholder="Say something" aria-label="Chat to the room"><button type="button" id="mpLSend" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11.5 12 5.5l6 6" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>';
-      { const sl = document.createElement('div'); sl.id = 'mpLSlot'; el('mpSeats').after(sl); sl.appendChild(c); } LC.box = c; LC.list = c.querySelector('.lines'); LC.inp = c.querySelector('#mpLIn'); if (MP_LOBBY_SCROLL) { LC.list.classList.add('scr'); LC.list.addEventListener('scroll', () => LC.list.classList.toggle('over', LC.list.scrollTop > 1), { passive: true }); }
-      const go = () => { const t = LC.inp.value.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim(); if (!t || !S.room) return; if (send({ t: 'chat', text: [...t].slice(0, K.CHAT_MAX).join('') })) { LC.inp.value = ''; LC.toEnd = true; if (MP_LOBBY_SCROLL) { LC.inp.setAttribute('readonly', ''); LC.inp.blur(); setTimeout(() => LC.inp.removeAttribute('readonly'), 120); } } }; 
+    { L.classList.add('lc'); const c = document.createElement('div'); c.id = 'mpLChat'; c.innerHTML = '<div class="lines" aria-live="polite"></div><div class="cRow"><input id="mpLIn" type="text" enterkeyhint="send" autocomplete="off" autocorrect="on" placeholder="Say something" aria-label="Chat to the room"><button type="button" id="mpLSend" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11.5 12 5.5l6 6" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>';
+      { const sl = document.createElement('div'); sl.id = 'mpLSlot'; el('mpSeats').after(sl); sl.appendChild(c); } LC.box = c; LC.list = c.querySelector('.lines'); LC.inp = c.querySelector('#mpLIn'); LC.list.classList.add('scr'); LC.list.addEventListener('scroll', () => LC.list.classList.toggle('over', LC.list.scrollTop > 1), { passive: true });
+      const go = () => { const t = LC.inp.value.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim(); if (!t || !S.room) return; if (send({ t: 'chat', text: [...t].slice(0, K.CHAT_MAX).join('') })) { LC.inp.value = ''; LC.toEnd = true; LC.inp.setAttribute('readonly', ''); LC.inp.blur(); setTimeout(() => LC.inp.removeAttribute('readonly'), 120); } }; 
       LC.inp.addEventListener('input', () => { if (cps(LC.inp.value) > K.CHAT_MAX) LC.inp.value = [...LC.inp.value].slice(0, K.CHAT_MAX).join(''); });
       LC.inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); go(); } else if (e.key === 'Escape') LC.inp.blur(); });
       el('mpLSend').addEventListener('pointerdown', e => e.preventDefault());  el('mpLSend').addEventListener('click', go);
-      const vv = window.visualViewport, lift = () => { if (MP_KB_NATIVE || !vv || document.activeElement !== LC.inp) { LC.shift = 0; L.style.translate = ''; return; } const r = c.getBoundingClientRect(), d = Math.round(r.bottom - LC.shift + 10 - (vv.height + vv.offsetTop)); LC.shift = d > 0 ? d : 0; L.style.translate = LC.shift ? `0 ${-LC.shift}px` : ''; }; 
-      LC.inp.addEventListener('focus', () => { lift(); setTimeout(lift, 300); setTimeout(lift, 650); }); LC.inp.addEventListener('blur', () => setTimeout(lift, 50)); if (vv) vv.addEventListener('resize', lift); if (MP_KB_NATIVE) LC.inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== LC.inp && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); }, 350)); }
+      const vv = window.visualViewport, lift = () => { LC.shift = 0; L.style.translate = ''; return; }; 
+      LC.inp.addEventListener('focus', () => { lift(); setTimeout(lift, 300); setTimeout(lift, 650); }); LC.inp.addEventListener('blur', () => setTimeout(lift, 50)); if (vv) vv.addEventListener('resize', lift); LC.inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== LC.inp && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); }, 350)); }
     const COL = ['#e0417f', '#2f6fd0', '#c9541c', '#2f8a3a'];
     function drawChat() { if (!LC.box) return; if (S.code !== LC.code) { LC.code = S.code; LC.log.length = 0; } const R = S.room, P = R ? R.players : [];
       const Lw = LC.list, wasEnd = LC.fresh && LC.toEnd || !Lw.firstChild || Lw.scrollHeight - Lw.scrollTop - Lw.clientHeight < 8, wasTop = Lw.scrollTop;
-      const fr = LC.fresh; LC.fresh = false; if (fr) LC.toEnd = false;  LC.list.innerHTML = LC.log.map((m, k) => { const i = P.findIndex(p => p.id === m.pid), p = P[i]; return `<div class="ln${MP_LOBBY_SCROLL && !(fr && k === LC.log.length - 1) ? ' still' : ''}">${p ? faceP(p) : face(m.who)}<span><b style="color:${COL[Math.max(0, i) % 4]}">${esc(p ? p.name : m.name)}</b>${esc(m.text)}</span></div>`; }).join(''); if (MP_LOBBY_SCROLL) { Lw.scrollTop = wasEnd ? Lw.scrollHeight : wasTop; Lw.classList.toggle('over', Lw.scrollTop > 1); } else LC.list.classList.toggle('over', LC.list.scrollHeight > LC.list.clientHeight + 1); } 
-    function chat(pid, text) { if (!LC.box || L.hidden || S.inRound) return false; if (S.code !== LC.code) { LC.code = S.code; LC.log.length = 0; } const p = pl(pid); LC.log.push({ pid, text, who: p ? p.who : '', name: p ? p.name : 'Someone' }); if (LC.log.length > (MP_LOBBY_SCROLL ? 30 : 3)) LC.log.shift(); LC.fresh = true; drawChat(); return true; }
+      const fr = LC.fresh; LC.fresh = false; if (fr) LC.toEnd = false;  LC.list.innerHTML = LC.log.map((m, k) => { const i = P.findIndex(p => p.id === m.pid), p = P[i]; return `<div class="ln${!(fr && k === LC.log.length - 1) ? ' still' : ''}">${p ? faceP(p) : face(m.who)}<span><b style="color:${COL[Math.max(0, i) % 4]}">${esc(p ? p.name : m.name)}</b>${esc(m.text)}</span></div>`; }).join(''); Lw.scrollTop = wasEnd ? Lw.scrollHeight : wasTop; Lw.classList.toggle('over', Lw.scrollTop > 1); } 
+    function chat(pid, text) { if (!LC.box || L.hidden || S.inRound) return false; if (S.code !== LC.code) { LC.code = S.code; LC.log.length = 0; } const p = pl(pid); LC.log.push({ pid, text, who: p ? p.who : '', name: p ? p.name : 'Someone' }); if (LC.log.length > (30)) LC.log.shift(); LC.fresh = true; drawChat(); return true; }
     return { show, hide, draw, link, share, chat }; })();
 
   
   const KICK = (() => { const D = document.createElement('div'); D.id = 'mpKick'; D.hidden = true; D.className = 'k' + MP_KICK_STYLE; app.appendChild(D); let cur = null; const dis = {};
     function want(now) { const R = S.room; if (!MP_KICK || !S.inRound || !S.loaded || !R || R.phase !== 'play' || !R.away || S.turn !== R.away || R.away === S.you || R.turn !== R.away || (R.auto && R.auto.pid === R.away && !R.auto.stale)) return null; 
-      const p = pl(R.away); if (!p || p.out) return null; const k = p.id + ':' + R.shotN; if (MP_KICK_SNOOZE ? dis[p.id] && Date.now() - dis[p.id] < K.KICK_AGAIN : dis[k] && now - dis[k] < K.KICK_AGAIN) return null;  if (S.mine && (SW.phase === 'back' || SW.phase === 'down')) return null; return { p, k }; }
+      const p = pl(R.away); if (!p || p.out) return null; const k = p.id + ':' + R.shotN; if (dis[p.id] && Date.now() - dis[p.id] < K.KICK_AGAIN) return null;  if (S.mine && (SW.phase === 'back' || SW.phase === 'down')) return null; return { p, k }; }
     function show(w) { const n = esc(w.p.name), x = w.p; cur = w;
       D.innerHTML = MP_KICK_STYLE === 'B' ? `<div class="kc card" role="dialog" aria-label="${n} hasn't played"><div class="row">${faceP(x)}<b>${n} hasn't played in 30 s</b></div><div class="kb"><button type="button" class="btn go" data-k="play">Auto hit</button><button type="button" class="btn rm" data-k="kick">Remove</button><button type="button" class="btn wt" data-k="wait">Wait</button></div></div>`
         : `<div class="kc card" role="dialog" aria-label="${n} hasn't played">${faceP(x)}<b>${n} hasn't played in 30 s</b><p>The game is waiting for ${n}.</p><div class="kb"><button type="button" class="btn go" data-k="play">Auto hit for ${n}</button><button type="button" class="btn rm" data-k="kick">Remove ${n}</button><button type="button" class="btn wt" data-k="wait">Wait</button></div></div>`;
@@ -693,7 +681,7 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
     function hide() { D.hidden = true; cur = null; }
     function tick(now) { const w = want(now); if (!w) { if (cur) hide(); return; } if (!cur || cur.k !== w.k || D.hidden) show(w); }
     D.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b || !cur) return; const a = b.dataset.k, pid = cur.p.id;
-      if (a === 'play') send({ t: 'playfor', pid }); else if (a === 'kick') send({ t: 'kick', pid }); else if (MP_KICK_SNOOZE) dis[pid] = Date.now(); else dis[cur.k] = performance.now(); hide(); });
+      if (a === 'play') send({ t: 'playfor', pid }); else if (a === 'kick') send({ t: 'kick', pid }); else dis[pid] = Date.now(); hide(); });
     D.addEventListener('pointerdown', e => e.stopPropagation());
     return { tick, hide, get shown() { return cur ? cur.p.id : null; }, dis }; })();
   function removed(why) { 
@@ -712,7 +700,7 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
         const hs = p => A.map((_, i) => (p.scores || [])[o + i]), sc = H => H.some(Boolean) ? add(H, h => h.s) : '\u2014';
         return `<table class="h9t"><tr class="h"><th>Hole</th>${A.map((_, i) => `<td${o + i === n - 1 ? ' class="cur"' : ''}>${hn(o + i)}</td>`).join('')}<td class="t">${lab}</td>${all ? '<td class="t">TOT</td>' : ''}</tr><tr class="p"><th>Par</th>${A.map((x, i) => `<td${o + i === n - 1 ? ' class="cur"' : ''}>${x}</td>`).join('')}<td class="t">${A.reduce((a, x) => a + x, 0)}</td>${all ? `<td class="t">${R.pars.reduce((a, x) => a + x, 0)}</td>` : ''}</tr>`
           + P.map(p => { const H = hs(p); return `<tr${p.id === S.you ? ' class="me"' : ''}><th>${esc(p.name)}</th>${H.map((h, i) => `<td${o + i === n - 1 ? ' class="cur"' : ''}><span class="${mark(h)}${h && h.max ? ' max' : ''}">${h ? (h.pu && !h.max ? 'PU' : h.s) : o + i < n ? '\u2014' : ''}</span></td>`).join('')}<td class="t">${sc(H)}</td>${all ? `<td class="t">${sc(p.scores || [])}</td>` : ''}</tr>`; }).join('') + `</table>`; };
-      const RC = done && MP_ROUNDCARD; C.classList.toggle('round', RC);
+      const RC = done && true; C.classList.toggle('round', RC);
       if (RC) try { hudPar(); } catch (e) {} 
       if (RC) { 
         const tot = p => (p.scores || []).reduce((a, h) => a + (h ? h.s : 0), 0), L = P.filter(isLead), cn = PAL_PUBLIC && R.course === 'riviera' ? 'Palisade CC' : (COURSES.find(c => c.id === R.course) || {}).name || '', cl = (COURSES.find(c => c.id === R.course) || {}).logo || ''; 
@@ -738,9 +726,9 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
         C.hidden = false; shownAt = performance.now(); auto = 0; $('#result').hidden = true; app.classList.remove('resulting'); BANNER.set(); return; }
       { const cl = (COURSES.find(c => c.id === R.course) || {}).logo || ''; C.querySelector('.mpcT').innerHTML = (cl ? `<img class="mcrh" src="${cl}" alt="">` : '') + (done ? 'Round done!' : `Hole ${NINES_PICK ? hn(n - 1) : n} done`); }  
       C.querySelector('.mpcL').innerHTML = P.map((p, i) => `<div class="mpcR${p.id === S.you ? ' me' : ''}">${isLead(p) ? '<em>\u2605</em>' : `<em>${i + 1}</em>`}${faceP(p)}<b>${esc(p.name)}${jt(p)}${!done && (p.scores || [])[n - 1] && p.scores[n - 1].pu ? '<small class="mpPU">Picked up</small>' : ''}</b><span>${toPar(p)}</span><i>${(p.scores || []).reduce((a, h) => a + (h ? h.s : 0), 0)}</i></div>`).join('');
-      C.querySelector('.mpcG').innerHTML = MP_HOLECARD_9 && !done ? table9() : rows.map(table).join('');
+      C.querySelector('.mpcG').innerHTML = !done ? table9() : rows.map(table).join('');
       C.querySelector('.mpcB').innerHTML = done ? `<button type="button" class="btn quit" data-c="home">Home</button><button type="button" class="btn go" data-c="lobby">Play again</button>` : `<button type="button" class="btn go" data-c="next">Next hole \u203a</button>`;
-      C.hidden = false; shownAt = performance.now(); auto = R.cardAt != null ? performance.now() + R.cardAt : 0; C._tot = R.cardAt || 0; if (MP_CD_BTN && auto) { const g = C.querySelector('.mpcB .btn.go'); if (g) { g.classList.add('cdB'); g.innerHTML = '<span class="cdBar"></span><span class="cdL">Next hole \u203a</span>'; } }  $('#result').hidden = true; app.classList.remove('resulting'); BANNER.set(); }
+      C.hidden = false; shownAt = performance.now(); auto = R.cardAt != null ? performance.now() + R.cardAt : 0; C._tot = R.cardAt || 0; if (auto) { const g = C.querySelector('.mpcB .btn.go'); if (g) { g.classList.add('cdB'); g.innerHTML = '<span class="cdBar"></span><span class="cdL">Next hole \u203a</span>'; } }  $('#result').hidden = true; app.classList.remove('resulting'); BANNER.set(); }
     const sum = p => (p.scores || []).reduce((a, h) => a + (h ? h.s - h.par : 0), 0);
     const nineTo = k => { const tb = C.querySelector(`.r18tabs [data-t="${k}"]`); if (!tb) return; C.querySelectorAll('.r18tabs [data-t]').forEach(x => x.classList.toggle('on', x === tb)); C.querySelectorAll('.rct.tab').forEach(t => t.classList.toggle('on', t.dataset.k === String(k))); };
     { let sw = null; C.addEventListener('pointerdown', e => { sw = e.target.closest('.mpcG') && C.dataset.lay === 'C' ? { x: e.clientX, y: e.clientY } : null; }); 
@@ -749,11 +737,11 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
       if (C.dataset.lay === 'D' && C.classList.contains('round') && e.target.closest('.mpcL,.r18hint,.r18full')) { C.classList.toggle('full'); return; } 
       const b = e.target.closest('[data-c]'); if (!b) return; const a = b.dataset.c; if (a === 'next') { send({ t: 'nexthole' }); b.disabled = true; } else if (a === 'lobby') send({ t: 'lobby' }); else if (a === 'home') { leave(); if (!MENU.on) QUIT.home(); } });
     function tick(now) { if (C.hidden || !auto) return; const s = Math.max(0, Math.ceil((auto - now) / 1000)), t = C.querySelector('.mpcA');
-      if (MP_CD_BTN) { const g = C.querySelector('.mpcB .btn.cdB'); if (g) { const L = g.querySelector('.cdL'), bar = g.querySelector('.cdBar'); if (L && L._s !== s) { L._s = s; L.textContent = `Next hole in ${s}`; } if (bar && C._tot) { const w = (Math.max(0, Math.min(1, (auto - now) / C._tot)) * 100).toFixed(1) + '%'; if (bar.style.width !== w) bar.style.width = w; } if (t && t.textContent) t.textContent = ''; return; } } 
+      { const g = C.querySelector('.mpcB .btn.cdB'); if (g) { const L = g.querySelector('.cdL'), bar = g.querySelector('.cdBar'); if (L && L._s !== s) { L._s = s; L.textContent = `Next hole in ${s}`; } if (bar && C._tot) { const w = (Math.max(0, Math.min(1, (auto - now) / C._tot)) * 100).toFixed(1) + '%'; if (bar.style.width !== w) bar.style.width = w; } if (t && t.textContent) t.textContent = ''; return; } } 
       if (t && t._s !== s) { t._s = s; t.textContent = `next hole in ${s}s`; } }
-    if (MP_CARD_TOSS) { const nx = () => C.querySelector('.mpcB [data-c="next"]:not([disabled])'); new MutationObserver(() => { if (!C.hidden) { C.style.transition = C.style.transform = C.style.opacity = ''; C.style.touchAction = nx() ? 'none' : ''; } }).observe(C, { attributes: true, attributeFilter: ['hidden'] }); 
+    { const nx = () => C.querySelector('.mpcB [data-c="next"]:not([disabled])'); new MutationObserver(() => { if (!C.hidden) { C.style.transition = C.style.transform = C.style.opacity = ''; C.style.touchAction = nx() ? 'none' : ''; } }).observe(C, { attributes: true, attributeFilter: ['hidden'] }); 
       const go = () => { if (typeof REC === 'undefined' || !REC.fling) { setTimeout(go, 400); return; } REC.fling(C, () => { if (typeof scFit === 'function') scFit();  return C.hidden || !nx() ? null : C; }, () => { const b = nx(); if (!b) return; b.click(); C.hidden = true; return 'keep'; }); }; go(); } 
-    if (MP_CARD_NOHUD) try { const f = () => app.classList.toggle('mpCardUp', !C.hidden); new MutationObserver(f).observe(C, { attributes: true, attributeFilter: ['hidden'] }); f(); } catch (e) {} 
+    try { const f = () => app.classList.toggle('mpCardUp', !C.hidden); new MutationObserver(f).observe(C, { attributes: true, attributeFilter: ['hidden'] }); f(); } catch (e) {} 
     return { show, hide() { C.hidden = true; auto = 0; }, done: () => C.hidden || performance.now() - shownAt > 400, tick }; })();
 
   function toast(t, ms = 2200) { const x = el('mpToast'); x.textContent = t; x.hidden = false; x.classList.remove('go'); void x.offsetWidth; x.classList.add('go'); clearTimeout(x._t); x._t = setTimeout(() => { x.hidden = true; }, ms); }
@@ -763,41 +751,41 @@ __SP.$df53cdc8 = () => { try { MPX = (() => {
     if (G.view === 'flight' || G.drop) return;
     const R = S.room; if (R && R.phase === 'play' && R.turn === W.pid && R.shotN !== W.n) { S.trWait = null; if (!CJ.g && !FLY.on) { tracer.visible = tracerInk.visible = rings.visible = true; tracerDirty = true; } return; } 
     tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = treeMk.visible = false; }
-  if (MP_RES_UP) { app.classList.add('mpResUp'); const pnl = el('mpPanel'); 
+  { app.classList.add('mpResUp'); const pnl = el('mpPanel'); 
     S.mpPTf = () => { if (!pnl || app.classList.contains('mpTyping') || !pnl.offsetHeight) return; const v = Math.round(app.clientHeight - pnl.offsetTop); if (v > 0 && v !== S.mpPT) { S.mpPT = v; app.style.setProperty('--mpPT', v + 'px'); } };
     try { new ResizeObserver(() => S.mpPTf()).observe(pnl); } catch (e) {} window.addEventListener('resize', () => S.mpPTf()); }
 
   
   function frame(dt, now) {
-    if (MP_FEEL && S.mine && (SW.phase === 'back' || SW.phase === 'down')) return; 
-    if (MP_CATCHUP && S.hidAt && now - S.hidAt > 2000) { S.catchT = now + 600; S.hidAt = 0; } 
-    drain(); if (!S.inRound) { G.ffR = false; G.ffFlyR = false; return; }  if (MP_CATCHUP && S.catchT && now >= S.catchT) pump();
+    if (S.mine && (SW.phase === 'back' || SW.phase === 'down')) return; 
+    if (S.hidAt && now - S.hidAt > 2000) { S.catchT = now + 600; S.hidAt = 0; } 
+    drain(); if (!S.inRound) { G.ffR = false; G.ffFlyR = false; return; }  if (S.catchT && now >= S.catchT) pump();
     if (MP_FF_SHARE) { const fl = G.view === 'flight', mineF = fl && !!S.pend && !S.replaying; if (mineF) { const on = !!G.ff; if (on !== !!S.ffSent) { S.ffSent = on; send({ t: 'ff', on }); } } else if (S.ffSent) { if (!fl) S.ffSent = false; } 
       const R0 = S.replaying, F = S.ffR; G.ffR = !!(fl && R0 && F && F.on && F.from === R0.from && F.n === R0.n); } 
     if (S.mine && !S.pend && !S.shootAs) { if (!(MP_EARLY_NEXT && S.room && S.room.shotN !== S.curN)) aimOut(now); } else if (!S.mine) aimIn(dt); 
     if (MP_EARLY_NEXT && S.goN != null && $('#result').hidden) S.goN = null; 
-    if (MP_FLY_FF_ALL) { const fo = FLY.on && S.loaded && S.room && S.hole === S.room.hole, on = !!(fo && G.ff); if (on !== !!S.flyFFSent) { S.flyFFSent = on; send({ t: 'flyff', hole: S.hole, on }); } const F = S.flyFF; G.ffFlyR = !!(fo && F && F.hole === S.hole && Object.values(F.by).some(Boolean)); } 
-    if (MP_FLY_SKIP_ALL && S.flySkip && S.flySkip === S.hole && S.loaded && FLY.on) FLY.end(true); 
-    if (MP_TURN_SLICE && S.preAfter && !CJ.g) { S.preAfter = false; if (S.mine && G.view !== 'flight') AV.say(preShotLine(), { pre: true }); } 
-    if (MP_READY_ACT && S.mine && !S.shootAs && S.readyN !== S.curN && S.loaded && !FLY.on && !HOLESYS.busy && (G.view === 'swing' || G.view === 'aim') && !(MP_TURN_SLICE && CJ.g) && $('#result').hidden && CARD.done()) { const R = S.room; S.readyN = S.curN; S.readyAt = now; if (R && R.phase === 'play' && R.turn === S.you && R.shotN === S.curN && R.tstate === 'aim') { const held = S.waitHold === S.curN, late = held && performance.now() - (S.waitAt || 0) > 40000; setTimeout(() => { if (held && !S.compOpen) send({ t: 'act', hold: false }); if (!held || late) send({ t: 'act' }); }, 0); } }  
+    { const fo = FLY.on && S.loaded && S.room && S.hole === S.room.hole, on = !!(fo && G.ff); if (on !== !!S.flyFFSent) { S.flyFFSent = on; send({ t: 'flyff', hole: S.hole, on }); } const F = S.flyFF; G.ffFlyR = !!(fo && F && F.hole === S.hole && Object.values(F.by).some(Boolean)); } 
+    if (S.flySkip && S.flySkip === S.hole && S.loaded && FLY.on) FLY.end(true); 
+    if (S.preAfter && !CJ.g) { S.preAfter = false; if (S.mine && G.view !== 'flight') AV.say(preShotLine(), { pre: true }); } 
+    if (S.mine && !S.shootAs && S.readyN !== S.curN && S.loaded && !FLY.on && !HOLESYS.busy && (G.view === 'swing' || G.view === 'aim') && !(CJ.g) && $('#result').hidden && CARD.done()) { const R = S.room; S.readyN = S.curN; S.readyAt = now; if (R && R.phase === 'play' && R.turn === S.you && R.shotN === S.curN && R.tstate === 'aim') { const held = S.waitHold === S.curN, late = held && performance.now() - (S.waitAt || 0) > 40000; setTimeout(() => { if (held && !S.compOpen) send({ t: 'act', hold: false }); if (!held || late) send({ t: 'act' }); }, 0); } }  
     settle(); if (S.Q.length) pump(); CHAT.tick(now); RING.tick(now); CARD.tick(now); NUDGE.tick(now); if (MP_KICK) KICK.tick(now);
-    if (MP_TRACER_NEXT && S.trWait) trNext();
+    if (S.trWait) trNext();
     const fl = G.view === 'flight'; if (fl !== S._fl || FLY.on !== S._fy) { S._fl = fl; S._fy = FLY.on; BANNER.set(); STRIP.draw(); }
   }
 
   
   { let code = null, quiet = false; try { const h = window.__mpHash || ''; if (window.__mpRoom) code = window.__mpRoom;  else if (/^#[A-Za-z0-9]{1,10}$/.test(h) && !/^#augusta$/i.test(h) && !(OSLER_DEV && (OSL_RX.test(h.toLowerCase()))) && !(RIV_LIVE && RIV_RX.test(h.toLowerCase())) && !(PV_LIVE && PV_RX.test(h.toLowerCase())) && !(CD_ON && CD_RX.test(h.toLowerCase()))) code = h.slice(1).toUpperCase();  const j = JSON.parse(sessionStorage.getItem('tp_mp') || 'null'); if (!code && j && /^[A-Z0-9]{1,10}$/.test(j.code)) { code = j.code; quiet = true; }  } catch (e) {}
-    if (MP_HASH_STRIP && code && !quiet && !(window.__mpRoom) && location.hash === window.__mpHash) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} 
-    if (code && (WSURL || MP_CONNECT_FIRST)) { const go = () => { if (!$('#boot.home') || document.getElementById('intro')) { setTimeout(go, 300); return; } join(code, quiet); }; if (quiet && window.__mpRejoin && TO_HOME && !ROUND.auto) window.__mpJoinNow = () => join(code, quiet); else go(); } }  
+    if (code && !quiet && !(window.__mpRoom) && location.hash === window.__mpHash) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} 
+    if (code) { const go = () => { if (!$('#boot.home') || document.getElementById('intro')) { setTimeout(go, 300); return; } join(code, quiet); }; if (quiet && window.__mpRejoin && TO_HOME && !ROUND.auto) window.__mpJoinNow = () => join(code, quiet); else go(); } }  
   function hit(o = {}) { 
-    if (!S.mine && !S.shootAs) return false; if (o.at) { setupShot(o.at.u, o.at.v, o.at.lie); } if (MP_TURN_SLICE && CJ.g) caddieSync(); 
+    if (!S.mine && !S.shootAs) return false; if (o.at) { setupShot(o.at.u, o.at.v, o.at.lie); } if (CJ.g) caddieSync(); 
     const ps = pStar(); G.lastSwing = { pts: [], curveDeg: o.curve || 0, q: 1, wob: { rms: .5, word: 'smooth' } }; launch({ p: ps * (o.p || 1), ratio: TEMPO * (o.tempo || 1), curveDeg: o.curve || 0 }); return !!G.shot; }
   function skipFlight() {  const R = G.shot; if (G.view !== 'flight' || !R) return false; R.t = 1; R.phase = 'roll'; R.squash = 0; R.rollT = 1e9; return true; }
   window.__MP = { S, K, join, leave, send, autoHit, hit, skipFlight, card: R => CARD.show(R), pars: id => { const C = COURSE_DEF[id]; return (C.list || (C.list = C.holes())).map(h => h.par); },  get room() { return S.room; }, can: CAN, kick: () => ({ shown: KICK.shown }), link: () => LOBBY.link(), pinSeed: () => S.room ? pinSeed() : null, stats: () => ({ ...S.stats, lastMiss: S.lastMiss }) };
   return { frame, pre: () => CHAT.pre(), get on() { return S.inRound; }, parText() { if (!S.inRound || !S.room) return null; const p = pl(S.turn) || me(); return p ? toPar(p) : null; } }; 
 })(); } catch (e) { console.error('[MP] init failed', e); MPX = null; }
 };
-__SP.$2562bc23 = () => { window.__CW = { sliceRun(u, v, l) { caddieCancel(); HUD_HOLD++; if (F3.lazy) PL_LAZY++; WSNAP = { ...G.wind }; const g = setupShotG(u, v, l), st = []; let t = performance.now(); try { while (!g.next().done) { const t2 = performance.now(); st.push(t2 - t); t = t2; } st.push(performance.now() - t); } finally { WSNAP = null; HUD_HOLD--; const t3 = performance.now(); cjLazyEnd(); updateHUD(); __CW.hudMs = performance.now() - t3; } return st; }, pickClub: () => pickClub(), setClub: i => setClub(i), get cErr() { return caddieCarry.err; }, get pcTr() { return punchClubG.tr; }, plCarry, plWind, PL, autoMode: () => autoMode(), get pcErr() { return punchClubG.err; }, flags: () => ({ CLUB_WIND: true, PUNCH_CLUB: true }) };
+__SP.$2562bc23 = () => { window.__CW = { sliceRun(u, v, l) { caddieCancel(); HUD_HOLD++; PL_LAZY++; WSNAP = { ...G.wind }; const g = setupShotG(u, v, l), st = []; let t = performance.now(); try { while (!g.next().done) { const t2 = performance.now(); st.push(t2 - t); t = t2; } st.push(performance.now() - t); } finally { WSNAP = null; HUD_HOLD--; const t3 = performance.now(); cjLazyEnd(); updateHUD(); __CW.hudMs = performance.now() - t3; } return st; }, pickClub: () => pickClub(), setClub: i => setClub(i), get cErr() { return caddieCarry.err; }, get pcTr() { return punchClubG.tr; }, plCarry, plWind, PL, autoMode: () => autoMode(), get pcErr() { return punchClubG.err; }, flags: () => ({ CLUB_WIND: true, PUNCH_CLUB: true }) };
 };
  __SP.$b9401a93 = () => { window.__G = G;
 };

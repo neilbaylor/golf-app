@@ -1,0 +1,7 @@
+--- a/src/index.html
++++ b/src/index.html
+@@ -1174,3 +1174,3 @@
+ #mpCard .mpcB .btn.cdB{position:relative;overflow:hidden}#mpCard .mpcB .btn.cdB .cdBar{position:absolute;left:0;top:0;bottom:0;width:100%;background:rgba(29,42,26,.16);pointer-events:none}#mpCard .mpcB .btn.cdB .cdL{position:relative} /* MP_CD_BTN (v919) */
+-html.mpChatTog #app.mp.mpMine.mpComp #mpChatBtn.mpFloat{display:flex;position:absolute;z-index:13;margin:0;transform:rotate(1.5deg)}html.mpChatTog.uiS #app #mpPanel.sheet{left:8px;right:8px;width:auto;scale:none;bottom:calc(8px + max(0px,env(safe-area-inset-bottom,0px) - 14px))} /* MP_CHAT_TOG */
++html.mpChatTog.uiS #app #mpPanel.sheet{left:8px;right:8px;width:auto;scale:none;bottom:calc(8px + max(0px,env(safe-area-inset-bottom,0px) - 14px))} /* MP_CHAT_TOG */
+ #app.kbDock #mpPanel,#app.kbWas #mpPanel{animation:none}#app.kbDock #mpComp .mpRow{position:fixed;z-index:40;margin:0;transition:top .26s cubic-bezier(.2,.9,.3,1);background:var(--paper);border:3px solid var(--ink);border-radius:16px 13px 15px 12px;padding:6px;box-sizing:border-box;box-shadow:3px 4px 0 var(--ink)}.mpRowGap{display:none}#app.kbDock .mpRowGap{display:block} /* MP_KB_DOCK: the row on the keys (a paper strip of its own while it's off the panel) */

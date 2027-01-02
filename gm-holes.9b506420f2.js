@@ -1023,9 +1023,9 @@ const elCS = e => { if (e._rot !== e.rot) { e._rot = e.rot; e._cs = Math.cos(-e.
 const elRB = e => e._rb ?? (e._rb = (e.f ? 1.16 + e.f.reduce((m, q) => m + Math.max(0, -q[1]), 0) : 1.17) + 1e-9); 
 function inEl(u, v, e, pad = 1) {
   if (e.sm) { if (u < e.box[0] - 12 || u > e.box[1] + 12 || v < e.box[2] - 12 || v > e.box[3] + 12) return false; return inPoly(e.c[0] + (u - e.c[0]) / pad, e.c[1] + (v - e.c[1]) / pad, e.sm); }
-  const du = u - e.c[0], dv = v - e.c[1], cs = F3.memo ? elCS(e) : Math.cos(-e.rot), sn = F3.memo ? e._sn : Math.sin(-e.rot);
-  const x = (du * cs - dv * sn) / e.rx, y = (du * sn + dv * cs) / e.ry, hh = F3.memo ? hyp2(x, y) : Math.hypot(x, y);
-  if (F3.memo && hh >= elRB(e) * pad) return false; 
+  const du = u - e.c[0], dv = v - e.c[1], cs = elCS(e), sn = e._sn;
+  const x = (du * cs - dv * sn) / e.rx, y = (du * sn + dv * cs) / e.ry, hh = hyp2(x, y);
+  if (hh >= elRB(e) * pad) return false; 
   return hh < shR(Math.atan2(y, x), e) * pad;
 }
 function elPts(e, n = 72, pad = 1) {

@@ -1,6 +1,4 @@
 'use strict'; /* Tee Party: the game's start-up, in source order (SPLIT_MORE; the code it runs is in the module files) */
-const F4 = __SP.F4();
-const F3 = __SP.F3();
 __SP.$6c4312ad();
 const F2 = __SP.F2();
 const _pIdx = __SP._pIdx();

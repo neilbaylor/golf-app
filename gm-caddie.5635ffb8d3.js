@@ -241,7 +241,7 @@ const MODE_ORDER = ['power', 'full', 'punch', 'pitch', 'flop', 'sand', 'putt'];
 const CLUB_K = { Dr: .7, '3w': .76, '5w': .82, '4h': .87, '5i': .91, '6i': .955, '7i': 1, '8i': 1.04, '9i': 1.08, PW: 1.12, GW: 1.16, SW: 1.2, LW: 1.25 }, CLUB_K_SPREAD = .4, CLUB_K_MODES = ['full', 'power', 'punch'];
 const clubK = (m = G.mode, c = CLUBS[G.club]) => c && CLUB_K_MODES.includes(m) ? 1 + ((CLUB_K[c.id] || 1) - 1) * CLUB_K_SPREAD : 1;
 
-function greenGap(u = G.ball.u, v = G.ball.v) { if (GREEN.sm) return outlineGap(u, v, GREEN); const e = GREEN, du = u - e.c[0], dv = v - e.c[1], cs = F3.memo ? elCS(e) : Math.cos(-e.rot), sn = F3.memo ? e._sn : Math.sin(-e.rot); const x = (du * cs - dv * sn) / e.rx, y = (du * sn + dv * cs) / e.ry, d = Math.hypot(x, y) / shapeR(Math.atan2(y, x), e.s); return Math.max(0, (d - 1) * Math.min(e.rx, e.ry)); }
+function greenGap(u = G.ball.u, v = G.ball.v) { if (GREEN.sm) return outlineGap(u, v, GREEN); const e = GREEN, du = u - e.c[0], dv = v - e.c[1], cs = elCS(e), sn = e._sn; const x = (du * cs - dv * sn) / e.rx, y = (du * sn + dv * cs) / e.ry, d = Math.hypot(x, y) / shapeR(Math.atan2(y, x), e.s); return Math.max(0, (d - 1) * Math.min(e.rx, e.ry)); }
 const canPutt = (lie = G.lie) => lie === 'green' || ((lie === 'fringe' || lie === 'fairway' || lie === 'rough') && greenGap() <= 10); 
 
 const modesHere = () => MODE_ORDER.filter(m => (m !== 'sand' || G.lie === 'sand') && (m !== 'putt' || canPutt()) && (m !== 'power' || (!canPutt() && greenGap() > 100)));
@@ -325,7 +325,7 @@ function teePlan() { return CID === 'hunt' && HOLE && TEE_PLAN[HOLE.n] && G.lie 
 function teePlanClub(tp) { const yd = Math.hypot(tp.u - G.ball.u, tp.v - G.ball.v); for (let i = 8; i >= 1; i--) if (modeRange(i, 'full')[1] >= yd - TP_ROLL[i]) return i; return 1; } 
 function* teePlanLandG(tp, F) { 
   const b = G.ball, du = tp.u - b.u, dv = tp.v - b.v, L = Math.hypot(du, dv) || 1, c0 = L - (TP_ROLL[G.club] || 0), k = Math.min(c0, F) / L; let T = { u: b.u + du * k, v: b.v + dv * k };
-  if (c0 > F) { const fw = AUGD ? (F3.slice ? yield* augFairwayAimG(b, tp.u, tp.v, F) : augFairwayAim(b, tp.u, tp.v, F)) : null; return fw || T; } 
+  if (c0 > F) { const fw = AUGD ? (yield* augFairwayAimG(b, tp.u, tp.v, F)) : null; return fw || T; } 
   return T; } 
 
 const MISS_SAFE = { minRad: .035, short: .955, push: .035 };
@@ -338,7 +338,7 @@ const wvKey = wv => wv ? wv.x.toFixed(5) + ',' + wv.z.toFixed(5) : '-';
 function windEnd(wv) { return drainG(windEndG(wv)); }
 function* windEndG(wv) { 
   const pl = planShot(), c = G.caddieFl, re = c && c.pl === pl && c.wk === wvKey(wv), fl = re ? c.fl : perfectFlight(pl, wv), A = fl.pts[fl.pts.length - 1]; if (!re && p5(fl.pts.length * 4)) yield; if (re ? c.tree : (yield* fthG(fl.pts))) return { tree: true }; 
-  if (F3.slice && !re) yield; const gd = yield* PHYS.groundG({ pts: fl.pts, v: fl.v, spin: fl.spin, sand: G.lie === 'sand' }, lieAt, groundHW, gradUV, 1 / 120, true, true), Z = gd.pts[gd.pts.length - 1] || A;
+  if (!re) yield; const gd = yield* PHYS.groundG({ pts: fl.pts, v: fl.v, spin: fl.spin, sand: G.lie === 'sand' }, lieAt, groundHW, gradUV, 1 / 120, true, true), Z = gd.pts[gd.pts.length - 1] || A;
   return { u: Z.x, v: -Z.z, lu: A.x, lv: -A.z, wet: gd.events.some(e => e.type === 'water') || lieAt(Z.x, -Z.z) === 'ob' }; }
 function* latHitG(deg) { 
   const pl = planShot(); perfectFlight(pl, null); if (!pl.pfSp) return false; const spin = shotSpec(club(), G.mode, G.height, 1, G.D, G.Feff).spin * (pl.spinMul || 1), r = deg * Math.PI / 180;
@@ -354,7 +354,7 @@ function* treeSafeG(d0, D0, atPin) {
   if (!G.ball || G.mode === 'putt' || G.mode === 'sand') return; const b = G.ball, d1 = { ...G.dir }, D1 = G.D, T1 = { u: b.u + d1.u * D1, v: b.v + d1.v * D1 }, T0 = { u: b.u + d0.u * D0, v: b.v + d0.v * D0 };
   let red1 = false; yield* ptG(); try { red1 = !!planShot().tree; } catch (e) { return; } if (!red1 && !G.caddieTree && !underCrown(T1.u, T1.v)) { let ok = true; try { ok = yield* missSafeG(d0, caddieWv()); } catch (e) {} if (ok) return; } 
   const wv = caddieWv(), put = k => { const u = T0.u + (T1.u - T0.u) * k, v = T0.v + (T1.v - T0.v) * k, du = u - b.u, dv = v - b.v, L = Math.hypot(du, dv) || 1; G.dir = { u: du / L, v: dv / L }; G.D = clamp(L, dmin(), dmax()); };
-  const clear = function* () { const T = { u: b.u + G.dir.u * G.D, v: b.v + G.dir.v * G.D }; if (underCrown(T.u, T.v)) return false; yield* psG(); yield* ptG(); if (planShot().tree) return false; const E = F3.slice ? yield* windEndG(wv) : windEnd(wv); yield; if (E.tree || E.wet || underCrown(E.u, E.v)) return false; return yield* missSafeG(d0, wv); };  
+  const clear = function* () { const T = { u: b.u + G.dir.u * G.D, v: b.v + G.dir.v * G.D }; if (underCrown(T.u, T.v)) return false; yield* psG(); yield* ptG(); if (planShot().tree) return false; const E = yield* windEndG(wv); yield; if (E.tree || E.wet || underCrown(E.u, E.v)) return false; return yield* missSafeG(d0, wv); };  
   try { put(0); yield* psG(); yield* ptG(); const red0 = !!planShot().tree; if (!red0 && Math.hypot(T1.u - T0.u, T1.v - T0.v) >= 1) for (const k of [.75, .5, .25, 0]) { put(k); if (yield* clear()) return; } 
     if (red0 && atPin && G.lie === 'tee' && GREEN && GREEN.c) for (const t of [.35, .7, 1]) { 
       const cu = PIN.u + (GREEN.c[0] - PIN.u) * t, cv = PIN.v + (GREEN.c[1] - PIN.v) * t, du = cu - b.u, dv = cv - b.v, L = Math.hypot(du, dv) || 1; G.dir = { u: du / L, v: dv / L }; G.D = clamp(L, dmin(), dmax()); yield* caddieFitG(false); if (yield* clear()) return; }
@@ -365,7 +365,7 @@ function* treeSafeG(d0, D0, atPin) {
   } catch (e) {}
   G.dir = d1; G.D = D1; }
 function* teePlanAltG(tp, F, off) {  
-  let hard = !!G.caddieTree; try { hard = hard || !!planShot().tree; if (!hard) hard = !!(F3.slice ? yield* caddieEndG(1, .96, true) : caddieEnd(1, .96, true)).tree; } catch (e) { return; } if (!hard && !off) return;  
+  let hard = !!G.caddieTree; try { hard = hard || !!planShot().tree; if (!hard) hard = !!(yield* caddieEndG(1, .96, true)).tree; } catch (e) { return; } if (!hard && !off) return;  
   const b = G.ball, d0 = { ...G.dir }, D0 = G.D, c0 = G.caddieTree, a = tp.alt;
   try { const T = yield* teePlanLandG(a, F), du = T.u - b.u, dv = T.v - b.v, L = Math.hypot(du, dv) || 1; G.dir = { u: du / L, v: dv / L }; G.D = clamp(L, dmin(), F); yield* caddieFitG(false); const ok = yield* teePlanCheckG(a); yield* psG();
     if ((ok || hard) && !G.caddieTree && !planShot().tree) {  if (G.teePlan) { G.teePlan.yd = a.yd; G.teePlan.bunker = !!a.bunker; } return; } } catch (e) {}
@@ -373,7 +373,7 @@ function* teePlanAltG(tp, F, off) {
 function* teePlanCheckG(tp) { 
   const b = G.ball, own = (u, v) => !AUGD || !AUGD.own || AUGD.own.some(q => inPB(u, v, q)), fw = (u, v) => lieAt(u, v) === 'fairway' && own(u, v), safe = (u, v) => fw(u, v) && [0, 1, 2, 3, 4, 5, 6, 7].every(k => fw(u + Math.sin(k * .7854) * 3, v + Math.cos(k * .7854) * 3));
   const wv = caddieWv();
-  const fin = function* () { const E = F3.slice ? yield* windEndG(wv) : windEnd(wv); if (E.tree) return { tree: true, s: 1e9 }; const s = Math.hypot(E.u - tp.u, E.v - tp.v); return { ...E, ok: !E.wet && s < 6 && safe(E.u, E.v), s }; }; 
+  const fin = function* () { const E = yield* windEndG(wv); if (E.tree) return { tree: true, s: 1e9 }; const s = Math.hypot(E.u - tp.u, E.v - tp.v); return { ...E, ok: !E.wet && s < 6 && safe(E.u, E.v), s }; }; 
   try { const E = yield* fin(); yield; if (E.ok) return true; if (E.tree) return false; if (!E.wet && G.D >= dmax() - .05 && Math.hypot(E.u - b.u, E.v - b.v) < Math.hypot(tp.u - b.u, tp.v - b.v) && safe(E.u, E.v)) return true;  const d0 = { ...G.dir }, D0 = G.D, T = { u: E.lu + tp.u - E.u, v: E.lv + tp.v - E.v }, du = T.u - b.u, dv = T.v - b.v, L = Math.hypot(du, dv) || 1;
     G.dir = { u: du / L, v: dv / L }; G.D = clamp(L, dmin(), dmax()); yield* caddieFitG(false); yield* psG(); const E2 = yield* fin(); yield;
     if (!(E2.ok || (!E2.tree && E2.s < E.s))) { G.dir = d0; G.D = D0; } return !!E2.ok; } catch (e) { return false; } } 
@@ -386,19 +386,19 @@ function* h2wAimG(tp, ok) {
   const good = E => !E.tree && !E.wet && Math.hypot(E.u - tp.u, E.v - tp.v) < 6 && fw(E.u, E.v) && ring(E.u, E.v, 2, fw) && ring(E.u, E.v, 6, (u, v) => lieAt(u, v) !== 'sand'); 
   try { let aS = Math.atan2(d0.u, d0.v), DS = D0;
     if (!ok || G.caddieTree) { 
-      const E = F3.slice ? yield* windEndG(wv) : windEnd(wv); yield; if (E.tree || E.wet) return false; 
+      const E = yield* windEndG(wv); yield; if (E.tree || E.wet) return false; 
       const da = Math.atan2(tp.u - b.u, tp.v - b.v) - Math.atan2(E.u - b.u, E.v - b.v); if (Math.abs(da) > .12) return false; 
       aS += da; DS = D0 * Math.hypot(tp.u - b.u, tp.v - b.v) / (Math.hypot(E.u - b.u, E.v - b.v) || 1); }
     for (const dl of [.5, 0, 1]) { const a = aS - dl * Math.PI / 180; G.dir = { u: Math.sin(a), v: Math.cos(a) }; G.D = clamp(DS, dmin(), dmax()); yield* psG(); 
-      const E2 = F3.slice ? yield* windEndG(wv) : windEnd(wv); yield; if (!good(E2)) continue; if (h2wLowHit(wv)) continue; yield; 
+      const E2 = yield* windEndG(wv); yield; if (!good(E2)) continue; if (h2wLowHit(wv)) continue; yield; 
       const T = targetUV(); if (underCrown(T.u, T.v)) continue; G.caddieTree = false; G.h2w = { ball: G.ball, u: G.dir.u, v: G.dir.v, D: G.D, club: G.club, mode: G.mode }; return true; } 
   } catch (e) {}
   G.dir = d0; G.D = D0; G.caddieTree = c0; return false; }
 function* h2wRescueG(tp, F) { 
   const wv = caddieWv(), bad = E => E.tree || E.wet || lieAt(E.u, E.v) === 'trees', a = tp.alt; if (!a) return false;
-  const E0 = F3.slice ? yield* windEndG(wv) : windEnd(wv); yield; if (!bad(E0)) return false; 
+  const E0 = yield* windEndG(wv); yield; if (!bad(E0)) return false; 
   const s0 = { club: G.club, mode: G.mode, Feff: G.Feff, dir: G.dir, D: G.D, ct: G.caddieTree, tp: G.teePlan ? { ...G.teePlan } : null };
-  const clear = function* () { yield* psG(); const E = F3.slice ? yield* windEndG(wv) : windEnd(wv); yield; if (bad(E) || h2wLowHit(wv)) return null; const T = targetUV(); return underCrown(T.u, T.v) ? null : E; };
+  const clear = function* () { yield* psG(); const E = yield* windEndG(wv); yield; if (bad(E) || h2wLowHit(wv)) return null; const T = targetUV(); return underCrown(T.u, T.v) ? null : E; };
   const take = E => { G.caddieTree = false; if (G.teePlan) { G.teePlan.club = G.club; G.teePlan.yd = G.club === s0.club ? a.yd : Math.round(Math.hypot(E.u - G.ball.u, E.v - G.ball.v) / 5) * 5; G.teePlan.bunker = false; } let red = false; try { red = !!planShot().tree; } catch (e) {} if (red) G.h2w = { ball: G.ball, u: G.dir.u, v: G.dir.v, D: G.D, club: G.club, mode: G.mode }; return true; }; 
   const plan = function* (Fc) { const T = yield* teePlanLandG(a, Fc), b = G.ball, du = T.u - b.u, dv = T.v - b.v, L = Math.hypot(du, dv) || 1; G.dir = { u: du / L, v: dv / L }; G.D = clamp(L, dmin(), Fc); yield* caddieFitG(false); yield* teePlanCheckG(a); return yield* clear(); };
   try { let E = yield* plan(F); if (E) return take(E);
@@ -420,7 +420,7 @@ function* taEndG(wv, p3) {
   const A = fl.pts[fl.pts.length - 1], hl = Math.hypot(fl.v.x, fl.v.z) || 1, hu = fl.v.x / hl, hv = -fl.v.z / hl, R = p3 ? 25 : 45, W = p3 ? 2 : 3.5; let ok = true;
   for (let s = -10; s <= R && ok; s += 5) for (const w of [-W, 0, W]) { if (!taGood(A.x + hu * s + hv * w, -A.z + hv * s - hu * w, p3)) { ok = false; break; } } 
   if (ok) return { u: A.x + hu * 20 * (p3 ? .4 : 1), v: -A.z + hv * 20 * (p3 ? .4 : 1), lu: A.x, lv: -A.z, est: true };
-  return F3.slice ? yield* windEndG(wv) : windEnd(wv); }
+  return yield* windEndG(wv); }
 function taClear2D(pts) { 
   let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const a of pts) { u0 = Math.min(u0, a.x); u1 = Math.max(u1, a.x); v0 = Math.min(v0, -a.z); v1 = Math.max(v1, -a.z); }
   for (const t of TREES) { const R = (t.rh || t.r * 1.6) + 4.3; if (t.u < u0 - R || t.u > u1 + R || t.v < v0 - R || t.v > v1 + R) continue;
@@ -472,7 +472,7 @@ function* hazAimG() {
   const H = HAZ_AIM; G.hzT = null; if (!H || G.lie !== 'tee' || !G.ball || G.modeManual || G.mode !== 'full' || !HOLE || (HOLE.par === 3 && !H.p3) || (G.h2w)) return false;
   const b = G.ball, T = targetUV(), pen = (u, v) => { const l = lieAt(u, v); return l === 'water' || l === 'ob'; }, at = (du, dv, a, k) => { const r = a * .017453293, c = Math.cos(r) * k, s = Math.sin(r) * k; return [b.u + du * c + dv * s, b.v - du * s + dv * c]; }; 
   { const du = T.u - b.u, dv = T.v - b.v, ex = 1 + 25 / (Math.hypot(du, dv) || 1); let any = false; for (let a = -H.fan; a <= H.fan && !any; a++) for (const k of [H.k[0], 1, ex]) { const p = at(du, dv, a, k); if (pen(p[0], p[1])) { any = true; break; } } if (!any) return false; } 
-  yield; const wv = caddieWv(), p3 = HOLE.par === 3; yield* ptG(); if (planShot().tree) return false; const E0 = F3.slice ? yield* windEndG(wv) : windEnd(wv); if (!E0 || E0.tree || E0.wet || E0.u == null) return false; const r0 = { E: E0, s: taCls(E0, p3) }; if (r0.s >= 3) return false; 
+  yield; const wv = caddieWv(), p3 = HOLE.par === 3; yield* ptG(); if (planShot().tree) return false; const E0 = yield* windEndG(wv); if (!E0 || E0.tree || E0.wet || E0.u == null) return false; const r0 = { E: E0, s: taCls(E0, p3) }; if (r0.s >= 3) return false; 
   const S = hzSpread(), nS = Math.ceil((Math.abs(S.mu) + 3 * Math.max(S.sL, S.sR)) / H.step), nD = Math.round(H.max / H.step), W = []; let ws = 0;
   for (let i = -nS; i <= nS; i++) { const a = i * H.step, s = a < S.mu ? S.sL : S.sR, w = Math.exp(-(a - S.mu) * (a - S.mu) / (2 * s * s)); W.push(w); ws += w; }
   const look = function* (E, nd) { 
@@ -547,9 +547,9 @@ function* plCarryG(i, m, T, wv, real = false) {
   try { cl = CLUBS[i]; C = modeRange(i, m)[1]; s8 = shotSpec(cl, m, 0, .8, C, C); s1 = shotSpec(cl, m, 0, 1, C, C); tilt = totalCurve() * TILT_PER_CURVE; } finally { G.mode = m0; G.club = c0; }
   { const P0 = { x: 0, y: 0, z: 0 };
     const k = [i, m, C, s8.launch.toFixed(3), s8.spin.toFixed(0), Math.round(tilt / 5)].join('|'); let S = PL.sp.get(k);
-    if (!S) { let sp = 18 + C * .2, f0 = null, L = null; for (let j = 0; j < 6; j++) { if (F3.slice && j) yield; f0 = PHYS.fly({ p: P0, yaw: 0, launch: s8.launch, spin: s8.spin, tilt: Math.round(tilt / 5) * 5, speed: sp }, () => 0, 1 / 120); L = f0.pts[f0.pts.length - 1]; const c = Math.hypot(L.x, L.z); if (Math.abs(c - C) < .3 || c < 1) break; sp *= Math.pow(C / c, .8); } 
+    if (!S) { let sp = 18 + C * .2, f0 = null, L = null; for (let j = 0; j < 6; j++) { if (j) yield; f0 = PHYS.fly({ p: P0, yaw: 0, launch: s8.launch, spin: s8.spin, tilt: Math.round(tilt / 5) * 5, speed: sp }, () => 0, 1 / 120); L = f0.pts[f0.pts.length - 1]; const c = Math.hypot(L.x, L.z); if (Math.abs(c - C) < .3 || c < 1) break; sp *= Math.pow(C / c, .8); } 
       S = { sp, ws: windScale(f0, P0, m), yc: Math.atan2(L.x, -L.z) }; if (PL.sp.size > 300) PL.sp.clear(); PL.sp.set(k, S); } 
-    if (F3.slice) yield; const tee = G.lie === 'tee', p = { x: b.u, y: groundHW(b.u, -b.v), z: -b.v }, aT = Math.atan2(T.u - b.u, T.v - b.v), d = { u: Math.sin(aT), v: Math.cos(aT) }, sl = tee ? { up: 0, side: 0 } : lieSlope(b.u, b.v, d), hT = groundHW(T.u, -T.v), yaw = aT - S.yc;
+    yield; const tee = G.lie === 'tee', p = { x: b.u, y: groundHW(b.u, -b.v), z: -b.v }, aT = Math.atan2(T.u - b.u, T.v - b.v), d = { u: Math.sin(aT), v: Math.cos(aT) }, sl = tee ? { up: 0, side: 0 } : lieSlope(b.u, b.v, d), hT = groundHW(T.u, -T.v), yaw = aT - S.yc;
     const fl = PHYS.fly({ p, yaw, launch: Math.max(3, s8.launch + sl.up * .85), spin: s1.spin * (1 + sl.up * .02), tilt: tilt - sl.side * 2.2, speed: S.sp * (1 - sl.up * .006), ...(wv ? { wind: { x: wv.x * S.ws, z: wv.z * S.ws } } : {}) }, real ? groundHW : () => hT, 1 / 120), L = fl.pts[fl.pts.length - 1], dx = L.x - p.x, dz = L.z - p.z; 
     return { c: dx * d.u - dz * d.v, lat: dx * d.v + dz * d.u, C }; } }
 function clubWind(c0, lo, pd) { return drainG(clubWindG(c0, lo, pd)); }
@@ -578,17 +578,16 @@ function augFairwayAimF(b, tu, tv, F) { return drainG(augFairwayAimFG(b, tu, tv,
 function* augFairwayAimFG(b, tu, tv, F) { 
   const a0 = Math.atan2(tu - b.u, tv - b.v), ok = (u, v) => AUGD.own.some(q => inPB(u, v, q)) && lieAt(u, v) !== 'sand', C = AUGD.CL, st = .5 * Math.PI / 180;
   const dCL = (u, v) => { let m = 1e9; for (let i = 1; i < C.length; i++) { const A = C[i - 1], B = C[i], bx = B[0] - A[0], by = B[1] - A[1], t = clamp(((u - A[0]) * bx + (v - A[1]) * by) / (bx * bx + by * by || 1), 0, 1); m = Math.min(m, Math.hypot(u - A[0] - bx * t, v - A[1] - by * t)); } return m; };
-  for (let R = F; R >= F * .6; R -= F * .05) { if (F3.slice && R < F) yield; let best = null, run = null; 
+  for (let R = F; R >= F * .6; R -= F * .05) { if (R < F) yield; let best = null, run = null; 
     for (let k = -120; k <= 121; k++) { const a = a0 + k * st, on = k <= 120 && ok(b.u + Math.sin(a) * R, b.v + Math.cos(a) * R);
       if (on) { if (!run) run = { lo: a, hi: a }; else run.hi = a; }
       else if (run) { const m = (run.lo + run.hi) / 2, w = (run.hi - run.lo) * R, u = b.u + Math.sin(m) * R, v = b.v + Math.cos(m) * R, d = dCL(u, v); if (w >= 10 && (!best || d < best.d)) best = { u, v, d }; run = null; } }
     if (best) return best; }
   return null; }
-function augFairwayAim(b, tu, tv, F) { return drainG(augFairwayAimG(b, tu, tv, F)); }
 function* augFairwayAimG(b, tu, tv, F) {
   if (HOLE.n < 10) { const f = yield* augFairwayAimFG(b, tu, tv, F); if (f) return f; } 
   const a0 = Math.atan2(tu - b.u, tv - b.v), on = (u, v) => AUGD.own.some(q => inPB(u, v, q)); 
-  for (let R = F; R >= F * .6; R -= F * .05) { if (F3.slice) yield; let best = null; 
+  for (let R = F; R >= F * .6; R -= F * .05) { yield; let best = null; 
     for (let s = -1; s <= 1; s += 2) for (let k = 0; k <= 120; k++) { const a = a0 + s * k * .5 * Math.PI / 180; if (!on(b.u + Math.sin(a) * R, b.v + Math.cos(a) * R)) continue;
       let lo = a, hi = a; while (hi - a < .9 && on(b.u + Math.sin(hi + .004) * R, b.v + Math.cos(hi + .004) * R)) hi += .004; while (a - lo < .9 && on(b.u + Math.sin(lo - .004) * R, b.v + Math.cos(lo - .004) * R)) lo -= .004;
       const m = (lo + hi) / 2, w = (hi - lo) * R; if (w >= 8 && (!best || k < best.k)) best = { k, u: b.u + Math.sin(m) * R, v: b.v + Math.cos(m) * R }; break; }
@@ -603,11 +602,11 @@ function* autoAimG() {
   else if (pd <= F * 1.0 || (PF2X.reach && (isChip() || (G.mode === 'sand')) && G.lie !== 'tee' && pd <= F * 1.6)) {  tu = PIN.u; tv = PIN.v; if (pd > F) G.pfT = true; 
     if (AUGD && G.lie === 'tee' && HOLE.par >= 4 && pd > F * .8) { const hit = (u, v) => { const lz = lieAt(u, v); return lz === 'ob' || lz === 'water' || TREES.some(t => Math.abs(t.u - u) < t.r && Math.abs(t.v - v) < t.r && Math.hypot(t.u - u, t.v - v) < t.r * .85); }, clear = (a, R) => { const su = Math.sin(a), sv = Math.cos(a); for (let s = 25; s < R - 4; s += 2) if (hit(b.u + su * s, b.v + sv * s)) return false; return true; }, a0 = Math.atan2(PIN.u - b.u, PIN.v - b.v); 
       if (!clear(a0, pd - 12)) { const on = (u, v) => AUGD.own.some(q => inPB(u, v, q)); let pick = null;
-        for (let R = F * .88; R >= F * .68 && !pick; R -= F * .04) { if (F3.slice) yield;  let run = null, best = null; for (let k = -80; k <= 81; k++) { const a = a0 + k * .5 * Math.PI / 180, ok = k <= 80 && on(b.u + Math.sin(a) * R, b.v + Math.cos(a) * R) && on(b.u + Math.sin(a) * (R + 12), b.v + Math.cos(a) * (R + 12)) && clear(a, R);  if (ok) { if (!run) run = { lo: a, hi: a }; else run.hi = a; } else if (run) { const w = run.hi - run.lo, m = (run.lo + run.hi) / 2; if (w * R >= 6 && (!best || w > best.w + .02 || (Math.abs(w - best.w) <= .02 && Math.abs(m - a0) < Math.abs(best.m - a0)))) best = { w, m }; run = null; } }
+        for (let R = F * .88; R >= F * .68 && !pick; R -= F * .04) { yield;  let run = null, best = null; for (let k = -80; k <= 81; k++) { const a = a0 + k * .5 * Math.PI / 180, ok = k <= 80 && on(b.u + Math.sin(a) * R, b.v + Math.cos(a) * R) && on(b.u + Math.sin(a) * (R + 12), b.v + Math.cos(a) * (R + 12)) && clear(a, R);  if (ok) { if (!run) run = { lo: a, hi: a }; else run.hi = a; } else if (run) { const w = run.hi - run.lo, m = (run.lo + run.hi) / 2; if (w * R >= 6 && (!best || w > best.w + .02 || (Math.abs(w - best.w) <= .02 && Math.abs(m - a0) < Math.abs(best.m - a0)))) best = { w, m }; run = null; } }
           if (best) pick = { u: b.u + Math.sin(best.m) * R, v: b.v + Math.cos(best.m) * R }; }
         if (pick) { tu = pick.u; tv = pick.v; } } } }
   else { let best = null; const v0 = Math.max(b.v, 0), M = cuWalk(v0); let k = 0; for (let v = v0; v <= PIN.v + 10; v += .25, k++) { const u = M ? (k < M.length ? M[k] : (M[k] = centerU(v))) : centerU(v);  if (Math.hypot(u - b.u, v - b.v) >= F) { best = { u, v }; break; } } if (!best) best = PIN; tu = best.u; tv = best.v;
-    if (AUGD) { const fw = F3.slice ? yield* augFairwayAimG(b, tu, tv, F) : augFairwayAim(b, tu, tv, F); if (fw) { tu = fw.u; tv = fw.v; } } } 
+    if (AUGD) { const fw = yield* augFairwayAimG(b, tu, tv, F); if (fw) { tu = fw.u; tv = fw.v; } } } 
   const du = tu - b.u, dv = tv - b.v, L = Math.hypot(du, dv) || 1; G.dir = { u: du / L, v: dv / L }; G.D = pd <= F || tp ? clamp(L, dmin(), F) : F; 
   const fd0 = { ...G.dir }, fD0 = G.D; 
   yield* caddieFitG(tu === PIN.u && tv === PIN.v);
@@ -637,10 +636,10 @@ function autoAim() { return runG(autoAimG()); }
 
 function* caddieWetG() {
   const W = l => l === 'water' || l === 'ob', T = targetUV(); if (W(lieAt(T.u, T.v))) return true;
-  const e0 = F3.slice ? yield* caddieEndG() : caddieEnd(); yield; if (W(e0.lie) || W(e0.landLie) || (e0.tree && W(e0.flyLie))) return true;
+  const e0 = yield* caddieEndG(); yield; if (W(e0.lie) || W(e0.landLie) || (e0.tree && W(e0.flyLie))) return true;
   const L = LIES[G.lie] || {}, rr = L.r && G.mode !== 'sand' ? L.r / L.f : 0, V = [[1, .96], [1, 1.04]]; if (rr) V.push([1 - rr / 2, 1], [1 - rr, 1], [1 - rr / 2, .96], [1 - rr / 2, 1.04]);
-  if (F3.memo && !treesNearWet()) return false; 
-  for (const [cf, lm] of V) { const e = F3.slice ? yield* caddieEndG(cf, lm, true) : caddieEnd(cf, lm, true); yield; if (e.tree && W(e.lie)) return true; } return false; } 
+  if (!treesNearWet()) return false; 
+  for (const [cf, lm] of V) { const e = yield* caddieEndG(cf, lm, true); yield; if (e.tree && W(e.lie)) return true; } return false; } 
 function caddieWet() { return runG(caddieWetG()); }
 __SP._wetT = () => (new WeakMap());
 function treesNearWet() { 
@@ -654,10 +653,10 @@ function* aimSafeG() {
   const b = G.ball, m0 = G.mode, c0 = G.club, d0 = { ...G.dir }, D0 = G.D, F0 = G.Feff, aP = Math.atan2(PIN.u - b.u, PIN.v - b.v), PEN = { fairway: 0, green: 0, fringe: 0, rough: 12, pine: 18, deep: 20, fescue: 24, sand: 25, trees: 25 }; 
   const put = (m, c, a, D) => { G.mode = m; G.club = c; applyModeTempo(); G.Feff = meterTop(c, m); G.dir = { u: Math.sin(a), v: Math.cos(a) }; G.D = clamp(D, dmin(), dmax()); };
   const opts = [[m0, c0]]; if (m0 !== 'punch' && m0 !== 'sand' && m0 !== 'chip') opts.push(['punch', modeAllowed('punch', c0) ? c0 : 7]);
-  if ((m0 === 'full' || m0 === 'power') && G.lie !== 'fescue') { try { const pdist = Math.hypot(PIN.u - b.u, PIN.v - b.v); for (const c of [c0 - 1, c0 - 2]) { if (c < 1 || !modeAllowed(m0, c)) continue; put(m0, c, aP, pdist); yield* psG(); const e = F3.slice ? yield* caddieEndG() : caddieEnd(); yield; if (wet(e) || Math.hypot(e.u - PIN.u, e.v - PIN.v) > 25) continue; if (!(yield* caddieWetG())) { return true; } } } catch (e) {} put(m0, c0, Math.atan2(d0.u, d0.v), D0); } 
+  if ((m0 === 'full' || m0 === 'power') && G.lie !== 'fescue') { try { const pdist = Math.hypot(PIN.u - b.u, PIN.v - b.v); for (const c of [c0 - 1, c0 - 2]) { if (c < 1 || !modeAllowed(m0, c)) continue; put(m0, c, aP, pdist); yield* psG(); const e = yield* caddieEndG(); yield; if (wet(e) || Math.hypot(e.u - PIN.u, e.v - PIN.v) > 25) continue; if (!(yield* caddieWetG())) { return true; } } } catch (e) {} put(m0, c0, Math.atan2(d0.u, d0.v), D0); } 
   let best = null; const C = [];
   try { for (let o = -120; o <= 120; o += 15) for (const [m, c] of opts) for (const k of [1, .6]) { const a = aP + o * Math.PI / 180; put(m, c, a, (m === m0 ? D0 : dmax()) * k); if (k < 1 && G.D <= dmin() + .01) continue;
-      yield* psG(); const e = F3.slice ? yield* caddieEndG() : caddieEnd(); yield; if (wet(e)) continue; C.push({ m, c, a, D: G.D, s: Math.hypot(e.u - PIN.u, e.v - PIN.v) + (PEN[e.lie] ?? 15) + (e.tree ? 20 : 0) }); }
+      yield* psG(); const e = yield* caddieEndG(); yield; if (wet(e)) continue; C.push({ m, c, a, D: G.D, s: Math.hypot(e.u - PIN.u, e.v - PIN.v) + (PEN[e.lie] ?? 15) + (e.tree ? 20 : 0) }); }
     C.sort((x, y) => x.s - y.s); for (const q of C) { put(q.m, q.c, q.a, q.D); if (!(yield* caddieWetG())) { best = q; break; } } } catch (e) { best = null; } 
   if (best) { put(best.m, best.c, best.a, best.D); return true; }
   G.mode = m0; G.club = c0; applyModeTempo(); G.Feff = F0; G.dir = d0; G.D = D0; return false; }
@@ -690,7 +689,7 @@ function* punchClubG(m0, c0) {
       G.dir = { u: Math.sin(a), v: Math.cos(a) }; G.D = clamp(D2, dmin(), dmax()); yield* psG(); if (red() || (G.D === Dp && Math.abs(D2 - Dp) > .5)) { G.dir = best.dir; G.D = best.D; break; } } 
     G.dir = best.dir; G.D = best.D; G.autoPunch = { mode: m0, club: c0 }; tracerDirty = true; return true; };
   try { for (let i = CLUBS.length - 1; i >= 0; i--) { if (!modeAllowed('punch', i)) continue; const [lo, hi] = modeRange(i, 'punch'); if (dT < lo * .6 || dT > hi * 1.6) continue; 
-      const e = F3.slice ? yield* plCarryG(i, 'punch', T, wv, true) : plCarry(i, 'punch', T, wv, true); yield; const r = e.c / e.C; if (!(r > .3)) continue; const D = dT / r; if (D > hi + .5) { far.push({ i, e, c: hi * r }); continue; } if (D < lo - .5) continue; 
+      const e = yield* plCarryG(i, 'punch', T, wv, true); yield; const r = e.c / e.C; if (!(r > .3)) continue; const D = dT / r; if (D > hi + .5) { far.push({ i, e, c: hi * r }); continue; } if (D < lo - .5) continue; 
       if (yield* tryG(i, e, D)) return true; }
     far.sort((x, y) => y.c - x.c); for (const q of far.slice(0, 3)) if (yield* tryG(q.i, q.e, 1e9)) return true; 
   } catch (e) { punchClubG.err = String(e); }
@@ -719,7 +718,7 @@ function* caddieEnd0G(pl, cf, lm, treeOnly) {
   if (cf === 1 && lm === 1 && pl === planCache) yield* ptG();
   const reuse = cf === 1 && lm === 1 && pl.pf && pl.pfHit !== undefined; 
   const gP = pl.gP || groundHW, o = { p: pl.p, yaw: pl.yaw + pl.yawc, launch: pl.launch, spin: pl.spin, tilt: pl.tilt }; let sp = reuse ? 0 : PHYS.speedFromTable(tableCache.tbl, carry);
-  const sx = F3.memo && !reuse ? (pl.sx || (pl.sx = new Map())) : null, sh = sx && sx.get(carry), tb0 = tableCache.tbl; 
+  const sx = !reuse ? (pl.sx || (pl.sx = new Map())) : null, sh = sx && sx.get(carry), tb0 = tableCache.tbl; 
   if (sh && sh.tb === tb0) sp = sh.sp; else if (sx && pl.pfSp !== undefined && pl.pfC === carry && pl.pfTb === tb0) sp = pl.pfSp;
   else if (!reuse) { const f0 = PHYS.fly({ ...o, speed: sp }, gP, 1 / 120), L0 = f0.pts[f0.pts.length - 1], c0 = Math.hypot(L0.x - pl.p.x, L0.z - pl.p.z); if (c0 > 1) sp *= Math.pow(carry / c0, .85); if (sx) sx.set(carry, { tb: tb0, sp }); } 
   if (!reuse && p5(600)) yield; const fl = reuse ? pl.pf : PHYS.fly({ p: pl.p, yaw: pl.yaw + pl.yawc, launch: pl.launchL * lm, spin: shotSpec(cl, G.mode, G.height, 1, G.D, G.Feff).spin * (pl.spinMul || 1), tilt: pl.tiltL, speed: sp * (pl.speedMul || 1) }, groundHW); if (reuse) {} else if (!treesNear(fl.pts)) liftPts([fl.pts[fl.pts.length - 1]]); else liftPts(fl.pts); 
@@ -727,7 +726,7 @@ function* caddieEnd0G(pl, cf, lm, treeOnly) {
   if (treeOnly && !th) return { tree: false, part: true }; 
   if (th) { const ku = th.x - Math.sin(pl.yaw) * 2.5, kv = -(th.z + Math.cos(pl.yaw) * 2.5), kl = lieAt(ku, kv); return { u: ku, v: kv, lie: kl === 'water' || kl === 'ob' ? kl : 'trees', tree: true, land: { u: th.x, v: -th.z }, landLie: 'trees', flyLie: lieAt(land.u, land.v) }; } 
   const landLie = lieAt(land.u, land.v); if (landLie === 'water') return { ...land, lie: 'water', land, landLie };
-  if (F3.slice) yield; const gd = yield* PHYS.groundG({ pts: fl.pts, v: fl.v, spin: fl.spin, sand: G.lie === 'sand' }, lieAt, groundHW, gradUV, 1 / 120, true, true), E = gd.pts[gd.pts.length - 1] || A;
+  yield; const gd = yield* PHYS.groundG({ pts: fl.pts, v: fl.v, spin: fl.spin, sand: G.lie === 'sand' }, lieAt, groundHW, gradUV, 1 / 120, true, true), E = gd.pts[gd.pts.length - 1] || A;
   return { u: E.x, v: -E.z, lie: gd.events.some(e => e.type === 'water') ? 'water' : gd.lie, land, landLie, holed: !!gd.holed }; }
 
 
@@ -820,7 +819,7 @@ function* caddieCarryG(atPin) { G.sgRob = null; G.fullRun = null; G.upReach = fa
   const b = G.ball, F = dmax(), lo = dmin(), a0 = Math.atan2(G.dir.u, G.dir.v), D0 = G.D, T0 = { u: b.u + G.dir.u * D0, v: b.v + G.dir.v * D0 };
   let wv = null; try { const W = ((WSNAP || G.wind)); if (W && W.mph > .5) wv = { x: Math.cos(W.ang) * W.mph * .447, z: -Math.sin(W.ang) * W.mph * .447 }; } catch (e) {} 
   const put = (a, D) => { G.dir = { u: Math.sin(a), v: Math.cos(a) }; G.D = clamp(D, lo, F); };
-  const landG = function* () { if (!wv) yield* ptG(); const pl = planShot(), fl = !wv && pl.pf ? pl.pf : perfectFlight(pl, wv); if (p5(fl.pts.length * 4)) yield; const th = !(F3.lazy && wv) && fl === pl.pf && pl.pfHit !== undefined ? pl.pfHit : yield* fthG(fl.pts), A = fl.pts[fl.pts.length - 1], u = A.x, v = -A.z; return { u, v, tree: !!th, lie: lieAt(u, v), fl }; }; 
+  const landG = function* () { if (!wv) yield* ptG(); const pl = planShot(), fl = !wv && pl.pf ? pl.pf : perfectFlight(pl, wv); if (p5(fl.pts.length * 4)) yield; const th = !(wv) && fl === pl.pf && pl.pfHit !== undefined ? pl.pfHit : yield* fthG(fl.pts), A = fl.pts[fl.pts.length - 1], u = A.x, v = -A.z; return { u, v, tree: !!th, lie: lieAt(u, v), fl }; }; 
   const fitTo = function* (T, E, cap = .1, kn = 4) {  
     const aT = Math.atan2(T.u - b.u, T.v - b.v), dT = Math.hypot(T.u - b.u, T.v - b.v), sc = E => Math.hypot(E.u - T.u, E.v - T.v) + (E.tree ? 40 : 0) + (E.lie === 'water' || E.lie === 'ob' ? 25 : 0);
     let a = Math.atan2(G.dir.u, G.dir.v), D = G.D; E = E || (yield* landG()); const s0 = sc(E); let best = { a, D, s: s0, E };
@@ -848,7 +847,7 @@ function* caddieCarryG(atPin) { G.sgRob = null; G.fullRun = null; G.upReach = fa
         if (Math.min(...C.map(c => c.err)) > 1.5) { put(a0, D0); const b0 = yield* fitTo(T0, E0); yield; C.push({ a: b0.a, D: b0.D, best: b0, err: yield* real(b0.E) }); } 
         const w = C.reduce((x, y) => y.err < x.err ? y : x); put(w.a, w.D); best = w.best; } }
     if (!best) best = yield* fitTo(T0, E0);
-    if (wv && !pr && best.s > 3 && Math.abs(best.a - Math.atan2(T0.u - b.u, T0.v - b.v)) > .095) { const Z = F3.slice ? yield* windEndG(wv) : windEnd(wv); yield; if (Z.tree || Z.wet) { const b0 = best, w = yield* fitTo(T0, best.E, .25); if (!w.E.tree && w.E.lie !== 'water' && w.E.lie !== 'ob' && w.s < b0.s - .5) best = w; else { best = b0; put(b0.a, b0.D); } } } 
+    if (wv && !pr && best.s > 3 && Math.abs(best.a - Math.atan2(T0.u - b.u, T0.v - b.v)) > .095) { const Z = yield* windEndG(wv); yield; if (Z.tree || Z.wet) { const b0 = best, w = yield* fitTo(T0, best.E, .25); if (!w.E.tree && w.E.lie !== 'water' && w.E.lie !== 'ob' && w.s < b0.s - .5) best = w; else { best = b0; put(b0.a, b0.D); } } } 
     
     if (best.s >= s00 - .3 && !pr) { best = { a: a0, D: D0, s: s00, E: E0 }; put(a0, D0); G.D = D0; } 
     G.caddieTree = !!(best.E && best.E.tree); 
@@ -911,7 +910,7 @@ const h1CalmRed = () => { try { const pl = planShot(); if (!pl || !pl.pf) return
 function* hunt1AimG() { 
   G.h1a = null; if (!H1_AIM.deg || CID !== 'hunt' || !HOLE || HOLE.n !== 1 || G.lie !== 'tee' || !G.ball || G.modeManual || G.mode !== 'full' || Math.hypot(G.ball.u, G.ball.v) > 15) return false;
   const wv = caddieWv(), d0 = G.dir, a = Math.atan2(d0.u, d0.v) - H1_AIM.deg * Math.PI / 180; G.dir = { u: Math.sin(a), v: Math.cos(a) }; yield* psG();
-  const E = F3.slice ? yield* windEndG(wv) : windEnd(wv); if (!E || E.tree || E.wet || E.u == null || (H1_AIM.white && h1CalmRed())) { G.dir = d0; yield* psG(); G.h1a = { kept: true }; return false; }  
+  const E = yield* windEndG(wv); if (!E || E.tree || E.wet || E.u == null || (H1_AIM.white && h1CalmRed())) { G.dir = d0; yield* psG(); G.h1a = { kept: true }; return false; }  
   G.h1a = { deg: -H1_AIM.deg, fin: { u: +E.u.toFixed(1), v: +E.v.toFixed(1) } }; G.caddieTree = false; return true; }
 function* caddieFitG(atPin) {
   G.caddieShort = false; G.caddieLong = false; G.caddieTree = false; G.caddieFl = null; { const T = G.ball ? targetUV() : null; yield* caddieCarryG(atPin); if (T) G.fitT = { ...T, atPin, ball: G.ball, dir: G.dir, D: G.D, club: G.club, mode: G.mode }; return; } 
@@ -955,7 +954,7 @@ __SP.WIND = () => ((() => { let R = Math.random; const ph = [0, 0, 0, 0].map(() 
   const env = () => { if (g.t < 0) return 0; const up = 1.2, down = 1.8; return g.t < up ? g.t / up : g.t < up + g.dur ? 1 : Math.max(0, 1 - (g.t - up - g.dur) / down); };
   function update(dt) { T += dt;
     if (CID === 'tut') { g.t = -1; g.at = T + 15; } 
-    if (g.t < 0 && T > g.at) { g.t = 0; g.dur = 1.5 + R() * 2.5; g.amp = (2.5 + R() * 4.5) * Math.min(1.2, .45 + base.mph / 14); g.amp = Math.min(g.amp, cdW(CID) ? CD_WIND.walk.gust : WIND_WALK.gust);   g.da = (R() - .5) * .25; try { if (SOUND) SND.gust(g.dur, base.mph); } catch (e) {} } 
+    if (g.t < 0 && T > g.at) { g.t = 0; g.dur = 1.5 + R() * 2.5; g.amp = (2.5 + R() * 4.5) * Math.min(1.2, .45 + base.mph / 14); g.amp = Math.min(g.amp, cdW(CID) ? CD_WIND.walk.gust : WIND_WALK.gust);   g.da = (R() - .5) * .25; try { SND.gust(g.dur, base.mph); } catch (e) {} } 
     if (g.t >= 0) { g.t += dt; if (g.t > 3 + g.dur) { g.t = -1; g.at = T + 15 + R() * 25; } }
     const e = env(), tw = 6.283;
     G.wind = { mph: Math.max(WIND_MIN, base.mph * (1 + .1 * Math.sin(T * tw / 33 + ph[2]) + .05 * Math.sin(T * tw / 11 + ph[3])) + g.amp * e), ang: base.ang + .15 * Math.sin(T * tw / 47 + ph[0]) + .07 * Math.sin(T * tw / 19 + ph[1]) + g.da * e };
@@ -1002,7 +1001,7 @@ function* punchRollG() {
   const c0 = G.club, D0 = G.D, d0 = { ...G.dir }, F0 = G.Feff, a0 = Math.atan2(d0.u, d0.v), wv = caddieWv(), L = LIES[G.lie] || {}, rr = L.r ? L.r / L.f : 0, V = rr ? [1, 1 - rr / 2, 1 - rr] : [1, .97];
   const put = (c, a, D) => { G.club = c; applyModeTempo(); G.Feff = meterTop(c, 'punch'); G.dir = { u: Math.sin(a), v: Math.cos(a) }; G.D = D; };
   const wetBy = (u, v) => [0, 1, 2, 3, 4, 5, 6, 7].some(k => { const l = lieAt(u + Math.sin(k * .7854) * R.wet, v + Math.cos(k * .7854) * R.wet); return l === 'water' || l === 'ob'; });
-  const look = function* (c, a, D, V) { put(c, a, D); let s = 0, wet = 0, tree = 0, m = null; for (const k of V) { G.D = Math.max(D * k, dmin() * .7); yield* psG(); const E = F3.slice ? yield* windEndG(wv) : windEnd(wv); yield; if (!E || E.tree || E.u == null) { tree++; s += 60; continue; } const l = E.wet ? 'water' : lieAt(E.u, E.v); if (l === 'water' || l === 'ob') { wet++; s += 60; } else if (wetBy(E.u, E.v)) wet++; s += Math.hypot(PIN.u - E.u, PIN.v - E.v) + (TF.PEN[l] ?? 10) + (underCrown(E.u, E.v) ? 30 : 0); if (k === V[V.length > 2 ? 1 : 0]) m = E; } put(c, a, D); return { c, a, D, s: s / V.length, wet, tree, m }; };
+  const look = function* (c, a, D, V) { put(c, a, D); let s = 0, wet = 0, tree = 0, m = null; for (const k of V) { G.D = Math.max(D * k, dmin() * .7); yield* psG(); const E = yield* windEndG(wv); yield; if (!E || E.tree || E.u == null) { tree++; s += 60; continue; } const l = E.wet ? 'water' : lieAt(E.u, E.v); if (l === 'water' || l === 'ob') { wet++; s += 60; } else if (wetBy(E.u, E.v)) wet++; s += Math.hypot(PIN.u - E.u, PIN.v - E.v) + (TF.PEN[l] ?? 10) + (underCrown(E.u, E.v) ? 30 : 0); if (k === V[V.length > 2 ? 1 : 0]) m = E; } put(c, a, D); return { c, a, D, s: s / V.length, wet, tree, m }; };
   let best = null, lat0 = false; const ok = q => !q.wet && !q.tree;
   try { const q0 = yield* look(c0, a0, D0, V); lat0 = !(yield* latHitG(TF.LAT)); const T = []; for (const k of R.K) { const D = D0 * k; for (const c of [c0, c0 + 1, c0 + 2]) { if (c > c0 && !modeAllowed('punch', c)) break; put(c, a0, D); if (D < dmin() - .01) continue; if (D > dmax() + .01) continue; T.push([c, D]); break; } }
     let n = 0; for (const [c, D] of T) { const q = yield* look(c, a0, D, V); if (ok(q) && (!best || q.s < best.s)) { best = q; n = 0; } else if (best && ++n >= 2) break; } 
@@ -1048,12 +1047,12 @@ function* ofLookG(g) {
 function* ofNextG(E) { 
   G.ball = { u: E.u, v: E.v }; G.lie = lieAt(E.u, E.v); if (G.lie === 'water' || G.lie === 'ob') return false; G.curve = curveDefault(); G.spinX = 0; G.height = 0; G.autoPunch = null;
   const [m, ci] = yield* autoModeG(); G.mode = m; applyModeTempo(); let i = ci; if (FESCUE && G.lie === 'fescue' && G.mode !== 'putt' && i < FESCUE_LONGEST) i = FESCUE_LONGEST; if (G.mode !== 'putt' && i < 1) i = 1; G.club = i; if (!modeAllowed(G.mode, i)) G.mode = 'full'; applyModeTempo(); G.Feff = meterTop(i, G.mode); if (cwPin()) yield* cwAimG(); else yield* autoAimG();  yield* psG(); yield* ptG(); if (planShot().tree || G.caddieTree) return false; yield;
-  const Z = F3.slice ? yield* windEndG(caddieWv()) : windEnd(caddieWv()); yield; if (Z.tree || Z.wet) return false; const l = lieAt(Z.u, Z.v); if (!(l === 'green' || l === 'fringe' || taGood(Z.u, Z.v, false))) return false; 
+  const Z = yield* windEndG(caddieWv()); yield; if (Z.tree || Z.wet) return false; const l = lieAt(Z.u, Z.v); if (!(l === 'green' || l === 'fringe' || taGood(Z.u, Z.v, false))) return false; 
   if (TF.LAT && G.mode !== 'putt' && (yield* latHitG(TF.LAT))) return false; return !(yield* caddieWetG()); }
 function* ownFwyG() { 
   G.ofT = null; if (!G.ball || !HOLE || HOLE.par < 4 || G.modeManual || G.lie === 'tee' || G.lie === 'green' || G.mode !== 'full') return false; 
   const b = G.ball, lo = FESCUE && G.lie === 'fescue' ? FESCUE_LONGEST : 1, pd = pinDist(); if (pd <= modeRange(lo, 'full')[1]) return false; 
-  const wv = caddieWv(); let E0; try { E0 = F3.slice ? yield* windEndG(wv) : windEnd(wv); } catch (e) { return false; } yield;
+  const wv = caddieWv(); let E0; try { E0 = yield* windEndG(wv); } catch (e) { return false; } yield;
   if (!E0.tree && !E0.wet && taGood(E0.u, E0.v, false)) return false; 
   const bad0 = !!(E0.tree || E0.wet), L0 = bad0 ? 1e9 : Math.hypot(PIN.u - E0.u, PIN.v - E0.v), K = CADDIE_OWN_FWY_K, tr = [], s0 = ofSnap(), pc0 = planCache, tc0 = tableCache, f2t = new Map(F2.tab), f2p = new Map(F2.plan); 
   const LI = LIES[G.lie] || {}, rr = LI.r ? LI.r / LI.f : 0, V = rr ? [[1 - rr / 2, .96], [1 - rr / 2, 1.04], [1 - rr, 1]] : [[1, .96], [1, 1.04]]; 
@@ -1063,8 +1062,8 @@ function* ownFwyG() {
   let got = null, risk = false;
   try { for (let c = lo, n = 0; c < CLUBS.length && n < K.n && !got; c++) { if (!modeAllowed('full', c)) continue; n++;
       G.mode = 'full'; applyModeTempo(); G.autoPunch = null; yield* setClubG(c); if (G.club !== c || G.mode !== 'full') continue; 
-      let E = F3.slice ? yield* windEndG(wv) : windEnd(wv); yield;
-      if (!E.tree && !E.wet && taCls(E, false) !== 0 && E.lu != null) { const S = yield* near(E); if (S) { const du = E.lu + S.u - E.u - b.u, dv = E.lv + S.v - E.v - b.v, L = Math.hypot(du, dv) || 1; G.dir = { u: du / L, v: dv / L }; G.D = clamp(L, dmin(), dmax()); yield* caddieFitG(false); yield* psG(); E = F3.slice ? yield* windEndG(wv) : windEnd(wv); yield; } } 
+      let E = yield* windEndG(wv); yield;
+      if (!E.tree && !E.wet && taCls(E, false) !== 0 && E.lu != null) { const S = yield* near(E); if (S) { const du = E.lu + S.u - E.u - b.u, dv = E.lv + S.v - E.v - b.v, L = Math.hypot(du, dv) || 1; G.dir = { u: du / L, v: dv / L }; G.D = clamp(L, dmin(), dmax()); yield* caddieFitG(false); yield* psG(); E = yield* windEndG(wv); yield; } } 
       if (E.tree || E.wet) { risk = true; tr.push([c, E.tree ? 'tree' : 'wet']); continue; } if (taCls(E, false) !== 0) { tr.push([c, 'off']); continue; }
       { const why = yield* safe(); if (why) { risk = true; tr.push([c, why]); continue; } }
       got = { c, L: Math.hypot(PIN.u - E.u, PIN.v - E.v), E: [r1(E.u), r1(E.v)] }; }
@@ -1082,7 +1081,7 @@ __SP.$235a4287 = () => { window.__OF = { get t() { return G.ofT; }, get err() { 
 function* psAimG() { 
   G.psA = null; const H = psHole(); if (!H || !H.col || !G.ball || G.lie === 'green' || G.mode === 'putt' || G.mode === 'sand' || (G.lie === 'tee' && HOLE.par > 3)) return false;
   const b = G.ball, pu = PIN.u - b.u, pv = PIN.v - b.v, pd = Math.hypot(pu, pv), fu = pu / pd, fv = pv / pd, wv = caddieWv(); if (pd < 25 || pd > 230 || pd > dmax() * 1.25) return false;
-  const fin = function* () { yield* psG(); const E = F3.slice ? yield* windEndG(wv) : windEnd(wv); yield; return E; }, lie = E => E.wet ? 'water' : lieAt(E.u, E.v), no = E => !E || E.tree || E.u == null;
+  const fin = function* () { yield* psG(); const E = yield* windEndG(wv); yield; return E; }, lie = E => E.wet ? 'water' : lieAt(E.u, E.v), no = E => !E || E.tree || E.u == null;
   const bad = E => { if (no(E)) return false; const l = lie(E); return l === 'water' || l === 'sand' || (l !== 'green' && ((E.u - PIN.u) * fu + (E.v - PIN.v) * fv < -3 || Math.hypot(E.u - PIN.u, E.v - PIN.v) > 7)); }, sc = E => { if (no(E)) return 99; const l = lie(E); return Math.hypot(E.u - PIN.u, E.v - PIN.v) + (l === 'green' ? 0 : l === 'fringe' ? 4 : l === 'sand' || l === 'water' ? 40 : 15); };
   const m0 = G.mode, c0 = G.club, d0 = { ...G.dir }, D0 = G.D, F0 = G.Feff, put = (m, c, d, D) => { G.mode = m; G.club = c; applyModeTempo(); G.Feff = meterTop(c, m); G.dir = d; G.D = clamp(D, dmin(), dmax()); };
   const both = function* (E) { const D = G.D; G.D = Math.max(dmin(), D * .96); const S = yield* fin(); G.D = D; return sc(E) + .5 * sc(S); }; let best = null, s0 = 0;
@@ -1095,7 +1094,7 @@ function* psAimG() {
 function* setupShotG(u, v, lie, pfOff = false) { TT_EP++;  P5W = 0;  PF2X = pfOff ? PF2_OFF : PF2; G.pfT = false; G.cfTry = -1;  
   G.treeGrace = null; if (lie !== 'tee') { const n = treeFree(u, v); if (n) { u = n.u; v = n.v; if (lie) lie = lieAt(u, v); } }
   G.ball = { u, v }; G.lie = lie || lieAt(u, v); if (G.lie === 'water') G.lie = 'rough'; G.h2wB = G.ball; 
-  G.curve = curveDefault(); G.spinX = 0; G.height = 0; if (CARD_FAST2 && F3.slice) yield;  const [m, ci] = F3.slice ? yield* autoModeG() : autoMode(); G.mode = m; applyModeTempo(); yield* setClubG(ci); if (G.caddieShort && G.club > 0) { if (G.upReach) yield* upReachG(); else yield* setClubG(G.club - 1); }  else if (G.caddieLong && G.club < CLUBS.length - 1 && modeAllowed(G.mode, G.club + 1)) yield* setClubG(G.club + 1);  if (PF2X.club && G.mode === 'pitch' && G.pfMiss != null && Math.abs(G.pfMiss) > PF2.CM) { const c0 = G.club, m0 = G.pfMiss, c1 = c0 + (m0 > 0 ? 1 : -1), L0c = (G.cfTry = c1, G.cfLoss); if (c1 >= 9 && c1 <= 12 && modeAllowed('pitch', c1)) { yield* setClubG(c1); if (G.mode !== 'pitch' || G.pfMiss == null || Math.abs(G.pfMiss) > Math.abs(m0) - .5 || (G.pfMiss < 0 && G.D >= dmax() - .05) || (L0c != null && (G.cfLoss == null || G.cfLoss > L0c - CF.CM))) yield* setClubG(c0);  } }  if (G.mode === 'pitch' && G.cfLoss != null && G.cfLoss > CF.CL && G.cfLong > 0 && G.cfTry !== G.club + 1 && G.club < 12 && modeAllowed('pitch', G.club + 1)) { const c0 = G.club, L0 = G.cfLoss; yield* setClubG(c0 + 1); if (G.mode !== 'pitch' || G.cfLoss == null || G.cfLoss > L0 - CF.CM) yield* setClubG(c0); }  if ((yield* downRunG())) placeBall();  placeBall(); if ((yield* psAimG())) placeBall();  if ((yield* treeEscapeG())) placeBall(); const safeMoved = (yield* aimSafeG()); if (safeMoved) placeBall(); G.modeManual = false; G.autoPunch = null; if ((yield* autoPunchG())) placeBall(); if ((yield* treeFitG())) placeBall(); if ((yield* ownFwyG())) placeBall(); if (CADDIE_FAR && (yield* caddieFarG())) placeBall();  if (PUNCH_ROLL && (yield* punchRollG())) placeBall();    if (PF2X === PF2 && G.pfT && (yield* pfBadG())) { yield* setupShotG(u, v, lie, true); return; }  G.shortWarn = !safeMoved && !G.autoPunch && shortWarn(); G.h2wB = null; updateHUD(); tracerDirty = true; puttView();
+  G.curve = curveDefault(); G.spinX = 0; G.height = 0; yield;  const [m, ci] = yield* autoModeG(); G.mode = m; applyModeTempo(); yield* setClubG(ci); if (G.caddieShort && G.club > 0) { if (G.upReach) yield* upReachG(); else yield* setClubG(G.club - 1); }  else if (G.caddieLong && G.club < CLUBS.length - 1 && modeAllowed(G.mode, G.club + 1)) yield* setClubG(G.club + 1);  if (PF2X.club && G.mode === 'pitch' && G.pfMiss != null && Math.abs(G.pfMiss) > PF2.CM) { const c0 = G.club, m0 = G.pfMiss, c1 = c0 + (m0 > 0 ? 1 : -1), L0c = (G.cfTry = c1, G.cfLoss); if (c1 >= 9 && c1 <= 12 && modeAllowed('pitch', c1)) { yield* setClubG(c1); if (G.mode !== 'pitch' || G.pfMiss == null || Math.abs(G.pfMiss) > Math.abs(m0) - .5 || (G.pfMiss < 0 && G.D >= dmax() - .05) || (L0c != null && (G.cfLoss == null || G.cfLoss > L0c - CF.CM))) yield* setClubG(c0);  } }  if (G.mode === 'pitch' && G.cfLoss != null && G.cfLoss > CF.CL && G.cfLong > 0 && G.cfTry !== G.club + 1 && G.club < 12 && modeAllowed('pitch', G.club + 1)) { const c0 = G.club, L0 = G.cfLoss; yield* setClubG(c0 + 1); if (G.mode !== 'pitch' || G.cfLoss == null || G.cfLoss > L0 - CF.CM) yield* setClubG(c0); }  if ((yield* downRunG())) placeBall();  placeBall(); if ((yield* psAimG())) placeBall();  if ((yield* treeEscapeG())) placeBall(); const safeMoved = (yield* aimSafeG()); if (safeMoved) placeBall(); G.modeManual = false; G.autoPunch = null; if ((yield* autoPunchG())) placeBall(); if ((yield* treeFitG())) placeBall(); if ((yield* ownFwyG())) placeBall(); if (CADDIE_FAR && (yield* caddieFarG())) placeBall();  if (PUNCH_ROLL && (yield* punchRollG())) placeBall();    if (PF2X === PF2 && G.pfT && (yield* pfBadG())) { yield* setupShotG(u, v, lie, true); return; }  G.shortWarn = !safeMoved && !G.autoPunch && shortWarn(); G.h2wB = null; updateHUD(); tracerDirty = true; puttView();
   if (CD_POTS && CD_POTS.face && G.lie === 'sand' && (yield* potOutG())) { placeBall(); updateHUD(); tracerDirty = true; } 
   yield* caddieFlopG(); 
   if (G.lie === 'tee' && (yield* teeFinishG())) { placeBall(); updateHUD(); tracerDirty = true; }
@@ -1188,19 +1187,19 @@ function fitLieSlope(later) { const el = $('#lieSlope'); el.style.fontSize = '';
     while (el.scrollWidth > max && f > 8.5) { f -= .5; el.style.fontSize = f + 'px'; } FIT_C.set(k, f); return; }
   }
 let HUD_HOLD = 0; 
-function runG(g) { if (F3.lazy) return plRun(() => { let r; while (!(r = g.next()).done); return r.value; }); let r; while (!(r = g.next()).done); return r.value; }  
+function runG(g) { return plRun(() => { let r; while (!(r = g.next()).done); return r.value; }); }  
 
 const CJ = { g: null };
 let WSNAP = null; 
 const CJ_END = {};
-function* cjEndG(g) { yield* g; if (F4.end) { if (PT_PL && PT_PL.lz) { yield* plForceG(PT_PL, true); yield; } if (planCache && planCache.lz && G.mode !== 'putt') { yield* plForceG(planCache, true); yield; } } yield CJ_END; }  
+function* cjEndG(g) { yield* g; if (PT_PL && PT_PL.lz) { yield* plForceG(PT_PL, true); yield; } if (planCache && planCache.lz && G.mode !== 'putt') { yield* plForceG(planCache, true); yield; } yield CJ_END; }  
 function caddieStep(ms, free = 0) { if (!CJ.g) return; if (CJ.wait && ms < 1e8) { CJ.wait = false; return; }  const t0 = performance.now(); let n = 0, tp = t0, el = 0; try { do { const r = CJ.g.next(); if (r.done) { caddieDone(); return; } if (r.value === CJ_END && n && ms < 1e8) return; n++; const t = performance.now(); el = t - t0; if (free) { CJ.mx = Math.max(CJ.mx || 0, t - tp); tp = t; } } while (el < ms || (free > ms && el + (AIMQ.rush ? 0 : CJ.mx) < free));  }  catch (e) { CJ.g = null; WSNAP = null; HUD_HOLD--; cjLazyEnd(); console.error(e); } }
-function cjLazyEnd() { if (F3.lazy && PL_LAZY > 0 && --PL_LAZY === 0) plSettle(); } 
-function caddieDone() { CJ.g = null; WSNAP = null; HUD_HOLD--; cjLazyEnd(); HUD_LATER = true; try { updateHUD(); } finally { HUD_LATER = false; } tracerDirty = true;  if (G.view !== 'flight' && !(typeof FLY === 'object' && FLY.on) && !(HOME_CADDIE_SLICE && MENU.on)) tracer.visible = tracerInk.visible = rings.visible = true;  try { previewRetarget(); } catch (e) { console.error(e); } if (CJ.after) { const f = CJ.after; CJ.after = null; try { f(); } catch (e) { console.error(e); } }  AIMQ.rush = false; if (AIMQ.g) { const g = AIMQ.g; AIMQ.g = null; if (G.view === 'aim' || G.view === 'swing') try { dragTarget({ g }); } catch (e) { console.error(e); } }  }
+function cjLazyEnd() { if (PL_LAZY > 0 && --PL_LAZY === 0) plSettle(); } 
+function caddieDone() { CJ.g = null; WSNAP = null; HUD_HOLD--; cjLazyEnd(); HUD_LATER = true; try { updateHUD(); } finally { HUD_LATER = false; } tracerDirty = true;  if (G.view !== 'flight' && !(typeof FLY === 'object' && FLY.on) && !(MENU.on)) tracer.visible = tracerInk.visible = rings.visible = true;  try { previewRetarget(); } catch (e) { console.error(e); } if (CJ.after) { const f = CJ.after; CJ.after = null; try { f(); } catch (e) { console.error(e); } }  AIMQ.rush = false; if (AIMQ.g) { const g = AIMQ.g; AIMQ.g = null; if (G.view === 'aim' || G.view === 'swing') try { dragTarget({ g }); } catch (e) { console.error(e); } }  }
 function cadFree() { if (FLY.on || MENU.on || INTRO.on || G.view === 'flight' || !$('#result').hidden) return 0; if (AIMQ.rush) { let iv = 1000 / 60; try { iv = HOLESYS.fb.iv; } catch (e) {} return Math.max(HOLESYS.cadB(), AIM_NOSYNC.k * iv); }  return HOLESYS.cadB(); } 
 const PICKCAM_SLICE = { ms: 1.5, by: .2 }; 
 const AIM_NOSYNC = { k: .9 }; 
 const AIMQ = { g: null, rush: false }; 
 function caddieSync() { if (CJ.g) caddieStep(1e9); } 
 function caddieCancel() { CJ.after = null;  if (CJ.g) { try { CJ.g.return(); } catch (e) {} CJ.g = null; WSNAP = null; HUD_HOLD--; cjLazyEnd(); } } 
-function setupShotSliced(u, v, lie, first = 6) {  hushPre(); caddieCancel(); AIMQ.g = null; AIMQ.rush = false;  HUD_HOLD++; if (F3.lazy) PL_LAZY++; WSNAP = { ...G.wind }; CJ.mx = (CJ.mx || 0) * .75;  CJ.g = F3.slice ? cjEndG(setupShotG(u, v, lie)) : setupShotG(u, v, lie); tracer.visible = tracerInk.visible = rings.visible = false; CJ.wait = false; caddieStep(first); if (first === 0 && CJ.g) CJ.wait = true; }
+function setupShotSliced(u, v, lie, first = 6) {  hushPre(); caddieCancel(); AIMQ.g = null; AIMQ.rush = false;  HUD_HOLD++; PL_LAZY++; WSNAP = { ...G.wind }; CJ.mx = (CJ.mx || 0) * .75;  CJ.g = cjEndG(setupShotG(u, v, lie)); tracer.visible = tracerInk.visible = rings.visible = false; CJ.wait = false; caddieStep(first); if (first === 0 && CJ.g) CJ.wait = true; }

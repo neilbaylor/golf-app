@@ -18,9 +18,7 @@ const CADDIE_FREE = { k: .8 };
 
 
 
-__SP.F4 = () => ({ warm: true, end: true }); 
 
-__SP.F3 = () => ({ lazy: true, grid: true, memo: true, table: true, hyp: true, warm: true, slice: true }); 
 const hyp2 = (a, b) => { a = Math.abs(a); b = Math.abs(b); const m = a > b ? a : b; if (m === 0) return 0; const x = a / m, y = b / m; return Math.sqrt(x * x + y * y) * m; }; 
 const hyp3 = (a, b, c) => { a = Math.abs(a); b = Math.abs(b); c = Math.abs(c); let m = a; if (b > m) m = b; if (c > m) m = c; if (m === 0) return 0; const x = a / m, y = b / m, z = c / m, s = x * x, s2 = y * y, s3 = s + s2; return Math.sqrt(s3 + (z * z - ((s3 - s) - s2))) * m; }; 
 const GC_SCRATCH = { dial: true, frame: true, av: true }; 

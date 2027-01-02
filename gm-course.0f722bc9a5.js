@@ -20,7 +20,7 @@
     const ax = rx * Math.cos(ta), ay = -Math.sin(ta), az = rz * Math.cos(ta);
     let w = o.spin * RPM; const wx = o.wind ? o.wind.x : 0, wz = o.wind ? o.wind.z : 0;
     const out = [{ t: 0, x: x / YD, y: y / YD, z: z / YD }]; let t = 0, apex = y; const gTop = groundH === groundHW ? groundTop() * YD : Infinity; 
-    const windy = wx !== 0 || wz !== 0, spinDecay = Math.exp(-dt / 25), H3 = F3.hyp ? hyp3 : Math.hypot, py = o.p.y * YD; 
+    const windy = wx !== 0 || wz !== 0, spinDecay = Math.exp(-dt / 25), H3 = hyp3, py = o.p.y * YD; 
     for (let i = 0; i < 4000; i++) {
       const wk = windy ? Math.min(1.35, Math.pow(Math.max(.5, y - py) / 10, 1 / 7)) : 0, ux = vx - wx * wk, uy = vy, uz = vz - wz * wk, sp = H3(ux, uy, uz) || 1e-6;
       const S = R * w / sp, CL = .37 * (1 - Math.exp(-8 * S)), CD = Math.min(.42, .22 + .3 * S);
@@ -52,7 +52,7 @@
     const out = lastOnly ? { a: [], push(...q) { if (q.length) this.a[0] = q[q.length - 1]; } } : [], events = []; let t = 0, air = false, first = true, lie = null, rolling = false, holed = false; const cst = { inCup: false }; 
     let hX = NaN, hZ = NaN, hY = 0; const gH = (a, b) => { if (Object.is(a, hX) && Object.is(b, hZ)) return hY; hX = a; hZ = b; return hY = groundH(a, b); }; 
     for (let i = 0; i < 2400; i++) {
-      if (F3.slice && (i & (31)) === (31)) yield; 
+      if ((i & (31)) === (31)) yield; 
       lie = lieAt(x / YD, -z / YD);
       if (lie === 'water' && !(air)) { events.push({ t, type: 'water' }); break; }
       const L = (lie === 'fairway' && psBankL(x / YD, -z / YD)) || (CD_FIRM.k && CID === 'countydown' && cdFirm(lie)) || LIE[lie] || LIE.rough, gu0 = x / YD, gv0 = -z / YD;  let g = null; 
@@ -77,7 +77,7 @@
       }
       
       if (!g) g = grad(gu0, gv0);
-      const sp = (F3.hyp ? hyp2 : Math.hypot)(vx, vz), pull = L.grip * Math.pow(Math.max(0, spin - 4600) / 3500, 1.1) * 6.5;
+      const sp = (hyp2)(vx, vz), pull = L.grip * Math.pow(Math.max(0, spin - 4600) / 3500, 1.1) * 6.5;
       let sx = -GR * g.u, sz = GR * g.v;   
       if (CD_POTS && CD_POTS.gather && CID === 'countydown' && lie !== 'green' && lie !== 'sand') { const q = potPull(gu0, gv0); if (q) { sx += GR * q.x; sz += GR * q.z; } } 
       if (SS && sx * vx + sz * vz > 0) { sx *= SAND_DOWNHILL; sz *= SAND_DOWNHILL; } 
@@ -103,12 +103,6 @@
     return (lo + hi) / 2;
   }
   
-  function carryTable(o, groundH) {
-    const tbl = [];
-    for (const sp of [4, 7]) { const f = fly({ ...o, speed: sp, wind: null }, groundH, 1 / 60); const L = f.pts[f.pts.length - 1]; tbl.push([sp, Math.hypot(L.x - o.p.x, L.z - o.p.z)]); }
-    for (let sp = 10; sp <= 96; sp += 6.6) { const f = fly({ ...o, speed: sp, wind: null }, groundH, 1 / 60); const L = f.pts[f.pts.length - 1]; tbl.push([sp, Math.hypot(L.x - o.p.x, L.z - o.p.z)]); }
-    return tbl;
-  }
   function carryTableL(o, groundH) { 
     const sps = []; sps.push(4, 7); for (let sp = 10; sp <= 96; sp += 6.6) sps.push(sp);
     const r = new Array(sps.length); return { lz: true, n: sps.length, has(i) { return !!r[i]; }, at(i) { let e = r[i]; if (!e) { const sp = sps[i], f = fly({ ...o, speed: sp, wind: null }, groundH, 1 / 60), L = f.pts[f.pts.length - 1]; e = r[i] = [sp, Math.hypot(L.x - o.p.x, L.z - o.p.z)]; } return e; } }; }
@@ -131,11 +125,11 @@
   function launchFor(loft, h) { const s = clamp01((loft - 10) / 20); return loft * (.5 + .6 * (1 - s * s * (3 - 2 * s))) + wedgeLift(loft) + 3 * h; }
   function wedgeLift(loft) { const d = Math.max(0, loft - 42); return d * .15 + d * d * .035; } 
   const clamp01 = v => Math.max(0, Math.min(1, v));
-  return { fly, ground, groundG, groundTop, speedFor, carryTable, carryTableL, speedFromTable, spinFor, launchFor, YD };
+  return { fly, ground, groundG, groundTop, speedFor, carryTableL, speedFromTable, spinFor, launchFor, YD };
 })());
 
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-function fringeD(u, v) { const e = FRINGE, du = u - e.c[0], dv = v - e.c[1], cs = F3.memo ? elCS(e) : Math.cos(-e.rot), sn = F3.memo ? e._sn : Math.sin(-e.rot); const x = (du * cs - dv * sn) / e.rx, y = (du * sn + dv * cs) / e.ry; return Math.hypot(x, y) / shapeR(Math.atan2(y, x), e.s); }
+function fringeD(u, v) { const e = FRINGE, du = u - e.c[0], dv = v - e.c[1], cs = elCS(e), sn = e._sn; const x = (du * cs - dv * sn) / e.rx, y = (du * sn + dv * cs) / e.ry; return Math.hypot(x, y) / shapeR(Math.atan2(y, x), e.s); }
 
 
 function greenH(u, v) { 
@@ -150,7 +144,7 @@ function greenH(u, v) {
 function realH(u, v) { const G = REAL_H, x = clamp((u - G.u0) / G.d, 0, G.nu - 1.001), y = clamp((v - G.v0) / G.d, 0, G.nv - 1.001), i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, k = j * G.nu + i, h = H1_TRUE && G.h1 ? G.h1 : G.h; 
   return (h[k] * (1 - fx) + h[k + 1] * fx) * (1 - fy) + (h[k + G.nu] * (1 - fx) + h[k + G.nu + 1] * fx) * fy; }
 const TERRAIN_BASE = 2.6, TERRAIN_AMP = .72;
-function waterD(u, v) { const e = WATER, du = u - e.c[0], dv = v - e.c[1], cs = F3.memo ? elCS(e) : Math.cos(-e.rot), sn = F3.memo ? e._sn : Math.sin(-e.rot); const x = (du * cs - dv * sn) / e.rx, y = (du * sn + dv * cs) / e.ry; return Math.hypot(x, y) / shapeR(Math.atan2(y, x), e.s); }
+function waterD(u, v) { const e = WATER, du = u - e.c[0], dv = v - e.c[1], cs = elCS(e), sn = e._sn; const x = (du * cs - dv * sn) / e.rx, y = (du * sn + dv * cs) / e.ry; return Math.hypot(x, y) / shapeR(Math.atan2(y, x), e.s); }
 const BLUFF_D = -66; 
 
 function bkGroups(P) {  const n = P.length, K = 8, nc = Math.ceil(n / K), B = new Float64Array(nc * 4), E6 = 1e-6;
@@ -161,7 +155,7 @@ function bkDist2(u, v, P, e) {  let C = e._bkg; if (!C || C.P !== P || C.n !== P
   for (let c = 0; c < C.nc; c++) { const q = c * 4, dx = Math.max(B[q] - u, 0, u - B[q + 1]), dy = Math.max(B[q + 2] - v, 0, v - B[q + 3]), l = dx * dx + dy * dy; L[c] = l; if (l < bl) { bl = l; best = c; } }
   let d2 = bkMin(u, v, P, best * K, Math.min(n, best * K + K), 1e9); for (let c = 0; c < C.nc; c++) { if (c === best || L[c] > d2) continue; d2 = bkMin(u, v, P, c * K, Math.min(n, c * K + K), d2); } return d2; }
 function bunkerD(u, v, e) { if (e.sm) { if (u < e.box[0] - 6 || u > e.box[1] + 6 || v < e.box[2] - 6 || v > e.box[3] + 6) return 9; let d2 = 1e9; const P = e.sm; if (P.length >= 32 && u === u && v === v) d2 = bkDist2(u, v, P, e); else  for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ax = P[j][0], ay = P[j][1], bx = P[i][0] - ax, by = P[i][1] - ay, t = clamp(((u - ax) * bx + (v - ay) * by) / (bx * bx + by * by || 1), 0, 1), dx = u - ax - bx * t, dy = v - ay - by * t; d2 = Math.min(d2, dx * dx + dy * dy); }
-  const d = Math.sqrt(d2) / 6; return inPoly(u, v, P) ? 1 - d : 1 + d; }  const du = u - e.c[0], dv = v - e.c[1], cs = F3.memo ? elCS(e) : Math.cos(-e.rot), sn = F3.memo ? e._sn : Math.sin(-e.rot); const x = (du * cs - dv * sn) / e.rx, y = (du * sn + dv * cs) / e.ry; return Math.hypot(x, y) / shR(Math.atan2(y, x), e); }
+  const d = Math.sqrt(d2) / 6; return inPoly(u, v, P) ? 1 - d : 1 + d; }  const du = u - e.c[0], dv = v - e.c[1], cs = elCS(e), sn = e._sn; const x = (du * cs - dv * sn) / e.rx, y = (du * sn + dv * cs) / e.ry; return Math.hypot(x, y) / shR(Math.atan2(y, x), e); }
 function pvPotDip(P, u, v) { let t = 0; for (const [pu, pv, r, dep] of P) { const du = u - pu, dv = v - pv; if (du > r || du < -r || dv > r || dv < -r) continue; const d = Math.hypot(du, dv); if (d >= r) continue; const x = Math.min(1, (r - d) / .5); t = Math.max(t, dep * x * x * (3 - 2 * x) + .15 * (1 - (d / r) * (d / r))); } return t; } 
 function pvPotDrop(hgt, NU, NV, du, dv) { for (const [pu, pv, r, dep] of AUGD.LAB.pots) { const R = r + .8, i0 = Math.max(0, Math.floor((pu - R - MAP.U0) / du)), i1 = Math.min(NU, Math.ceil((pu + R - MAP.U0) / du)), j0 = Math.max(0, Math.floor((pv - R - MAP.V0) / dv)), j1 = Math.min(NV, Math.ceil((pv + R - MAP.V0) / dv)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (Math.hypot(MAP.U0 + i * du - pu, MAP.V0 + j * dv - pv) < R) hgt[j * (NU + 1) + i] -= dep + .5; } } 
 function pvPotMesh(mat) { const W = MAP.U1 - MAP.U0, Hh = MAP.V1 - MAP.V0; for (const [pu, pv, r] of AUGD.LAB.pots) { const rad = [0, r * .35, r * .7]; for (let x = r - .62; x < r + .2; x += .06) rad.push(x); for (let x = r + .3; x < r + 3.3; x += .3) rad.push(x); const S = 40, P = [], U = [], HC = [], I = []; for (const q of rad) for (let k = 0; k < S; k++) { const a = k / S * 6.283185, u = pu + Math.cos(a) * q, v = pv + Math.sin(a) * q, h = groundHeight(u, v) + .04; P.push(u, v, h); HC.push(h); U.push((u - MAP.U0) / W, (v - MAP.V0) / Hh); } for (let m = 0; m + 1 < rad.length; m++) for (let k = 0; k < S; k++) { const a = m * S + k, b = m * S + (k + 1) % S, c = a + S, d = b + S; I.push(a, c, b, b, c, d); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('hc', new THREE.Float32BufferAttribute(HC, 1)); g.setIndex(I); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.rotation.x = -Math.PI / 2; m.renderOrder = -1; m.userData.pvPot = true; HS.add(m); } } 
@@ -1037,7 +1031,7 @@ const LANE_AWARE = { ms: 120 };
 const PJL = { k: '', L: [] }; 
 const MWL = { L: [], tm: 0, n: 0 }; 
 function mapwLane(sm) { 
-  if (MAP_LANES < 2 || !BOOT_HOLD || !MAPW.ok()) return MAPW; while (MWL.L.length < MAP_LANES - 1) { const l = __SP.MAPW(MAPW.st); MWL.L.push(l); (MWL.L0 || (MWL.L0 = [])).push(l);  } let b = MAPW, bn = MAPW.busy; if (BOOT_WIDE) try { for (const S of [NEEDLES, FESCUE_TILE]) if (S && S.st === 0) bn++; } catch (e) {}  let mu = false; { MAPW.ask(); mu = MAPW.mute || (sm && MAPW.la.out > 0 && performance.now() - MAPW.la.out > LANE_AWARE.ms);  try { if (mu && !sm) for (const S of [NEEDLES, FESCUE_TILE]) if (S && S.st === 0) mu = false; } catch (e) {} if (mu) bn += 1e3; }  for (const l of MWL.L) { if (!l.bad) l.ask(); const lb = l.busy + (l.mute ? 1e3 : 0); if (lb < bn && !l.bad && l.ok()) { b = l; bn = lb; } } if (mu && b !== MAPW) MWL.av = (MWL.av || 0) + 1;  if (b !== MAPW) MWL.n++;
+  if (MAP_LANES < 2 || !BOOT_HOLD || !MAPW.ok()) return MAPW; while (MWL.L.length < MAP_LANES - 1) { const l = __SP.MAPW(MAPW.st); MWL.L.push(l); (MWL.L0 || (MWL.L0 = [])).push(l);  } let b = MAPW, bn = MAPW.busy; try { for (const S of [NEEDLES, FESCUE_TILE]) if (S && S.st === 0) bn++; } catch (e) {}  let mu = false; { MAPW.ask(); mu = MAPW.mute || (sm && MAPW.la.out > 0 && performance.now() - MAPW.la.out > LANE_AWARE.ms);  try { if (mu && !sm) for (const S of [NEEDLES, FESCUE_TILE]) if (S && S.st === 0) mu = false; } catch (e) {} if (mu) bn += 1e3; }  for (const l of MWL.L) { if (!l.bad) l.ask(); const lb = l.busy + (l.mute ? 1e3 : 0); if (lb < bn && !l.bad && l.ok()) { b = l; bn = lb; } } if (mu && b !== MAPW) MWL.av = (MWL.av || 0) + 1;  if (b !== MAPW) MWL.n++;
   if (!MWL.tm) { const go = () => { if (BOOT_HOLD || MWL.L.some(l => l.busy)) { MWL.tm = setTimeout(go, 3000); return; } MWL.tm = 0; for (const l of MWL.L) l.end(); MWL.L = []; }; MWL.tm = setTimeout(go, 3000); } return b; }
 __SP.MAPW = S0 => ((() => {  
   let w = null, bad = false, seq = 0, gen = 0, IMK = new WeakMap(); const jobs = new Map(), IMW = new Map(); let imk = 0; 
@@ -1059,7 +1053,7 @@ __SP.MAPW = S0 => ((() => {
     j.img = img => { if (!img || !(img instanceof HTMLCanvasElement || img instanceof OffscreenCanvas)) return null; let k = IMK.get(img); if (k != null) { const wl = IMW.get(k); if (wl) { j.pending++; wl.push(j); } return k; } k = ++imk; IMK.set(img, k); j.pending++; IMW.set(k, []); 
       const rel = bad1 => { const wl = IMW.get(k) || []; IMW.delete(k); for (const o of wl) { o.pending--; if (bad1) o.rc.fail('bitmap'); } };
       const g0 = gen; createImageBitmap(img).then(bm => { j.pending--; try { if (w && gen === g0) w.postMessage({ t: 'img', k, bm }, [bm]); else { try { bm.close(); } catch (e) {} if (gen === g0) IMK.delete(img); } } catch (e) { restart('img'); } rel(false); } , () => { j.pending--; if (gen === g0) IMK.delete(img); j.rc.fail('bitmap'); rel(true); }); return k; };
-    j.ship = () => { const rc = j.rc; if (!rc.n.length || !w || j.wk !== w) return;  const n = SHIP_BATCH ? new Float64Array(rc.n) : Float64Array.from(rc.n);  rc.n = []; const s = rc.S.slice(rc.sent); rc.sent = rc.S.length; try { w.postMessage({ t: 'ops', id, n, s }, [n.buffer]); } catch (e) { restart('post'); } };
+    j.ship = () => { const rc = j.rc; if (!rc.n.length || !w || j.wk !== w) return;  const n = new Float64Array(rc.n);  rc.n = []; const s = rc.S.slice(rc.sent); rc.sent = rc.S.length; try { w.postMessage({ t: 'ops', id, n, s }, [n.buffer]); } catch (e) { restart('post'); } };
     j.drop = () => { if (j.state === 0) { j.state = 2; jobs.delete(id); try { if (w && j.wk === w) w.postMessage({ t: 'drop', id }); } catch (e) {} } j.buf = null; };
     let ck = false; try { ck = CID === 'tut' || HOLE_N === NINE.first(CID); } catch (e) {} 
     jobs.set(id, j); try { wk.postMessage({ t: 'open', id, w: W, h: H, ck }); } catch (e) { fail('open'); return null; } return j; }
@@ -1071,7 +1065,7 @@ __SP.MAPW = S0 => ((() => {
   function* paint(make, W, H, chunk, po) { if (!po && MAP_DIRECT && MAP_STRIPS && renderer.capabilities.isWebGL2) { const e = mapbGet(Math.floor(W), Math.floor(H)); if (e) { const q0 = performance.now(), r = yield* quick(e, Math.floor(W), Math.floor(H)); if (BOOT_LINE && BOOT_HOLD) blQuick(q0, !!r, S0); if (r) return r; } }  ST.again = false; if (po && po.direct && !(MAP_DIRECT && renderer.capabilities.isWebGL2 && MAP_STRIPS)) return null;   W = Math.floor(W); H = Math.floor(H); 
     const j = open(W, H); if (!j) return null; if (BOOT_LINE && BOOT_HOLD) blPaint(j, po, S0);  let done = false;
     try { const it = make(chunk, j.cv, j.rc);
-      for (;;) { let r; try { r = it.next(); } catch (e) { j.rc.fail('throw ' + e); break; } if (j.rc.bad || j.state === 2) break; while (j.pending && j.state !== 2) yield HATCH_WAIT; if (j.state === 2) break; if (!SHIP_BATCH || r.done || j.rc.n.length >= SHIP_BATCH.n) j.ship();  if (r.done) break; yield r.value; }
+      for (;;) { let r; try { r = it.next(); } catch (e) { j.rc.fail('throw ' + e); break; } if (j.rc.bad || j.state === 2) break; while (j.pending && j.state !== 2) yield HATCH_WAIT; if (j.state === 2) break; if (r.done || j.rc.n.length >= SHIP_BATCH.n) j.ship();  if (r.done) break; yield r.value; }
       if (j.rc.bad || j.state === 2) { if (j.rc.bad) console.warn('MAP_WORKER: painted here (' + j.rc.bad + ')'); return null; }
       const direct = MAP_DIRECT && renderer.capabilities.isWebGL2 && !!MAP_STRIPS, mw = 384, mh = Math.round(H * (384 / W)); 
       while (j.pending && j.state !== 2) yield HATCH_WAIT; if (j.state === 2 || j.wk !== w) return null; j.ship(); j.ts = performance.now(); if (j.bl) j.bl.e = performance.now(); try { w.postMessage({ t: 'end', id: j.id, mini: direct && !(po && po.noMini) ? { w: mw, h: mh, nb: 4 } : null }); } catch (e) { restart('end'); return null; }
@@ -1521,7 +1515,7 @@ function ownFirst(A) {
 function ownPainted(A) {  const P = A.mr; if (!P) return; A.mr = null; P.gone = true; MRD.late++; if (P.t1) { P.v = null; for (const [k, o] of MRD.P) if (o === P) MRD.P.delete(k); } MRD.log.push(CID + '-' + HOLE.n + ' painted instead'); }
 function ownMapStep(A) { 
   const bs = BUILD_SYNC, s4 = S4_BG, t0 = performance.now(), run = it => { let q; do q = it.next(); while (!q.done); return q.value; }; BUILD_SYNC = false; S4_BG = true;
-  try { if (A.up) return ownUp(A, t0); if (A.mr) ownFirst(A);  if (!A.it) A.it = mapPostG(true); let r; do { STEP_T0 = performance.now(); r = A.it.next(); if (!r.done && r.value === HATCH_WAIT) return false; } while (!r.done && performance.now() - t0 < (BOOT_WIDE && BOOT_HOLD ? BOOT_ASYNC.ms : 60));  if (!r.done) return false; if (A.mr) ownPainted(A); 
+  try { if (A.up) return ownUp(A, t0); if (A.mr) ownFirst(A);  if (!A.it) A.it = mapPostG(true); let r; do { STEP_T0 = performance.now(); r = A.it.next(); if (!r.done && r.value === HATCH_WAIT) return false; } while (!r.done && performance.now() - t0 < (BOOT_HOLD ? BOOT_ASYNC.ms : 60));  if (!r.done) return false; if (A.mr) ownPainted(A); 
     HS.ud.mapLate = null; courseTex.image = r.value; courseTex.needsUpdate = true; HS.mini = BUILD_CHUNK3 ? run(MINI.makeG(4)) : MINI.make(); if (BOOT_HOLD && courseTex.image.__direct) { A.up = mapStripsD(courseTex); HS.ud.mapLate = A; return ownUp(A, t0); }  if (courseTex.image.__direct) run(mapStripsD(courseTex)); MINI.use(HS.mini); ownKeep(A); MAPW.st.sync = 'painted by the worker (' + Math.round(performance.now() - A.t0) + ' ms)'; BMARK('map: from the worker'); return true; }
   catch (e) { console.error(e); A.bad = true; HS.ud.mapLate = A; return false; } finally { BUILD_SYNC = bs; S4_BG = s4; } }
 const OWN_READ = 1200; 
@@ -1539,7 +1533,7 @@ function mapbSet(k, p, W, H) { if (!mapbOK() || !!p !== !!pinRot(CID)) return; t
 function mapcQuick(W, H) { 
   const P = window.__mapcPF; if (!P || P.c !== CID || P.h !== HOLE_N) return null; try { const o = JSON.parse(localStorage.getItem('tp_mapc_s') || 'null'), e = o && o[CID]; if (!e || e.k !== P.k || e.h !== HOLE_N || !e.q || e.q !== mapcQSig(W, H)) return null; const r = { key: e.k, pre: !!e.p };
     if (P.t1) { const cv = mapcKept(P.v, r, W, H); if (!cv) return null; window.__mapcPF = null; MAPW.st.sync = 'kept (known, read in ' + Math.round(P.t1 - P.t0) + ' ms)'; BMARK('map: kept (known)'); return { cv }; }
-    return BOOT_ASYNC && HS && HS.ud ? { late: { P, r, W, H, tm: 'known' } } : null; } catch (e) { return null; } }
+    return HS && HS.ud ? { late: { P, r, W, H, tm: 'known' } } : null; } catch (e) { return null; } }
 function mapcSync(chunk) { 
   { const q = mapcQuick(Math.floor(MAP.W), Math.floor(MAP.H)); if (q) return q; } 
   const t0 = performance.now(), IM = [], job = { img(c) { if (!c || !(c instanceof HTMLCanvasElement || c instanceof OffscreenCanvas)) return null; let k = IM.indexOf(c); if (k < 0) { IM.push(c); k = IM.length - 1; } return k + 1; } };
@@ -1549,7 +1543,7 @@ function mapcSync(chunk) {
   const tr = performance.now(), r = mapcKeyOf(mapcNS(), W, H, null, [new Float64Array(rc.n)], rc.S, imgH); rc.n = []; if (!r) { MAPW.st.sync = 'no key'; return null; } mapcQSet(r, W, H); 
   const P = window.__mapcPF; window.__mapcPF = null; const v = P && P.k === r.key && P.c === CID && P.h === HOLE_N ? P.v : null, t1 = performance.now(), tm = Math.round(tr - t0) + '+' + Math.round(t1 - tr) + ' ms to write down + hash' + (P ? ', read ' + (P.t1 ? 'in ' + Math.round(P.t1 - P.t0) + ' ms' : 'not done') : ''); 
   const kc = mapcKept(v, r, W, H); if (kc) { MAPW.st.sync = 'kept (' + tm + ')'; BMARK('map: kept'); return { cv: kc }; }
-  if (BOOT_ASYNC && HS && HS.ud && P && P.k === r.key && P.c === CID && P.h === HOLE_N && !P.t1) { window.__mapcPF = P; return { late: { P, r, W, H, tm } }; } 
+  if (HS && HS.ud && P && P.k === r.key && P.c === CID && P.h === HOLE_N && !P.t1) { window.__mapcPF = P; return { late: { P, r, W, H, tm } }; } 
   MAPW.st.sync = 'painted (' + (P ? (P.k === r.key ? (P.t1 ? 'kept one unreadable' : 'not read in time') : 'changed') : 'none kept') + '; ' + tm + ')'; return P && P.k === r.key && !P.t1 ? null : { st: { key: r.key, pre: r.pre, W, H } }; } 
 function mapcKeep(st, cv) { 
   try { if (!cv || cv.width !== st.W || cv.height !== st.H) return; const oc = new OffscreenCanvas(st.W, st.H); oc.getContext('2d', { willReadFrequently: true }).drawImage(cv, 0, 0); const bm = oc.transferToImageBitmap(); 
@@ -1678,11 +1672,11 @@ function groundMat(map, scale, cut) {
 const GREEN_STYLE = 'BC'; 
 function greenTex() { const it = greenTexG(false); for (;;) { const r = it.next(); if (r.done) return r.value; } } 
 const GREEN_SLICE = { grain: 100, rows: 3 }; 
-function* greenTexG(ck) { if (GREEN_MAPS && ck) { const r = yield* grMap(); if (r) return r; }  if (ck && mapwOn() && !(BOOT_JOB && BOOT_ASYNC && !BOOT_ASYNC.green))  { const r = yield* greenTexW(); if (r) return r; } return yield* greenTexG0(ck); } 
+function* greenTexG(ck) { if (GREEN_MAPS && ck) { const r = yield* grMap(); if (r) return r; }  if (ck && mapwOn() && !(BOOT_JOB && !BOOT_ASYNC.green))  { const r = yield* greenTexW(); if (r) return r; } return yield* greenTexG0(ck); } 
 function* greenTexW() { 
   if (!(MAP_DIRECT && MAP_STRIPS && renderer.capabilities.isWebGL2)) return null; const fp = elPts(FRINGE, 128, 1.04); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [u, v] of fp) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
   const S = 1024, ppy = S / Math.max(u1 - u0, v1 - v0), W = Math.ceil((u1 - u0) * ppy), H = Math.ceil((v1 - v0) * ppy), mx = renderer.capabilities.maxTextureSize; if (!(W > 0 && H > 0 && W <= mx && H <= mx)) return null;
-  let ph = null; for (let k = 0; ; k++) { ph = yield* (BOOT_WIDE ? mapwLane(true) : MAPW).paint((chunk, wcv, wg) => greenTexG0(chunk, wcv, wg), W, H, true, { direct: true, noMini: true });  if (ph || !(MAPW.st.again && k < MAPW_LIVE.retry && mapwOn())) break; MAPW.st.retried++; }  if (!ph || !ph.__direct || ph.width !== W || ph.height !== H) return null;
+  let ph = null; for (let k = 0; ; k++) { ph = yield* (mapwLane(true)).paint((chunk, wcv, wg) => greenTexG0(chunk, wcv, wg), W, H, true, { direct: true, noMini: true });  if (ph || !(MAPW.st.again && k < MAPW_LIVE.retry && mapwOn())) break; MAPW.st.retried++; }  if (!ph || !ph.__direct || ph.width !== W || ph.height !== H) return null;
   const tex = new THREE.CanvasTexture(ph); tex.anisotropy = Math.min(4, maxAniso); return { tex, box: new THREE.Vector4(u0, -v1, u1 - u0, v1 - v0) }; } 
 function* greenTexG0(ck, wcv = null, wg = null) {  const S4 = ck && S4_BG;  
   const fp = elPts(FRINGE, 128, 1.04); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [u, v] of fp) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
@@ -1722,7 +1716,7 @@ function* greenTexG0(ck, wcv = null, wg = null) {  const S4 = ck && S4_BG;
 }
 
 function* mapAsideG() { 
-  if (BOOT_ASYNC && HS && HS.ud && mapcSyncOn(true) && MAPW.ok()) { const W = Math.floor(MAP.W), H = Math.floor(MAP.H), q = mrHas(CID, HOLE.n) && mrOwn(CID, HOLE.n) ? null  : mapcQuick(W, H); if (q && q.late) { HS.ud.mapLate = q.late; return { width: W, height: H }; } if (q) MAPC_PC = q; else { window.__mapcPF = null; HS.ud.mapLate = { own: true, it: null, t0: performance.now(), W, H }; return { width: W, height: H }; } } else 
+  if (HS && HS.ud && mapcSyncOn(true) && MAPW.ok()) { const W = Math.floor(MAP.W), H = Math.floor(MAP.H), q = mrHas(CID, HOLE.n) && mrOwn(CID, HOLE.n) ? null  : mapcQuick(W, H); if (q && q.late) { HS.ud.mapLate = q.late; return { width: W, height: H }; } if (q) MAPC_PC = q; else { window.__mapcPF = null; HS.ud.mapLate = { own: true, it: null, t0: performance.now(), W, H }; return { width: W, height: H }; } } else 
   if (mapcSyncOn(true)) { let pc = null; try { pc = mapcSync(true); } catch (e) { pc = null; } if (pc && pc.late) { HS.ud.mapLate = pc.late; return { width: pc.late.W, height: pc.late.H }; } MAPC_PC = pc; } 
   if (!mapwOn() || !HS || !HS.ud) return yield* mapPostG(true); const it = mapPostG(true); let done = false;
   try { for (;;) { MAPW.st.out = false; const r = it.next(); if (r.done) { done = true; return r.value; } if (MAPW.st.out) { done = true; HS.ud.mapAside = { it, tex: null }; return { width: Math.floor(MAP.W), height: Math.floor(MAP.H) }; } yield r.value; } } finally { if (!done) try { it.return(); } catch (e) {} } } 
@@ -1750,7 +1744,7 @@ function* terrainSteps(course) {
   const NU = AUGD ? AUGD.MESH.NU : 160, NV = AUGD ? AUGD.MESH.NV : 280, Wd = MAP.U1 - MAP.U0, Hd = MAP.V1 - MAP.V0, du = Wd / NU, dv = Hd / NV, hgt = new Float32Array((NU + 1) * (NV + 1));
   const hRow = j => { for (let i = 0; i <= NU; i++) hgt[j * (NU + 1) + i] = groundHeight(MAP.U0 + i * du, MAP.V0 + j * dv); }; 
   const hkH = hRow ? hkGet(CID, HOLE_N, 'ht') : null; let hkOk = !!hkH && hkH.length === hgt.length; if (hkOk) { for (const j of [NV >> 2, NV >> 1, Math.floor(NV * .8)]) { hRow(j); const k = j * (NU + 1); for (let i = 0; i <= NU; i++) if (hgt[k + i] !== hkH[k + i]) { hkOk = false; break; } } if (hkOk) hgt.set(hkH); else HK.st.off++; } 
-  if (!hkOk) for (let j = 0; j <= NV; j++) { if (hRow) { for (let i0 = 0; i0 <= NU; i0 += TERR_COLS) { if (i0) yield; const i1 = Math.min(NU, i0 + TERR_COLS - 1); for (let i = i0; i <= i1; i++) hgt[j * (NU + 1) + i] = groundHeight(MAP.U0 + i * du, MAP.V0 + j * dv); } }  else if (hRow) hRow(j); else for (let i = 0; i <= NU; i++) hgt[j * (NU + 1) + i] = groundHeight(MAP.U0 + i * du, MAP.V0 + j * dv); if (TERR_ROW1 || (j % 2 === 1)) yield; }  if (hRow && AUGD) hkPut(CID, HOLE_N, 'ht', hkOk ? hkH : hgt.slice(), !hkOk);  if (AUGD && AUGD.LAB && AUGD.LAB.bulkhead) labSawDrop(hgt, NU, NV, du, dv); if (AUGD && AUGD.LAB && AUGD.LAB.pots) { pvPotDrop(hgt, NU, NV, du, dv); pvPotMesh(course.material); }  if (AUGD && AUGD.LAB && AUGD.LAB.dig) { pvDigDrop(hgt, NU, NV, du, dv); pvDigMeshOne(course.material); }  
+  if (!hkOk) for (let j = 0; j <= NV; j++) { if (hRow) { for (let i0 = 0; i0 <= NU; i0 += TERR_COLS) { if (i0) yield; const i1 = Math.min(NU, i0 + TERR_COLS - 1); for (let i = i0; i <= i1; i++) hgt[j * (NU + 1) + i] = groundHeight(MAP.U0 + i * du, MAP.V0 + j * dv); } }  else if (hRow) hRow(j); else for (let i = 0; i <= NU; i++) hgt[j * (NU + 1) + i] = groundHeight(MAP.U0 + i * du, MAP.V0 + j * dv); yield; }  if (hRow && AUGD) hkPut(CID, HOLE_N, 'ht', hkOk ? hkH : hgt.slice(), !hkOk);  if (AUGD && AUGD.LAB && AUGD.LAB.bulkhead) labSawDrop(hgt, NU, NV, du, dv); if (AUGD && AUGD.LAB && AUGD.LAB.pots) { pvPotDrop(hgt, NU, NV, du, dv); pvPotMesh(course.material); }  if (AUGD && AUGD.LAB && AUGD.LAB.dig) { pvDigDrop(hgt, NU, NV, du, dv); pvDigMeshOne(course.material); }  
   const H = (i, j) => hgt[clamp(j, 0, NV) * (NU + 1) + clamp(i, 0, NU)];
   const TU = AUGD ? AUGD.MESH.TU : 2, TV = AUGD ? AUGD.MESH.TV : 4, su = NU / TU, sv = NV / TV;
   HS.remove(course); course.geometry.dispose();

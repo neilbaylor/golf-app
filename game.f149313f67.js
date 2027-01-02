@@ -1,7 +1,5 @@
 //# allFunctionsCalledOnLoad
-'use strict'; const F4 = __SP.F4();
-const F3 = __SP.F3();
-__SP.$6c4312ad();
+'use strict'; __SP.$6c4312ad();
 const F2 = __SP.F2();
 const _pIdx = __SP._pIdx();
 __SP.$9c9652a9();

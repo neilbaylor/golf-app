@@ -7,7 +7,7 @@ try { var tdm = /^#tptv-(win|peach|top5|mid|tough)$/.exec(location.hash); if (td
 
 
   var guess = /^#augusta/.test(h || at);
-  var N = {"hunt": "hunt.ea5b281788.js", "crew": "crew.5bba3e39ba.js", "aug": "aug.3195008ae0.js", "game": "game.c9524b0370.js", "lab": "lab.baa5703882.js", "tut": "tut.eb4c5b870c.js", "pinevalley": "pinevalley.c15ef77c11.js", "countydown": "countydown.2ca3ee7c44.js", "riviera": "riviera.50c671c410.js", "osler": "osler.20bbdb1bd8.js", "gm-flags": "gm-flags.f0e11ceb3c.js", "gm-holes": "gm-holes.8606f19500.js", "gm-cdat": "gm-cdat.3e2eb98bbd.js", "gm-course": "gm-course.7d06884736.js", "gm-scenery": "gm-scenery.d92f315802.js", "gm-caddie": "gm-caddie.dd32162b44.js", "gm-swing": "gm-swing.a8a861f7dd.js", "gm-shot": "gm-shot.4649eeb973.js", "gm-loop": "gm-loop.29b3434c44.js", "gm-prof": "gm-prof.90de93b0c2.js", "gm-home": "gm-home.151da6df36.js", "gm-mp": "gm-mp.0212b6a171.js", "season": "season.dbaa41c080.js"}, pre = function (n) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = n; document.head.appendChild(l); };
+  var N = {"hunt": "hunt.ea5b281788.js", "crew": "crew.5bba3e39ba.js", "aug": "aug.3195008ae0.js", "game": "game.f149313f67.js", "lab": "lab.baa5703882.js", "tut": "tut.52a44e5541.js", "pinevalley": "pinevalley.c15ef77c11.js", "countydown": "countydown.2ca3ee7c44.js", "riviera": "riviera.50c671c410.js", "osler": "osler.20bbdb1bd8.js", "gm-flags": "gm-flags.e99c05e5c6.js", "gm-holes": "gm-holes.9b506420f2.js", "gm-cdat": "gm-cdat.3e2eb98bbd.js", "gm-course": "gm-course.0f722bc9a5.js", "gm-scenery": "gm-scenery.5a73bd5771.js", "gm-caddie": "gm-caddie.5635ffb8d3.js", "gm-swing": "gm-swing.4d1894cce9.js", "gm-shot": "gm-shot.91e90731fc.js", "gm-loop": "gm-loop.d6a0b5b69d.js", "gm-prof": "gm-prof.da960c0b58.js", "gm-home": "gm-home.6b330004b8.js", "gm-mp": "gm-mp.5c4d9ac608.js", "season": "season.e0b79fd969.js"}, pre = function (n) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = n; document.head.appendChild(l); };
   window.__later = { countydown: "countydown-later.2e39bfeb58.dat", osler: "osler-later.4be7831b0b.dat", pinevalley: "pinevalley-later.03e933560b.dat", riviera: "riviera-later.6c16000b86.dat", augusta: "aug-later.6740299080.dat", hunt: "hunt-later.954b547522.dat" };  window.__laterN = {"aug-later.6740299080.dat": 1704189, "countydown-later.2e39bfeb58.dat": 1744696, "hunt-later.954b547522.dat": 697027, "osler-later.4be7831b0b.dat": 2237353, "pinevalley-later.03e933560b.dat": 885047, "riviera-later.6c16000b86.dat": 1553881}; 
   window.__splitN = N; var LT = window.__late = {}; 
   if (!h && !at && window.__cdPub && !window.__lateOff ) { if (window.__openPick === undefined) window.__openPick = ['augusta', 'osler', 'riviera', 'pinevalley', 'countydown', 'hunt'][Math.min(5, Math.floor(Math.random() * 6))]; [['augusta', 'aug'], ['osler', 'osler'], ['riviera', 'riviera'], ['countydown', 'countydown'], ['pinevalley', 'pinevalley']].forEach(function (c) { if (c[0] !== window.__openPick) LT[c[0]] = N[c[1]]; }); }
@@ -1172,7 +1172,7 @@ html.windIn.windPutt #app.putting #lie #wind{display:none}
 html.mpSideUp #mpSide{left:auto;right:12px;top:var(--mpSideTop,calc(env(safe-area-inset-top,0px) + 170px));align-items:flex-end}html.mpSideUp #mpSide .mpW i{right:auto;left:-6px}html.mpSideUp.mpSideLeft #mpSide{right:auto;left:max(12px,env(safe-area-inset-left,0px));align-items:flex-start}html.uiS.mpSideUp.mpSideLeft #app #mpSide{left:calc(12px * var(--ui))} html.mpSideUp.mpSideLeft #mpSide .mpW i{left:auto;right:-6px;bottom:auto;top:-4px}html.mpSideLeft #mpSide{gap:14px}html.mpSideLeft #mpMe{position:relative}html.mpSideLeft #mpMe .mpWs{font-size:11px;bottom:-8px;padding:3px 4px 0}html.mpSideLeft .mpWs{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%) rotate(-2deg);font:12px/1 var(--font-display);font-style:normal;letter-spacing:.02em;color:#fff;text-shadow:0 1px 0 rgba(29,42,26,.45);background:var(--pink);border:2px solid var(--ink);border-radius:7px 5px 8px 5px;padding:4px 5px 0;min-width:12px;text-align:center;white-space:nowrap}  
 html.mpChatCover #app.mp.mpMine.mpComp #mpChatBtn{display:flex}html.mpChatHome.mpChatCover #app.mp.mpMine.mpComp #homeBtn{transform:rotate(-1.5deg) translateY(17px)}html.mpChatHome.mpChatCover #app.mp.mpMine.mpComp #bottom .side{margin-bottom:-8px} 
 #mpCard .mpcB .btn.cdB{position:relative;overflow:hidden}#mpCard .mpcB .btn.cdB .cdBar{position:absolute;left:0;top:0;bottom:0;width:100%;background:rgba(29,42,26,.16);pointer-events:none}#mpCard .mpcB .btn.cdB .cdL{position:relative} 
-html.mpChatTog #app.mp.mpMine.mpComp #mpChatBtn.mpFloat{display:flex;position:absolute;z-index:13;margin:0;transform:rotate(1.5deg)}html.mpChatTog.uiS #app #mpPanel.sheet{left:8px;right:8px;width:auto;scale:none;bottom:calc(8px + max(0px,env(safe-area-inset-bottom,0px) - 14px))} 
+html.mpChatTog.uiS #app #mpPanel.sheet{left:8px;right:8px;width:auto;scale:none;bottom:calc(8px + max(0px,env(safe-area-inset-bottom,0px) - 14px))} 
 #app.kbDock #mpPanel,#app.kbWas #mpPanel{animation:none}#app.kbDock #mpComp .mpRow{position:fixed;z-index:40;margin:0;transition:top .26s cubic-bezier(.2,.9,.3,1);background:var(--paper);border:3px solid var(--ink);border-radius:16px 13px 15px 12px;padding:6px;box-sizing:border-box;box-shadow:3px 4px 0 var(--ink)}.mpRowGap{display:none}#app.kbDock .mpRowGap{display:block} 
 
 #mpFx{position:absolute;inset:0;z-index:14;pointer-events:none;overflow:hidden}
@@ -1632,22 +1632,22 @@ if (location.hash === '#tutorial-hole') document.write('<script src="' + __split
 (function () { var h = location.hash, at = ''; try { at = !h && sessionStorage.getItem('tp_at') || ''; } catch (e) {} if (window.__cdPub  || /^#countydown(?:-hole-\d+)?$/.test(h || at)) { window.__cdBoot = true; if (!__late.countydown) document.write('<script src="' + __splitN.countydown + '" onerror="__splitFail()"><\/script>'); } })(); 
 (function () {  try { var m = /^#(?:(osler|ob-004b22b2|augusta|riviera|pinevalley|countydown)-)?hole-(\d+)$/.exec(location.hash), c = m && (!m[1] ? 'hunt' : m[1] === 'ob-004b22b2' ? 'osler' : m[1]), u = c && +m[2] !== 1 && window.__later && window.__later[c]; if (u && navigator.serviceWorker && navigator.serviceWorker.controller) document.write('<script src="' + u + '.js"><\/script>'); } catch (e) {} })();</script>
 <script>
-const BOOT = { on: true }, BUILD = 'v4.34';
+const BOOT = { on: true }, BUILD = 'v4.35';
 const __SP = {};  try { window.__blS.push(['course data run', performance.now()]); } catch (e) {} </script>
 <script src="hunt.ea5b281788.js" onerror="__splitFail()"></script>
 <script src="crew.5bba3e39ba.js" onerror="__splitFail()"></script>
-<script src="gm-flags.f0e11ceb3c.js" onerror="__splitFail()"></script>
-<script src="gm-holes.8606f19500.js" onerror="__splitFail()"></script>
+<script src="gm-flags.e99c05e5c6.js" onerror="__splitFail()"></script>
+<script src="gm-holes.9b506420f2.js" onerror="__splitFail()"></script>
 <script src="gm-cdat.3e2eb98bbd.js" onerror="__splitFail()"></script>
-<script src="gm-course.7d06884736.js" onerror="__splitFail()"></script>
-<script src="gm-scenery.d92f315802.js" onerror="__splitFail()"></script>
-<script src="gm-caddie.dd32162b44.js" onerror="__splitFail()"></script>
-<script src="gm-swing.a8a861f7dd.js" onerror="__splitFail()"></script>
-<script src="gm-shot.4649eeb973.js" onerror="__splitFail()"></script>
-<script src="gm-loop.29b3434c44.js" onerror="__splitFail()"></script>
-<script src="gm-prof.90de93b0c2.js" onerror="__splitFail()"></script>
-<script src="gm-home.151da6df36.js" onerror="__splitFail()"></script>
-<script src="gm-mp.0212b6a171.js" onerror="__splitFail()"></script>
+<script src="gm-course.0f722bc9a5.js" onerror="__splitFail()"></script>
+<script src="gm-scenery.5a73bd5771.js" onerror="__splitFail()"></script>
+<script src="gm-caddie.5635ffb8d3.js" onerror="__splitFail()"></script>
+<script src="gm-swing.4d1894cce9.js" onerror="__splitFail()"></script>
+<script src="gm-shot.91e90731fc.js" onerror="__splitFail()"></script>
+<script src="gm-loop.d6a0b5b69d.js" onerror="__splitFail()"></script>
+<script src="gm-prof.da960c0b58.js" onerror="__splitFail()"></script>
+<script src="gm-home.6b330004b8.js" onerror="__splitFail()"></script>
+<script src="gm-mp.5c4d9ac608.js" onerror="__splitFail()"></script>
 <script>if (!location.hash) __lateGo();  try { window.__blS.push(['game code run', performance.now()]); } catch (e) {} </script>
-<script src="game.c9524b0370.js" onerror="__splitFail()"></script>
+<script src="game.f149313f67.js" onerror="__splitFail()"></script>
 <script>try { if (localStorage.getItem('tp_season_on') !== '0') document.write('<script src="' + __splitN.season + '"><\/script>'); } catch (e) {} </script>
