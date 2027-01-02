@@ -19,7 +19,7 @@ __SP.$71d56e06 = () => { try { if (HAS_KID && !HAS_CLASS) {  const F = '#app.cha
 }; 
 __SP.$7e48f8c7 = () => { try { if (typeof LIE_ROW_B !== 'undefined' && LIE_ROW_B) document.documentElement.classList.add('lieRowB'); } catch (e) {}
 };
-__SP.$eafad936 = () => { try { document.documentElement.classList.add('cselFit'); if (CSEL_BOOK) document.documentElement.classList.add('cselBook'); } catch (e) {}
+__SP.$eafad936 = () => { try { document.documentElement.classList.add('cselFit'); } catch (e) {}
 };
  const MP_CHAT_TOG = true;
  __SP.$40754dfe = () => { try { if (MP_CHAT_TOG) document.documentElement.classList.add('mpChatTog'); } catch (e) {}
@@ -47,7 +47,6 @@ const MP_KB_NATIVE = true;
 const MP_CODE_NOFOCUS = true; 
 const MP_CHAT_NOFOCUS = true; 
 const MP_KB_NATIVE_GAME = true; 
-const MP_KB_TOP = false; 
 const MP_KB_DOCK = true; 
 const MP_KB_INSLOT = true; 
 const MP_ME_BUB_WAIT = true; 
@@ -76,7 +75,6 @@ __SP.$c1e9fba6 = () => { try { const H = document.documentElement; if (WIND_IN_L
 
 const MP_BUBBLE_RECT = true;
 const MP_TURN_SLICE = true; 
-const MP_REPLAY_FAST = false;  
 const MP_FEEL = true; 
 
 const MP_EARLY_NEXT = true; 
@@ -138,8 +136,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
     AIM_MIN: 60, LIVE_SLEEP: 10000, RETRY_LIVE: [150, 1000, 2000, 4000, 8000], LIVE_QUIET: 4000, LIVE_DEAD: 3000, LIVE_OPEN: 8000, LIVE_RESEND: 10000, RES_MS: 2750, 
   };
   const URLQ = new URLSearchParams(location.search), WSURL = URLQ.get('mp') || (/^https?:$/.test(location.protocol) ? (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/mp' : null);
-  const KBT = MP_KB_TOP && !!window.matchMedia && (matchMedia('(pointer: coarse)').matches || URLQ.has('kbtop')); 
-  const KBD = MP_KB_DOCK && !MP_KB_NATIVE_GAME && !KBT && !!window.matchMedia && (matchMedia('(pointer: coarse)').matches || URLQ.has('kbdock')); 
+  const KBD = MP_KB_DOCK && !MP_KB_NATIVE_GAME && !!window.matchMedia && (matchMedia('(pointer: coarse)').matches || URLQ.has('kbdock')); 
   const SERVED = !!document.querySelector('link[rel="manifest"][href="/manifest.webmanifest"]') || URLQ.has('mp'); 
   const CAN = !!WSURL && (!MP_CONNECT_FIRST || SERVED), MSG_OFF = 'Multiplayer works at teeparty.fun', MSG_DOWN = ["Can't reach the game server", 'Try again in a moment.'];
   const S = { ws: null, code: '', you: null, sid: null, room: null, T: null, want: false, tries: 0, inRound: false, loaded: false, hole: 0, turnN: -1, turn: null, mine: false, shootAs: null, pend: null,
@@ -204,9 +201,9 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
       case 'flyff': if (MP_FLY_FF_ALL && S.room && m.hole === S.room.hole) { S.flyFF = S.flyFF && S.flyFF.hole === m.hole ? S.flyFF : { hole: m.hole, by: {} }; S.flyFF.by[m.from] = !!m.on; } break; 
       case 'flyskip': if (MP_FLY_SKIP_ALL && S.room && m.hole === S.room.hole) S.flySkip = m.hole; break; 
       case 'go': if (MP_EARLY_NEXT) { S.goSeen = m.n; if (S.resN === m.n && !$('#result').hidden) S.resHold = Math.min(S.resHold || 0, S.resAt + K.CARD_HOLD); } break; 
-      case 'chat': if (!CHAT.echo('m', m.from, m.text)) { CHAT.msg(m.from, m.text); CHAT.log(m.from, m.text); } break; 
+      case 'chat': if (!CHAT.echo('m', m.from, m.text)) { CHAT.msg(m.from, m.text); } break; 
       case 'typing': CHAT.typing(m.from, m.on); break;
-      case 'camff': if (MP_TAP_FF && G.view === 'swing' && G.aimGoal === 0) camFF(); break; 
+      case 'camff': break;
         case 'ff': if (MP_FF_SHARE) S.ffR = { n: m.n, from: m.from, on: !!m.on }; break; 
       case 'react': if (MP_REACT_BATCH) { if (m.from !== S.you) { const k = m.from + m.e, t = performance.now(), B = S.rin || (S.rin = {}), o = B[k], n = m.n > 1 ? Math.min(m.n, 99) : 1, tot = o && t - o.at < K.REACT_WIN * 2.5 ? o.tot + n : n; B[k] = { tot, at: t }; CHAT.react(m.from, m.e, n, tot); } break; }  if (!CHAT.echo('r', m.from, m.e)) CHAT.react(m.from, m.e); break;
       case 'err': log('err', m.code, m.msg); if (MP_QUIET_REJOIN && S.rejoin && /^(taken|full|code|gone)$/.test(m.code)) { const q = S.rejoin, code = S.code; S.rejoin = null; if (m.code === 'gone' && q.you && !q.again) { joinDone(); S.want = false; const ws = S.ws; S.ws = null; S.welcomed = false; try { ws && ws.close(); } catch (e) {} S.code = ''; S.status = 'idle'; setTimeout(() => { if (!S.code && !S.room) { S.again = true; join(code, true); } }, 3000); break; } quietOut(); break; } 
@@ -344,15 +341,10 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
     if (MP_SHOT_CATCH) S.shotSeen = Math.max(S.shotSeen || 0, S.curN); S.strN = S.curN; 
     sendR({ t: 'shot', as: as !== S.you ? as : undefined, auto: !!S.autoNow, d, ...(MP_GONE_NEXT ? { dur: flightMs(R) } : {}), res: { u: R.end.u, v: R.end.v, lie: R.endLie, holed: !!R.holed, water, toPin: Math.hypot(PIN.u - R.end.u, PIN.v - R.end.v) } });
     S.ends.push({ n: S.curN, u: R.end.u, v: R.end.v, lie: R.endLie, holed: !!R.holed, by: 'me' }); if (S.ends.length > 200) S.ends.shift();
-    if (MP_AIM_TAG_LIVE) S.hitN = S.curN;  S.lastBy = S.you; 
+    if (MP_AIM_TAG_LIVE) S.hitN = S.curN;  S.lastBy = S.you;
     S.pend = { as, auto: !!S.autoNow, n: S.curN, sentNext: false }; S.autoNow = false; S.stats.shots++; S.launchAt = performance.now(); if (MP_FEEL) setTimeout(() => { BANNER.set(); STRIP.draw(); }, 0); else { BANNER.set(); STRIP.draw(); CHAT.flushHeld(); }  log('shot', S.curN, 'end', R.end.u.toFixed(3), R.end.v.toFixed(3), R.endLie);
   };
   function flightMs(R) { try { const gp = R.gnd && R.gnd.pts, T = gp && gp.length ? gp[gp.length - 1].t : 0; return Math.min(60000, Math.round(((R.dur || 0) + T / (R.putt ? 2.7 : 1.25)) * 1000)); } catch (e) { return 0; } } 
-  function tbHeld(tb) { 
-    const T = tableCache, m = T && T.mp, a = T && T.at; if (!T || !T.key || !T.tbl || !m || !a || !tb || !tb.dir) return false;
-    if (a[0] !== HOLE || a[1] !== G.ball.u || a[2] !== G.ball.v || a[3] !== G.lie || a[4] !== G.who || a[5] !== G.lefty) return false;
-    if (m.dir.u !== tb.dir.u || m.dir.v !== tb.dir.v || m.D !== tb.D || m.Feff !== tb.Feff || m.h !== tb.h) return false;
-    const h0 = G.height; G.height = tb.h; try { const tilt = totalCurve() * TILT_PER_CURVE; return T.key === [G.mode, G.club, G.lie, tb.h.toFixed(2), Math.round(tilt / 5), Math.round(G.ball.u / 15), Math.round(G.ball.v / 15)].join('|'); } finally { G.height = h0; } } 
   function replay(m) { 
     const d = m.d; if (!d) return; 
     if (MP_TURN_SLICE && CJ.g) caddieSync(); 
@@ -362,9 +354,9 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
     G.ball = { ...d.ball }; G.lie = d.lie; G.club = d.club; G.mode = d.mode; applyModeTempo(); G.Feff = d.Feff; G.puttMax = d.puttMax;
     G.dir = { ...d.dir }; G.D = d.D; G.curve = d.curve; G.spinX = d.spinX; G.height = d.height; G.wind = { ...d.wind }; G.stroke = d.stroke || G.stroke;
     placeBall(); G.lastSwing = { pts: unpackPts(d.lsw && d.lsw.pts), curveDeg: d.lsw ? d.lsw.curveDeg : d.sw.curveDeg, q: d.lsw ? d.lsw.q : 1, wob: d.lsw && d.lsw.wob || { rms: 0, word: 'smooth' } };
-    if (d.tb && d.mode !== 'putt' && !(MP_REPLAY_FAST && tbHeld(d.tb))) { const k = { dir: G.dir, D: G.D, Feff: G.Feff, h: G.height, c: G.curve, s: G.spinX }; G.dir = { ...d.tb.dir }; G.D = d.tb.D; G.Feff = d.tb.Feff; G.height = d.tb.h; if (d.tb.c != null) { G.curve = d.tb.c; G.spinX = d.tb.s; } planCache = { key: '' }; tableCache = { key: '' }; planShot(); G.dir = k.dir; G.D = k.D; G.Feff = k.Feff; G.height = k.h; G.curve = k.c; G.spinX = k.s; }  
+    if (d.tb && d.mode !== 'putt') { const k = { dir: G.dir, D: G.D, Feff: G.Feff, h: G.height, c: G.curve, s: G.spinX }; G.dir = { ...d.tb.dir }; G.D = d.tb.D; G.Feff = d.tb.Feff; G.height = d.tb.h; if (d.tb.c != null) { G.curve = d.tb.c; G.spinX = d.tb.s; } planCache = { key: '' }; tableCache = { key: '' }; planShot(); G.dir = k.dir; G.D = k.D; G.Feff = k.Feff; G.height = k.h; G.curve = k.c; G.spinX = k.s; } 
     planCache = { key: '' }; G.aimT = d.aimT || 0; G.aimGoal = 0; G.view = 'swing';
-    S.replaying = { n: m.n, auto: !!m.auto, from: m.from }; S.lastBy = m.by || m.from;  if (MP_AIM_TAG_LIVE) S.hitN = S.curN; 
+    S.replaying = { n: m.n, auto: !!m.auto, from: m.from }; S.lastBy = m.by || m.from; if (MP_AIM_TAG_LIVE) S.hitN = S.curN; 
     REPLAY_FL = d.fl && Number.isFinite(d.fl.sp) ? d.fl : null; try { seeded(d.seed, () => _launch(d.sw)); } finally { REPLAY_FL = null; }  S.stats.replays++; if (MP_AUTH && d.path && G.shot) { const R = G.shot, e = Math.hypot(R.end.u - d.path.e[0], R.end.v - d.path.e[1]), hm = !!R.holed !== !!d.path.h; if (e > 1e-6 || hm) { S.stats.simOff = (S.stats.simOff || 0) + 1; if (hm) S.stats.simHoled = (S.stats.simHoled || 0) + 1; log('replay sim off', e.toFixed(4), hm ? 'holed ' + !!R.holed + ' vs ' + !!d.path.h : ''); } try { seeded((d.seed + 1) >>> 0, () => pathUse(R, d.path)); } catch (er) { console.error(er); } } 
     const R = G.shot, c = d.chk; if (R) { S.ends.push({ n: m.n, u: R.end.u, v: R.end.v, lie: R.endLie, holed: !!R.holed, by: 'replay' }); if (S.ends.length > 200) S.ends.shift(); }
     if (R && c) { const e = Math.hypot(R.end.u - c.u, R.end.v - c.v); S.lastMiss = e; if (e > 1e-6) { S.stats.mismatch++; log('replay mismatch', e); } else log('replay ok', m.n, R.end.u.toFixed(3), R.end.v.toFixed(3)); }
@@ -483,10 +475,9 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
       RC.A = app.getBoundingClientRect(); for (const pid of P) { const a = anchor(pid); if (a) RC.m.set(a, a.getBoundingClientRect()); } RC.live = true; queueMicrotask(() => { RC.live = false; }); } 
     const stale = () => { RC.live = false; };
     function place(b, a, kind) { const A = rect(app), r = rect(a); if (!r.width) { b.hidden = true; return; } if (CHAT_OVER && a.id === 'player') try { AV.hush(); } catch (e) {} 
-      const big = a.id === 'player', side = a.closest('#mpSide'), x = r.left - A.left, y = r.top - A.top, lt = !!side && MP_SIDE_UP && !MP_SIDE_LEFT, top = !big && !side && KBT && app.classList.contains('mpTyping') && a.closest('#mpPanel'); 
-      b.classList.toggle('up', !big && !side && !top); b.classList.toggle('rt', !!side && !lt); b.classList.toggle('lt', lt); b.classList.toggle('dn', big || !!top); b.style.right = ''; b.classList.remove('upl');
-      if (top) { const P = el('mpPanel').getBoundingClientRect(); b.style.left = Math.max(8, x + r.width / 2 - 26) + 'px'; b.style.top = (P.bottom - A.top + 14) + 'px'; b.style.bottom = ''; }
-      else if (lt) { b.style.left = ''; b.style.right = (A.width - x + 10) + 'px'; b.style.top = (y + r.height / 2) + 'px'; b.style.bottom = ''; }
+      const big = a.id === 'player', side = a.closest('#mpSide'), x = r.left - A.left, y = r.top - A.top, lt = !!side && MP_SIDE_UP && !MP_SIDE_LEFT; 
+      b.classList.toggle('up', !big && !side); b.classList.toggle('rt', !!side && !lt); b.classList.toggle('lt', lt); b.classList.toggle('dn', big); b.style.right = ''; b.classList.remove('upl');
+      if (lt) { b.style.left = ''; b.style.right = (A.width - x + 10) + 'px'; b.style.top = (y + r.height / 2) + 'px'; b.style.bottom = ''; }
       else if (big) { b.style.left = (x + 4) + 'px'; b.style.top = (y + r.height + 14) + 'px'; b.style.bottom = ''; }
       else if (MP_BUB_ALIGN && !side && a.closest('#mpPanel')) { const L = panelLine(), mine = a.closest('#mpMe'); 
         b.classList.toggle('up', !mine); b.classList.toggle('upl', !!mine); b.style.top = ''; b.style.bottom = (MP_ME_BUB && mine ? A.height - y + 8 : A.height - L + 10) + 'px'; b.classList.toggle('me', !!(MP_ME_BUB && mine)); 
@@ -496,7 +487,6 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
       else { b.style.left = (x + r.width / 2) + 'px'; b.style.top = ''; b.style.bottom = (A.height - y + 8) + 'px'; } }
     const fx = () => el('mpFx');
     function panelLine() { const A = rect(app), p = el('mpPanel'), P = p.getBoundingClientRect(); let t = P.top; if (app.classList.contains('kbDock')) { const rw = p.querySelector('.mpRow'); if (rw) t = Math.min(t, rw.getBoundingClientRect().top); } return t - A.top; } 
-    const LOG = []; function logLine(pid, text) { if (!KBT) return; LOG.push({ pid, text }); if (LOG.length > 3) LOG.shift(); const L = el('mpLog'); if (L) L.innerHTML = LOG.map(x => `<p${x.pid === S.you ? ' class="me"' : ''}><b>${esc(x.pid === S.you ? 'You' : nm(pl(x.pid)))}</b><span>${esc(x.text)}</span></p>`).join(''); } 
     function midSwing() { return S.inRound && S.mine && (SW.phase === 'back' || SW.phase === 'down' || (MP_FEEL && performance.now() - S.launchAt < K.POP_AFTER)); } 
     function msg(pid, text) { if (MP_LOBBY_CHAT && !S.inRound && LOBBY.chat(pid, text)) return;  if (midSwing()) { held.push(['m', pid, text]); return; } if (S.mute && pid !== S.you) return; (bq[pid] || (bq[pid] = [])).push(text); typing(pid, false, true); next(pid); }
     let kbWait0 = 0; const kbOpen = () => { if (!KBD && !(MP_KB_NATIVE_GAME && window.matchMedia && matchMedia('(pointer: coarse)').matches)) return false; const vv = window.visualViewport; return app.classList.contains('kbDock') || document.activeElement === inp || !!(vv && (vv.offsetTop > 1 || vv.height < window.innerHeight - 60)); }; 
@@ -533,7 +523,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
     const OB = {}, okRate = (k, r, burst) => { const now = performance.now(), B = OB[k] || (OB[k] = { n: burst, t: now }); B.n = Math.min(burst, B.n + (now - B.t) / 1000 * r); B.t = now; const ok = B.n >= 1; B.n--; return ok; }; 
     const clean = s => s.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim(); 
     function opt(k, v) { const now = performance.now(); S.opt = (S.opt || []).filter(x => now - x.at < 15000);
-      if (k === 'm') { const r = okRate('m', 1.1, 2), s = clean(v); if (!r || !s || cps(s) > K.CHAT_MAX) return; S.opt.push({ k, v: s, at: now }); msg(S.you, s); logLine(S.you, s); }
+      if (k === 'm') { const r = okRate('m', 1.1, 2), s = clean(v); if (!r || !s || cps(s) > K.CHAT_MAX) return; S.opt.push({ k, v: s, at: now }); msg(S.you, s); }
       else { const r = okRate('r', 4.5, 6); if (!r || !K.EMO.includes(v)) return; S.opt.push({ k, v, at: now }); react(S.you, v); } }
     const RB = {}, RX = {}; function tap(e) { if (!K.EMO.includes(e)) return; react(S.you, e); const W = RB[e]; if (W) { W.k++; return; } if (send({ t: 'react', e, n: 1 })) RB[e] = { k: 0, t: setTimeout(() => rbFlush(e), K.REACT_WIN) }; } 
     function rbFlush(e) { const W = RB[e]; if (!W) return; if (W.k > 0 && send({ t: 'react', e, n: W.k })) { W.k = 0; W.t = setTimeout(() => rbFlush(e), K.REACT_WIN); } else delete RB[e]; } 
@@ -545,22 +535,16 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
     function yourTurn() { chatFloat(true); S.compOpen = true; app.classList.add('mpComp'); el('mpPanel').classList.add('sheet'); el('mpTurnTag').hidden = false; send({ t: 'act', hold: true }); } 
     function watchMode() { if (S.compOpen) { S.compOpen = false; app.classList.remove('mpComp'); el('mpPanel').classList.remove('sheet'); el('mpTurnTag').hidden = true; } counter(); }
     function mount() { if (inp) return; inp = el('mpIn'); cnt = el('mpCnt'); if (MP_BUB_FOLLOW && window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (!S.inRound) return; follow(); setTimeout(follow, 350); }); 
-      if (KBT && !el('mpLog')) { const L = document.createElement('div'); L.id = 'mpLog'; L.setAttribute('aria-live', 'polite'); el('mpComp').insertBefore(L, el('mpComp').firstChild); }
       if (MP_NO_TOP) { const c = el('mpConn'), p = el('mpPanel'); if (c && p && c.parentNode !== p) p.appendChild(c); if (S.mute) { S.mute = false; store.set('mpMute', false); } }  el('mpMe').innerHTML = face(S.myWho, '', true); el('mpReacts').innerHTML = K.EMO.map(e => `<button type="button" data-e="${e}" aria-label="React ${e}">${e}</button>`).join('');
       inp.addEventListener('input', () => { let v = inp.value; if (cps(v) > K.CHAT_MAX) { v = [...v].slice(0, K.CHAT_MAX).join(''); inp.value = v; } counter(); const now = performance.now(); S.typeT = now; if (v.trim()) typeOut(true); else typeOut(false); });
       inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); sendNow(); } else if (e.key === 'Escape') close(); });
       inp.addEventListener('blur', () => { if (!inp.value.trim()) typeOut(false); });
       if (MP_KB_NATIVE_GAME) inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); }, 350)); 
-      else if (MP_KB_LIFT && !KBT && !KBD && window.visualViewport) { const vv = window.visualViewport; 
+      else if (MP_KB_LIFT && !KBD && window.visualViewport) { const vv = window.visualViewport; 
         const lift = () => { const p = el('mpPanel'); if (!p) return; if (document.activeElement === inp && window.scrollY) window.scrollTo(0, 0); const kb = document.activeElement === inp ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0; p.style.translate = kb > 40 ? `0 ${-kb}px` : ''; };
         vv.addEventListener('resize', lift); vv.addEventListener('scroll', lift); inp.addEventListener('focus', lift); inp.addEventListener('blur', lift); } 
       if (MP_BLUR_FIX) { inp.addEventListener('pointerdown', () => { S.inpTouchAt = performance.now(); }); inp.addEventListener('touchstart', () => { S.inpTouchAt = performance.now(); }, { passive: true });
         inp.addEventListener('focus', e => { const now = performance.now(); if (S.blurAt && now - S.blurAt < 800 && !((S.inpTouchAt || 0) > S.blurAt)) { e.stopImmediatePropagation(); inp.blur(); } }); } 
-      if (KBT) { const vv = window.visualViewport, app0 = app; 
-        const place = () => { if (!app0.classList.contains('mpTyping')) return; const r = app0.getBoundingClientRect(), t = Math.max(0, Math.round((vv ? vv.offsetTop : 0) - r.top)); app0.style.setProperty('--kbTop', t + 'px'); };
-        inp.addEventListener('focus', () => { app0.classList.add('mpTyping'); place(); stale(); });
-        inp.addEventListener('blur', () => { app0.classList.remove('mpTyping'); stale(); if (S.mpPTf) S.mpPTf(); setTimeout(() => { if (document.activeElement !== inp && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); }, 350); }); 
-        if (vv) { vv.addEventListener('resize', place); vv.addEventListener('scroll', place); } window.addEventListener('scroll', place); }
       if (KBD && MP_KB_INSLOT) { const vv = window.visualViewport, row = inp.closest('.mpRow'), gap = document.createElement('div'), app0 = app; gap.className = 'mpRowGap'; row.parentNode.insertBefore(gap, row); 
         let docked = false, fixedOn = false, undockT = 0;
         const vy = () => vv ? vv.offsetTop : 0, keysTop = () => Math.round(vy() + (vv ? vv.height : window.innerHeight) - row.offsetHeight - 8), slotTop = () => Math.round((fixedOn ? gap : row).getBoundingClientRect().top + vy()); 
@@ -594,7 +578,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
       el('mpMute').classList.toggle('on', S.mute); el('mpLeave').addEventListener('click', e => { e.stopPropagation(); QUIT.ask(); });
       counter(); }
     function unmount() { const f = fx(); if (f) f.querySelectorAll('.mpBub,.mpEmo').forEach(x => x.remove()); for (const k in bq) delete bq[k]; for (const k in showing) delete showing[k]; for (const k in dots) delete dots[k]; if (inp) { close(true); } }
-    return { log: logLine, pre, stale, follow, onPlayer, msg, react, typing, tick, mount, echo, unmount, open, close, yourTurn, watchMode, flushHeld, focused: () => !!inp && document.activeElement === inp, get input() { return inp; } };
+    return { pre, stale, follow, onPlayer, msg, react, typing, tick, mount, echo, unmount, open, close, yourTurn, watchMode, flushHeld, focused: () => !!inp && document.activeElement === inp, get input() { return inp; } };
   })();
   if (CHAT_OVER) CHAT_BUSY = () => CHAT.onPlayer(); 
 
@@ -603,10 +587,10 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
   function gate(e) {
     if (!S.inRound) return; const t = e.target, inMP = t.closest && t.closest(OK_ALWAYS);
     if (S.mine && S.compOpen && !inMP) { if (e.type === 'pointerdown') CHAT.close(); e.stopPropagation(); e.preventDefault(); return; } 
-    if (!S.mine && !inMP) { if (MP_TAP_FF && e.type === 'pointerdown' && S.lastBy === S.you && G.view === 'swing' && G.aimGoal === 0 && camFF()) send({ t: 'camff' });  if (MP_FLY_FF_ALL && FLY_FF && FLY.on && e.type === 'pointerdown') G.ff = true;  e.stopPropagation(); if (e.type !== 'pointerdown') e.preventDefault(); return; }
+    if (!S.mine && !inMP) { if (MP_FLY_FF_ALL && FLY_FF && FLY.on && e.type === 'pointerdown') G.ff = true;  e.stopPropagation(); if (e.type !== 'pointerdown') e.preventDefault(); return; }
     if (S.mine && e.type === 'pointerdown' && !inMP) { const now = performance.now(); if (now - S.actT > K.ACT_MS) { S.actT = now; if (MP_FEEL) setTimeout(() => send({ t: 'act' }), 0); else send({ t: 'act' }); } } } 
   for (const ty of ['pointerdown', 'click', 'wheel']) window.addEventListener(ty, gate, { capture: true, passive: false });
-  if (MP_TAP_FF) window.__mpCamFF = () => { if (S.inRound && S.lastBy === S.you) send({ t: 'camff' }); }; 
+  
   for (const id of ['mpPanel', 'mpChatBtn']) { const x = el(id); if (x) x.addEventListener('pointerdown', e => e.stopPropagation()); } 
   if (MP_EARLY_NEXT) $('#resBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.a !== 'next' || S.goN == null) return; const n = S.goN; S.goN = null; if (performance.now() - S.resAt < K.RES_MS - 150) { if (MP_SEND_NOW) send({ t: 'go', n }); else setTimeout(() => send({ t: 'go', n }), 0); } }, MP_SEND_NOW);  
   if (MP_FLY_SKIP_ALL) { const b = $('#flyUI .fskip'); if (b) b.addEventListener('click', () => { if (S.inRound && S.loaded && S.room && S.hole === S.room.hole && FLY.on) { const h = S.hole; S.flySkip = h; if (MP_SEND_NOW) send({ t: 'flyskip', hole: h }); else setTimeout(() => send({ t: 'flyskip', hole: h }), 0); } }, MP_SEND_NOW); }  

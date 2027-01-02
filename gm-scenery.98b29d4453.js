@@ -549,7 +549,7 @@ function treesSetup() {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), col = new THREE.Color();
   const greens = ['#5a9a35', '#6aa83c', '#4c8a30', '#7cb446', '#55923a'];
   if (LAB_PV_TONE && AUGD && AUGD.LAB && AUGD.LAB.treeTone && AUGD.LAB.treeTone.broad) greens.splice(0, greens.length, ...AUGD.LAB.treeTone.broad); 
-  const TSH = {}, tsh = (c, col) => { if (!TOON_SHARE) return toon(c); const k = c + (col ? 'c' : ''); return TSH[k] || (TSH[k] = toon(c)); }; 
+  const tsh = c => toon(c);
   function* instG(geo, mat, list, scaleFn, colorFn, off, lod, farCut) { if (!list.length) return; const L2 = []; for (let i = 0; i < list.length; i++) { const o = list[i]; scaleFn(o, sc); L2.push({ p: o.p, m: new THREE.Matrix4().compose(o.p, o.q || q, sc), c: colorFn ? new THREE.Color(colorFn(o, i)) : null, r: Math.max(sc.x, sc.y, sc.z) * 1.25 + .5, tid: o.tid }); if ((i & 127) === 127 && bsDue()) yield; } return yield* cullInstG(geo, mat, L2, farCut ? { off, lod, farCut } : { off, lod }); } 
   const IG = sl && BUILD_TSLICE ? instG : function* (...A) { inst.apply(null, A); }; 
   function inst(geo, mat, list, scaleFn, colorFn, off, lod, farCut) { if (!list.length) return; return cullInst(geo, mat, list.map((o, i) => { scaleFn(o, sc); return { p: o.p, m: new THREE.Matrix4().compose(o.p, o.q || q, sc), c: colorFn ? new THREE.Color(colorFn(o, i)) : null, r: Math.max(sc.x, sc.y, sc.z) * 1.25 + .5, tid: o.tid }; }), farCut ? { off, lod, farCut } : { off, lod }); } 
@@ -1364,7 +1364,7 @@ function coastLip(n, j) {
   return { lip, tw: K2.map(k => (K.C.lip[k] - K.C.toe[k]) / .9144), sw: K2.map(k => (K.C.lip[k] - K.C.shore[k]) / .9144), lakeY: K.lake + .25, sgn: tv * N[0] - tu * N[1] > 0 ? -1 : 1 }; }
 function coastRingH(K, pu, pv, d, hl) { 
   const p = K.past(pu, pv); if (p.end) return null; if (p.d > 8) return K.lake - 2.2; 
-  if (!HUNT_COAST_LAND) return null; const g = K.land(pu, pv); return g == null ? null : lerp(AUGD.hAt(pu, pv), g, smooth(0, 45, d)); }
+  return null; }
 function buildCoast() { const it = buildCoastG(); while (!it.next().done); } 
 function* buildCoastG() { 
   const K = coastFor(HOLE.n); if (!K || !AUGD) return; const M = MAP, C = K.C, ns = K.ns, inMap = (u, v) => u > M.U0 + 1 && u < M.U1 - 1 && v > M.V0 + 1 && v < M.V1 - 1, dM = (u, v) => Math.hypot(Math.max(M.U0 - u, 0, u - M.U1), Math.max(M.V0 - v, 0, v - M.V1)); 
@@ -1399,18 +1399,6 @@ function* buildCoastG() {
     if (L.length) { cullInst(geo, toon(0xffffff), L, { ud: { coast: 'groyne' } }); cullInst(geo, inkMat, I, { ud: { coast: 'groyne' } }); } } }
 function coastFace(n, d) { 
   const K = coastFor(n); if (!K) return; const keep = [], face = []; for (const t of d.TREE) (K.past(t[0], t[1]).d > 4 ? face : keep).push(t); if (face.length) { d.TREE = keep; d.FACE = face.map(t => [t[0], t[1], t[2], t[3]]); } }
-function buildHuntSkyline() { 
-  const S = HUNT_SKYLINE, CW = 1024, CH = 256, GL = 238, c = document.createElement('canvas'); c.width = CW; c.height = CH; const x = c.getContext('2d'); let sd = 29; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, bell = (p, m, w) => Math.exp(-Math.pow((p - m) / w, 2)); x.lineJoin = 'round';
-  for (let bx = 170; bx < 860;) { const bw = 12 + R() * 22, bh = 18 + R() * 26 + 64 * bell(bx, 540, 150); x.fillStyle = '#d5dde5'; x.fillRect(bx, GL - bh, bw, bh); bx += bw * (.55 + R() * .45); } 
-  for (let bx = 300; bx < 760;) { const bw = 13 + R() * 20, bh = 14 + R() * 22 + 78 * bell(bx, 520, 95); x.beginPath(); x.rect(bx, GL - bh, bw, bh); x.fillStyle = '#c3cdd8'; x.fill(); x.lineWidth = 1.6; x.strokeStyle = 'rgba(96,110,132,.6)'; x.stroke(); bx += bw * (.7 + R() * .5); } 
-  { const tx = 612, ink = 'rgba(70,82,104,.75)', sk = '#cfd6de'; x.lineWidth = 2.2; x.strokeStyle = ink; x.fillStyle = sk; 
-    x.beginPath(); x.moveTo(tx - 9, GL); x.lineTo(tx - 3.2, 92); x.lineTo(tx + 3.2, 92); x.lineTo(tx + 9, GL); x.closePath(); x.fill(); x.stroke();
-    x.beginPath(); x.ellipse(tx, 96, 12, 5, 0, 0, 7); x.fill(); x.stroke(); x.beginPath(); x.rect(tx - 10, 84, 20, 9); x.fill(); x.stroke(); x.beginPath(); x.ellipse(tx, 66, 4.5, 2.4, 0, 0, 7); x.fill(); x.stroke();
-    x.beginPath(); x.moveTo(tx - 1.6, 84); x.lineTo(tx - .8, 14); x.lineTo(tx + .8, 14); x.lineTo(tx + 1.6, 84); x.closePath(); x.fill(); x.stroke(); }
-  const hz = x.createLinearGradient(0, GL - 60, 0, CH); hz.addColorStop(0, 'rgba(234,240,241,0)'); hz.addColorStop(.75, 'rgba(234,240,241,.85)'); hz.addColorStop(1, 'rgba(234,240,241,1)'); x.fillStyle = hz; x.fillRect(0, GL - 60, CW, CH - GL + 60); 
-  const ed = x.createLinearGradient(0, 0, CW, 0); ed.addColorStop(0, 'rgba(0,0,0,1)'); ed.addColorStop(.12, 'rgba(0,0,0,0)'); ed.addColorStop(.88, 'rgba(0,0,0,0)'); ed.addColorStop(1, 'rgba(0,0,0,1)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = ed; x.fillRect(0, 0, CW, CH); x.globalCompositeOperation = 'source-over'; 
-  const tex = new THREE.CanvasTexture(c), y0 = groundHeight(0, 0) + S.y, pl = new THREE.Mesh(new THREE.PlaneGeometry(S.w, S.h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: S.op, fog: false, depthWrite: false }));
-  pl.position.set(S.at[0], y0 + S.h / 2, -S.at[1]); pl.lookAt(0, y0 + S.h / 2, -200); pl.renderOrder = -.5; pl.userData.ink = false; HS.add(pl); }
 function buildH9Canopy() { 
   const K = H9_GREEN.canopy, G = TREES.geo && TREES.geo.blobFar, A = AUGD, at = A && A.rav; if (!G || !at || !at.ref || !A.haz) return; const Rh = rng(9191), L = [], I = [], cols = ['#2f5a26', '#36652b', '#2a5223', '#3a6b2e', '#44753a', '#335f29', '#4b7d36'];
   for (let v = 6; v < H9_BUSH.v1; v += K.step) for (let u = MAP.U0 + 2; u < MAP.U1 - 2; u += K.step) { const x = u + (Rh() - .5) * K.step * .8, y = v + (Rh() - .5) * K.step * .8, sc = K.s0 + Rh() * (K.s1 - K.s0), r0 = at.ref(y), rot = Rh() * 6.28, sy = .78 + Rh() * .15, c = cols[(Rh() * cols.length) | 0];
@@ -2249,8 +2237,6 @@ function ringOne(grp) {
   grp.add(one); return one; }
 __SP.$bf218375 = () => { if (RING_ONE) { ringOne(rings); ringOne(ghostRing); }
 };
-const MOCK_TOON_SHARE = false;
-  __SP.TOON_SHARE = () => (MOCK_TOON_SHARE); 
 const PARTS_ONE = true; 
 function partsOne(K) { return bsRun(partsOneG(K)); } 
 function* partsOneG(K) { 
@@ -2405,7 +2391,7 @@ function buildTube(pts, radiusFn, dashes) {
 const G_SHAPE = true; 
 const G_DBL = ['aimT', 'D', 'curve', 'spinX', 'height', 'dotX', 'dotY', 'Feff', 'moodT', 'shake', 'puttMax']; 
 function gShape(o) { if (!G_SHAPE) return o; 
-  const s = { mode: o.mode, puttMax: o.puttMax, view: o.view, aimT: o.aimT, aimGoal: o.aimGoal, ball: o.ball, dir: o.dir, D: o.D, club: o.club, curve: o.curve, spinX: o.spinX, height: o.height, dotX: o.dotX, dotY: o.dotY, who: o.who, lefty: o.lefty, wind: o.wind, stroke: o.stroke, lie: o.lie, Feff: o.Feff, prev: o.prev, shot: o.shot, knob: o.knob, aimUsed: o.aimUsed, mood: o.mood, moodT: o.moodT, camTween: o.camTween, shake: o.shake, firstSwing: o.firstSwing, aimed: o.aimed, coachAim: o.coachAim, _dotDrawn: undefined, pfT: undefined, cfTry: undefined, treeGrace: undefined, h2wB: undefined, teePlan: undefined, h2w: undefined, caddieShort: undefined, caddieLong: undefined, caddieTree: undefined, caddieFl: undefined, sgRob: undefined, fullRun: undefined, upReach: undefined, pfMiss: undefined, cfLoss: undefined, fitT: undefined, drun: undefined, modeManual: undefined, autoPunch: undefined, ofT: undefined, shortWarn: undefined, flopTry: undefined, ta: undefined, taOK: undefined, ttT: undefined, chT: undefined, _wa: undefined, _vigO: undefined, bowPerC: undefined, ffR: undefined, ffFlyR: undefined, _rdG: undefined, _ffShown: undefined, ff: undefined, lastSwing: undefined, lieRoll: undefined, ffTipTO: undefined, _rdF: undefined, gimmeAdd: undefined, log: undefined, parPend: undefined, resTO: undefined, preview: undefined, _pv: undefined, camEndT: undefined, cfUp: undefined, cfLong: undefined, upReachT: undefined, pHold: undefined, drop: undefined, camHold: undefined, wHold: undefined, fatS: undefined, layClr: undefined, skipT: undefined, tmT: undefined };
+  const s = { mode: o.mode, puttMax: o.puttMax, view: o.view, aimT: o.aimT, aimGoal: o.aimGoal, ball: o.ball, dir: o.dir, D: o.D, club: o.club, curve: o.curve, spinX: o.spinX, height: o.height, dotX: o.dotX, dotY: o.dotY, who: o.who, lefty: o.lefty, wind: o.wind, stroke: o.stroke, lie: o.lie, Feff: o.Feff, prev: o.prev, shot: o.shot, knob: o.knob, aimUsed: o.aimUsed, mood: o.mood, moodT: o.moodT, camTween: o.camTween, shake: o.shake, firstSwing: o.firstSwing, aimed: o.aimed, coachAim: o.coachAim, _dotDrawn: undefined, pfT: undefined, cfTry: undefined, treeGrace: undefined, h2wB: undefined, teePlan: undefined, h2w: undefined, caddieShort: undefined, caddieLong: undefined, caddieTree: undefined, caddieFl: undefined, sgRob: undefined, fullRun: undefined, upReach: undefined, pfMiss: undefined, cfLoss: undefined, fitT: undefined, drun: undefined, modeManual: undefined, autoPunch: undefined, ofT: undefined, shortWarn: undefined, flopTry: undefined, ta: undefined, taOK: undefined, ttT: undefined, chT: undefined, _wa: undefined, _vigO: undefined, bowPerC: undefined, ffR: undefined, ffFlyR: undefined, _rdG: undefined, _ffShown: undefined, ff: undefined, lastSwing: undefined, lieRoll: undefined, ffTipTO: undefined, _rdF: undefined, gimmeAdd: undefined, log: undefined, parPend: undefined, resTO: undefined, preview: undefined, _pv: undefined, camEndT: undefined, cfUp: undefined, cfLong: undefined, upReachT: undefined, drop: undefined, camHold: undefined, wHold: undefined, fatS: undefined, layClr: undefined, skipT: undefined };
   for (const k of G_DBL) { const v = s[k]; if (typeof v !== 'number') continue; s[k] = .5; s[k] = v; } 
   for (const k in o) if (!(k in s)) s[k] = o[k]; return s; } 
 __SP.G = () => gShape({ mode: 'full', puttMax: 10,
@@ -2900,23 +2886,13 @@ __SP.SND = () => ((() => {
   }
   function extra(c, o, t, s, force) { 
     const m = s.mode || 'full', full = m === 'full' || m === 'power', q = K(s.q ?? 1, 0, 1), a = .48 + .52 * Math.min(1, K(s.p ?? 1, 0, 1.15)), T = d => Math.max(t + d, c.currentTime + .004);
-    if ((SND_TEE || force === true || force === 'tee') && full && s.lie === 'tee' && (s.wood || (s.club ?? 6) <= 3)) { 
+    if ((force === true || force === 'tee') && full && s.lie === 'tee' && (s.wood || (s.club ?? 6) <= 3)) { 
       const x = vox(c, o, 2.5, 0, rr(-.2, .2)); nz(c, x, T(.008), 'bandpass', 2300, 0, 6, .3, .0004, .02); tone(c, x, T(.008), 1750, 1600, .035, .0005, .025);
       const tl = T(rr(.38, .55)); nz(c, x, tl, 'bandpass', 2900, 0, 4, .09, .0004, .012); nz(c, x, tl + rr(.09, .14), 'bandpass', 3200, 0, 4, .04, .0004, .01);
     }
     if ((SND_ZIP || force === true || force === 'zip') && full && q > .45 && s.lie !== 'sand') { 
       const x = vox(c, o, 1.4, 0, 0); nz(c, x, T(.012), 'bandpass', 4200, 1500, 2, .055 * a * q, .04, .7); nz(c, x, T(.012), 'bandpass', 950, 520, 1, .03 * a * q, .05, .45);
     }
-  }
-  function roll(c, o, t, S) { 
-    const P = S.gnd.pts, sp = S.putt ? 2.7 : 1.25; let te = P[P.length - 1].t; for (const e of S.gnd.events) if (e.type === 'holed' || e.type === 'water') { te = Math.min(te, e.t); break; }
-    const L = te / sp; if (L < .15 || P.length < 2) return; const n = Math.max(4, L * 40 | 0), g = new Float32Array(n), f = new Float32Array(n); let j = 1;
-    for (let i = 0; i < n; i++) { const u = i / (n - 1) * te; while (j < P.length - 1 && P[j].t < u) j++; const a = P[j - 1], b = P[j], v = Math.hypot(b.x - a.x, b.z - a.z) / Math.max(1e-4, b.t - a.t), k = K(v / 4, 0, 1); g[i] = Math.pow(k, .7) * Math.min(1, i / 3); f[i] = 260 + 700 * k; }
-    g[n - 1] = 0;
-    const x = vox(c, o, .042, 0, 0), src = loopNoise(c, t, t + L), b = c.createBiquadFilter(), A = c.createGain(); b.type = 'lowpass'; b.Q.value = 1.4; b.frequency.setValueCurveAtTime(f, t, L); A.gain.setValueCurveAtTime(g, t, L); src.connect(b); b.connect(A); A.connect(x);
-  }
-  function rollS(r) { 
-    const pts = [], T = r.v0 / r.dec; for (let u = 0; u <= T + 1e-9; u += 1 / 120) pts.push({ t: u, x: r.v0 * u - .5 * r.dec * u * u, y: 0, z: 0 }); return { putt: true, gnd: { pts, events: r.holed ? [{ t: T * .97, type: 'holed' }] : [] } };
   }
   function nature(c, o, t, kind, pan, p) { 
     if (kind === 'wind' && WIND_SOFT) return windSoft(c, o, t, pan, p); 
@@ -3149,7 +3125,7 @@ __SP.SND = () => ((() => {
     gust(dur, mph) { 
       if (!SND_NATURE || !SND_WIND || !ac || !on || document.hidden || !playing() || ac.state !== 'running' || (WIND_SOFT && G.view === 'flight') || R() > (WIND_SOFT ? K(.25 + (mph || 0) / 24, .3, .75) : .75)) return; gustT = performance.now(); N.gust++; ambGate(); const pan = rr(-.5, .5);  if (WIND_SOFT && WIND_SOFT.idle) { const f = () => { try { if (on && ac && ac.state === 'running' && !document.hidden && (!SND_SEA_QUIET || playing())) nature(ac, amb || bus, ac.currentTime + .05, 'wind', pan, { dur, mph }); } catch (e) {} }; if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 400 }); else setTimeout(f, 0); }  else nature(ac, amb || bus, ac.currentTime + .05, 'wind', pan, { dur, mph });
     },
-    strike(s) { if (!SND_STRIKE) return; quench(fireH, ac ? ac.currentTime : 0); go((c, o, t) => { N.strike++; strike(c, o, t, s); if (SND_TEE || SND_ZIP) setTimeout(() => { try { if (on && ac) extra(c, o, t, s, false); } catch (e) {} }, 0); 
+    strike(s) { if (!SND_STRIKE) return; quench(fireH, ac ? ac.currentTime : 0); go((c, o, t) => { N.strike++; strike(c, o, t, s); if (SND_ZIP) setTimeout(() => { try { if (on && ac) extra(c, o, t, s, false); } catch (e) {} }, 0); 
       if (SND_PERFECT && s.fire > 0) setTimeout(() => { try { if (!on || !ac) return; const t2 = Math.max(t, ac.currentTime + .004); ignite(c, o, t2); fireH = fire(c, o, t2, s.fire - (t2 - t)); N.fire++; } catch (e) {} }, 0); }); },  
     honk(pos, k) { 
       if (!SND_NATURE || !ac || !on || document.hidden || (SND_SEA_QUIET && !playing())) return; const w = where(pos); go((c, o, t) => { N.honk = (N.honk || 0) + 1; ambGate(); honkAt(c, amb || o, t, .3 * w.g * (k || 1), Math.min(w.lp || 4200, 4200), w.pan); }); }, 
@@ -3161,8 +3137,6 @@ __SP.SND = () => ((() => {
       const sp = pcP(S); go((c, o, t) => { N.land++; const x = vox(c, o, w.g, w.lp, w.pan); if (sp) { slowLand(c, x, t, L === 'trees' ? 'trees' : surf(L, S.land.u, S.land.v), s, sp); return; }  land(c, x, t, L === 'trees' ? 'trees' : surf(L, S.land.u, S.land.v), s);
         if (L === 'trees' && S.gnd && S.gnd.lie !== 'water') land(c, x, t + .56, surf(S.gnd.lie, S.end.u, S.end.v), .4); }); 
     },
-    roll(S) { if (!SND_ROLL || !SND_LAND || !ac || !on || !S || !S.gnd || !S.gnd.pts) return; setTimeout(() => go((c, o, t) => { try { roll(c, o, t, S); } catch (e) {} }), 0); }, 
-    tptv() { if (!SND_TPTV || !ac || !on || document.hidden) return; go((c, o, t) => { N.tptv = (N.tptv || 0) + 1; const x = vox(c, o, SND_TPTV.v || .5, 3200, 0); [[1318.5, 0, .4], [987.8, .12, .6]].forEach(([f, d0, len]) => { const a = t + d0; [[1, .14], [2, .042]].forEach(([m, pk]) => { const s = c.createOscillator(), g = c.createGain(); s.type = 'sine'; s.frequency.value = f * m; s.connect(g); g.connect(x); g.gain.setValueAtTime(1e-4, a); g.gain.exponentialRampToValueAtTime(pk, a + .006); g.gain.exponentialRampToValueAtTime(1e-4, a + len); s.start(a); s.stop(a + len + .05); }); }); }); }, 
     tick() { if (!SND_TICK || !ac || !on || !armed || document.hidden || ac.state !== 'running') return; const now = performance.now(); if (now - tkLast < SND_TICK.gap) return; tkLast = now; 
       try { const c = ac, t = c.currentTime + .004, j = 1 + (R() - .5) * .06, v = SND_TICK.v, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), g2 = c.createGain();
         s.buffer = noise(c); f.type = 'bandpass'; f.frequency.value = 3200 * j; f.Q.value = 2.5; s.connect(f); f.connect(g); g.connect(bus); g.gain.setValueAtTime(1e-4, t); g.gain.exponentialRampToValueAtTime(.35 * v, t + .0015); g.gain.exponentialRampToValueAtTime(1e-4, t + .0195); s.start(t, R() * 1.5); s.stop(t + .05);
@@ -3183,7 +3157,7 @@ __SP.SND = () => ((() => {
       const sr = 44100, dur = spec.dur || 1.6, c = new OfflineAudioContext(2, sr * dur | 0, sr), o = c.createGain(); o.gain.value = .9; o.connect(c.destination); const t = .03;
       if (spec.seed) sd = spec.seed >>> 0 || 1; const pk = PO.c; if (spec.pool && SND_POOL) { PO.c = null; pStock(c, 1e9); } 
       dvO = spec.dv || null; ivO = spec.iv || null; pvO = spec.pv || null; 
-      if (spec.k === 'strike') { strike(c, o, t, spec.s); if (spec.s.fire) { ignite(c, o, t); fire(c, o, t, spec.s.fire); } if (spec.extra) extra(c, o, t, spec.s, spec.extra); if (spec.roll) roll(c, o, t + .004, rollS(spec.roll)); }
+      if (spec.k === 'strike') { strike(c, o, t, spec.s); if (spec.s.fire) { ignite(c, o, t); fire(c, o, t, spec.s.fire); } if (spec.extra) extra(c, o, t, spec.s, spec.extra); }
       else if (spec.k === 'land') { const x = vox(c, o, spec.g ?? 1, spec.lp || 0, 0); (spec.seq || [[0, spec.L, spec.s ?? 1]]).forEach(([dt, L, s]) => land(c, x, t + dt, L, s)); }
       else if (spec.k === 'cup') cup(c, o, t, 1);
       else if (spec.k === 'pcland') { const pre = spec.pre ?? .5, x = vox(c, o, 1, 0, 0); if (PIN_CAM_SND && spec.p) { swell(c, x, t, pre); slowLand(c, x, t + pre, spec.L || 'green', spec.s ?? .8, spec.p); } else land(c, x, t + pre, spec.L || 'green', spec.s ?? .8); (spec.b || []).forEach(([dt, s2, p2]) => { if (p2 && p2 < 1) slowed(p2, () => land(c, x, t + pre + dt, spec.L || 'green', s2)); else land(c, x, t + pre + dt, spec.L || 'green', s2); }); } 
@@ -3205,14 +3179,10 @@ __SP.SND = () => ((() => {
 const LIE_PAINT = true;
  __SP.$5abb289b = () => { try { if (LIE_PAINT) document.documentElement.classList.add('liePaint'); } catch (e) {}
 };
-const LIE_CLIP = false;
-  __SP.$e84fba8f = () => { try { if (LIE_CLIP) document.documentElement.classList.add('lieClip'); } catch (e) {}
-};
 const TAG_BOLD = true;
  __SP.$bfb84dcb = () => { try { if (TAG_BOLD) document.documentElement.classList.add('tagBold'); } catch (e) {}
 };
 const SG_TEMPO = { carry: .5, side: .65 };  
-const QUIT_SND = false; 
 __SP.$ee2762a2 = () => { if (SOUND && SND_TOGGLE) (() => {
   const ICON = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.3h3.6L11.6 5.4v13.2l-4.5-3.9H3.5z" fill="#fff" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>${on ? '<path d="M15 9.2a4 4 0 010 5.6M17.9 6.5a7.8 7.8 0 010 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>' : '<path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'}</svg>`;
   const btns = []; const sync = () => btns.forEach(b => { b.innerHTML = ICON(SND.on); b.setAttribute('aria-label', SND.on ? 'Sound on (tap to mute)' : 'Sound off (tap to turn on)'); b.setAttribute('aria-pressed', String(SND.on)); b.classList.toggle('off', !SND.on); });
@@ -3220,29 +3190,11 @@ __SP.$ee2762a2 = () => { if (SOUND && SND_TOGGLE) (() => {
   const fs = document.getElementById('fsBtn');
   if (fs) { const b = document.createElement('button'); b.type = 'button'; b.className = 'appBtn ic'; b.id = 'sndBtn'; fs.parentNode.insertBefore(b, fs); btns.push(b); b.addEventListener('click', e => { e.stopPropagation(); flip(); }); }
   const qc = document.querySelector('#quitUI .qcard');
-  if (qc && QUIT_SND) { const b = document.createElement('button'); b.type = 'button'; b.className = 'qsnd'; qc.appendChild(b); btns.push(b); let pu = 0;
-    b.addEventListener('pointerup', e => { e.stopPropagation(); pu = performance.now(); flip(); }); 
-    b.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); if (performance.now() - pu > 600) flip(); }); } 
+  
   sync();
 })();
 };
-let AC = null, NB = null;
-const SFX_OLD = false; 
-function audioInit() { if (SOUND) SND.unlock(); if (AC || !SFX_OLD) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (e) { AC = null; } }
-function sfx(type) {
-  if (!AC) return; try {
-    const t = AC.currentTime, out = AC.destination;
-    const env = (g, a, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(a, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + d); };
-    const osc = (type, f0, f1, a, d) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); env(g, a, d); o.connect(g).connect(out); o.start(t); o.stop(t + d + .02); };
-    const noise = (ft, f0, f1, q, a, d) => { const s = AC.createBufferSource(); s.buffer = NB; const f = AC.createBiquadFilter(); f.type = ft; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); f.Q.value = q; const g = AC.createGain(); env(g, a, d); s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + d + .02); };
-    if (type === 'tick') osc('square', 1400, 1100, .05, .04);
-    if (type === 'pop') osc('sine', 520, 880, .08, .09);
-    if (type === 'whoosh') noise('bandpass', 350, 2600, 1.2, .12, .28);
-    if (type === 'thwack') { noise('bandpass', 2400, 900, 1.5, .55, .12); osc('sine', 190, 70, .45, .16); }
-    if (type === 'plop') osc('sine', 320, 110, .2, .14);
-    if (type === 'splash') noise('lowpass', 1600, 300, .7, .45, .7);
-  } catch (e) {}
-}
+function audioInit() { if (SOUND) SND.unlock(); }
 const NEIL_VISOR = true; 
 const NEIL_VISOR_SVG = '<defs><linearGradient id="avVb" x1="28" x2="72" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c9ced8"/><stop offset=".14" stop-color="#e9ebef"/><stop offset=".38" stop-color="#ffffff"/><stop offset=".64" stop-color="#f6f5f1"/><stop offset=".88" stop-color="#dfe2e7"/><stop offset="1" stop-color="#c3c9d3"/></linearGradient><linearGradient id="avVr" x1="23" x2="77" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#cdd2db"/><stop offset=".13" stop-color="#eef0f2"/><stop offset=".4" stop-color="#ffffff"/><stop offset=".7" stop-color="#f6f5f1"/><stop offset=".9" stop-color="#e2e5ea"/><stop offset="1" stop-color="#c6ccd6"/></linearGradient><linearGradient id="avVs" x1="0" y1="38" x2="0" y2="46.6" gradientUnits="userSpaceOnUse"><stop offset=".25" stop-color="#5a2a22" stop-opacity=".38"/><stop offset="1" stop-color="#5a2a22" stop-opacity="0"/></linearGradient></defs><path d="M32.6 24.0 C29.6 24.2 26.4 26.4 26.2 30.6 C27.0 30.2 27.8 30.4 28.4 31.0 L30.0 30.0Z M67.4 24.0 C70.4 24.2 73.6 26.4 73.8 30.6 C73.0 30.2 72.2 30.4 71.6 31.0 L70.0 30.0Z M28.8 40.4 C27.0 41.4 25.8 43.2 25.4 45.8 C26.4 45.0 27.6 44.8 28.8 45.2 C28.4 46.0 28.4 47.0 28.8 47.8 C29.6 46.4 30.6 45.4 31.6 45.0 L31.4 40.6Z M71.2 40.4 C73.0 41.4 74.2 43.2 74.6 45.8 C73.6 45.0 72.4 44.8 71.2 45.2 C71.6 46.0 71.6 47.0 71.2 47.8 C70.4 46.4 69.4 45.4 68.4 45.0 L68.6 40.6Z" fill="#86684b"/><path d="M30.4 27.2 Q29.0 28.2 28.6 29.6 M69.6 27.2 Q71.0 28.2 71.4 29.6 M36.0 25.8 Q34.4 26.4 33.6 27.6 M44.2 23.6 Q42.6 24.0 41.6 25.0 M56.6 23.4 Q55.0 23.8 54.0 24.8 M64.6 25.4 Q63.0 25.8 62.2 26.8" fill="none" stroke="#4e3a29" stroke-width=".8" stroke-linecap="round" opacity=".75"/><path d="M32.2 24.0 C29.6 24.2 26.4 26.4 26.2 30.6 C27.0 30.2 27.8 30.4 28.4 31.0 M67.8 24.0 C70.4 24.2 73.6 26.4 73.8 30.6 C73.0 30.2 72.2 30.4 71.6 31.0" fill="none" stroke="#1d2a1a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M28.4 42.0 Q27.2 43.2 26.8 44.4 M71.6 42.0 Q72.8 43.2 73.2 44.4" fill="none" stroke="#4e3a29" stroke-width=".7" stroke-linecap="round" opacity=".7"/><path d="M28.8 40.4 C27.0 41.4 25.8 43.2 25.4 45.8 C26.4 45.0 27.6 44.8 28.8 45.2 C28.4 46.0 28.4 47.0 28.8 47.8 M71.2 40.4 C73.0 41.4 74.2 43.2 74.6 45.8 C73.6 45.0 72.4 44.8 71.2 45.2 C71.6 46.0 71.6 47.0 71.2 47.8" fill="none" stroke="#1d2a1a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M28.6 42.4 Q50 36.6 71.4 42.4 L70.8 46.6 Q50 42.6 29.2 46.6Z" fill="url(#avVs)"/><path d="M29.0 29.6 Q50 21.4 71.0 29.6 C72.0 31.6 72.4 34.8 72.2 39.6 Q50 34.6 27.8 39.6 C27.6 34.8 28.0 31.6 29.0 29.6Z" fill="url(#avVb)"/><path d="M30.2 31.4 Q50 24.0 69.8 31.4" fill="none" stroke="#b9c0cc" stroke-width="1.6" stroke-linecap="round" opacity=".5"/><path d="M23.0 42.8 C24.4 40.4 27.0 39.2 30.4 38.6 Q50 34.0 69.6 38.6 C73.0 39.2 75.6 40.4 77.0 42.8 Q76.8 44.2 74.8 44.0 Q50 37.0 25.2 44.0 Q23.2 44.2 23.0 42.8Z" fill="url(#avVr)"/><path d="M23.2 41.8 Q50 37.0 76.8 41.8 L77.0 42.8 Q76.8 44.2 74.8 44.0 Q50 37.0 25.2 44.0 Q23.2 44.2 23.0 42.8Z" fill="#b4bbc7"/><path d="M24.4 42.6 Q50 38.6 75.6 42.6" fill="none" stroke="#9aa2b0" stroke-width=".9" stroke-linecap="round" opacity=".55"/><path d="M31.4 39.6 Q50 35.4 68.6 39.6" fill="none" stroke="#d3d8e0" stroke-width="1.2" stroke-linecap="round"/><path d="M25.6 40.4 Q50 35.2 74.4 40.4" fill="none" stroke="#c4c9d2" stroke-width=".45" stroke-dasharray="1.1 .8" stroke-linecap="round"/><path d="M23.2 41.8 Q50 37.0 76.8 41.8" fill="none" stroke="#7f8696" stroke-width=".9" stroke-linecap="round" opacity=".7"/><path d="M24.2 41.1 Q50 36.3 75.8 41.1" fill="none" stroke="#ffffff" stroke-width=".7" stroke-linecap="round" opacity=".9"/><path d="M30.4 38.6 Q50 34.0 69.6 38.6" fill="none" stroke="#1d2a1a" stroke-width="1.3" stroke-linecap="round" opacity=".85"/><path d="M27.8 39.6 C27.6 34.8 28.0 31.6 29.0 29.6 Q50 19.0 71.0 29.6 C72.0 31.6 72.4 34.8 72.2 39.6 M30.4 38.6 C27.0 39.2 24.4 40.4 23.0 42.8 Q23.2 44.2 25.2 44.0 Q50 37.0 74.8 44.0 Q76.8 44.2 77.0 42.8 C75.6 40.4 73.0 39.2 69.6 38.6" fill="none" stroke="#1d2a1a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'; 
 const NEIL_VISOR_LOGO = true; 

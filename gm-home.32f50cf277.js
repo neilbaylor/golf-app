@@ -19,7 +19,7 @@
     } else
     ci.innerHTML = `<div class="tx"><b><span class="nm">${CSEL_NAME[c.id] || c.name}</span></b><small>${has ? NINE.sub(id, v) : c.sub}</small></div>` + (has ? `<span class="chips${pick ? '' : ' off'}">${[['f9', 'F9', 'Front nine'], ['b9', 'B9', 'Back nine'], ['18', '18', 'All 18']].map(([k, t, l]) => `<i role="button" tabindex="0" data-k="${k}" class="${k === v ? 'on' : ''}" aria-pressed="${k === v}" aria-label="${l}">${t}</i>`).join('')}</span>` : '');
     if (!ci._w) { ci._w = true; const tap = e => { const k = e.target.closest('[data-k]'); if (!k) return; e.stopPropagation(); e.preventDefault(); const p = ci._pick, b2 = box.querySelector('.course.sel'); if (p && b2 && k.dataset.k !== NINE.get(b2.dataset.id)) p(b2.dataset.id, k.dataset.k); }; ci.addEventListener('click', tap); ci.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') tap(e); }); }
-    for (const n of ci.querySelectorAll('.nm')) { const b = n.parentNode, k = innerWidth + '|' + b.clientWidth + '|' + (document.fonts ? document.fonts.status : ''); const over = () => n.getBoundingClientRect().width > b.getBoundingClientRect().width - .5;  if (n._k === k && !over()) continue;  n._k = k; n.style.fontSize = ''; let f = 1; while (over() && f > .6) { f -= .02; n.style.fontSize = f.toFixed(2) + 'em'; } } 
+    for (const n of ci.querySelectorAll('.nm')) { const b = n.parentNode, k = innerWidth + '|' + b.clientWidth + '|' + (document.fonts ? document.fonts.status : ''); const over = () => n.getBoundingClientRect().width > b.getBoundingClientRect().width - .5; if (n._k === k && !over()) continue; n._k = k; n.style.fontSize = ''; let f = 1; while (over() && f > .6) { f -= .02; n.style.fontSize = f.toFixed(2) + 'em'; } } 
     ci._pick = pick; if (REC_ON && box.id === 'courses') { let rd = false; try { REC.home(ci, id); rd = true; } catch (e) {} if (!rd && REC_SLOT) recSlot(ci, id); }   },
   drawHome() { NINEUI.draw($('#courses'), NINEUI.pickHome); } };
 __SP.MENU = () => ({ on: false, t: 1.4, course: CID });
@@ -99,7 +99,7 @@ __SP.REC = () => ((() => {
     if (r.classList.contains('round') || r.hidden) { r.style.animation = 'none'; void r.offsetWidth; r.style.animation = ''; return; } 
     const t0 = performance.now(), wait = () => { if (r.hidden || !r.classList.contains('final') || performance.now() - t0 > 20000) { r.style.transition = r.style.transform = r.style.opacity = ''; return; } setTimeout(wait, 120); }; wait(); return 'keep'; } 
   function open(c, f) { if (!mb) { mb = document.createElement('div'); mb.id = 'recBoard'; mb.hidden = true; mb.setAttribute('role', 'dialog'); mb.setAttribute('aria-modal', 'true'); mb.setAttribute('aria-label', 'Course Record'); document.body.appendChild(mb); fling(mb, () => mb.firstChild, close);
-      mb.addEventListener('click', e => { const t = e.target; if (t === mb || t.closest('.rbX')) { sfx('pop'); return close(); } const k = t.closest('[data-f]'); if (k) tab(k.dataset.f); }); }
+      mb.addEventListener('click', e => { const t = e.target; if (t === mb || t.closest('.rbX')) { return close(); } const k = t.closest('[data-f]'); if (k) tab(k.dataset.f); }); }
     mc = c; mf = f; build(); mb.hidden = false; }
   function close() { if (mb) mb.hidden = true; }
   const TABS = [['f9', 'Front 9'], ['b9', 'Back 9'], ['18', '18 holes']];
@@ -224,11 +224,11 @@ function homeCam(dt) {
 const PRE_FAST = true;
  const HOME_CADDIE_SLICE = true;
  const SNAP_SEAM = true;
- const SWITCH_WARM = false;
+ 
  const HOMESNAP_HIDDEN = true; 
 const REHEARSE_SPREAD = { settle: 2 }; 
 function bootRehearse(gap) { const H = HOLESYS.cur; if (!H || !MENU.on || H.i !== NINE.first(H.cid)) return; const home = H.cid, t0 = MENU.t, ks = [.03, .18, .33, .5, .66, .82, .95];
-  const pose = () => { if (HOLESYS.cur) HOLESYS.cur.warmed = true; WIND.hole(HOLE_N); if (HOME_CADDIE_SLICE) { setupShotSliced(0, 0, 'tee', 2); caddieSync(); } else setupShot(0, 0, 'tee'); updateHUD(); const D = homePath.dur; for (const k of ks) { MENU.t = k * D; homeCam(0); updateCull(); cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); try { if (BOOT_WARM1) bootW1Draw(); else renderer.render(scene, camera); } finally { renderer.setScissorTest(false); } } if (DIP_STILL) try { HOMESNAP.bootTake(); } catch (e) {} };
+  const pose = () => { if (HOLESYS.cur) HOLESYS.cur.warmed = true; WIND.hole(HOLE_N); if (HOME_CADDIE_SLICE) { setupShotSliced(0, 0, 'tee', 2); caddieSync(); } else setupShot(0, 0, 'tee'); updateHUD(); const D = homePath.dur; for (const k of ks) { MENU.t = k * D; homeCam(0); updateCull(); cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); try { if (BOOT_WARM1) bootW1Draw(); else renderer.render(scene, camera); } finally { renderer.setScissorTest(false); } } };
   const back = () => { HOLESYS.go(home, NINE.first(home), [], () => { pose(); MENU.t = t0; homeCam(0); updateCull(); }, { pill: false }); MENU.course = home; };
   if (REHEARSE_SPREAD && gap) return (async () => { for (const id in COURSE_DEF) { if (COURSE_DEF[id].dev || id === home || !HOLESYS.isReady(id, NINE.first(id)) || !MENU.on) continue; HOLESYS.go(id, NINE.first(id), [], pose, { pill: false }); await gap(1); } back(); await gap(REHEARSE_SPREAD.settle); })(); 
   for (const id in COURSE_DEF) { if (COURSE_DEF[id].dev || id === home || !HOLESYS.isReady(id, NINE.first(id))) continue; HOLESYS.go(id, NINE.first(id), [], pose, { pill: false }); }
@@ -236,36 +236,29 @@ function bootRehearse(gap) { const H = HOLESYS.cur; if (!H || !MENU.on || H.i !=
 function bootW1Draw() { 
   const W = [], T = []; scene.traverse(o => { if (!o.isInstancedMesh) return; const L = o.tbL; if (L) { if (!L.k) return; const n = L.n.slice(0, L.k); let t = 0; for (let i = 0; i < L.k; i++) { if (L.n[i] > 1) L.n[i] = 1; t += L.n[i] * L.c[i] / 3; } T.push([L, n, L.tri]); L.tri = t; } else if (o.count > 1) { W.push([o, o.count]); o.count = 1; } });
   try { renderer.render(scene, camera); } finally { for (const [o, c] of W) o.count = c; for (const [L, n, t] of T) { L.n.set(n); L.tri = t; } } }
-const DIP_STILL = false;  
 const SNAP_KEEP = true; 
 
 
 
 
 const COURSE_FLIP = true;
-function courseFlip(box, fn) { if (!COURSE_FLIP || CSEL_BOOK || !box || !box.animate) return fn();  const cs = [...box.querySelectorAll('.course')], r0 = cs.map(x => x.getBoundingClientRect());
+function courseFlip(box, fn) { if (!COURSE_FLIP || !box || !box.animate) return fn(); const cs = [...box.querySelectorAll('.course')], r0 = cs.map(x => x.getBoundingClientRect());
   box.classList.add('flipNow'); fn(); cs.forEach((x, i) => { const a = r0[i], b = x.getBoundingClientRect(); if (!a.width || !b.width) return; const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2), k = a.width / b.width;
     if (Math.abs(dx) < .5 && Math.abs(dy) < .5 && Math.abs(k - 1) < .004) return; try { x.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ')' }, { transform: 'none' }], { duration: 180, easing: 'ease-out' }); } catch (e) {} });
   requestAnimationFrame(() => box.classList.remove('flipNow')); }
 
 __SP.$43f363c5 = () => { try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('tp_hsnap:')) localStorage.removeItem(k); } } catch (e) {}
 };
-const HOMESNAP = { frame() {}, cover() {}, clear() {}, hidden() {}, bootTake() {}, shown: false, keys: [] };
+const HOMESNAP = { frame() {}, cover() {}, clear() {}, hidden() {}, shown: false, keys: [] };
 
 
 function settleTips(ms) { app.classList.add('settling'); clearTimeout(settleTips.to); settleTips.to = setTimeout(() => app.classList.remove('settling'), ms); } 
-const TRACER_DRAWON = null;   
 const TRACER_FADE_CLEAN = true; 
 const FLY_FOV_MATCH = true;
 let FLY_FOVR = 52; 
 const TRACER_FADE = { ms: 550, lead: .6 };   
 const TRF = { t0: 0 };
-function trDraw() { 
-  const k = Math.min(1, (performance.now() - TRF.t0) / TRACER_DRAWON.ms), f = 1 - Math.pow(1 - k, 3), n = Math.max(1, Math.ceil(f * TR.segs)), top = document.getElementById('trTop');
-  if (k < 1) { tracer.geometry.setDrawRange(0, n * 6 * TR.rad); tracerInk.geometry.setDrawRange(0, n * 6 * TR.rad); trShadow.geometry.setDrawRange(0, n * 6); const rf = Math.max(0, (f - .7) / .3);
-    for (const m of rings.children) { if (m.userData.op == null) m.userData.op = m.material.opacity; m.material.opacity = m.userData.op * rf; } if (top) top.style.opacity = '0'; return; }
-  tracer.geometry.setDrawRange(0, Infinity); tracerInk.geometry.setDrawRange(0, Infinity); trShadow.geometry.setDrawRange(0, Infinity); for (const m of rings.children) if (m.userData.op != null) m.material.opacity = m.userData.op; if (top) top.style.opacity = ''; TRF.t0 = 0; } 
-function trFade() { if (TRACER_DRAWON) return trDraw(); const k = Math.min(1, (performance.now() - TRF.t0) / TRACER_FADE.ms), f = k * k * k * (k * (k * 6 - 15) + 10), top = document.getElementById('trTop');
+function trFade() { const k = Math.min(1, (performance.now() - TRF.t0) / TRACER_FADE.ms), f = k * k * k * (k * (k * 6 - 15) + 10), top = document.getElementById('trTop');
   if (TRACER_FADE_CLEAN) tracer.renderOrder = k < 1 ? 3 : 5; 
   tracer.material.opacity = .96 * f; tracerInk.material.opacity = .9 * f; trShadow.material.opacity = (trShadow.userData.op != null ? trShadow.userData.op : .25) * f;
   for (const m of rings.children) { if (m.userData.op == null) m.userData.op = m.material.opacity; m.material.opacity = m.userData.op * f; } if (top) top.style.opacity = k < 1 ? f.toFixed(3) : '';
@@ -338,7 +331,7 @@ __SP.FLY = () => ((() => {
   }
   function done() { if (TRACER_FADE && !(S && S.back && S.back.tr)) TRF.t0 = performance.now(); if (FLY_SETTLE) FLY_CALM_AT = performance.now() + FLY_SETTLE_MS; S = null; settleTips(250); tracer.visible = tracerInk.visible = rings.visible = true; tracerDirty = true; const f = after; after = null; if (f) setTimeout(f, 300); }
   function stop() { if (!S) return; S = null; after = null; app.classList.remove('droning', 'settling'); $('#flyUI').hidden = true; } 
-  $('#flyUI .fskip').addEventListener('click', e => { e.stopPropagation(); sfx('pop'); end(true); });
+  $('#flyUI .fskip').addEventListener('click', e => { e.stopPropagation(); end(true); });
   return { start, step, end, stop, release, get held() { return !!(S && S.hold); }, reset() { seen.clear(); }, get on() { return !!S; }, get landing() { return !!(S && S.back && S.back.tr); }, get homeK() { const B = S && S.back; return B && B.dur ? smoother(Math.min(1, B.t / B.dur)) : 0; } , get orbK() { if (!S || S.hold) return 0; if (S.back) return 1; return clamp((S.t - (T_RUN - 2.6)) / (T_ORB + .4), 0, 1); }  , get green() { return !!S; } , get fov() { return S ? S.fov : 52; } };
 })());
 __SP.$26c8e593 = () => { window.__FLY = FLY;
@@ -412,11 +405,11 @@ __SP.QUIT = () => ((() => {
     step(() => { $('#result').hidden = true; $('#result').classList.remove('final'); app.classList.remove('resulting', 'flying', 'previewing', 'swinging', 'settling'); G.preview = null; G.camTween = null; });
     step(() => { if (G.lefty !== handFor(G.who)) { G.lefty = handFor(G.who); setHand(false); G.curve = curveDefault(); } G.stroke = 1; G.log = []; G.gimmeAdd = 0; G.view = 'swing'; G.aimGoal = 0; G.aimT = 0; aimFrame = null; newWind(); quitSetup(); updateHUD(); tracerDirty = true; });
   }
-  let busy = 0; const act = (b, e) => { if (!b || performance.now() - busy < 400) return; busy = performance.now(); e.preventDefault(); sfx('pop'); ui.hidden = true; if (b.dataset.q === 'quit') home(); };
+  let busy = 0; const act = (b, e) => { if (!b || performance.now() - busy < 400) return; busy = performance.now(); e.preventDefault(); ui.hidden = true; if (b.dataset.q === 'quit') home(); };
   window.addEventListener('click', e => { if (performance.now() - busy < 450 && !ui.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } }, true); 
   ui.addEventListener('pointerup', e => act(e.target.closest('button'), e)); 
   ui.addEventListener('click', e => { const b = e.target.closest('button'); if (b) act(b, e); else if (e.target === ui) ui.hidden = true; });
-  $('#homeBtn').addEventListener('click', e => { e.stopPropagation(); sfx('pop'); ask(); });
+  $('#homeBtn').addEventListener('click', e => { e.stopPropagation(); ask(); });
   return { ask, home };
 })());
 
@@ -542,14 +535,11 @@ const HOME_EARLY = true;
  const HYD_QUIET = 1200; 
 const INTRO_OSL_RING = true; 
 const MP_GLIDE_HOLD = true; 
-const MP_TAP_FF = false; 
-const TAP_REAIM = false; 
 const SKIP_NOT_AIM = { after: 600, grace: 300 }; 
 const TAP_FF = { s: .25 }; 
 const DROP_VIEW = { zoom: 1.18 }; 
 const MP_BANNER_LOW = true; 
 const ACE_WORD = true; 
-const HANDOFF_LAND = false; 
 const INTRO_PRE = true; 
 
 
@@ -615,7 +605,7 @@ async function runIntro() {
       f.classList.add('fly'); if (HAND_OFF2 && f._pw) f._pw.style.willChange = 'transform';  f.style.borderRadius = 4 * hs / sx + 'px'; { const pw = f._pw || document.createElement('div'); if (!f._pw) { pw.style.cssText = 'position:absolute;inset:0'; [...f.querySelectorAll(':scope > svg, :scope > .ihw')].forEach(v => pw.appendChild(v)); f.insertBefore(pw, f.firstChild); } if (!sel) pw.animate([{ opacity: 1 }, { opacity: .8 }], { duration: 750, fill: 'forwards' }); } 
       f.style.transform = `translate(${((b.left - a.left) / UIS.s).toFixed(2)}px,${((b.top - a.top) / UIS.s).toFixed(2)}px) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
       if (BR && (b.right <= BR.left + 1 || b.left >= BR.right - 1 || ((b.left < BR.left - .5 || b.right > BR.right + .5) && (BR.left > .5 || BR.right < (RW ? IW : innerWidth) - .5)))) { f.style.transition = 'transform .75s cubic-bezier(.6,0,.2,1),border-radius .75s,box-shadow .5s,opacity .45s ease-in .15s'; f.style.opacity = '0'; } }); if (INTRO_TAG_KEEP) { if (HANDOFF_BATCH) tkSyncAll(pairs.map(p => p[0]).filter(f => f._tk)); else pairs.forEach(([f]) => { if (f._tk) tkSync(f); }); }   
-    await wait(pairs.length ? (HANDOFF_LAND ? 760 : 560) : 200);
+    await wait(pairs.length ? (560) : 200);
     pairs.forEach(([, h]) => { h.style.transition = 'none'; h.style.opacity = '1'; }); 
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); if (HANDOFF_BATCH) { let fd = 0; pairs.forEach(([f]) => { f.style.transition += ',opacity .2s linear'; if (/opacity 0?\.2s linear\s*(0s)?\s*$/.test(f.style.transition)) fd++; f.style.opacity = '0'; }); HANDOFF_ST.fd = fd; HANDOFF_ST.fm = pairs.length; tkSyncAll(pairs.map(p => p[0]).filter(f => f._tk)); } else pairs.forEach(([f]) => { f.style.transition += ',opacity .2s linear'; f.style.opacity = '0'; if (f._tk) tkSync(f); }); 
     await wait(230); pairs.forEach(([, h]) => { h.style.opacity = ''; h.style.transition = ''; }); if (HAND_OFF && introGone(el)) el.classList.add('og');  el.classList.add('out'); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => el.remove(), { timeout: 1500 }), 420); done(); };

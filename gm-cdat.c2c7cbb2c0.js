@@ -15,8 +15,8 @@ __SP.$6f73f47e = () => { (typeof AUG_HOLES !== 'undefined' ? f => f() : f => (wi
 }; 
 __SP.$cfa4928e = () => { (typeof AUG_HOLES !== 'undefined' ? f => f() : f => (window.__augQ = window.__augQ || []).push(f))(() => { const h = AUG_HOLES['13'], X = AUG13_X; if (AUG13_FLOWERS) { h.TFIX = { ...h.TFIX, fl13: { add: X.DOG, drop: [] } }; h.FLOW13 = X.FLOW; } if (AUG13_MAPLE) h.TFIX = { ...h.TFIX, mp13: { add: X.MAPLE, drop: [] } }; const br = X.BR.filter(B => B.f === 'AUG13_BRIDGE' ? AUG13_BRIDGE : AUG13_BRIDGE2); if (br.length) h.BRIDGE = br; });
 }; 
-__SP.$b6aed088 = () => { (typeof AUG_HOLES !== 'undefined' ? f => f() : f => (window.__augQ = window.__augQ || []).push(f))(() => { if (AUG_NELSON) { const nb = pts => ({ name: 'Nelson', osm: 1023504758, pts, arches: 3, rise: 0.9, ph: 0.2, as: 0.25, aw: 0.075, ah: 0.74, stone: ['#5a4e42', '#665a4c', '#4a4038', '#54493f', '#6e6252', '#463b33'], mortar: '#2a2520', rim: '#3a332c' }); for (const [k, pts] of [['12', [[46.8, 171.4], [64.0, 161.0]]], ['13', [[-9.8, 27.3], [-7.1, 47.2]]]]) AUG_HOLES[k].BRIDGE = [...(AUG_HOLES[k].BRIDGE || []), nb(pts)]; } });
-};  
+__SP.$b6aed088 = () => { (typeof AUG_HOLES !== 'undefined' ? f => f() : f => (window.__augQ = window.__augQ || []).push(f))(() => { });
+}; 
 __SP.$8b9e6719 = () => { (typeof AUG_HOLES !== 'undefined' ? f => f() : f => (window.__augQ = window.__augQ || []).push(f))(() => { if (AUG_SARAZEN) { const sz = pts => ({ name: 'Sarazen', slab: 1, pts, w: 2.6, pw: .5, ph: 1, plate: 0 }); for (const [k, pts] of [['15', [[-38.5, 447.95], [-32.8, 463.95]]], ['16', [[44.6, -15.25], [35.93, -0.65]]]]) AUG_HOLES[k].BRIDGE = [...(AUG_HOLES[k].BRIDGE || []), sz(pts)]; } });
 };  
 __SP.$323cec52 = () => { (typeof AUG_HOLES !== 'undefined' ? f => f() : f => (window.__augQ = window.__augQ || []).push(f))(() => { if (AUG4_DOGWOOD && AUG_HOLES['4']) AUG_HOLES['4'].TFIX = Object.assign({}, AUG_HOLES['4'].TFIX, { dw4: { drop: [], add: AUG4_DOGWOOD } }); });

@@ -343,7 +343,7 @@ function glrReload() {
   let k = []; try { k = JSON.parse(sessionStorage.getItem('tp_glr_k') || '[]').filter(t => Date.now() - t < 60000); } catch (e) {} if (k.length >= 2) { glrNote('not reloading again'); return false; } k.push(Date.now());
   try { sessionStorage.setItem('tp_glr_k', JSON.stringify(k)); let mp = false; try { mp = !!(window.__mpRoom || (MPX && MPX.on)); } catch (e) {}  const s = { t: Date.now(), cid: CID, n: HOLE_N }; if (!MENU.on && !mp && !TUT_ON && G.ball && G.view !== 'flight') Object.assign(s, { stroke: G.stroke, ball: { u: G.ball.u, v: G.ball.v }, lie: G.lie });
     if (!MENU.on && !mp && !TUT_ON) { let r = null; try { r = JSON.parse(sessionStorage.getItem('tp_round') || 'null'); } catch (e) {} r = r && typeof r === 'object' ? r : {}; if (!Array.isArray(r.holes)) r.holes = (ROUND.holes || []).slice(); r.go = true; s.go = 1; sessionStorage.setItem('tp_round', JSON.stringify(r)); }  sessionStorage.setItem('tp_glr', JSON.stringify(s));
-    if (!MENU.on && !mp && HOLE_N === 1 && HOLES[0] && ['hunt', 'augusta', 'riviera', 'pinevalley', 'osler', 'countydown'].includes(CID)) { const n = HOLES[0].n, h = '#' + (CID === 'hunt' ? 'hole-1' : (CID === 'osler' && !OSLER_PUBLIC ? 'ob-004b22b2' : CID) + '-hole-' + n); if (HOLE_URL || location.hash) history.replaceState(null, '', location.pathname + location.search + h); else sessionStorage.setItem('tp_at', h); }  } catch (e) {}
+    if (!MENU.on && !mp && HOLE_N === 1 && HOLES[0] && ['hunt', 'augusta', 'riviera', 'pinevalley', 'osler', 'countydown'].includes(CID)) { const n = HOLES[0].n, h = '#' + (CID === 'hunt' ? 'hole-1' : (CID === 'osler' && !OSLER_PUBLIC ? 'ob-004b22b2' : CID) + '-hole-' + n); if (location.hash) history.replaceState(null, '', location.pathname + location.search + h); else sessionStorage.setItem('tp_at', h); }  } catch (e) {}
   glrNote('reloading'); location.reload(); return true; }
 function glrResume() { 
   let s = null; try { s = JSON.parse(sessionStorage.getItem('tp_glr') || 'null'); sessionStorage.removeItem('tp_glr'); if (s && s.go) { const r = JSON.parse(sessionStorage.getItem('tp_round') || 'null'); if (r && r.go) { delete r.go; sessionStorage.setItem('tp_round', JSON.stringify(r)); } } } catch (e) {}  if (!s || !s.ball || Date.now() - s.t > 120000) return; const t0 = Date.now();
@@ -519,7 +519,7 @@ __SP.FESCUE_FX = () => ((() => { let tex = null, mat = null, stex = null, smat =
 function fescueAtBall() { FESCUE_FX.atBall(); } 
 __SP.hemiL = () => (new THREE.HemisphereLight(0xfff3dc, 0x4f7d35, 0.55));
 __SP.$9609c1c8 = () => { scene.add(hemiL);
-}; 
+};
 __SP.sun = () => (new THREE.DirectionalLight(0xffe4b8, 1.0));
 __SP.$641f9b13 = () => { sun.position.set(-55, 110, -60);
 };
@@ -599,9 +599,8 @@ const HATCH_LEAN = true;
 const HATCH_TILES = 4, HATCH_PAD = 16; 
 function hatchTile(g, L, y, h) { 
   g.translate(0, -y); for (const l of L) { const s = l.s, m = l.lw / 2 + 2; g.beginPath(); for (let i = 0; i < s.length; i += 4) { const a = s[i + 1], b = s[i + 3]; if ((a > b ? a : b) + m < y || (a < b ? a : b) - m > y + h) continue; g.moveTo(s[i], a); g.lineTo(s[i + 2], b); } g.strokeStyle = l.col; g.lineWidth = l.lw; g.stroke(); } }
-const HATCH_BG = false; 
-const HATCH_BG_PX = 1 << 19; 
-function bandHatch(g, d) { 
+const HATCH_BG_PX = 1 << 19;
+function bandHatch(g, d) {
   const st = d.st; g.translate(0, -d.y); g.beginPath(); g.rect(d.cb[0], d.cb[1], d.cb[2] - d.cb[0], d.cb[3] - d.cb[1]); g.clip(); g.lineCap = st.cap; g.lineJoin = st.join; g.miterLimit = st.ml; g.globalAlpha = st.ga; g.globalCompositeOperation = st.gco; g.setLineDash(st.dash); g.lineDashOffset = st.doff;
   for (const l of d.L) { const s = l.s, m = l.lw / 2 + 2; g.beginPath(); for (let i = 0; i < s.length; i += 4) { const a = s[i + 1], b = s[i + 3]; if ((a > b ? a : b) + m < d.fa || (a < b ? a : b) - m > d.fb) continue; g.moveTo(s[i], a); g.lineTo(s[i + 2], b); } g.strokeStyle = l.col; g.lineWidth = l.lw; g.stroke(); } }
 
@@ -649,7 +648,7 @@ __SP.HATCHW = () => ((() => { let w = null, bad = !HATCH_ASYNC, seq = 0; const j
     const id = ++seq; jobs.set(id, j); queueMicrotask(() => { j.turned = true; }); 
     j.drop = () => { if (j.state === 0) { j.state = 2; jobs.delete(id); } if (j.bm) { try { j.bm.close(); } catch (e) {} j.bm = null; } };
     (band ? createImageBitmap(cv, 0, band.y, cv.width, band.h) : createImageBitmap(cv)).then(im => { if (j.state !== 0) { im.close(); return; } try { wk.postMessage(band && band.ch ? Object.assign({ id, im, w: cv.width }, band) : band ? { id, w: cv.width, h: band.h, y: band.y, lean: 1, im, L } : { id, w: cv.width, h: cv.height, im, L }, [im]); } catch (e) { im.close(); fail(); } }, () => j.drop());
-    return j; } 
+    return j; }
   function rough(P, w, h) { 
     const j = { state: 0, bm: null, turned: false, t0: performance.now() }, wk = get(); if (!wk) { j.state = 2; j.drop = () => {}; return j; }
     const id = ++seq; jobs.set(id, j); queueMicrotask(() => { j.turned = true; });
@@ -1190,10 +1189,10 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
       g.closePath(); g.lineWidth = pass ? lw * .55 : lw; g.strokeStyle = `rgba(29,42,26,${pass ? a * .45 : a})`; g.lineJoin = 'round'; g.stroke();
     }
   };
-  const pxs = pts => { const a = new Float64Array(pts.length * 2); pts.forEach((p, i) => { a[i * 2] = X(p[0]); a[i * 2 + 1] = Y(p[1]); }); return a; }; 
-  const hb = () => HATCH_BG && async && S4_BG && HATCHW.ok && !wg; 
+  const pxs = pts => { const a = new Float64Array(pts.length * 2); pts.forEach((p, i) => { a[i * 2] = X(p[0]); a[i * 2 + 1] = Y(p[1]); }); return a; };
+  const hb = () => false;
   const lineSt = () => ({ cap: g.lineCap, join: g.lineJoin, ml: g.miterLimit, ga: g.globalAlpha, gco: g.globalCompositeOperation, dash: g.getLineDash(), doff: g.lineDashOffset });
-  function* clipJob(clips, L, st) { 
+  function* clipJob(clips, L, st) {
     let x0 = 0, y0 = 0, x1 = cv.width, y1 = cv.height, hl = 0; const cb = [0, 0, cv.width, cv.height];
     for (const c of clips) { let a = 1e9, b = 1e9, e = -1e9, f = -1e9; for (const p of c) for (let i = 0; i < p.length; i += 2) { const x = p[i], y = p[i + 1]; if (x < a) a = x; if (x > e) e = x; if (y < b) b = y; if (y > f) f = y; } x0 = Math.max(x0, a); y0 = Math.max(y0, b); x1 = Math.min(x1, e); y1 = Math.min(y1, f); cb[0] = Math.max(cb[0], Math.floor(a)); cb[1] = Math.max(cb[1], Math.floor(b)); cb[2] = Math.min(cb[2], Math.ceil(e)); cb[3] = Math.min(cb[3], Math.ceil(f)); } 
     { let a = 1e9, b = 1e9, e = -1e9, f = -1e9; for (const l of L) { const s = l.s, m = l.lw / 2 + 2; for (let i = 0; i < s.length; i += 2) { const x = s[i], y = s[i + 1]; if (x - m < a) a = x - m; if (x + m > e) e = x + m; if (y - m < b) b = y - m; if (y + m > f) f = y + m; } for (let i = 0; i < s.length; i += 4) hl = Math.max(hl, Math.abs(s[i + 3] - s[i + 1]) + 2 * m); } x0 = Math.max(x0, a); y0 = Math.max(y0, b); x1 = Math.min(x1, e); y1 = Math.min(y1, f); }
@@ -1244,11 +1243,11 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
   } 
   yield (chunk && flushCv(cv));
   
-  if (!AUGD) { const HB = hb(); let DR = null;  g.save(); { const pts = []; for (let v = -40; v <= 390; v += 4) pts.push([pathU(v), v]); for (let v = 390; v >= -40; v -= 4) pts.push([bluffU(v), v]); path(pts); g.clip(); if (HB) DR = { c1: [pxs(pts)], c2: [] }; }
+  if (!AUGD) { const HB = hb(); let DR = null; g.save(); { const pts = []; for (let v = -40; v <= 390; v += 4) pts.push([pathU(v), v]); for (let v = 390; v >= -40; v -= 4) pts.push([bluffU(v), v]); path(pts); g.clip(); if (HB) DR = { c1: [pxs(pts)], c2: [] }; }
   { const band = (inset, col) => { for (const sd of [-1, 1]) { const pts = [[sd < 0 ? MAP.U0 : MAP.U1, 60]]; for (let v = 60; v <= 290; v += 2) pts.push([centerU(v) + sd * (deepB(v) + inset), v]); pts.push([sd < 0 ? MAP.U0 : MAP.U1, 290]); path(pts); g.fillStyle = col; g.fill(); } };
     band(0, 'rgba(30,95,30,.28)'); band(1.6, 'rgba(30,95,30,.24)'); if (ROUGH_SPLIT && S4 && !HB) yield flushCv(cv); 
     { g.save(); band(1.6, 'rgba(0,0,0,0)'); g.beginPath(); for (let sd of [-1, 1]) { const pts = [[sd < 0 ? MAP.U0 : MAP.U1, 60]]; for (let v = 60; v <= 290; v += 2) pts.push([centerU(v) + sd * (deepB(v) + 1.6), v]); pts.push([sd < 0 ? MAP.U0 : MAP.U1, 290]); pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.closePath(); } g.clip();
-      if (HB) { for (let sd of [-1, 1]) { const pts = [[sd < 0 ? MAP.U0 : MAP.U1, 60]]; for (let v = 60; v <= 290; v += 2) pts.push([centerU(v) + sd * (deepB(v) + 1.6), v]); pts.push([sd < 0 ? MAP.U0 : MAP.U1, 290]); DR.c2.push(pxs(pts)); } 
+      if (HB) { for (let sd of [-1, 1]) { const pts = [[sd < 0 ? MAP.U0 : MAP.U1, 60]]; for (let v = 60; v <= 290; v += 2) pts.push([centerU(v) + sd * (deepB(v) + 1.6), v]); pts.push([sd < 0 ? MAP.U0 : MAP.U1, 290]); DR.c2.push(pxs(pts)); }
         const s = new Float64Array(9000 * 4); for (let i = 0, k = 0; i < 9000; i++, k += 4) { const x = R() * MAP.W, y = Y(60 + R() * 230), a = -1.15 + (R() - .5) * .5, l = 7 + R() * 8; s[k] = x; s[k + 1] = y; s[k + 2] = x + Math.cos(a) * l; s[k + 3] = y + Math.sin(a) * l; } DR.L = [{ s, col: 'rgba(20,60,20,.3)', lw: 1.3 }]; DR.st = lineSt(); }
       else if (ROUGH_SPLIT && S4) { yield flushCv(cv); const p2 = new P2D(); for (let i = 0; i < 9000; i++) { const x = R() * MAP.W, y = Y(60 + R() * 230), a = -1.15 + (R() - .5) * .5, l = 7 + R() * 8; p2.moveTo(x, y); p2.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } yield; g.strokeStyle = 'rgba(20,60,20,.3)'; g.lineWidth = 1.3; g.stroke(p2); } 
       else { g.beginPath(); for (let i = 0; i < 9000; i++) { const x = R() * MAP.W, y = Y(60 + R() * 230), a = -1.15 + (R() - .5) * .5, l = 7 + R() * 8; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } g.strokeStyle = 'rgba(20,60,20,.3)'; g.lineWidth = 1.3; g.stroke(); } g.restore(); } } g.restore(); if (DR) yield* clipJob([DR.c1, DR.c2], DR.L, DR.st); }
@@ -1409,7 +1408,7 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
     for (const q of AUGD.fwy) { const [u0, u1, v0, v1] = q.b, x0 = X(u0) - 4, w = (u1 - u0) * ppy + 8, n = (u1 - u0) * (v1 - v0) / (240 * 195);
       g.save(); path(q.P); g.clip();
       if (CD_MOW && AUGD.course === 'countydown') cdMowPaint(g, q, X, Y, ppy);  else for (let v = Math.floor(v0 / 7) * 7, k = Math.floor(v0 / 7); v < v1; v += 7, k++) { g.fillStyle = k % 2 ? '#a4d75a' : '#95cb4f'; g.fillRect(x0, Y(v + 7), w, 7 * ppy + 1); }
-      if (hb()) { const N = Math.ceil(2600 * n), s = new Float64Array(N * 4); for (let i = 0, k = 0; i < 2600 * n; i++, k += 4) { const x = x0 + R() * w, y = Y(v0 + R() * (v1 - v0)), a = -1.05, l = 3 + R() * 4; s[k] = x; s[k + 1] = y; s[k + 2] = x + Math.cos(a) * l; s[k + 3] = y + Math.sin(a) * l; } const st = lineSt(); g.restore(); yield* clipJob([[pxs(q.P)]], [{ s, col: 'rgba(40,110,40,.18)', lw: 1 }], st); } 
+      if (hb()) { const N = Math.ceil(2600 * n), s = new Float64Array(N * 4); for (let i = 0, k = 0; i < 2600 * n; i++, k += 4) { const x = x0 + R() * w, y = Y(v0 + R() * (v1 - v0)), a = -1.05, l = 3 + R() * 4; s[k] = x; s[k + 1] = y; s[k + 2] = x + Math.cos(a) * l; s[k + 3] = y + Math.sin(a) * l; } const st = lineSt(); g.restore(); yield* clipJob([[pxs(q.P)]], [{ s, col: 'rgba(40,110,40,.18)', lw: 1 }], st); }
       else if (PAINT_BAND && FWY_SPLIT && S4) { yield flushCv(cv); const L = []; for (let i = 0; i < 2600 * n; i++) { const x = x0 + R() * w, y = Y(v0 + R() * (v1 - v0)), a = -1.05, l = 3 + R() * 4; L.push([x, y, x + Math.cos(a) * l, y + Math.sin(a) * l]); } g.restore(); yield; 
         for (const B of bandRows(x0 - 10, x0 + w + 10, Y(v1) - 10, Y(v0) + 10)) { bandClip(B); path(q.P); g.clip(); if (BUILD_TSLICE && S4) yield* segsInG(L, B[1], B[3], 2); else segsIn(L, B[1], B[3], 2); g.strokeStyle = 'rgba(40,110,40,.18)'; g.lineWidth = 1; g.stroke(); g.restore(); yield flushCv(cv); } }
       else if (FWY_SPLIT && S4) { yield flushCv(cv); const p2 = new P2D(); for (let i = 0; i < 2600 * n; i++) { const x = x0 + R() * w, y = Y(v0 + R() * (v1 - v0)), a = -1.05, l = 3 + R() * 4; p2.moveTo(x, y); p2.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } yield; g.strokeStyle = 'rgba(40,110,40,.18)'; g.lineWidth = 1; g.stroke(p2); g.restore(); yield flushCv(cv); } 
@@ -1419,7 +1418,7 @@ function* paintCourseSteps0(chunk = false, wcv = null, wg = null) {  const P2D =
   if (PEACH_SLOPES && AUGD && psBanks(AUGD)) { psPaint(g, X, Y, ppy); yield (chunk && flushCv(cv)); } 
   if (AUGD && COURSE_DEF[CID].obGrey && !(LAB_SA_OBPLAIN && AUGD.LAB && AUGD.LAB.noObGrey) && !(LAB_OB && AUGD.LAB && AUGD.LAB.ob && AUGD.LAB.ob.stakes)) for (const q of AUGD.ob) {  
     path(q.P); g.fillStyle = '#bdbab3'; g.fill(); const [u0, u1, v0, v1] = H2_WIDE && CID === 'hunt' && HOLE.n === 2 ? [q.b[0], Math.min(q.b[1], MAP.U1), q.b[2], Math.min(q.b[3], MAP.V1)]  : q.b;
-    if (hb()) { const s = []; for (let x = X(u0) - (v1 - v0) * ppy; x < X(u1); x += 7) s.push(x, Y(v1), x + (v1 - v0) * ppy, Y(v0)); yield* clipJob([[pxs(q.P)]], [{ s: Float64Array.from(s), col: 'rgba(29,42,26,.07)', lw: 2 }], lineSt()); } 
+    if (hb()) { const s = []; for (let x = X(u0) - (v1 - v0) * ppy; x < X(u1); x += 7) s.push(x, Y(v1), x + (v1 - v0) * ppy, Y(v0)); yield* clipJob([[pxs(q.P)]], [{ s: Float64Array.from(s), col: 'rgba(29,42,26,.07)', lw: 2 }], lineSt()); }
     else { g.save(); path(q.P); g.clip(); g.beginPath();
     if (S4 && OB_SPLIT2) { const xs = []; for (let x = X(u0) - (v1 - v0) * ppy; x < X(u1); x += 7) xs.push(x); const n = Math.ceil(xs.length / OB_SPLIT2); g.strokeStyle = 'rgba(29,42,26,.07)'; g.lineWidth = 2; for (let k = 0; k < xs.length; k += n) { g.beginPath(); for (const x of xs.slice(k, k + n)) { g.moveTo(x, Y(v1)); g.lineTo(x + (v1 - v0) * ppy, Y(v0)); } g.stroke(); if (k + n < xs.length) yield; } g.restore(); } 
     else { for (let x = X(u0) - (v1 - v0) * ppy; x < X(u1); x += 7) { g.moveTo(x, Y(v1)); g.lineTo(x + (v1 - v0) * ppy, Y(v0)); } g.strokeStyle = 'rgba(29,42,26,.07)'; g.lineWidth = 2; g.stroke(); g.restore(); } } sketch(q.P, 2.2, .6); if (S4) yield flushCv(cv); } 
@@ -1604,14 +1603,6 @@ __SP.COURSE_TINT = () => lookMerge({
   augusta: { sky: ['#2a76c8', '#5d9bd8', '#a7cbe9', '#eaf0f0'], fog: 0xe6eef2, g: AUG_TURF || [1, 1.04, .72] },  
   ...(RIV_TINT ? { riviera: { sky: ['#7ea9cf', '#aac7dc', '#dbe0d8', '#f3e5c6'], fog: 0xf0e4c9, g: [1.05, 1.02, .88] } } : {}), 
   osler: { sky: ['#5f88b8', '#93b9d6', '#c9d5d6', '#ece8db'], fog: 0xebe8dd, g: [.945, .89, .81] }, ...(PV_TINT ? { pinevalley: PV_TINT } : {}), ...(CD_ON ? { countydown: { sky: CD_LOOK2 ? [[0, '#7eaad6'], [.2, '#9fc0e0'], [.4, '#c4d6e6'], [.58, '#e2e3df'], [.75, '#f3eadb'], [1, '#faf1e2']] : [[0, '#7c80a6'], [.1, '#a092a8'], [.2, '#cfaa9e'], [.3, '#ecc49a'], [.42, '#f9d6a2'], [.56, '#fde3b3'], [.75, '#fdebc8'], [1, '#fdf0da']], fog: CD_LOOK2 ? 0xebe6d8 : 0xf1dcb4, g: CD_LOOK2 ? [.99, .94, .68] : [1.03, .9, .64],  light: { hemi: 0xffdcb4, ground: 0x5d6a3c, hi: .58, sun: 0xffbf78, si: 1.1 }, cloud: CD_LOOK2 ? ['#fbf7f0', 'rgba(146,156,178,.42)', 'rgba(255,242,222,.5)'] : ['#fde6cb', 'rgba(124,108,134,.5)', 'rgba(255,204,150,.55)'], sea: CD_LOOK2 ? [0x3c6d93, 0xbccbd6] : [0x3f6f95, 0xecc597] } } : {}) });  
-
-
-
-
-const HOME_LOOK = false; 
-const HLOOK = { on: null, set(on) { if (!HOME_LOOK) return; if (on) { scene.fog.near *= HOME_LOOK.fk; scene.fog.far *= HOME_LOOK.fk; } if (on === this.on) return; this.on = on;
-  const t = COURSE_TINT && COURSE_TINT[TINT.cid]; scene.fog.color.set(on ? HOME_LOOK.fog : (t ? t.fog : 0xece9dc)); hemiL.color.set(on ? HOME_LOOK.hemi : 0xfff3dc); sun.color.set(on ? HOME_LOOK.sun : 0xffe4b8); sun.intensity = on ? HOME_LOOK.si : 1;
-  try { document.documentElement.classList.toggle('hlook', on); } catch (e) {} } };
 const GB_DEFAULT = true; 
 const GROUND_BATCH = GB_DEFAULT ? { multi: true, slots: 32, maxV: 65535 } : false;  
 const GB_VS = ['uniform vec3 gbT[32]; attribute float gbI; ', 'float mo=morph; if(mo<0.0){ vec3 gq=gbT[int(gbI)]; p0.xy+=gq.xy; mo=gq.z; } if(mo<0.9999) p0.z=mix(hc,position.z,mo);']; 
@@ -1689,7 +1680,7 @@ function artFrame(cam) {
   if (!S) { if (b.repeat.y !== 1) { b.repeat.y = 1; b.offset.y = 0; } return; } cam.getWorldDirection(_artV); const tf = Math.tan(cam.fov * Math.PI / 360), h = Math.sqrt(Math.max(1e-6, 1 - _artV.y * _artV.y)), vh = .5 - .5 * _artV.y / h / tf, sp = S.e / (2 * tf); b.repeat.y = 1 / sp; b.offset.y = -vh / sp; }
 
 const GMATS = [];
-const TINT = { cid: null, cur: null, fk: 1, lk: null, apply(cid) { this.cid = cid; const t = COURSE_TINT && COURSE_TINT[cid]; SKY.draw(artSky(cid, t ? t.sky : ['#8fc6ec', '#c9e2ef', '#ece9dc', '#f7eedb'])); artApply(cid);  if (scene.fog) scene.fog.color.set(HOME_LOOK && HLOOK.on ? HOME_LOOK.fog : t ? t.fog : 0xece9dc); 
+const TINT = { cid: null, cur: null, fk: 1, lk: null, apply(cid) { this.cid = cid; const t = COURSE_TINT && COURSE_TINT[cid]; SKY.draw(artSky(cid, t ? t.sky : ['#8fc6ec', '#c9e2ef', '#ece9dc', '#f7eedb'])); artApply(cid);  if (scene.fog) scene.fog.color.set(t ? t.fog : 0xece9dc);
   this.cur = new THREE.Vector3(...(t ? t.g : [1, 1, 1])); { const Lt = t && t.light; hemiL.color.set(Lt ? Lt.hemi : 0xfff3dc); hemiL.groundColor.set(Lt ? Lt.ground : 0x4f7d35); hemiL.intensity = Lt ? Lt.hi : .55; sun.color.set(Lt ? Lt.sun : 0xffe4b8); sun.intensity = Lt ? Lt.si : 1; if (LOOK_COURSE) { const P = Lt && Lt.pos || [-55, 110, -60]; sun.position.set(P[0], P[1], P[2]); this.fk = t && t.fk || 1; this.lk = [t && t.gx || [1, 1, 0], t && t.grm || [1, 1, 1], t && t.smul || [1, 1, 1], t && t.gall || [1, 1, 1]]; } }   for (const m of GMATS) { m.uniforms.gmul.value.copy(m.userData.gmulOwn || this.cur); if (LOOK_COURSE) lookU(m); if (m.uniforms.artW) { m.uniforms.artW.value = ARTU.w; m.uniforms.artS.value = ARTU.s; } } } }; 
 function lookU(m) { const L = TINT.lk; if (!L || !m.uniforms.gx) return; m.uniforms.gx.value.set(...L[0]); m.uniforms.grm.value.set(...L[1]); m.uniforms.smul.value.set(...L[2]); m.uniforms.gall.value.set(...L[3]); }  
 const GF = { fN: 'if(gmode>1.5){', tN: 'if(gmode>0.5){' }; 
@@ -1716,7 +1707,6 @@ function groundMat(map, scale, cut) {
 const GREEN_STYLE = 'BC'; 
 function greenTex() { const it = greenTexG(false); for (;;) { const r = it.next(); if (r.done) return r.value; } } 
 const GREEN_SLICE = { grain: 100, rows: 3 }; 
-const CHECKER_PAUSE = false; 
 function* greenTexG(ck) { if (GREEN_MAPS && ck) { const r = yield* grMap(); if (r) return r; }  if (GREEN_WORKER && ck && GREEN_STYLE && mapwOn() && !(BOOT_JOB && BOOT_ASYNC && !BOOT_ASYNC.green))  { const r = yield* greenTexW(); if (r) return r; } return yield* greenTexG0(ck); } 
 function* greenTexW() { 
   if (!(MAP_DIRECT && MAP_STRIPS && renderer.capabilities.isWebGL2)) return null; const fp = elPts(FRINGE, 128, 1.04); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [u, v] of fp) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
@@ -1744,7 +1734,7 @@ function* greenTexG0(ck, wcv = null, wg = null) { if (!GREEN_STYLE) return null;
   if (st.includes('C')) { const gg = g.createRadialGradient(X(gc[0]), Y(gc[1]), 0, X(gc[0]), Y(gc[1]), GREEN.ry * 1.3 * ppy); gg.addColorStop(0, '#bdf283'); gg.addColorStop(1, '#9bdd60'); g.fillStyle = gg; } else g.fillStyle = '#a9ea6d';
   g.fill(); g.save(); path(GR); g.clip(); if (S4) yield flushCv(cv); 
   if (st.includes('A')) { g.translate(X(gc[0]), Y(gc[1])); g.rotate(-.6); const w = 2.3 * ppy; for (let k = -20; k < 20; k++) { g.fillStyle = k % 2 ? 'rgba(255,255,255,.11)' : 'rgba(40,120,40,.07)'; g.fillRect(k * w, -60 * ppy, w, 120 * ppy); } g.setTransform(1, 0, 0, 1, 0, 0); }
-  if (S4) yield flushCv(cv);  if (st.includes('B')) { g.translate(X(gc[0]), Y(gc[1])); g.rotate(.5); const w = 2.6 * ppy; for (let a = -14; a < 14; a++) { if (S4 && CHECKER_PAUSE && a > -14 && (a + 14) % 7 === 0) yield flushCv(cv);  else if (S4 && CHECKER_RESET && a > -14 && (a + 14) % (GREEN_SLICE ? GREEN_SLICE.rows : 7) === 0) { g.setTransform(1, 0, 0, 1, 0, 0); yield flushCv(cv); g.translate(X(gc[0]), Y(gc[1])); g.rotate(.5); }  for (let b = -14; b < 14; b++) { const t = ((a + b) % 2 + 2) % 2, u = (a % 2 + 2) % 2; g.fillStyle = t ? (u ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.06)') : (u ? 'rgba(40,120,40,.06)' : 'rgba(40,120,40,.02)'); g.fillRect(a * w, b * w, w, w); } } g.setTransform(1, 0, 0, 1, 0, 0); } 
+  if (S4) yield flushCv(cv);  if (st.includes('B')) { g.translate(X(gc[0]), Y(gc[1])); g.rotate(.5); const w = 2.6 * ppy; for (let a = -14; a < 14; a++) { if (S4 && CHECKER_RESET && a > -14 && (a + 14) % (GREEN_SLICE ? GREEN_SLICE.rows : 7) === 0) { g.setTransform(1, 0, 0, 1, 0, 0); yield flushCv(cv); g.translate(X(gc[0]), Y(gc[1])); g.rotate(.5); }  for (let b = -14; b < 14; b++) { const t = ((a + b) % 2 + 2) % 2, u = (a % 2 + 2) % 2; g.fillStyle = t ? (u ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.06)') : (u ? 'rgba(40,120,40,.06)' : 'rgba(40,120,40,.02)'); g.fillRect(a * w, b * w, w, w); } } g.setTransform(1, 0, 0, 1, 0, 0); } 
   if (S4) yield flushCv(cv);  if (st.includes('C')) { for (let k = .1; k < 1; k += .085) { path(GRs(k)); g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = .14 * ppy; g.stroke(); } } if (S4 && GREEN_SLICE) yield flushCv(cv); 
   
   for (let i = 0; i < 2500; i++) { g.fillStyle = R() < .5 ? 'rgba(40,120,40,.06)' : 'rgba(255,255,255,.07)'; g.fillRect(R() * cv.width, R() * cv.height, .12 * ppy, .12 * ppy); if (ck && i % (S4 ? (GREEN_SLICE ? GREEN_SLICE.grain : 250) : 625) === (S4 ? (GREEN_SLICE ? GREEN_SLICE.grain : 250) - 1 : 624)) yield flushCv(cv); }
@@ -1810,10 +1800,7 @@ function* terrainSteps(course) {
     }
     geo.computeBoundingSphere(); yield;
     const m = new THREE.Mesh(geo, course.material); m.rotation.x = -Math.PI / 2; m.position.set(tu, 0, -tv); m.userData.courseTile = true; if (AUGD) m.renderOrder = -2; HS.add(m);
-    if (BUILD_TSLICE && bsDue()) yield; if (GROUND_SKIRT && GROUND_LOD) { const ed = [ti > 0, ti < TU - 1, tj > 0, tj < TV - 1]; let D = 0; 
-      const e1 = (i0, j0, di, dj, n) => { for (let k = 0; k <= n; k++) { const i = i0 + di * k, j = j0 + dj * k; D = Math.max(D, Math.abs(H(i + di, j + dj) - H(i, j)), Math.abs(H(i - di, j - dj) - H(i, j))); } };
-      if (ed[0]) e1(ti * su, tj * sv, 0, 1, sv); if (ed[1]) e1((ti + 1) * su, tj * sv, 0, 1, sv); if (ed[2]) e1(ti * su, tj * sv, 1, 0, su); if (ed[3]) e1(ti * su, (tj + 1) * sv, 1, 0, su);
-      const sk = skirtGeo(geo, ed, .3 + D * 1.5); if (sk) { const s = new THREE.Mesh(sk, course.material); s.userData.skirt = true; if (AUGD) s.renderOrder = -2; m.add(s); } }
+    if (BUILD_TSLICE && bsDue()) yield; 
     if (!half) fine = m; else { m.visible = false; const GT = { fine, coarse: m, c: new THREE.Vector3(tu, geo.boundingSphere.center.z, -tv), r: Math.hypot(su * du, sv * dv) / 2, m: 1, set: false }; (HS.ud.gtiles || (HS.ud.gtiles = [])).push(GT);
       if (BUILD_TSLICE && bsDue()) yield; if (GROUND_MORPH) { 
         const fg = fine.geometry, fp = fg.attributes.position, cq = geo.attributes.position, P = geo.parameters, gx = P.widthSegments, gy = P.heightSegments, W = P.width, Hh = P.height, sw = W / gx, sh = Hh / gy, g1 = gx + 1, hcA = new Float32Array(fp.count);
@@ -1825,17 +1812,8 @@ function* terrainSteps(course) {
         fine.onAfterRender = (r, sc, ca, g, mat) => { if (GT.set) { mat.uniforms.morph.value = 1; mat.uniformsNeedUpdate = true; GT.set = false; } }; } } }
   }
   if (AUGD && AUGD.GFD) yield* cdFineMeshG(course.material); 
-  if (GROUND_BATCH && !GROUND_SKIRT && course.userData.gbMat) yield* gbBuildG(course.userData.gbMat); 
+  if (GROUND_BATCH && course.userData.gbMat) yield* gbBuildG(course.userData.gbMat); 
 }
-function skirtGeo(geo, ed, D) { 
-  const P = geo.parameters, gx = P.widthSegments, gy = P.heightSegments, pa = geo.attributes.position, uv = geo.attributes.uv, nm = geo.attributes.normal, pos = [], uvs = [], nms = [], idx = []; let n = 0;
-  const lists = [[ed[0], k => k * (gx + 1), gy, -1, 0], [ed[1], k => k * (gx + 1) + gx, gy, 1, 0], [ed[2], k => gy * (gx + 1) + k, gx, 0, -1], [ed[3], k => k, gx, 0, 1]]; 
-  for (const [on, at, cnt, ox, oy] of lists) { if (!on) continue;
-    for (let k = 0; k < cnt; k++) { const a = at(k), b = at(k + 1), base = n;
-      for (const [v, dz] of [[a, 0], [b, 0], [a, -D], [b, -D]]) { pos.push(pa.getX(v), pa.getY(v), pa.getZ(v) + dz); uvs.push(uv.getX(v), uv.getY(v)); nms.push(nm.getX(v), nm.getY(v), nm.getZ(v)); n++; }
-      const bx = pa.getX(b) - pa.getX(a), by = pa.getY(b) - pa.getY(a), out = (by * -D) * ox - (bx * -D) * oy; 
-      if (out > 0) idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2); else idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3); } }
-  if (!n) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nms, 3)); g.setIndex(idx); g.computeBoundingSphere(); return g; }
 const NORM_SLICE = 6000; 
 function normRun(P, I, A, i0, i1, v) {  const [pA, pB, pC, nA, nB, nC, cb, ab] = v;
   for (let i = i0; i < i1; i += 3) { const vA = I.getX(i + 0), vB = I.getX(i + 1), vC = I.getX(i + 2); pA.fromBufferAttribute(P, vA); pB.fromBufferAttribute(P, vB); pC.fromBufferAttribute(P, vC); cb.subVectors(pC, pB); ab.subVectors(pA, pB); cb.cross(ab);
@@ -2028,7 +2006,6 @@ const INTRO_NO_SNAP = true;
 const HOME_PR = 1.5;    
 const OSL_HASH_FIX = true; 
 const WAY_UNDER = 4; 
-const GROUND_SKIRT = false; 
 const OB_SPLIT2 = 4; 
 const GROUND_MORPH = { band: 20 }; 
 const GROUND_LOD = 120; 

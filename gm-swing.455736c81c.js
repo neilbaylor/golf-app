@@ -21,17 +21,10 @@ function updateHUD0() { if (CADDIE_FAST2 && HUD_HOLD) return; if (hudDefer('hud'
   updateShape();
 }
 let _shapeCache = '';
-
-
-
-
-const PAR_FIT_PRE = false;
-let _parFitQ = false; 
-function hudPar(noFit) { 
+function hudPar() { 
   const el = document.getElementById('hudPar'); if (!el || !HUD_PAR) return; let t = null;
   try { t = MPX && MPX.parText ? MPX.parText() : null; if (t == null) { const P = PAR_AT_CARD && G.parPend, d = (ROUND.holes || []).reduce((a, h) => a + h.strokes - h.par, 0) + (P && P.n === HOLE_N && P.len === (ROUND.holes || []).length ? P.d : 0);  t = d > 0 ? '+' + d : d < 0 ? '\u2212' + -d : 'E'; } } catch (e) { return; }
   if (el._t !== t) { el._t = t; el.textContent = t; el.hidden = false; }
-  if (noFit) { _parFitQ = true; return; } 
   const tag = el.parentNode.querySelector('.nametag'), nm = tag ? tag.textContent : ''; if (nm !== el._n && tag && tag.offsetWidth) { el._n = nm; el.style.setProperty('--tw', tag.offsetWidth + 'px'); }
   const lbl = document.getElementById('distLbl'), k = t + '|' + nm; if (lbl && el._k !== k && el.offsetWidth && lbl.offsetWidth) { el._k = k; 
     lbl.style.paddingLeft = ''; const over = Math.ceil(el.getBoundingClientRect().right + 4 - lbl.getBoundingClientRect().left); if (over > 0) lbl.style.paddingLeft = over + 'px';
@@ -153,7 +146,7 @@ __SP.$5bc59af1 = () => { (() => {
   $('#presets').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; if (b.dataset.done) { closeSheets(); return; }
     const p = pres[+b.dataset.i]; const drawSign = G.lefty ? -1 : 1;
-    G.spinX = p[1] === 'draw' ? .55 * drawSign : p[1] === 'fade' ? -.55 * drawSign : 0; G.height = p[2]; updateShape(); tracerDirty = true; sfx('pop');
+    G.spinX = p[1] === 'draw' ? .55 * drawSign : p[1] === 'fade' ? -.55 * drawSign : 0; G.height = p[2]; updateShape(); tracerDirty = true; 
   });
 })();
 };
@@ -167,7 +160,7 @@ function fitClubNote() { const el = $('#clubLieNote'); el.style.fontSize = ''; l
 __SP.$17d445af = () => { if (HUD_CARRY_SHORT) $('#clubSheet').classList.add('one');
 };
 function openSheet(which) {
-  if (G.view === 'flight') return; sfx('pop');
+  if (G.view === 'flight') return; 
   $('#scrim').hidden = false; if (HAS_CLASS) document.body.classList.add('scrimOn'); 
   if (which === 'club') {
     const cad = pickClub(); const f = LIES[G.lie].f || 1;
@@ -184,12 +177,12 @@ __SP.$b202e082 = () => { $('#scrim').addEventListener('click', closeSheets);
 };
 __SP.$3609e323 = () => { $('#clubBtn').addEventListener('click', () => { if (G.view !== 'flight' && $('#result').hidden) openSheet('club'); });
 };
-__SP.$594d416d = () => { $('#modeRow').addEventListener('click', e => { const b = e.target.closest('.mc'); if (!b || b.disabled) return; caddieSync(); G.modeManual = true; G.autoPunch = null;  setMode(b.dataset.m); sfx('pop'); if (PUTT_CLOSE && b.dataset.m === 'putt') closeSheets(); else openSheet('club'); });
+__SP.$594d416d = () => { $('#modeRow').addEventListener('click', e => { const b = e.target.closest('.mc'); if (!b || b.disabled) return; caddieSync(); G.modeManual = true; G.autoPunch = null;  setMode(b.dataset.m); if (PUTT_CLOSE && b.dataset.m === 'putt') closeSheets(); else openSheet('club'); });
 };
-__SP.$399839ad = () => { $('#clubGrid').addEventListener('click', e => { const b = e.target.closest('.ct'); if (!b || b.disabled) return; caddieSync(); const i = +b.dataset.i, cad = pickClub(); G.modeManual = true; G.autoPunch = null;  setClub(i); closeSheets(); sfx('pop'); if (G.mode !== 'full') return;
+__SP.$399839ad = () => { $('#clubGrid').addEventListener('click', e => { const b = e.target.closest('.ct'); if (!b || b.disabled) return; caddieSync(); const i = +b.dataset.i, cad = pickClub(); G.modeManual = true; G.autoPunch = null;  setClub(i); closeSheets(); if (G.mode !== 'full') return;
   AV.say(line(i === cad ? 'clubRight' : i < cad ? 'clubBold' : 'clubShort'), { mood: i === cad ? 'happy' : 'neutral', moodFor: 1.2 }); });
 };
-__SP.$e34bf48e = () => { $('#player').addEventListener('click', () => { G.lefty = !G.lefty; G.curve = -G.curve; tracerDirty = true; setHand(true); requestAnimationFrame(() => requestAnimationFrame(() => { buildStrikeViews(); updateHUD(); })); showStamp(G.lefty ? 'LEFTY' : 'RIGHTY', 'shapes flip to match'); sfx('pop'); AV.say(line(G.lefty ? 'lefty' : 'righty'), { mood: 'happy', moodFor: 1 }); });
+__SP.$e34bf48e = () => { $('#player').addEventListener('click', () => { G.lefty = !G.lefty; G.curve = -G.curve; tracerDirty = true; setHand(true); requestAnimationFrame(() => requestAnimationFrame(() => { buildStrikeViews(); updateHUD(); })); showStamp(G.lefty ? 'LEFTY' : 'RIGHTY', 'shapes flip to match'); AV.say(line(G.lefty ? 'lefty' : 'righty'), { mood: 'happy', moodFor: 1 }); });
 };
 
 __SP.dial = () => ($('#dial'));
@@ -391,9 +384,9 @@ __SP.KNOBS = () => ([
 __SP.$11faa745 = () => { G.knob = clamp(G.knob | 0, 0, KNOBS.length - 1);
 };
 function setKnob(i) { G.knob = (i + KNOBS.length) % KNOBS.length; store.set('knob2', G.knob); $('#knobName').textContent = KNOBS[G.knob].name; $('#knobDots').innerHTML = KNOBS.map((_, j) => `<i class="${j === G.knob ? 'on' : ''}"></i>`).join(''); }
-__SP.$6717188f = () => { $('#kPrev').addEventListener('click', () => { setKnob(G.knob - 1); sfx('pop'); });
+__SP.$6717188f = () => { $('#kPrev').addEventListener('click', () => { setKnob(G.knob - 1); });
 };
-__SP.$8a8c73ac = () => { $('#kNext').addEventListener('click', () => { setKnob(G.knob + 1); sfx('pop'); });
+__SP.$8a8c73ac = () => { $('#kNext').addEventListener('click', () => { setKnob(G.knob + 1); });
 };
 __SP.$584cb07e = () => { setKnob(G.knob);
 };
@@ -678,7 +671,7 @@ __SP.$4c3b255f = () => { dial.addEventListener('pointermove', e => {
 function advanceMeter(t) {
   const dt = Math.max(0, (t - (SW.tm || t)) / 1000); SW.tm = t;
   SW.vis = Math.min(SW.fp ?? 0, SW.vis + METER_RATE * dt);
-  const side = Math.sign(SW.vis - pStar()); if (lastTickSide && side !== lastTickSide && SW.max > .1) { sfx('tick'); buzz(8); } lastTickSide = side || lastTickSide;
+  const side = Math.sign(SW.vis - pStar()); if (lastTickSide && side !== lastTickSide && SW.max > .1) { buzz(8); } lastTickSide = side || lastTickSide;
   if (SW.vis > SW.max + 1e-4) { SW.max = SW.vis; SW.tTop = t; }
 }
 function swingSample(x, y, t) {
@@ -691,7 +684,7 @@ function swingSample(x, y, t) {
     if (SW.max > .12 && SW.lowY - y > 9) {
       
       SW.tb = Math.max(120, SW.tTop - SW.t0); SW.tLeave = Math.max(SW.tLow, SW.tTop); SW.ideal = clamp(SW.tb / TEMPO, 55, 450);
-      SW.phase = 'down'; sfx('whoosh');
+      SW.phase = 'down'; 
     }
   } else {
     SW.vis = Math.min(p, SW.max);
@@ -722,7 +715,7 @@ function impact(tImpact, xImpact) {
   SW.phase = 'release'; SW.rel = 0; SW.visV = -9; SW.q = td / SW.ideal; AV.focus(false);
   app.classList.remove('swinging');
   if (G.firstSwing) { G.firstSwing = false; store.set('swung', true); }
-  sfx('thwack'); buzz(25); G.shake = RM ? 0 : .35;
+  buzz(25); G.shake = RM ? 0 : .35;
   const wob = markWobble(trailPts); trailLabel = pathLabel(curveDeg); trailSub = [pathKind(curveDeg), wob.word].filter(Boolean).join(' · ').toUpperCase(); trailHold = 2.8; G.lastSwing = { pts: trailPts.slice(), curveDeg, q: td / SW.ideal, wob };
   launch({ p: SW.max, ratio, curveDeg });
   trailFade();
@@ -835,9 +828,8 @@ function kfBind(el, T) { KF.el = el; KF.skel = null; KF.nodes = null; if (!T) re
   const E = el.getElementsByTagName('*'); if (E.length !== T.names.length) return; for (let i = 0; i < E.length; i++) if (E[i].nodeName.toLowerCase() !== T.names[i]) return;
   const nodes = [], seen = new Set(); for (let i = 0; i < T.vals.length; i++) { const nd = E[T.at[2 * i]].getAttributeNode(T.at[2 * i + 1]); if (!nd || nd.value !== T.vals[i] || seen.has(nd)) return; seen.add(nd); nodes.push(nd); }
   KF.skel = T.skel; KF.nodes = nodes; KF.first = el.firstChild; KF.n = el.childNodes.length; KF.vals = T.vals; } 
-const KF_SA = false;  
-__SP.kfW = () => (KF_SA ? (a, v) => { a.ownerElement.setAttribute(a.name, v); } : (a, v) => { a.value = v; });
-function kfPatch(el, T) { if (!T || KF.el !== el || !KF.nodes || KF.skel !== T.skel || el.firstChild !== KF.first || el.childNodes.length !== KF.n) return false; const N = KF.nodes, V = T.vals; if (KF_LAST && KF.vals && KF.vals.length === V.length) { const L = KF.vals; for (let i = 0; i < V.length; i++) if (L[i] !== V[i]) kfW(N[i], V[i]); } else for (let i = 0; i < V.length; i++) if (N[i].value !== V[i]) kfW(N[i], V[i]); KF.vals = V; return true; }  
+__SP.kfW = () => ((a, v) => { a.value = v; });
+function kfPatch(el, T) { if (!T || KF.el !== el || !KF.nodes || KF.skel !== T.skel || el.firstChild !== KF.first || el.childNodes.length !== KF.n) return false; const N = KF.nodes, V = T.vals; if (KF_LAST && KF.vals && KF.vals.length === V.length) { const L = KF.vals; for (let i = 0; i < V.length; i++) if (L[i] !== V[i]) kfW(N[i], V[i]); } else for (let i = 0; i < V.length; i++) if (N[i].value !== V[i]) kfW(N[i], V[i]); KF.vals = V; return true; } 
 const DIAL_CHEV_KEEP = true; 
 __SP.DC = () => ({ knob: null, chev: null, attrs: new Map() });
 function setA(el, k, v) { let m = DC.attrs.get(el); if (!m) DC.attrs.set(el, m = {}); if (m[k] !== v) { el.setAttribute(k, v); m[k] = v; } }
@@ -982,7 +974,7 @@ function launchPutt(sw) {
   setDistLbl('Feet · rolling', true); $('#distMode').hidden = true; $('#distNum').classList.add('live');
   camFollow.copy(camera.position); lookFollow.copy(camLook);
   if (tq === 'perfect' && pure) showStamp('PURE ROLL', ''); else if (tq === 'off') { const side = deg * hs, off = Math.abs(Math.tan(deg * Math.PI / 180)) * D; showStamp(quick ? 'TOO QUICK' : 'TOO SLOW', !PUTT_LINE_LBL ? (quick ? 'pulled it' : 'pushed it') : off < .06 ? '' : side < 0 ? 'pulled it' : 'pushed it'); } 
-  if (SOUND) SND.strike({ mode: 'putt', p, v: v0, tq });  if (SOUND && SND_ROLL) SND.roll(G.shot); 
+  if (SOUND) SND.strike({ mode: 'putt', p, v: v0, tq }); 
 }
 
 
