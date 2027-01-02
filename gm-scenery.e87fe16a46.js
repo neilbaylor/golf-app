@@ -470,7 +470,7 @@ function treesSetup() {
     for (let k = 0; k < 40 && got.length < n && pool.length; k++) { const o = pool[Math.floor(Ra() * pool.length)]; if (got.some(g => Math.hypot(g.u - o.t.u, g.v - o.t.v) < 45)) continue; o.t.bloom = pal[Math.floor(Ra() * pal.length)]; got.push(o.t); }
     if (ACCENT_KEEP_GREEN) { const sk = (ACCENT_KEEP_GREEN[CID] || {})[HOLE.n] || []; for (const t of got) if (sk.includes(t.bloom)) delete t.bloom; for (let i = got.length - 1; i >= 0; i--) if (!got[i].bloom) got.splice(i, 1); } 
     TREES.accents = got.map(t => ({ u: t.u, v: t.v, c: t.bloom })); }
-  if ((HUNT_OPINE || AUG_OPINE) && AUGD && !TREES._opine) { TREES._opine = true; opineTrees(AUGD, TREES); } 
+  if (AUGD && !TREES._opine) { TREES._opine = true; opineTrees(AUGD, TREES); } 
   const one = (t, ti) => {
     if (t.rSkip) for (let i = 0; i < t.rSkip; i++) R(); 
     const gy = t.bk ? (t.gy = lerp(AUGD.hAt(t.u, t.v), AUGD.hFar ?? AUGD.hAt(t.u, t.v), smooth(20, 380, Math.hypot(Math.max(MAP.U0 - t.u, 0, t.u - MAP.U1), Math.max(MAP.V0 - t.v, 0, t.v - MAP.V1)))) - .5) : groundHeight(t.u, t.v), tw = W(t.u, t.v, gy); 

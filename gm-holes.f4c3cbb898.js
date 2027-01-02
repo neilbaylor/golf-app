@@ -105,14 +105,10 @@ const H3_FLOWERS_MORE = true;
 __SP.H3F = () => (H3_FLOWERS_MORE ? { a1: 195, st: 10, jit: 5, skip: .12, k0: 8, kr: 4, r0: 1.5, rr: .9, sp: 3.6, tries: 3 } : { a1: 150, st: 13, jit: 6, skip: .25, k0: 4, kr: 3, r0: 1.1, rr: .55, sp: 2.6, tries: 1 }); 
 const H3_YELLOW = true; 
 const H3_FLOWERS = true; 
-const HUNT_OPINE = false;   
-const AUG_OPINE = false;   
 const OPINE_HUNT = { 7: { side: 1, n: 9 }, 8: { side: -1, n: 9 }, 9: { side: -1, n: 9 } }; 
-const OPINE_AUG = { 1: [[32, 140, 3, 'white']], 5: [[-52, 382, 3, 'white']], 8: [[78, 435, 2, 'red']] }; 
 function opineTrees(d, TREES) { 
-  const n = d.HOLE.n, hunt = d.course === 'hunt', S = hunt ? HUNT_OPINE && OPINE_HUNT[n] : d.course === 'augusta' && AUG_OPINE && OPINE_AUG[n]; if (!S) return;
-  const ok = t => !t.lob && !t.op && !t.leaf && !t.bloom && !t.pine && !t.slim && !t.osq && !t.lobe, R = rng(7700 + n * 31 + (hunt ? 0 : 5000)), dist = (a, b) => Math.hypot(a.u - b.u, a.v - b.v);
-  if (Array.isArray(S)) { for (const [u, v, k, sp] of S) TREES.filter(t => ok(t) && Math.hypot(t.u - u, t.v - v) < 20).sort((a, b) => Math.hypot(a.u - u, a.v - v) - Math.hypot(b.u - u, b.v - v)).slice(0, k).forEach((t, i) => { t.osq = i === 2 ? (sp === 'red' ? 'white' : 'red') : sp; }); return; } 
+  const n = d.HOLE.n, S = d.course === 'hunt' && OPINE_HUNT[n]; if (!S) return;
+  const ok = t => !t.lob && !t.op && !t.leaf && !t.bloom && !t.pine && !t.slim && !t.osq && !t.lobe, R = rng(7700 + n * 31), dist = (a, b) => Math.hypot(a.u - b.u, a.v - b.v);
   const CL = d.CL, off = t => { let m = 1e9, sg = 1; for (let k = 1; k < CL.length; k++) { const [a, b] = CL[k - 1], [c, e] = CL[k], ex = c - a, ey = e - b, L2 = ex * ex + ey * ey || 1, q = clamp(((t.u - a) * ex + (t.v - b) * ey) / L2, 0, 1), dd = Math.hypot(t.u - a - ex * q, t.v - b - ey * q); if (dd < m) { m = dd; sg = (t.u - a) * ey - (t.v - b) * ex >= 0 ? 1 : -1; } } return m * sg; }; 
   const C = TREES.filter(t => ok(t) && t.h >= 12 && S.side * off(t) > 8 && S.side * off(t) < 70), key = new Map(C.map(t => [t, t.h + 7 * R() - .45 * Math.abs(off(t))])) , seeds = []; let got = 0, red = 0;
   for (const c of C.slice().sort((a, b) => key.get(b) - key.get(a))) { if (got >= S.n) break; if (c.osq || seeds.some(s => dist(s, c) < 40)) continue; 
