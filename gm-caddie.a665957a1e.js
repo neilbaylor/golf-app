@@ -965,7 +965,7 @@ function prevailAng(q, cid, n) {
   const L = PREVAIL[cid]; let b = PREVAIL_BRG[cid] ? PREVAIL_BRG[cid][n] : null;
   if (cdW(cid)) { const m = typeof CD_HOLES === 'object' && CD_HOLES[n] && CD_HOLES[n].meta; return m && m.bearing_deg != null ? prevailFrom(q, [[CD_WIND.from, CD_WIND.share]], m.bearing_deg) : null; } 
   if (cid === 'osler') { const F = typeof OSLER_HOLES === 'object' && OSLER_HOLES[n] && OSLER_HOLES[n].meta && OSLER_HOLES[n].meta.frame; b = F ? F.bearing_deg_grid + .5 : null; }
-  if (RIV_WIND && cid === 'riviera') { const F = typeof RIV_HOLES === 'object' && RIV_HOLES[n] && RIV_HOLES[n].meta && RIV_HOLES[n].meta.frame_riv; b = F ? F.bearing_deg_grid - .8 : null; return F ? prevailFrom(q, [[245, .5]], b) : null; } 
+  if (cid === 'riviera') { const F = typeof RIV_HOLES === 'object' && RIV_HOLES[n] && RIV_HOLES[n].meta && RIV_HOLES[n].meta.frame_riv; b = F ? F.bearing_deg_grid - .8 : null; return F ? prevailFrom(q, [[245, .5]], b) : null; } 
   if (!L || b == null) return null; let from = null, c = 0;
   for (const [d, p] of L) { if (q < c + p) { from = d + ((q - c) / p - .5) * 60; break; } c += p; }
   if (from == null) { const x = L[0][0] + 30, ex = L.map(([d]) => (((d - 30 - x) % 360) + 360) % 360).sort((u, v) => u - v); let pos = (q - c) / (1 - c) * (360 - 60 * L.length); for (const o of ex) if (pos >= o) pos += 60; from = x + pos; } 

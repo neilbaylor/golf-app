@@ -1786,7 +1786,7 @@ __SP.$1712f764 = () => { straightRef.userData.ink = false;
 };
 __SP.$10111f2b = () => { scene.add(straightRef);
 };
-__SP.$bf3f77f7 = () => { if (TIPS_PILL) document.getElementById('aimTip').innerHTML = 'Aim and apply curve.<br>Two fingers to pan and zoom';
+__SP.$bf3f77f7 = () => { document.getElementById('aimTip').innerHTML = 'Aim and apply curve.<br>Two fingers to pan and zoom';
 }; /* TIPS_PILL */
 __SP.OV = () => ({ on: true, lt: '', mt: '', pt: '', lbl: $('#aimLbl'), mid: $('#mid'), tip: $('#aimTip'), bv: $('#ballView'), pin: $('#pinMk'), pinTxt: $('#pinTxt'), lie: $('#aimLie'), pill: $('#aimLbl .pill'), elev: $('#aimElev'), ep: '', ek: '', pq: null });
 __SP.$e829e1d6 = () => { $('#ballView').addEventListener('click', () => exitAim());

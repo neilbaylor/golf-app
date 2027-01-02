@@ -228,7 +228,7 @@ const PRE_FAST = true;
  const HOMESNAP_HIDDEN = true; 
 const REHEARSE_SPREAD = { settle: 2 }; 
 function bootRehearse(gap) { const H = HOLESYS.cur; if (!H || !MENU.on || H.i !== NINE.first(H.cid)) return; const home = H.cid, t0 = MENU.t, ks = [.03, .18, .33, .5, .66, .82, .95];
-  const pose = () => { if (HOLESYS.cur) HOLESYS.cur.warmed = true; WIND.hole(HOLE_N); if (HOME_CADDIE_SLICE) { setupShotSliced(0, 0, 'tee', 2); caddieSync(); } else setupShot(0, 0, 'tee'); updateHUD(); const D = homePath.dur; for (const k of ks) { MENU.t = k * D; homeCam(0); updateCull(); cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); try { if (BOOT_WARM1) bootW1Draw(); else renderer.render(scene, camera); } finally { renderer.setScissorTest(false); } } };
+  const pose = () => { if (HOLESYS.cur) HOLESYS.cur.warmed = true; WIND.hole(HOLE_N); if (HOME_CADDIE_SLICE) { setupShotSliced(0, 0, 'tee', 2); caddieSync(); } else setupShot(0, 0, 'tee'); updateHUD(); const D = homePath.dur; for (const k of ks) { MENU.t = k * D; homeCam(0); updateCull(); cvTouched(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); try { bootW1Draw(); } finally { renderer.setScissorTest(false); } } };
   const back = () => { HOLESYS.go(home, NINE.first(home), [], () => { pose(); MENU.t = t0; homeCam(0); updateCull(); }, { pill: false }); MENU.course = home; };
   if (REHEARSE_SPREAD && gap) return (async () => { for (const id in COURSE_DEF) { if (COURSE_DEF[id].dev || id === home || !HOLESYS.isReady(id, NINE.first(id)) || !MENU.on) continue; HOLESYS.go(id, NINE.first(id), [], pose, { pill: false }); await gap(1); } back(); await gap(REHEARSE_SPREAD.settle); })(); 
   for (const id in COURSE_DEF) { if (COURSE_DEF[id].dev || id === home || !HOLESYS.isReady(id, NINE.first(id))) continue; HOLESYS.go(id, NINE.first(id), [], pose, { pill: false }); }
@@ -398,7 +398,7 @@ __SP.QUIT = () => ((() => {
     const el = $('#boot'); BOOT.on = true; if (!MENU.hold) MENU.t = 1.4; 
     if (el) { el.style.transition = 'none'; el.hidden = false; el.classList.remove('done'); void el.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; })); } 
     try { setHome(true); } catch (e) { console.error(e); } if (QUIT_SETTLE) try { HOLESYS.settle(); } catch (e) {} 
-    if (QUIT_HOME_FIX && el && !el.classList.contains('home')) { try { el.classList.add('home'); BOARD.home(); } catch (e) { console.error(e); } } 
+    if (el && !el.classList.contains('home')) { try { el.classList.add('home'); BOARD.home(); } catch (e) { console.error(e); } } 
     const step = f => { try { f(); } catch (e) { console.error(e); } }; 
     step(() => { shotCut(); G.parPend = null; }); 
     step(() => { clearTimeout(G.resTO); if (G.drop) DROP.close(); FLY.stop(); FLY.reset(); }); 
@@ -432,7 +432,7 @@ function setHome(on) {
   if (!LTR.net) { LTR.net = true; __SP.$ltrNet(); } ltrAhead();  BOOT_AHEAD_ON = false;  MENU.on = on; if (!on) hudFlush('play');  app.classList.toggle('atHome', on); if (!on) animWakeHud();  try { HOLESYS.ahead(); } catch (e) {} 
   tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = !on; if (on) { straightRef.visible = false; trailFree();  treeMk.visible = false; try { ttx.setTransform(1, 0, 0, 1, 0, 0); ttx.clearRect(0, 0, trTop.width, trTop.height); TT.drawn = false; trTop.style.visibility = 'hidden'; } catch (e) {} } 
   if (PR_FORCE) {} else if (on) { MENU.pr = glPR; SC.pending = Math.min(GLMAX, HOME_PR, HOME_PR_PLAY ? glPR : 1e9); }   else { SC.pending = MENU.pr || GLMAX; SC.hist.length = 0; if (PR_ALIGN) { if (SC.ownH) SC.ownH.length = 0; if (SC.vH) SC.vH.length = 0; }  tracerDirty = true; } 
-  if (DESK_FULL && DESK_FULL.play !== !on) { DESK_FULL.play = !on; try { dispatchEvent(new Event('resize')); } catch (e) {} } 
+  if (DESK_FULL.play !== !on) { DESK_FULL.play = !on; try { dispatchEvent(new Event('resize')); } catch (e) {} } 
 }
 
 const SWIPE_HUSH = true; 
