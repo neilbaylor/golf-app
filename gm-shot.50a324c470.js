@@ -539,20 +539,25 @@ __SP.PC = () => ((() => {
   const hq = (s, T) => { const s3 = s * s * s, h0 = 1 - s3 * (10 - 15 * s + 6 * s * s); return [h0, (s - s3 * (6 - 8 * s + 3 * s * s)) * T, 1 - h0]; }; 
   function herm(o, x0, v0, g, s, T) { const [h0, h1, h2] = hq(s, T); o.set(x0.x * h0 + v0.x * h1 + g.x * h2, x0.y * h0 + v0.y * h1 + g.y * h2, x0.z * h0 + v0.z * h1 + g.z * h2); return o; }
   function hstop() { G.pcHold = null; if (fade && fade.classList.contains('on')) fade.classList.remove('on'); }
-  function held(dt) { const H = G.pcHold, Q = PC_HANDOFF; if (G.camHold || MENU.on || FLY.on || G.drop) { hstop(); return false; } 
+  function tip() { 
+    const T = G.camTween; if (!T || T.ff || !T.dst || !CV.ok || G.pcHold || G.view !== 'aim' || !G.aimGoal || G.drop) return false; const a = aimPose(), c = camera.position, A = _hd.subVectors(camLook, c).normalize().clone(), B = _hd.subVectors(a.look, a.pos).normalize(), deg = Math.acos(clamp(A.dot(B), -1, 1)) * 180 / Math.PI;
+    const left = Math.max((1 - T.t) * T.dur, (1 - G.aimT) * 1.05), s = Math.min(left, clamp(Math.max(deg / TAP_TIP.deg, c.distanceTo(a.pos) / TAP_TIP.yd), TAP_TIP.min, TAP_TIP.max)); if (s < .05) return false;
+    G.camTween = null; G.pcHold = { st: 'go', t: 0, k: 0, am0: G.aimT, am: G.aimT, tap: T, s, fl: { vP: CV.v.clone(), wy: CV.wy, wp: CV.wp } }; return true; }
+  function held(dt) { const H = G.pcHold, Q = PC_HANDOFF; if (H.tap && (G.camTween || !G.aimGoal)) { G.pcHold = null; if (!G.camTween) startCamTween(.9); return false; }  if (G.camHold || MENU.on || FLY.on || G.drop) { hstop(); return false; } 
     if (H.st === 'card') { if (G.view === 'result' && !res.hidden) { if (H.fl && !(PC_SMOOTH && pcRun(H, dt))) flowHeld(H.fl, dt); return true; }  
       if (G.camTween) { hstop(); return false; } H.st = 'go'; H.t = 0; H.k = 0; H.am0 = H.am = G.aimT; return false; } 
-    if (H.st === 'glide' && H.sp) { H.t += dt; H.k = smoother(clamp(H.t / PC_FLOW.glide, 0, 1)); H.am = lerp(H.am0, G.aimGoal, H.k); } 
+    if (H.st === 'glide' && H.sp) { H.t += dt; H.k = smoother(clamp(H.t / (H.s || PC_FLOW.glide), 0, 1)); H.am = lerp(H.am0, G.aimGoal, H.k); } 
     else if (H.st === 'glide') { H.t += dt; H.k = smoother(clamp(H.t / Q.glide, 0, 1)); H.am = lerp(H.am0, G.aimGoal, H.k); } 
     else if (H.st === 'fade' && !H.sw && performance.now() - H.ft >= Q.fade[0] + 20) { H.sw = true; H.am = G.aimGoal; } return false; } 
   const yp = (d, o) => { o.y = Math.atan2(d.x, d.z); o.p = Math.atan2(d.y, Math.hypot(d.x, d.z)); o.d = d.length(); return o; }, _hA = { y: 0, p: 0, d: 0 };
   function blend(pos, look, dt) { const H = G.pcHold, Q = PC_HANDOFF, c = camera.position; if (H.st === 'card') return;
     if (H.fin) { G.pcHold = null; if (!G.aimGoal) G.camEndT = performance.now(); return; } 
     if (H.st === 'go') { H.p0 = c.clone(); H.l0 = camLook.clone(); H.a = yp(_hd.subVectors(camLook, c), {}); H.f0 = camera.fov; const B = yp(_hd.subVectors(look, pos), _hA); let dy = B.y - H.a.y; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI;
-      let far = c.distanceTo(pos) > Q.far || (Math.abs(B.p) < 1.2 && Math.abs(dy) > Q.turn * Math.PI / 180); 
+      let far = c.distanceTo(pos) > (H.tap ? TAP_TIP.far : Q.far) || (Math.abs(B.p) < 1.2 && Math.abs(dy) > Q.turn * Math.PI / 180); 
       for (let i = 1; i <= 3 && !far; i++) { const k = i / 4, x = c.x + (pos.x - c.x) * k, y = c.y + (pos.y - c.y) * k, z = c.z + (pos.z - c.z) * k; if (y < groundHW(x, z) + .3) far = true; else for (const t of TREES) { if (t.face) continue; if (Math.hypot(t.u - x, t.v + z) < (t.r || 2) + 1 && y < groundHeight(t.u, t.v) + (t.h || 10)) { far = true; break; } } } 
+      if (H.tap && far) { G.pcHold = null; G.camTween = H.tap; camSoft(H.tap); pos.copy(c); look.copy(camLook); return; } 
       H.st = far && fade ? 'fade' : 'glide'; if (H.st === 'fade') { fade.classList.add('on'); H.ft = performance.now(); } else if (H.fl) { const a0 = yp(_hd.subVectors(camLook, c), {}); H.sp = { p: c.clone(), v: H.fl.vP.clone(), y0: a0.y, p0: a0.p, d0: a0.d, wy: H.fl.wy || 0, wp: H.fl.wp || 0 }; H.t = dt; } } 
-    if (H.st === 'glide' && H.sp) { const Z = H.sp, T = PC_FLOW.glide, u = clamp((H.t || 0) / T, 0, 1); if (u >= 1) { H.k = 1; H.fin = true; return; } 
+    if (H.st === 'glide' && H.sp) { const Z = H.sp, T = H.s || PC_FLOW.glide, u = clamp((H.t || 0) / T, 0, 1); if (u >= 1) { H.k = 1; H.fin = true; return; } 
       const B = yp(_hd.subVectors(look, pos), _hA); let dy = B.y - Z.y0; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI; const [h0, h1, h2] = hq(u, T), Ty = T * PC_FLOW.turn, [, y1, y2] = hq(clamp((H.t || 0) / Ty, 0, 1), Ty), yw = Z.y0 + Z.wy * y1 + dy * y2, pt = Z.p0 * h0 + Z.wp * h1 + B.p * h2, dd = Z.d0 * h0 + B.d * h2; 
       herm(pos, Z.p, Z.v, pos, u, T); pos.y = Math.max(pos.y, groundHW(pos.x, pos.z) + .5); look.set(pos.x + Math.sin(yw) * Math.cos(pt) * dd, pos.y + Math.sin(pt) * dd, pos.z + Math.cos(yw) * Math.cos(pt) * dd); return; } 
     if (H.st === 'fade') { if (!H.sw) { pos.copy(H.p0); look.copy(H.l0); H.k = 0; return; } fade.classList.remove('on'); H.k = 1; H.fin = true; return; } 
@@ -560,7 +565,7 @@ __SP.PC = () => ((() => {
     const yw = A.y + dy * k, pt = A.p + (B.p - A.p) * k, dd = A.d + (B.d - A.d) * k; pos.lerpVectors(H.p0, pos, k); if (k < 1) pos.y = Math.max(pos.y, groundHW(pos.x, pos.z) + .5);
     look.set(pos.x + Math.sin(yw) * Math.cos(pt) * dd, pos.y + Math.sin(pt) * dd, pos.z + Math.cos(yw) * Math.cos(pt) * dd); if (k >= 1) H.fin = true; } 
   function off() { if (!shown) return; shown = false; bars.classList.remove('on'); glint.classList.remove('on'); }
-  return { arm, rate, cam, off, hand, hstop, held, blend };
+  return { arm, rate, cam, off, hand, hstop, held, blend, tip };
 })());
 __SP.$6d89b5c0 = () => { window.__PC = { cfg: PIN_CAM, why: WHY };
 }; 
@@ -1101,13 +1106,17 @@ function startPreview() {
 }
 function previewRetarget() { const P = G.preview; if (!PREVIEW_AIM || !P || P.cancel || pinDist() <= 30) return; P.to = previewPose(G.dir); } 
 const TAP_SOFT = { on: !/[?&]nosoftskip\b/.test(location.search), min: .25, max: .85, deg: 150, yd: 70 }; 
+const TAP_TIP = { deg: 62, yd: 40, min: .4, max: 1.2, far: 60 }; 
+const CV = { ok: false, v: new THREE.Vector3(), wy: 0, wp: 0 }; 
+function camVel(p, l, dt) { const c = camera.position; if (!(dt > 0) || !G.camTween) { CV.ok = false; return; } const h = (a, b) => Math.hypot(a.x - b.x, a.z - b.z); CV.v.subVectors(p, c).divideScalar(dt); let y = Math.atan2(l.x - p.x, l.z - p.z) - Math.atan2(camLook.x - c.x, camLook.z - c.z); y -= Math.round(y / (2 * Math.PI)) * 2 * Math.PI; CV.wy = y / dt; CV.wp = (Math.atan2(l.y - p.y, h(l, p)) - Math.atan2(camLook.y - c.y, h(camLook, c))) / dt; CV.ok = CV.v.length() < 120; }
 function camSoft(T) { 
   const left = (1 - T.t) * T.dur, k0 = T.k || 0, D = T.dst; if (T.ff || !D || left <= TAP_SOFT.min) return; const hd = (p, l) => Math.atan2(l.z - p.z, l.x - p.x); let tn = T.orb ? Math.abs(T.orb.d) * (1 - k0) : Math.abs(hd(D.p, D.l) - hd(camera.position, camLook)) % (2 * Math.PI); if (tn > Math.PI) tn = 2 * Math.PI - tn;
+  { const tp = (p, l) => Math.atan2(l.y - p.y, Math.hypot(l.x - p.x, l.z - p.z)); tn = Math.max(tn, Math.abs(tp(D.p, D.l) - tp(camera.position, camLook))); } 
   const s = Math.min(left, clamp(Math.max(tn * 180 / Math.PI / TAP_SOFT.deg, camera.position.distanceTo(D.p) / TAP_SOFT.yd), TAP_SOFT.min, TAP_SOFT.max)); T.ff = { s, t: 0, k0, v: Math.min((T.kv || 0) * s, 2.5 * (1 - k0)), t0: T.t }; }
 function camK(T, dt, ease) { 
   const X = T.ff; let k; if (X) { X.t += dt; const q = Math.min(1, X.t / X.s), r = 1 - q; T.t = q >= 1 ? 1 : X.t0 + (1 - X.t0) * q; k = 1 - r * r * (1 - X.k0) * (1 + 2 * q) + X.v * q * r * r; k = Math.min(1, k); } else { T.t += dt / T.dur; k = ease(clamp(T.t, 0, 1)); }
   T.kv = dt > 0 ? (k - (T.k || 0)) / dt : 0; T.k = k; return k; }
-function camFF() { if (!TAP_FF || !G.camTween || G.camTween.t >= 1) return false; if (TAP_SOFT.on) { camSoft(G.camTween); return true; } const T = G.camTween, left = (1 - T.t) * T.dur; if (left > TAP_FF.s) T.dur = TAP_FF.s / (1 - T.t); return true; } 
+function camFF() { if (!TAP_FF || !G.camTween || G.camTween.t >= 1) return false; if (TAP_SOFT.on) { if (!(PC_HANDOFF && PC_FLOW && PC.tip())) camSoft(G.camTween); return true; }  const T = G.camTween, left = (1 - T.t) * T.dur; if (left > TAP_FF.s) T.dur = TAP_FF.s / (1 - T.t); return true; } 
 function startCamTween(dur, noHop) { G.camTween = { from: camera.position.clone(), fromLook: camLook.clone(), t: 0, dur, noHop: !!noHop, piv: CAM_ORBIT ? camPivot() : null }; }
 function camPivot() { const b = ball.position.clone(); if (typeof PIN === 'undefined' || !PIN || G.drop) return b; const gd = Math.hypot(PIN.u - G.ball.u, PIN.v - G.ball.v); if (gd > 40) return b; const p = new THREE.Vector3(PIN.u, groundHeight(PIN.u, PIN.v), -PIN.v); return p.lerp(b, .35); } 
 const CAM_ORBIT_LATE = .6;
@@ -1138,7 +1147,7 @@ function updateCamera(dt) {
   if (TUT_CAM_HOLD && G.camHold) return; 
   if (WATER_HOLD && G.wHold) { if (G.view === 'result' && !$('#result').hidden) return; G.wHold = false; if (!G.camTween && !G.drop) startCamTween(1.1); } 
   G.aimT = PC_HANDOFF && G.pcHold && G.pcHold.am != null ? G.pcHold.am : clamp(G.aimT + (G.aimGoal ? 1 : -1) * dt / 1.05, 0, 1); 
-  const e = smoother(PC_FLOW && PC_HANDOFF && G.pcHold && G.pcHold.sp ? G.aimGoal : G.aimT);  SP.dt = dt; const s = swingPose(), a = aimPose();
+  const e = smoother(PC_FLOW && PC_HANDOFF && G.pcHold && (G.pcHold.sp || G.pcHold.tap) ? G.aimGoal : G.aimT);  SP.dt = dt; const s = swingPose(), a = aimPose();
   
   const ctl = _cc.copy(s.pos).lerp(a.pos, .18); ctl.y = lerp(s.pos.y, a.pos.y, .78);
   const u = 1 - e, pos = _cp.set(u * u * s.pos.x + 2 * u * e * ctl.x + e * e * a.pos.x, u * u * s.pos.y + 2 * u * e * ctl.y + e * e * a.pos.y, u * u * s.pos.z + 2 * u * e * ctl.z + e * e * a.pos.z);
@@ -1158,7 +1167,7 @@ function updateCamera(dt) {
   if (FLY_FOV_MATCH && FLY.on) FLY_FOVR = 52 + 13 * Math.max(0, SP.z || 0) * (1 - e); 
   if (FLY.on) FLY.step(dt * (FLY_FF && (G.ff || G.ffFlyR) ? 3 : 1), pos, look); 
   if (PC_HANDOFF && G.pcHold) PC.blend(pos, look, dt); 
-  camera.position.copy(pos); camLook.copy(look);
+  camVel(pos, look, dt); camera.position.copy(pos); camLook.copy(look);
   const fovT = 52 - (tutZoomOn() ? lerp(TUT_PITCH_ZOOM.fov, TUT_PITCH_ZOOM.aimFov, e) : 0) + 13 * Math.max(0, SP.z || 0) * (1 - e) - (SW.phase === 'back' || SW.phase === 'down' ? clamp(SW.vis, 0, 1.1) * 8.2 : 0) * (1 - e); 
   { 
     const sw = app.classList.contains('swinging'), o = sw ? (.35 + .65 * clamp(SW.phase === 'back' || SW.phase === 'down' ? SW.vis : 0, 0, 1)).toFixed(2) : '';
@@ -1961,6 +1970,7 @@ __SP.$80fa4d13 = () => { canvas.addEventListener('pointerdown', e => {
     tap = null; audioInit(); { const g = groundAt(e.clientX, e.clientY); if (g) { const du = g.u - G.ball.u, dv = g.v - G.ball.v, L = Math.hypot(du, dv); const tu = G.ball.u + G.dir.u * G.D, tv = G.ball.v + G.dir.v * G.D, off = Math.hypot(g.u - tu, g.v - tv); } }  enterAim(); ptrs.clear(); return; }
   if (aimStillOn() && G.view === 'aim') { const now = performance.now(); 
     if (G.camTween && G.camTween.t < 1) { if (!(MP_GLIDE_HOLD && app.classList.contains('mp'))) camFF(); G.skipT = now; AIM1.ff++; ptrs.delete(e.pointerId); return; }
+    if (G.pcHold && G.pcHold.tap) { G.skipT = now; ptrs.delete(e.pointerId); return; } 
     if (now - (G.skipT || 0) < AIM_STILL.after) { ptrs.delete(e.pointerId); return; } }
   if (G.view === 'aim' && G.aimT > .9) {
     if (AIM_BACK && ptrs.size === 1) { const bk = aimBack(e.clientX, e.clientY); if (bk) { AIM1.bk[bk]++; ptrs.delete(e.pointerId); return; } } 
