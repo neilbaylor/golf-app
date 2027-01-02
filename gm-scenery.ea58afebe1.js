@@ -154,7 +154,7 @@ function cardKeepAsk(cid, n) {
   const K = CARDK; if (K.bad || typeof indexedDB === 'undefined') return; const pre = cid + '|' + n + '|'; for (const k of [...K.got.keys()]) if (k.indexOf(pre) !== 0) K.got.delete(k); 
   for (const kind of ['mtn', 'north']) { const key = pre + kind, e = { st: 0, rec: null, t0: performance.now() }; K.got.set(key, e); K.st.ask++;
     cardKeepDb(db => { if (!db) { e.st = -1; return; } try { const tx = db.transaction(['p', 'd'], 'readonly'), g = tx.objectStore('p').get(key); tx.onabort = tx.onerror = () => { if (e.st === 0) e.st = -1; };
-      g.onsuccess = () => { const p = g.result; if (!p || K.got.get(key) !== e || (p.mk && MEM_SHARE && MEMS.get(p.mk))) { e.st = 2; return; }  const h = tx.objectStore('d').get(p.s); h.onsuccess = () => { const r = h.result; if (r && r.b && K.got.get(key) === e) { e.rec = r; e.dk = p.s; e.st = 1; if (K.st.read.length < 40) K.st.read.push(Math.round(performance.now() - e.t0)); } else e.st = 2; }; }; } catch (x) { e.st = -1; } }); } }
+      g.onsuccess = () => { const p = g.result; if (!p || K.got.get(key) !== e || (p.mk && MEMS.get(p.mk))) { e.st = 2; return; }  const h = tx.objectStore('d').get(p.s); h.onsuccess = () => { const r = h.result; if (r && r.b && K.got.get(key) === e) { e.rec = r; e.dk = p.s; e.st = 1; if (K.st.read.length < 40) K.st.read.push(Math.round(performance.now() - e.t0)); } else e.st = 2; }; }; } catch (x) { e.st = -1; } }); } }
 function cardKeepFor() { try { if (CD_ON && AUGD && AUGD.course === 'countydown' && HOLE && AUGD.LAB && (AUGD.LAB.mourne || AUGD.LAB.north)) cardKeepAsk(AUGD.course, HOLE.n); } catch (e) {} } 
 function cardKeepSig(kk, W, H) { 
   const K = CARDK; if (!K.src) K.src = hkHash([cdCardG, cdNorthG, cdMourneG, cdBldPaint, cardKeepG, cardBootCv, cardBootPaint].map(f => f.toString()).join('|')); return 'ck1|' + kk.k + '|' + W + 'x' + H + '|' + K.src + '|' + navigator.userAgent + '|' + JSON.stringify(kk.d); }
@@ -168,9 +168,9 @@ function cardKeepPut(key, sig, kk, W, H, buf, ms) {
 function cardKeepTrim(db, keep) { try { const tx = db.transaction(['d', 'i'], 'readwrite'), I = tx.objectStore('i'), a = I.getAll(), b = I.getAllKeys(); b.onsuccess = () => { const L = b.result.map((k, i) => ({ k, n: a.result[i] && a.result[i].n || 0, t: a.result[i] && a.result[i].t || 0 })).sort((x, y) => x.t - y.t); let sum = L.reduce((s, r) => s + r.n, 0); for (const r of L) { if (sum <= CARD_KEEP.mb * 1048576) break; if (r.k === keep) continue; tx.objectStore('d').delete(r.k); I.delete(r.k); sum -= r.n; CARDK.st.cut++; } }; } catch (e) {} } 
 function cardKeepUsed(dk, n) { cardKeepIdle(() => cardKeepDb(db => { if (!db) return; try { db.transaction(['i'], 'readwrite').objectStore('i').put({ n, t: Date.now() }, dk); } catch (e) {} })); }
 function* cardKeepG(W, H, pcG, ck, kk) { 
-  const K = CARDK, S = K.st, now = () => performance.now(), sl = !!(ck && CD_BACK_SLICE), B = Math.max(16, Math.floor(CARD_KEEP.px / W)), key = AUGD.course + '|' + AUGD.HOLE.n + '|' + kk.k, e = K.got.get(key); K.got.delete(key);
-  if (!ck && CARD_BOOT && CARD_CPU) return cardBoot(W, H, pcG, kk, key); 
-  if (!ck || !CARD_CPU || K.bad) { S.off++; return yield* pcG(); } 
+  const K = CARDK, S = K.st, now = () => performance.now(), sl = !!(ck), B = Math.max(16, Math.floor(CARD_KEEP.px / W)), key = AUGD.course + '|' + AUGD.HOLE.n + '|' + kk.k, e = K.got.get(key); K.got.delete(key);
+  if (!ck && CARD_BOOT) return cardBoot(W, H, pcG, kk, key); 
+  if (!ck || K.bad) { S.off++; return yield* pcG(); } 
   const sig = cardKeepSig(kk, W, H), r = e && e.st === 1 ? e.rec : null; let t = now(), ms = 0; if (!e || e.st === 0) { S.late++; if (S.lateK.length < 12) S.lateK.push(key.replace('countydown|', '') + (e ? ' ' + Math.round(now() - e.t0) + ' ms after asking' : ' never asked')); } else if (e.st === 2) S.miss++; else if (e.st < 0) S.bad++;
   if (r && !(r.s === sig && r.w === W && r.h === H && r.b.byteLength === W * H * 4)) S.old++;
   else if (r) { let c = null; try { c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }), im = new ImageData(new Uint8ClampedArray(r.b), W, H);
@@ -215,7 +215,7 @@ function* cdCardG(W, H, pcG, ck, kk) {
   const cv = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }; if (kk) { const kc = yield* cardKeepG(W, H, pcG, ck, kk), kt = new THREE.CanvasTexture(kc); if (kc.__late) { kc.__late.tex = kt; kc.__late = null; }  return kt; }  return new THREE.CanvasTexture(yield* pcG()); }
 function* cdNorthG(ck) { 
   const d = AUGD, Q = d.LAB.north, M = d.LAB.mourne, R = 1440, brg = M.brg || 0, cv = d.PIN ? (d.PIN[1] ?? d.PIN.v ?? 300) / 2 : 150, eye = 1.6, a0 = Math.max(Q.a[0], brg - 72), a1 = Math.min(Q.a[1], brg + 78), yb = Math.min(d.hFar ?? 0, 0) - 5, W = 3072, H = 256, eT = 3.4, T = e => Math.tan(e * Math.PI / 180) * R + eye, top = T(eT);
-  const pcG = function* (rc) {  let k9 = 0; const due = () => ck && CD_BACK_SLICE && k9 >= CD_BACK_SLICE * (rc ? 3 : 1) && (k9 = 0, rc || flushCv(c), true);  const c = rc ? null : document.createElement('canvas'); if (c) { c.width = W; c.height = H; } const x = rc || c.getContext('2d', CARD_CPU ? { willReadFrequently: true } : undefined); let sd = 4177 + d.HOLE.n; const Rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, pick = A => A[Math.floor(Rn() * A.length)]; x.lineJoin = x.lineCap = 'round';
+  const pcG = function* (rc) {  let k9 = 0; const due = () => ck && CD_BACK_SLICE && k9 >= CD_BACK_SLICE * (rc ? 3 : 1) && (k9 = 0, rc || flushCv(c), true);  const c = rc ? null : document.createElement('canvas'); if (c) { c.width = W; c.height = H; } const x = rc || c.getContext('2d', { willReadFrequently: true }); let sd = 4177 + d.HOLE.n; const Rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, pick = A => A[Math.floor(Rn() * A.length)]; x.lineJoin = x.lineCap = 'round';
     const ppd = W / (a1 - a0), px = a => (a - a0) * ppd, py = e => H - (T(e) - yb) / (top - yb) * H, dpy = H / (top - yb) * R * Math.PI / 180; 
     const at = (k, a) => { const E = Q.el[k], f = Math.max(0, Math.min(E.length - 1.001, a - Q.a[0])), i = f | 0; return (E[i] * (1 - f + i) + E[i + 1] * (f - i)) / 100; };
     const mix = (h, k) => { const n = parseInt(h.slice(1), 16), t = [226, 224, 208], v = [n >> 16, n >> 8 & 255, n & 255].map((q, i) => Math.round(q + (t[i] - q) * k)); return 'rgb(' + v + ')'; }; 
@@ -244,7 +244,7 @@ function* cdNorthG(ck) {
     for (const [a, e] of Q.pines) { if (a < a0 + 1 || a > a1 - 1) continue; const X = px(a), t = py(Math.min(e, 2.6)), b = py(-.3), r = Math.max(8, (b - t) * .34), k = hz(X) * .45; x.fillStyle = mix('#3d3a2c', k); x.fillRect(X - .5, t + r, 1, b - t - r); bush(X, t + r * .9, r, mix(pick(['#2b3d27', '#324630', '#27371f']), k)); bush(X - r * .4 * asp, t + r * .55, r * .55, mix('#4b6138', k)); }
     { const g = x.createLinearGradient(0, py(.35), 0, H); g.addColorStop(0, 'rgba(238,236,224,0)'); g.addColorStop(1, 'rgba(236,234,222,.26)'); x.fillStyle = g; x.globalCompositeOperation = 'source-atop'; x.fillRect(0, 0, W, H); } 
     { const f = x.createLinearGradient(0, 0, W, 0); f.addColorStop(0, 'rgba(0,0,0,1)'); f.addColorStop(.03, 'rgba(0,0,0,0)'); f.addColorStop(.95, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,1)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = f; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; } 
-    if (ck && CD_BACK_SLICE) { if (c) flushCv(c); yield; } return c; }, pc = () => { const it = pcG(); let q; do q = it.next(); while (!q.done); return q.value; }; 
+    if (ck) { if (c) flushCv(c); yield; } return c; }, pc = () => { const it = pcG(); let q; do q = it.next(); while (!q.done); return q.value; }; 
   const tex = yield* cdCardG(W, H, pcG, ck, { k: 'north', d: [d.HOLE.n, Q, brg, d.hFar ?? null, R, eT, eye] });  tex.anisotropy = 4; tex.__tk = 'north:' + d.HOLE.n;  memFree(tex, pc, true); 
   const N = 64, pos = [], uv = [], idx = []; for (let i = 0; i <= N; i++) { const t = (a0 + (a1 - a0) * i / N - brg) * Math.PI / 180, X = Math.sin(t) * R, Z = -(cv + Math.cos(t) * R); pos.push(X, yb, Z, X, top, Z); uv.push(i / N, 0, i / N, 1); }
   for (let i = 0; i < N; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
@@ -252,10 +252,10 @@ function* cdNorthG(ck) {
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.renderOrder = -5; m.frustumCulled = false; m.userData.ink = false; m.name = 'cdNorth'; HS.add(m); }
 function* cdMourneG(ck) {  
   const d = AUGD, M = d.LAB.mourne, DEM = CD_DEM && typeof CD_MTN !== 'undefined', R = DEM ? 1450 : M.r || 2100, LFc = DEM && d.lake ? Math.max(0, (d.hFar ?? d.lake.y) - 1.5 - d.lake.y) * .3 : 0, a0 = M.a[0], a1 = M.a[1], eTop = M.top || 10, brg = M.brg || 0, cv = d.PIN ? (d.PIN[1] ?? d.PIN.v ?? 300) / 2 : 150, y0 = d.lake ? d.lake.y : (d.hFar ?? 0) - 3;
-  const CV = CD_VIEW && M.clubSz && M.hotelSz, MK = (DEM ? 'cdMtnT' : 'cdMtn') + (CV ? ':' + [M.club, M.hotel, M.town].join() + (':b' + CD_BLD9) : '') + (M.wheel ? ':w' + M.wheel.join() : ''), W = 2048, H = 320, MS = MEM_SHARE && MEMS.get(MK); 
+  const CV = CD_VIEW && M.clubSz && M.hotelSz, MK = (DEM ? 'cdMtnT' : 'cdMtn') + (CV ? ':' + [M.club, M.hotel, M.town].join() + (':b' + CD_BLD9) : '') + (M.wheel ? ':w' + M.wheel.join() : ''), W = 2048, H = 320, MS = MEMS.get(MK); 
   const ZW = CV ? (() => { const n0 = 48, st = (a1 - a0) / n0, hw = M.hotelSz[0], cw = M.clubSz[0], lo = Math.min(M.hotel - .95 * hw, M.club - .65 * cw) - 1, hi = Math.max(M.hotel + .45 * hw, M.club + .8 * cw) + 1, i0 = Math.max(1, Math.floor((lo - a0) / st)), i1 = Math.min(n0 - 1, Math.ceil((hi - a0) / st)), K = CD_BLD9_K, T = n0 + (i1 - i0) * (K - 1), CW = Math.round(W * T / n0), cx = j => Math.round(CW * (j <= i0 ? j : j <= i1 ? i0 + (j - i0) * K : j + (i1 - i0) * (K - 1)) / T), seg = (j0, j1) => { const c0 = cx(j0), c1 = cx(j1), v0 = W * j0 / n0, v1 = W * j1 / n0; return { c0, c1, v0, s: (c1 - c0) / (v1 - v0) }; };
     return { CW, u: j => cx(j) / CW, segs: [seg(0, i0), seg(i0, i1), seg(i1, n0)] }; })() : null; 
-  const pcG = function* (rc) {  const c = rc ? null : document.createElement('canvas'); if (c) { c.width = ZW ? ZW.CW : W; c.height = H; } const x = rc || c.getContext('2d', CARD_CPU ? { willReadFrequently: true } : undefined); let sd = 977; const Rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647; x.lineJoin = x.lineCap = 'round'; const paint = () => { 
+  const pcG = function* (rc) {  const c = rc ? null : document.createElement('canvas'); if (c) { c.width = ZW ? ZW.CW : W; c.height = H; } const x = rc || c.getContext('2d', { willReadFrequently: true }); let sd = 977; const Rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647; x.lineJoin = x.lineCap = 'round'; const paint = () => { 
     const px = az => (az - a0) / (a1 - a0) * W, ty = e => Math.tan(e * Math.PI / 180) / Math.tan(eTop * Math.PI / 180), py = e => H - 1 - ty(e) * (H - 16);
     const elev = (az, lyr) => { let e = 0; for (const [pa, pe, pw, l] of M.pk) { if ((l || 0) !== lyr) continue; const t = (az - pa) / pw; e = Math.max(e, pe * Math.exp(-t * t * (1 + .3 * Math.abs(t)))); } return e; }; 
     const ridge = (lyr, rough) => { const P = []; for (let X = 0; X <= W; X += 4) { const az = a0 + (a1 - a0) * X / W, e = elev(az, lyr); P.push([X, py(e * (1 + rough * (Math.sin(X * .045) * .5 + Math.sin(X * .13 + 1) * .3 + Math.sin(X * .31 + 2) * .2)))]); } return P; };
@@ -282,9 +282,9 @@ function* cdMourneG(ck) {
     } else {
     if (M.club != null) { const X = px(M.club), w = 30, h = 9; x.fillStyle = '#f3f1ea'; x.fillRect(X - w / 2, gl - h, w, h + 2); x.fillStyle = '#b8443a'; x.beginPath(); x.moveTo(X - w / 2 - 2, gl - h); x.lineTo(X - w / 2 + 5, gl - h - 6); x.lineTo(X + w / 2 - 5, gl - h - 6); x.lineTo(X + w / 2 + 2, gl - h); x.closePath(); x.fill(); x.fillStyle = 'rgba(70,80,90,.5)'; for (let k = 0; k < 5; k++) x.fillRect(X - w / 2 + 3 + k * 5.6, gl - h + 3, 2, 2.5); } 
     if (M.hotel != null) { const X = px(M.hotel), w = 64, h = 15; x.fillStyle = '#9b4e3a'; x.fillRect(X - w / 2, gl - h, w, h + 2); x.fillStyle = '#7d3a2b'; for (let k = 0; k < 4; k++) { const gx = X - w / 2 + 6 + k * (w - 12) / 3; x.beginPath(); x.moveTo(gx - 6, gl - h); x.lineTo(gx, gl - h - 7); x.lineTo(gx + 6, gl - h); x.closePath(); x.fill(); } x.fillStyle = 'rgba(240,232,214,.75)'; for (let k = 0; k < 9; k++) x.fillRect(X - w / 2 + 4 + k * 6.6, gl - h + 5, 2.4, 3); x.fillStyle = '#6b6f76'; x.fillRect(X - w / 2 - 1, gl - h - 1, w + 2, 1.5); x.fillStyle = '#8a4434'; x.fillRect(X - 3, gl - h - 12, 6, 12); x.fillStyle = '#5e6168'; x.beginPath(); x.moveTo(X - 3.5, gl - h - 12); x.lineTo(X, gl - h - 30); x.lineTo(X + 3.5, gl - h - 12); x.closePath(); x.fill(); }  } 
-    }; if (ZW) for (const z of ZW.segs) { sd = 977; x.save(); x.beginPath(); x.rect(z.c0, 0, z.c1 - z.c0, H); x.clip(); x.setTransform(z.s, 0, 0, 1, z.c0 - z.v0 * z.s, 0); paint(); x.restore(); if (ck && CD_BACK_SLICE) { if (c) flushCv(c); yield; } } else paint(); 
+    }; if (ZW) for (const z of ZW.segs) { sd = 977; x.save(); x.beginPath(); x.rect(z.c0, 0, z.c1 - z.c0, H); x.clip(); x.setTransform(z.s, 0, 0, 1, z.c0 - z.v0 * z.s, 0); paint(); x.restore(); if (ck) { if (c) flushCv(c); yield; } } else paint(); 
     return c; }, pc = () => { const it = pcG(); let q; do q = it.next(); while (!q.done); return q.value; };
-  const tex = MS ? MS.t : yield* cdCardG(ZW ? ZW.CW : W, H, pcG, ck, { k: 'mtn', mk: MK, d: [M, DEM, CV, CD_BLD9, CD_BLD9_K, CV ? CD_BLD9S[CD_BLD9] || CD_BLD9S.A : 0, CD_MTN_H, true, W, ZW ? ZW.segs : 0] });  if (!MS) { tex.anisotropy = 4; if (MEM_SHARE) { SHARED.add(tex); MEMS.set(MK, { t: tex }); } memFree(tex, pc, !MEM_SHARE); } 
+  const tex = MS ? MS.t : yield* cdCardG(ZW ? ZW.CW : W, H, pcG, ck, { k: 'mtn', mk: MK, d: [M, DEM, CV, CD_BLD9, CD_BLD9_K, CV ? CD_BLD9S[CD_BLD9] || CD_BLD9S.A : 0, CD_MTN_H, true, W, ZW ? ZW.segs : 0] });  if (!MS) { tex.anisotropy = 4; SHARED.add(tex); MEMS.set(MK, { t: tex }); memFree(tex, pc, false); } 
   const N = 48, top = R * Math.tan(eTop * Math.PI / 180), pos = [], uv = [], idx = [];
   for (let i = 0; i <= N; i++) { const az = a0 + (a1 - a0) * i / N, t = (az - brg) * Math.PI / 180, X = Math.sin(t) * R, Z = -(cv + Math.cos(t) * R); pos.push(X, y0 - 2 + LFc, Z, X, y0 - 2 + LFc + top, Z);  const uu = ZW ? ZW.u(i) : i / N; uv.push(uu, 0, uu, 1);  }
   for (let i = 0; i < N; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
@@ -294,7 +294,7 @@ function labRivBackdrop() {
   const d = AUGD, B = d.LAB.backdrop, base = (d.hFar ?? 0) - 3, pv = d.PIN ? (d.PIN[1] ?? d.PIN.v ?? 300) : 300;
   let sd = 31; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   { 
-    const W = 2048, RH = 256, MS = MEM_SHARE && MEMS.get('rivC'), sd0 = sd, pc = () => { sd = sd0;  const c = document.createElement('canvas'); c.width = W; c.height = RH * 3; const x = c.getContext('2d'); x.lineJoin = 'round'; x.lineCap = 'round';
+    const W = 2048, RH = 256, MS = MEMS.get('rivC'), sd0 = sd, pc = () => { sd = sd0;  const c = document.createElement('canvas'); c.width = W; c.height = RH * 3; const x = c.getContext('2d'); x.lineJoin = 'round'; x.lineCap = 'round';
     const wrap = (fn, X) => { fn(X); if (X < 140) fn(X + W); if (X > W - 140) fn(X - W); };
     const blob = (X, y, r, cols, ink) => { x.beginPath(); for (let a = 0; a <= 6.3; a += .5) { const rr = r * (.82 + R() * .3); x.lineTo(X + Math.cos(a) * rr * 1.15, y + Math.sin(a) * rr * .8); } x.closePath(); x.fillStyle = cols[Math.floor(R() * cols.length)]; x.fill(); if (ink) { x.strokeStyle = ink; x.lineWidth = 1.6; x.stroke(); } };
     { const GL = RH - 6, F = ['#a9b6a6', '#b2beaf', '#a1af9f']; x.fillStyle = F[0]; x.beginPath(); x.moveTo(0, GL); for (let X = 0; X <= W; X += 8) x.lineTo(X, GL - 60 - 18 * Math.sin(X / W * Math.PI * 6) - 8 * Math.sin(X / W * Math.PI * 22 + 1)); x.lineTo(W, GL); x.closePath(); x.fill();
@@ -306,7 +306,7 @@ function labRivBackdrop() {
       for (let X = 4; X < W; X += 14 + R() * 18) { const th = 120 + R() * 100, cw = 12 + R() * 10, lean = (R() - .5) * 8, showT = R() < .4;   
         wrap(X => { if (showT) { x.strokeStyle = 'rgba(216,207,188,.9)'; x.lineWidth = 3; x.beginPath(); x.moveTo(X, GL - 40); x.lineTo(X + lean, GL - th * .55); x.stroke(); }
           const n = 4 + Math.floor(R() * 4); for (let k = 0; k < n; k++) { const f = k / (n - 1), bx = X + lean * f + (R() - .5) * cw * 1.3, by = GL - 80 - (th - 80) * f + (R() - .5) * 10; blob(bx, by, cw * (.55 + R() * .4) * (1.1 - f * .35), N_, 'rgba(36,46,32,.45)'); } }, X); } }
-    return c; }, tex = MS ? MS.t : new THREE.CanvasTexture(pc()); if (MS) sd = MS.sd; else { tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4; if (MEM_SHARE) { SHARED.add(tex); MEMS.set('rivC', { t: tex, sd }); } memFree(tex, pc, !MEM_SHARE); } 
+    return c; }, tex = MS ? MS.t : new THREE.CanvasTexture(pc()); if (MS) sd = MS.sd; else { tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4; SHARED.add(tex); MEMS.set('rivC', { t: tex, sd }); memFree(tex, pc, false); } 
     const cv = pv * .7, Bd = (B.canopy && B.canopy.bands) || [[330, 50, 2], [520, 46, 1], [820, 64, 0]], N = 72, pos = [], uv = [], idx = []; let k = 0;
     for (const [Rr, Hh, row] of Bd) { const reps = Math.round(2 * Math.PI * Rr / 520), v0 = (2 - row) / 3 + .004, v1 = (3 - row) / 3 - .004;
       for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, X = Math.cos(a) * Rr, Z = -(cv + Math.sin(a) * Rr); pos.push(X, base, Z, X, base + Hh, Z); uv.push(i / N * reps, v0, i / N * reps, v1); }
@@ -314,7 +314,7 @@ function labRivBackdrop() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .02, depthWrite: true, side: THREE.DoubleSide, fog: false })); m.frustumCulled = false; m.userData.ink = false; m.name = 'labRivCanopy'; HS.add(m); }
   if (B.ridge !== false) { 
-    const RG = B.ridge || {}, W = 2048, H = 160, rk = 'rivR' + (RG.houses ?? 9), MS = MEM_SHARE && MEMS.get(rk), sd0 = sd, pc = () => { sd = sd0; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.lineJoin = 'round';
+    const RG = B.ridge || {}, W = 2048, H = 160, rk = 'rivR' + (RG.houses ?? 9), MS = MEMS.get(rk), sd0 = sd, pc = () => { sd = sd0; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.lineJoin = 'round';
     const top = X => 70 - 26 * Math.sin(X / W * Math.PI * 1.3 + .4) - 10 * Math.sin(X / W * Math.PI * 5 + 1) - 4 * Math.sin(X / W * Math.PI * 17);   
     x.fillStyle = '#b0bcb3'; x.beginPath(); x.moveTo(0, H); for (let X = 0; X <= W; X += 6) x.lineTo(X, top(X)); x.lineTo(W, H); x.closePath(); x.fill();
     const nh = RG.houses ?? 9, hs = []; for (let i = 0; i < nh; i++) hs.push(120 + (W - 240) * (i + .2 + R() * .6) / nh);
@@ -322,7 +322,7 @@ function labRivBackdrop() {
       x.fillStyle = '#e2ded5'; x.fillRect(hx - w / 2, ty - wh, w, wh + 12); x.fillStyle = '#c99382'; x.beginPath(); x.moveTo(hx - w / 2 - 2, ty - wh + .5); x.lineTo(hx - w / 2 + rh, ty - wh - rh); x.lineTo(hx + w / 2 - rh, ty - wh - rh); x.lineTo(hx + w / 2 + 2, ty - wh + .5); x.closePath(); x.fill(); }
     for (let X = 0; X < W; X += 5 + R() * 7) { const y = top(X) + 6 + R() * 26 + (R() < .5 ? 14 : 0), r = 4 + R() * 6; x.beginPath(); x.ellipse(X, y, r * 1.3, r * .8, 0, 0, 7); x.fillStyle = ['#a8b5ab', '#b0bcb3', '#a2afa5', '#b8c3ba'][Math.floor(R() * 4)]; x.fill(); } 
     for (let X = 0; X < W; X += 4 + R() * 6) { x.beginPath(); x.arc(X, top(X) + 2, 3 + R() * 5, Math.PI, 0); x.fillStyle = R() < .5 ? '#b0bcb3' : '#a8b5ab'; x.fill(); }
-    return c; }, tex = MS ? MS.t : new THREE.CanvasTexture(pc()); if (!MS) { tex.anisotropy = 4; if (MEM_SHARE) { SHARED.add(tex); MEMS.set(rk, { t: tex }); } memFree(tex, pc, !MEM_SHARE); } 
+    return c; }, tex = MS ? MS.t : new THREE.CanvasTexture(pc()); if (!MS) { tex.anisotropy = 4; SHARED.add(tex); MEMS.set(rk, { t: tex }); memFree(tex, pc, false); } 
     const vv = pv + (RG.dv ?? 650), Wd = RG.w ?? 1800, Hd = Wd * H / W, gy = base - 8 + (RG.lift ?? 0);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(Wd, Hd), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .05, depthWrite: true, fog: false })); m.position.set(RG.u ?? 0, gy + Hd / 2, -vv); m.userData.ink = false; m.name = 'labRivRidge'; m.renderOrder = -1; m.matrixAutoUpdate = false; m.updateMatrix(); HS.add(m); } }
 function labForm(j, t) { return !j.LAB ? undefined : j.LAB.eucalyptus && t.form === 'euc' ? 'euc' : j.LAB.palms && (t.form === 'palm' || t.palm === true) ? 'palm' : undefined; } 
@@ -461,14 +461,14 @@ function treesSetup() {
   const trunkFar = FAR_TRUNK ? new THREE.CylinderGeometry(.32, .48, 1, 4, 1, true).translate(0, .5, 0) : null, inkNone = FAR_TRUNK ? new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([], 3)) : null; 
   const blobs = [], cones = [], trunks = [], crowns = [], branches = [], plates = OPINE_PADS[CID] ? [] : null; 
   const R = rng(11), _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
-  if (TREE_ACCENTS && !TREES._acc) { TREES._acc = true; 
+  if (!TREES._acc) { TREES._acc = true; 
     const Ra = rng((CID === 'augusta' ? 5100 : 4100) + HOLE.n * 37), pal = ACCENT_PAL(CID, HOLE), x = Ra(), n = x < .3 ? 0 : x < .8 ? 1 : 2;
     const CL = AUGD && AUGD.CL && AUGD.CL.length > 1 ? AUGD.CL : [[0, 0], [PIN.u, PIN.v]], line = (u, v) => { let m = 1e9; for (let k = 1; k < CL.length; k++) { const [a, b] = CL[k - 1], [c, e] = CL[k], ex = c - a, ey = e - b, q = clamp(((u - a) * ex + (v - b) * ey) / (ex * ex + ey * ey || 1), 0, 1); m = Math.min(m, Math.hypot(u - a - ex * q, v - b - ey * q)); } return m; };
     const had = CID === 'hunt' && TREES.some(t => t.bloom); 
     const C = had || !pal ? [] : TREES.filter(t => !t.lob && !t.pine && !t.hp && !t.op && !t.leaf && !t.bloom && t.h >= 8 && t.v > 45 && t.v < PIN.v + 15).map(t => ({ t, d: line(t.u, t.v) - t.r })).filter(o => o.d > 4 && o.d < 40);
     C.sort((a, b) => a.d - b.d); const pool = C.slice(0, Math.max(4, Math.ceil(C.length * .3))), got = []; 
     for (let k = 0; k < 40 && got.length < n && pool.length; k++) { const o = pool[Math.floor(Ra() * pool.length)]; if (got.some(g => Math.hypot(g.u - o.t.u, g.v - o.t.v) < 45)) continue; o.t.bloom = pal[Math.floor(Ra() * pal.length)]; got.push(o.t); }
-    if (ACCENT_KEEP_GREEN) { const sk = (ACCENT_KEEP_GREEN[CID] || {})[HOLE.n] || []; for (const t of got) if (sk.includes(t.bloom)) delete t.bloom; for (let i = got.length - 1; i >= 0; i--) if (!got[i].bloom) got.splice(i, 1); } 
+    { const sk = (ACCENT_KEEP_GREEN[CID] || {})[HOLE.n] || []; for (const t of got) if (sk.includes(t.bloom)) delete t.bloom; for (let i = got.length - 1; i >= 0; i--) if (!got[i].bloom) got.splice(i, 1); } 
     TREES.accents = got.map(t => ({ u: t.u, v: t.v, c: t.bloom })); }
   if (AUGD && !TREES._opine) { TREES._opine = true; opineTrees(AUGD, TREES); } 
   const one = (t, ti) => {
@@ -554,8 +554,8 @@ function treesSetup() {
   const IG = sl && BUILD_TSLICE ? instG : function* (...A) { inst.apply(null, A); }; 
   function inst(geo, mat, list, scaleFn, colorFn, off, lod, farCut) { if (!list.length) return; return cullInst(geo, mat, list.map((o, i) => { scaleFn(o, sc); return { p: o.p, m: new THREE.Matrix4().compose(o.p, o.q || q, sc), c: colorFn ? new THREE.Color(colorFn(o, i)) : null, r: Math.max(sc.x, sc.y, sc.z) * 1.25 + .5, tid: o.tid }; }), farCut ? { off, lod, farCut } : { off, lod }); } 
   const BLOOM = { white: ['#fbf7ec', '#f4efe0', '#fffdf7'], yellow: ['#f3d64a', '#e9c63a', '#f7e27a'], pink: ['#f4a9c4', '#ee93b5', '#f8bfd3'], plum: ['#5e2a45', '#6e3350', '#52233c'],  
-    gold: ['#eab83a', '#e0a92e', '#f0c856'], orange: ['#ec9a4c', '#e3893f', '#f2ae66'], lime: ['#a9cf48', '#9bc23c', '#b9da5c'] };  if (LAB_AUTUMN && AUGD && AUGD.LAB && AUGD.LAB.autumn && AUGD.LAB.autumn.pal) for (const k in AUGD.LAB.autumn.pal) if (!BLOOM[k]) BLOOM[k] = AUGD.LAB.autumn.pal[k]; 
-  const MAG = AUG_MAGNOLIA && (AUGD && AUGD.course === 'augusta') ? ['#2f5f28', '#376b2d', '#2a5524', '#3f7631'] : null; 
+    gold: ['#eab83a', '#e0a92e', '#f0c856'], orange: ['#ec9a4c', '#e3893f', '#f2ae66'], lime: ['#a9cf48', '#9bc23c', '#b9da5c'] };  if (AUGD && AUGD.LAB && AUGD.LAB.autumn && AUGD.LAB.autumn.pal) for (const k in AUGD.LAB.autumn.pal) if (!BLOOM[k]) BLOOM[k] = AUGD.LAB.autumn.pal[k]; 
+  const MAG = (AUGD && AUGD.course === 'augusta') ? ['#2f5f28', '#376b2d', '#2a5524', '#3f7631'] : null; 
   const blobCol = o => { const P = o.bl && BLOOM[o.bl] ? BLOOM[o.bl] : MAG && TREES[o.tid] && TREES[o.tid].r >= AUG_MAGNOLIA ? MAG : greens; const c = P[Math.floor(o.r * P.length)]; return P === greens ? lookLeaf(c, 'broad') : P === MAG ? lookLeaf(c, 'pine') : c; }, TMB = TRI_MERGE && TRI_MERGE.crowns && blobs.length && crowns.length && !(TCAP && TCAP.inkCut) ? new Set(blobs) : null; 
   if (!TMB) { yield* IG(blobGeo, tsh(0xffffff, 1), blobs, (o, s) => s.setScalar(o.s), blobCol, null, crownFar);
   yield* IG(blobGeo, inkMat, blobs, (o, s) => s.setScalar(o.s + .3), null, null, crownFar); }
@@ -657,7 +657,7 @@ function* bushSetupG() { if (!BUSHES.length) return null;
   const done2G = function* () {
   if (lMound.length) { const lump = (w, h) => { const g = new THREE.SphereGeometry(1, w, h), p = g.attributes.position; 
       for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 1 + .1 * Math.sin(x * 5.1 + y * 3.3) + .08 * Math.sin(z * 6.7 - y * 4.1); p.setXYZ(i, x * n, y * n * .92, z * n); } g.computeVertexNormals(); SHARED.add(g); return g; };
-    const g = BUSHTEX.leaf || (BUSHTEX.leaf = lump(7, 5)) , gf = BUSH_FAR ? BUSHTEX.leafFar || (BUSHTEX.leafFar = lump(5, 4))  : null;
+    const g = BUSHTEX.leaf || (BUSHTEX.leaf = lump(7, 5)) , gf = BUSHTEX.leafFar || (BUSHTEX.leafFar = lump(5, 4));
     yield* cullInstG(g, toon(0xffffff), lMound, { lod: gf }); LG2 = [g, gf]; } };
   const done3G = function* () { if (LG2) yield* cullInstG(LG2[0], inkMat, lInk, { lod: LG2[1] }); }; let LG2 = null;
   const done1 = () => bsRun(done1G()), done2 = () => bsRun(done2G()), done3 = () => bsRun(done3G()); 
@@ -1009,7 +1009,7 @@ function labSawStands() {
   if (!q) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeBoundingSphere();
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .1, side: THREE.DoubleSide })); m.userData.ink = false; m.name = 'labSawStands'; HS.add(m); }
 function* buildBridgesG(sl) { if (LAB_SAW_STANDS && AUGD && AUGD.LAB && AUGD.LAB.stands) labSawStands();  if (AUGD && AUGD.LAB) labSAScene();  if (AUGD && AUGD.BRIDGE) for (const B of AUGD.BRIDGE) { if (sl) yield; 
-  if (B.slab) { if (AUG_SARAZEN === true) buildSlab(B); continue; } 
+  if (B.slab) { buildSlab(B); continue; } 
   const [A, Z] = [B.pts[0], B.pts[B.pts.length - 1]], du = Z[0] - A[0], dv = Z[1] - A[1], L = Math.hypot(du, dv), fu = du / L, fv = dv / L, ru = fv, rv = -fu; 
   const NS = 30, hw = 1.4, pw = .28, ph = B.ph ?? .24, gA = groundHeight(A[0], A[1]), gZ = groundHeight(Z[0], Z[1]), st = [];
   for (let i = 0; i <= NS; i++) { const t = i / NS, u = A[0] + du * t, v = A[1] + dv * t; let lo = 1e9; for (const x of [-hw, 0, hw]) lo = Math.min(lo, groundHeight(u + ru * x, v + rv * x));
@@ -1027,7 +1027,7 @@ function* buildBridgesG(sl) { if (LAB_SAW_STANDS && AUGD && AUGD.LAB && AUGD.LAB
     g.lineWidth = 6; g.strokeStyle = B.rim || '#8d7a5c'; g.stroke(); g.lineWidth = 2.5; g.strokeStyle = '#1d2a1a'; g.stroke(); }
   if (wetS.length) { const yr = FH * (1 - yn(yw)); const mg = g.createLinearGradient(0, yr - 16, 0, yr); mg.addColorStop(0, 'rgba(62,92,40,0)'); mg.addColorStop(1, 'rgba(62,92,40,.6)'); g.fillStyle = mg; g.fillRect(0, yr - 16, 512, 16); } 
   g.fillStyle = '#1d2a1a'; g.fillRect(0, 0, 512, 4); 
-  g.fillStyle = (LAB_SA_DECK && AUGD.LAB && B.turf) || '#61a53d'; g.fillRect(0, FH, 256, 256 - FH); for (let i = 0; i < 700; i++) { g.fillStyle = Rs() < .5 ? 'rgba(40,95,35,.3)' : 'rgba(170,215,110,.25)'; g.fillRect(Rs() * 256, FH + Rs() * (256 - FH), 2, 5); }  if (LAB_BRIDGE && B.deck && AUGD && AUGD.LAB && AUGD.LAB.bridgeDeck) { g.fillStyle = B.deck; g.fillRect(0, FH, 256, 256 - FH); for (let x = 0; x < 256; x += 5) { g.fillStyle = 'rgba(70,62,50,.3)'; g.fillRect(x, FH, 1, 256 - FH); g.fillStyle = 'rgba(255,252,240,.3)'; g.fillRect(x + 1, FH, 1, 256 - FH); } } 
+  g.fillStyle = (LAB_SA_DECK && AUGD.LAB && B.turf) || '#61a53d'; g.fillRect(0, FH, 256, 256 - FH); for (let i = 0; i < 700; i++) { g.fillStyle = Rs() < .5 ? 'rgba(40,95,35,.3)' : 'rgba(170,215,110,.25)'; g.fillRect(Rs() * 256, FH + Rs() * (256 - FH), 2, 5); }  if (B.deck && AUGD && AUGD.LAB && AUGD.LAB.bridgeDeck) { g.fillStyle = B.deck; g.fillRect(0, FH, 256, 256 - FH); for (let x = 0; x < 256; x += 5) { g.fillStyle = 'rgba(70,62,50,.3)'; g.fillRect(x, FH, 1, 256 - FH); g.fillStyle = 'rgba(255,252,240,.3)'; g.fillRect(x + 1, FH, 1, 256 - FH); } } 
   }; const tj = TEX_WORKER2 ? yield* twPaintG(c, face) : (yield* face(c.getContext('2d')), null); 
   if (sl) yield; const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; if (tj) MAPW.twOn(tex, tj);
   const prof = q => [[-hw, q.bot], [hw, q.bot], [hw, q.top + ph], [hw - pw, q.top + ph], [hw - pw, q.top], [-hw + pw, q.top], [-hw + pw, q.top + ph], [-hw, q.top + ph]];
@@ -1120,8 +1120,8 @@ function swpMake() {
   const t1 = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat); t1.needsUpdate = true; 
   try { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t1, transparent: true, alphaTest: .05 })); sp.frustumCulled = false; out.push(sp); } catch (e) { console.error(e); } 
   try { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2)); const fm = new THREE.Mesh(g, cflagMat({ flag: 'us', w: 1 }, t1)); fm.frustumCulled = false; out.push(fm); } catch (e) { console.error(e); } 
-  if (FESC_WARM) try { out.push(FESCUE_FX.warm()); } catch (e) { console.error(e); } 
-  if (GHOST_WARM) try { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3)); const gm = new THREE.InstancedMesh(g, GHOST_MAT, 1); gm.frustumCulled = false; gm.setMatrixAt(0, new THREE.Matrix4()); out.push(gm); } catch (e) { console.error(e); } 
+  try { out.push(FESCUE_FX.warm()); } catch (e) { console.error(e); } 
+  try { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3)); const gm = new THREE.InstancedMesh(g, GHOST_MAT, 1); gm.frustumCulled = false; gm.setMatrixAt(0, new THREE.Matrix4()); out.push(gm); } catch (e) { console.error(e); } 
   for (const o of out) SWP.objs.push(o); return out; }
 function swpQueue(own, sc, ms) { 
   const q = []; for (const o of own) q.push({ o, own: true }); if (sc) { const P = renderer.properties, seen = new Set(); scene.traverse(o => { const m = o.material; if (!m || Array.isArray(m) || seen.has(m)) return; seen.add(m); if (!P.get(m).program) q.push({ o, own: false }); }); }
@@ -1342,7 +1342,7 @@ function coastPastFast(lipP, ns, nrm) {
     const N = nrm(k0); return { d: (dx0 * N[0] + dy0 * N[1] > 0 ? -1 : 1) * Math.sqrt(best), end: (k0 === 1 && t0 === 0) || (k0 === ns - 1 && t0 === 1) }; }; }
 function coastFor(n) { 
   if (!HUNT_COAST_ON || typeof HUNT_COAST === 'undefined' || !HUNT_COAST.F[n]) return null; const Q = coastFor.q || (coastFor.q = {}); if (Q[n]) return Q[n];
-  const C = HUNT_COAST, [a, b, c, d, e, f, zt] = C.F[n], o = H4_TIPS && HUNT_TIPS[n] ? HUNT_TIPS[n].at : [0, 0] , YDm = .9144, U = (x, y) => [a * x + b * y + c - o[0], d * x + e * y + f - o[1]], Yh = m => (m - zt) / YDm, det = a * e - b * d;
+  const C = HUNT_COAST, [a, b, c, d, e, f, zt] = C.F[n], o = HUNT_TIPS[n] ? HUNT_TIPS[n].at : [0, 0] , YDm = .9144, U = (x, y) => [a * x + b * y + c - o[0], d * x + e * y + f - o[1]], Yh = m => (m - zt) / YDm, det = a * e - b * d;
   const toXY = (u, v) => { const du = u + o[0] - c, dv = v + o[1] - f; return [(e * du - b * dv) / det, (-d * du + a * dv) / det]; };
   const u8 = s => { const r = atob(s), o = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }, P8 = u8(C.prof), L = C.land, L8 = u8(L.b64);
   const st = C.st, ns = st.length / 4, [d0, ds, nd] = C.dd;
@@ -1521,7 +1521,7 @@ function labBackdrop(outer) {
   if (L.canopyRing) { 
     const CR = L.canopyRing, warm = CR.palette === 'warm', P = warm ? { mass: '#4b5a30', near: '#5f6e38', nearHi: '#a59a4c', rim: '#f0c26a', ink: '#2c291b', trunk: '#5b3f2b', mid: '#9a8c5e', midHi: '#b6a26c', midInk: 'rgba(60,48,30,.5)', far: '#d6b48d', farHi: '#e5c7a0', glow: ['rgba(255,196,138,.85)', 'rgba(255,214,160,.45)', 'rgba(255,230,190,0)'], outer: [.78, .7, .45] }
       : { mass: '#3d6338', near: '#4d7a45', nearHi: '#6f9c5d', ink: '#22311e', trunk: '#5b3f2b', mid: '#6b8f69', midHi: '#80a37b', midInk: 'rgba(34,49,30,.55)', far: '#9fb8a3', farHi: '#b4c8b5', glow: null, outer: [.52, .62, .46] }; if (CR.pal) Object.assign(P, CR.pal); 
-    const Wc = 2048, RH = 256, pk = MEM_SHARE ? 'pvC' + JSON.stringify(P) : '', MS = MEM_SHARE && MEMS.get(pk), pc = () => {  const c = document.createElement('canvas'); c.width = Wc; c.height = RH * 3; const x = c.getContext('2d'); x.lineJoin = 'round'; x.lineCap = 'round'; const R = rng(18);
+    const Wc = 2048, RH = 256, pk = 'pvC' + JSON.stringify(P), MS = MEMS.get(pk), pc = () => {  const c = document.createElement('canvas'); c.width = Wc; c.height = RH * 3; const x = c.getContext('2d'); x.lineJoin = 'round'; x.lineCap = 'round'; const R = rng(18);
     const wrap = (fn, X) => { fn(X); if (X < 120) fn(X + Wc); if (X > Wc - 120) fn(X - Wc); };
     { const GL = RH - 6; if (P.glow) { const g = x.createLinearGradient(0, GL - 40, 0, 4); g.addColorStop(0, P.glow[0]); g.addColorStop(.45, P.glow[1]); g.addColorStop(1, P.glow[2]); x.fillStyle = g; x.fillRect(0, 4, Wc, GL - 4); }
       x.fillStyle = P.far; x.beginPath(); x.moveTo(0, GL); for (let X = 0; X <= Wc; X += 8) x.lineTo(X, GL - (70 + 22 * Math.sin(X / Wc * Math.PI * 6) + 10 * Math.sin(X / Wc * Math.PI * 22 + 1) + 5 * Math.sin(X / Wc * Math.PI * 70))); x.lineTo(Wc, GL); x.closePath(); x.fill();
@@ -1533,7 +1533,7 @@ function labBackdrop(outer) {
         wrap(X => { x.strokeStyle = P.trunk; x.lineWidth = 4; x.beginPath(); x.moveTo(X, GL); x.lineTo(X + lean, cy + 8); x.stroke(); x.strokeStyle = P.ink; x.lineWidth = 1.2; x.stroke();
           for (let k = 0; k < 4; k++) { const bx = X + lean + (R() - .5) * cw * 1.4, by = cy + (R() - .3) * 22, br = cw * (.45 + R() * .35); x.beginPath(); x.ellipse(bx, by, br * 1.25, br * .7, 0, 0, 7); x.fillStyle = k % 2 ? P.near : P.nearHi; x.fill(); x.strokeStyle = P.ink; x.lineWidth = 2.4; x.stroke();
             if (P.rim) { x.beginPath(); x.ellipse(bx, by, br * 1.2, br * .66, 0, Math.PI * 1.1, Math.PI * 1.75); x.strokeStyle = P.rim; x.lineWidth = 2.2; x.stroke(); } } }, X); } }
-    return c; }, tex = MS ? MS.t : new THREE.CanvasTexture(pc()); if (!MS) { tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4; if (MEM_SHARE) { SHARED.add(tex); MEMS.set(pk, { t: tex }); } memFree(tex, pc, !MEM_SHARE); }
+    return c; }, tex = MS ? MS.t : new THREE.CanvasTexture(pc()); if (!MS) { tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4; SHARED.add(tex); MEMS.set(pk, { t: tex }); memFree(tex, pc, false); }
     const rad = CR.radii || [430, 680, 1050], hts = CR.heights || [62, 58, 80], cv = (AUGD.PIN ? AUGD.PIN[1] : 400) * .7, base = hF - 3, N = 72, pos = [], uv = [], idx = []; let k = 0;
     [[rad[0], hts[0], 2], [rad[1], hts[1], 1], [rad[2], P.glow ? 150 : hts[2], 0]].forEach(([Rr, H, row]) => { const reps = Math.round(2 * Math.PI * Rr / 520), v0 = (2 - row) / 3 + .004, v1 = (3 - row) / 3 - .004;
       for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, X = Math.cos(a) * Rr, Z = -(cv + Math.sin(a) * Rr); pos.push(X, base, Z, X, base + H, Z); uv.push(i / N * reps, v0, i / N * reps, v1); }
@@ -1581,9 +1581,9 @@ function* buildSceneryG() {
     cullInst(cg, toon(0xffffff), crowns.map(h => ({ p: h.p, m: new THREE.Matrix4().compose(h.p, Qk, h.s), c: new THREE.Color(lookLeaf(h.c, 'ring')), r: Math.max(h.s.x, h.s.z) + 2.5 })));
     { const ik = OE ? 1.1 : 2.5; cullInst(cg, inkMat, crowns.map(h => ({ p: h.p, m: new THREE.Matrix4().compose(h.p, Qk, Sk.set(h.s.x + ik, h.s.y + ik, h.s.z + ik)), r: Math.max(h.s.x, h.s.z) + 2.5 }))); }
     if (OE) { if (BUILD_TSLICE && S4_BG && oslx().oslerEscG) yield* oslx().oslerEscG(); else oslx().oslerEsc(); } 
-  } else if (!NO_DOMES || (AUG_DOMES && AUGD && AUGD.course === 'augusta')) { 
+  } else if ((AUGD && AUGD.course === 'augusta')) { 
   for (let i = 0; i < 16; i++) { const a = R() * Math.PI * 2, r = 110 + R() * 140; let d = 420 + R() * 380; while (!clearOf(HB.cx + Math.cos(a) * d, HB.cz + Math.sin(a) * d, r)) d += 15; if (Math.cos(a) * d - r < 60 && false) continue; if (!AUGD && Math.cos(a) * d > 40) continue; hills.push({ p: new THREE.Vector3(HB.cx + Math.cos(a) * d, HB.y, HB.cz + Math.sin(a) * d), s: new THREE.Vector3(r, r * (.22 + R() * .18), r), c: cols[i % 4], ink: true }); }
-  if (NO_DOMES && AUG_DOMES) for (let i = hills.length - 1; i >= 0; i--) if (i % 2) hills.splice(i, 1); if (NO_DOMES && AUG_DOMES) for (const h of hills) { h.s.y *= AUG_DOMES_K.h; h.s.x *= AUG_DOMES_K.r; h.s.z *= AUG_DOMES_K.r; }  
+  for (let i = hills.length - 1; i >= 0; i--) if (i % 2) hills.splice(i, 1); for (const h of hills) { h.s.y *= AUG_DOMES_K.h; h.s.x *= AUG_DOMES_K.r; h.s.z *= AUG_DOMES_K.r; }  
   const hm = new THREE.InstancedMesh(geo, toon(0xffffff), hills.length), inked = hills.filter(h => h.ink), ho = new THREE.InstancedMesh(geo, inkFor(inkMat, true), inked.length); 
   const M4 = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), C0 = new THREE.Color(), S0 = new THREE.Vector3();
   hills.forEach((h, i) => { hm.setMatrixAt(i, M4.compose(h.p, Q0, h.s)); hm.setColorAt(i, C0.set(lookLeaf(h.c, 'hill'))); });
@@ -1608,7 +1608,7 @@ function* buildSceneryG() {
   
   if (PINE.length) { const mk = cone => { const c2 = document.createElement('canvas'); c2.width = c2.height = 128; const x = c2.getContext('2d'), Rn = rng(cone ? 77 : 78); x.lineCap = 'round';
       const nd = (n, cols, w) => { for (let i = 0; i < n; i++) { const cx = 16 + Rn() * 96, cy = 16 + Rn() * 96, a = Rn() * 6.283, L = 20 + Rn() * 24; for (let k = 0, m = Rn() < .45 ? 2 : 1; k < m; k++) { const aa = a + k * (.12 + Rn() * .1), ex = cx + Math.cos(aa) * L, ey = cy + Math.sin(aa) * L; if (ex < 3 || ex > 125 || ey < 3 || ey > 125) continue; x.beginPath(); x.moveTo(cx, cy); x.lineTo(ex, ey); x.strokeStyle = cols[Math.floor(Rn() * cols.length)]; x.lineWidth = w; x.stroke(); } } };
-      if (AUG_STRAW_RED && (AUGD && AUGD.course === 'augusta')) { nd(18, ['#4f2410'], 4.5); nd(30, ['#b45c2c', '#c66e38', '#9a441e'], 3); nd(16, ['#e2925a', '#eda56e'], 2.2); } else { nd(18, ['#5e3818'], 4.5); nd(30, ['#c28642', '#d39a50', '#a5682f'], 3); nd(16, ['#ecbd74', '#f5d394'], 2.2); } 
+      if ((AUGD && AUGD.course === 'augusta')) { nd(18, ['#4f2410'], 4.5); nd(30, ['#b45c2c', '#c66e38', '#9a441e'], 3); nd(16, ['#e2925a', '#eda56e'], 2.2); } else { nd(18, ['#5e3818'], 4.5); nd(30, ['#c28642', '#d39a50', '#a5682f'], 3); nd(16, ['#ecbd74', '#f5d394'], 2.2); } 
       if (cone) { x.save(); x.translate(64, 64); x.rotate(.6); x.fillStyle = INK; x.beginPath(); x.ellipse(0, 0, 15, 22, 0, 0, 7); x.fill(); x.fillStyle = '#6e3f1d'; x.beginPath(); x.ellipse(0, 0, 12, 19, 0, 0, 7); x.fill(); x.strokeStyle = '#c07d3f'; x.lineWidth = 2.6;
         for (let r = -2; r <= 2; r++) for (let k = -1; k <= 1; k++) { const yy = r * 7, xx = k * 7 + (r % 2 ? 3.5 : 0); if (Math.abs(xx) > 10 - Math.abs(yy) * .3) continue; x.beginPath(); x.moveTo(xx - 4, yy + 2); x.quadraticCurveTo(xx, yy - 4, xx + 4, yy + 2); x.stroke(); } x.restore(); }
       const t = new THREE.CanvasTexture(c2); t.anisotropy = 4; return t; };
@@ -1621,7 +1621,7 @@ function* buildSceneryG() {
   if (BUILD_CHUNK2) yield;
   if (OSLER_DEV && AUGD && AUGD.osl) yield* oslx().oslerWaterEdgeG();
   if ((LAB_SAW_BULKHEAD || LAB_SAW_ISLET) && AUGD && AUGD.LAB && (AUGD.LAB.bulkhead || AUGD.LAB.islet)) yield* labSawSceneryG(); 
-  if (OSL_ROCK && OSLER_DEV && AUGD && AUGD.osl && TREES.some(t => t.rock)) oslx().oslerRock(); 
+  if (OSLER_DEV && AUGD && AUGD.osl && TREES.some(t => t.rock)) oslx().oslerRock(); 
   if (FESCUE) yield* FESCUE_FX.buildG(); 
   if (CF_MARRAM && FESCUE && AUGD && AUGD.course === 'pinevalley') yield* FESCUE_FX.strawG();  hkTuft(); 
   if (AUGD && AUGD.LAB && AUGD.LAB.waste) yield* labWasteTuftsG(); 
@@ -1649,7 +1649,7 @@ function* buildSceneryG() {
   if (BUILD_TSLICE && bsDue()) yield; if (HAZ_EDGE && HAZ_EDGE.stakes && AUGD && AUGD.bluff && AUGD.bluff.edge && AUGD.CROP) { const B = AUGD.bluff, C = AUGD.CROP, list = []; for (let s = HAZ_EDGE.stakes / 2; s < B.L; s += HAZ_EDGE.stakes) { const p = B.at(s, -.4); if (p[0] > C.U0 + 1 && p[0] < C.U1 - 1 && p[1] > C.V0 + 1 && p[1] < C.V1 - 1) list.push(p); } 
     if (list.length) { const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.09, .09, 1.1, 6), toon(0xe0383a), list.length), M = new THREE.Matrix4(); list.forEach(([u, v], i) => im.setMatrixAt(i, M.makeTranslation(u, groundHeight(u, v) + .55, -v))); HS.add(im); scReg(im); } }
   
-  if (BUILD_TSLICE && bsDue()) yield; if (AUGD && ((COURSE_DEF[CID].obGrey && !(LAB_SA_OBPLAIN && AUGD.LAB && AUGD.LAB.noObGrey)) || (LAB_OB && AUGD.LAB && AUGD.LAB.ob && AUGD.LAB.ob.stakes)) && AUGD.ob.length) {  const C = AUGD.CROP, edge = (u, v) => Math.abs(u - C.U0) < .6 || Math.abs(u - C.U1) < .6 || Math.abs(v - C.V0) < .6 || Math.abs(v - C.V1) < .6, list = [];
+  if (BUILD_TSLICE && bsDue()) yield; if (AUGD && ((COURSE_DEF[CID].obGrey && !(LAB_SA_OBPLAIN && AUGD.LAB && AUGD.LAB.noObGrey)) || (AUGD.LAB && AUGD.LAB.ob && AUGD.LAB.ob.stakes)) && AUGD.ob.length) {  const C = AUGD.CROP, edge = (u, v) => Math.abs(u - C.U0) < .6 || Math.abs(u - C.U1) < .6 || Math.abs(v - C.V0) < .6 || Math.abs(v - C.V1) < .6, list = [];
     for (const q of AUGD.ob) { const P = q.P; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1 || (edge(a[0], a[1]) && edge(b[0], b[1]))) continue;
       for (let d = 7; d < L; d += 14) { const u = a[0] + (b[0] - a[0]) * d / L, v = a[1] + (b[1] - a[1]) * d / L; if (!edge(u, v) && !(H2_WIDE && CID === 'hunt' && HOLE.n === 2 && (u > C.U1 + 8 || v > C.V1 || v < C.V0 + 1)) ) list.push([u, v]); } } }
     if (list.length) { const sg = new THREE.CylinderGeometry(.09, .09, 1.1, 6), im = new THREE.InstancedMesh(sg, toon(14694458), list.length), M = new THREE.Matrix4(); list.forEach(([u, v], i) => im.setMatrixAt(i, M.makeTranslation(u, groundHeight(u, v) + .55, -v))); HS.add(im); scReg(im);  } }
@@ -1658,7 +1658,7 @@ function* buildSceneryG() {
     const im = new THREE.InstancedMesh(sg, sm, list.length), M = new THREE.Matrix4(); list.forEach(([u, v], i) => im.setMatrixAt(i, M.makeTranslation(u, groundHeight(u, v) + .55, -v))); HS.add(im); scReg(im);  }
   
   if (BUILD_TSLICE && bsDue()) yield; (TEE_MARK_IN ? teeMarks() : AUGD ? (() => { const f = AUGD.f0, rt = { u: f.v, v: -f.u }, T = AUGD.tees.find(q => q.used) || AUGD.tees[0], ws = T.P.map(([u, v]) => u * rt.u + v * rt.v), hw = clamp(Math.min(-Math.min(...ws), Math.max(...ws)) - .6, 2.4, 4.2);
-    return [-1, 1].map(k => [f.u * 3 + rt.u * hw * k, f.v * 3 + rt.v * hw * k]); })() : [[-4.2, 3], [4.2, 3]]).forEach(([u, v], i, L) => { const cube = TEE_CUBE && L.length === 2, m = new THREE.Mesh(cube ? new THREE.BoxGeometry(TEE_CUBE.w, TEE_CUBE.h, TEE_CUBE.w) : new THREE.SphereGeometry(.22, 14, 10), toon(cube ? TEE_CUBE.col : PINK)); m.position.copy(W(u, v, groundHeight(u, v) + (cube ? TEE_CUBE.h / 2 + .01 : .18))); if (cube) m.rotation.y = Math.atan2(L[1][1] - L[0][1], L[1][0] - L[0][0]); if (cube && TEE_MARK2) teeSeat(m, u, v);  HS.add(m); const o = new THREE.Mesh(m.geometry, inkMat); o.position.copy(m.position); o.rotation.copy(m.rotation); o.scale.setScalar(cube ? TEE_CUBE.ink : 1.25); HS.add(o); P1.tm.push(m); P1.ti.push(o); }); if (BUILD_TSLICE && bsDue()) yield; if (TEE_CUBE && TEE_EDGES && P1.tm.length === 2 && P1.tm[0].geometry.type === 'BoxGeometry') HS.add(teeEdgesMesh(P1.tm));  
+    return [-1, 1].map(k => [f.u * 3 + rt.u * hw * k, f.v * 3 + rt.v * hw * k]); })() : [[-4.2, 3], [4.2, 3]]).forEach(([u, v], i, L) => { const cube = TEE_CUBE && L.length === 2, m = new THREE.Mesh(cube ? new THREE.BoxGeometry(TEE_CUBE.w, TEE_CUBE.h, TEE_CUBE.w) : new THREE.SphereGeometry(.22, 14, 10), toon(cube ? TEE_CUBE.col : PINK)); m.position.copy(W(u, v, groundHeight(u, v) + (cube ? TEE_CUBE.h / 2 + .01 : .18))); if (cube) m.rotation.y = Math.atan2(L[1][1] - L[0][1], L[1][0] - L[0][0]); if (cube && TEE_MARK2) teeSeat(m, u, v);  HS.add(m); const o = new THREE.Mesh(m.geometry, inkMat); o.position.copy(m.position); o.rotation.copy(m.rotation); o.scale.setScalar(cube ? TEE_CUBE.ink : 1.25); HS.add(o); P1.tm.push(m); P1.ti.push(o); }); if (BUILD_TSLICE && bsDue()) yield; if (TEE_CUBE && P1.tm.length === 2 && P1.tm[0].geometry.type === 'BoxGeometry') HS.add(teeEdgesMesh(P1.tm));  
   if (PARTS_ONE) { if (BUILD_TSLICE && bsDue()) yield; partsOne(P1.tm); if (BUILD_TSLICE && bsDue()) yield; partsOne(P1.ti); if (BUILD_TSLICE && bsDue()) yield; partsOne(P1.pp); if (BUILD_TSLICE && bsDue()) yield; partsOne(P1.pf); } 
   if (BUILD_TSLICE && bsDue()) yield; if (TEE_SIGN) try { if (BUILD_TSLICE && S4_BG) yield* teeSignG(); else teeSign(); } catch (e) { console.error(e); } 
   if (BUILD_TSLICE && bsDue()) yield; if (COURSE_FLAGS) try { courseFlags(); } catch (e) { console.error(e); } 
@@ -1901,13 +1901,13 @@ __SP.CRITTERS = () => ((() => {
   SPC.forEach((S, k) => { for (let j = 0; j < 8; j++) { const a = j / 8 * Math.PI * 2, cu = Math.cos(a); fr(2 + k * 9 + j, () => bird(S, 28.5 - 16.5 * cu, 2 + 8 * cu, Math.max(0, cu) * (Math.sin(a) < 0 ? 1 : .4))); } fr(2 + k * 9 + 8, () => bird(S, 30, 5)); }); if (GLA.grown) paintG();  }; paintA();
   window.__critterAtlas = c;
   const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;  tex.__tk = 'critters';  memFree(tex, () => { c.width = FW * COLS; c.height = FW * ROWS; x.lineJoin = x.lineCap = 'round'; paintA(); return c; }); 
-  const NB = 16, NS = SQ_LIFE ? 5 : 3, N = NB + NS + (CD_GULLS ? CD_GULLS.oyc || 0 : 0) , base = new THREE.PlaneGeometry(1, 1); base.translate(0, .5, 0); 
+  const NB = 16, NS = SQ_LIFE ? 5 : 3, N = NB + NS + (CD_GULLS.oyc || 0) , base = new THREE.PlaneGeometry(1, 1); base.translate(0, .5, 0); 
   const geo = new THREE.InstancedBufferGeometry(); geo.index = base.index; geo.setAttribute('position', base.attributes.position); geo.setAttribute('uv', base.attributes.uv);
   const iPos = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), iDat = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); 
-  iPos.setUsage(THREE.StreamDrawUsage); iDat.setUsage(THREE.StreamDrawUsage); geo.setAttribute('iPos', iPos); geo.setAttribute('iDat', iDat); geo.instanceCount = CD_GULLS ? NB + NS : N; 
-  const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, fogC: { value: new THREE.Color() }, fogR: { value: new THREE.Vector2(240, 1050) }, ...(CD_GULLS ? { rowsN: { value: ROWS } } : {}) },
-    vertexShader: `${CD_GULLS ? 'uniform float rowsN; ' : ''}attribute vec4 iPos; attribute vec4 iDat; varying vec2 vUv; varying float vA; varying float vD;
-      void main(){ float s=iDat.y, f=iDat.x, col=mod(f,${COLS}.0), row=floor(f/${COLS}.0); vUv=vec2(((s<0.0?1.0-uv.x:uv.x)+col)/${COLS}.0,1.0-(row+1.0-uv.y)/${CD_GULLS ? 'rowsN' : ROWS + '.0'});
+  iPos.setUsage(THREE.StreamDrawUsage); iDat.setUsage(THREE.StreamDrawUsage); geo.setAttribute('iPos', iPos); geo.setAttribute('iDat', iDat); geo.instanceCount = NB + NS; 
+  const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, fogC: { value: new THREE.Color() }, fogR: { value: new THREE.Vector2(240, 1050) }, ...({ rowsN: { value: ROWS } }) },
+    vertexShader: `${'uniform float rowsN; '}attribute vec4 iPos; attribute vec4 iDat; varying vec2 vUv; varying float vA; varying float vD;
+      void main(){ float s=iDat.y, f=iDat.x, col=mod(f,${COLS}.0), row=floor(f/${COLS}.0); vUv=vec2(((s<0.0?1.0-uv.x:uv.x)+col)/${COLS}.0,1.0-(row+1.0-uv.y)/${'rowsN'});
         vec4 mv=viewMatrix*vec4(iPos.xyz,1.0); float d=-mv.z; vD=d; vA=iDat.z*smoothstep(900.0,420.0,d);
         vec2 p=position.xy-vec2(0.0,iDat.w); float cr=cos(iPos.w), sr=sin(iPos.w); mv.xy+=vec2(cr*p.x-sr*p.y,sr*p.x+cr*p.y)*abs(s); gl_Position=projectionMatrix*mv; }`,
     fragmentShader: `uniform sampler2D map; uniform vec3 fogC; uniform vec2 fogR; varying vec2 vUv; varying float vA; varying float vD;
@@ -1952,7 +1952,7 @@ __SP.CRITTERS = () => ((() => {
     c.width = FW * COLS; c.height = FW * ROWS; x.lineJoin = x.lineCap = 'round'; paintA(); tex.needsUpdate = true; }
   const gGH = (u, v, y0) => { let h = 0; try { h = groundHeight(u, v); } catch (e) {} return isFinite(h) ? Math.max(y0, h) : y0; };
   function gHole() { 
-    GL.act = !!(CD_GULLS && CD_ON && CID === 'countydown' && AUGD && PIN); geo.instanceCount = GL.act ? N : GL.N0; GL.g = []; GL.o = []; _gp.length = 0;
+    GL.act = !!(CD_ON && CID === 'countydown' && AUGD && PIN); geo.instanceCount = GL.act ? N : GL.N0; GL.g = []; GL.o = []; _gp.length = 0;
     for (let i = GL.N0; i < N; i++) { D[i * 4 + 2] = 0; P[i * 4 + 1] = -50; }
     if (!GL.act) return; gGrow(); const Q = CD_GULLS, Lk = AUGD.lake, y0 = Lk ? Lk.y : 0, Rg = rng(((HOLE && HOLE.n) || 1) * 7919 + 31), sea = Lk ? (Math.sign(Lk.n[0]) || 1) : 1, vL = PIN.v;
     const n = Math.min(NB, Q.n), cu = v => { try { return centerU(clamp(v, 0, vL)); } catch (e) { return PIN.u * clamp(v / Math.max(1, vL), 0, 1); } };
@@ -2023,7 +2023,7 @@ __SP.CRITTERS = () => ((() => {
     if (scene.fog) { mat.uniforms.fogC.value.copy(scene.fog.color); mat.uniforms.fogR.value.set(scene.fog.near, scene.fog.far); }
     iPos.needsUpdate = true; iDat.needsUpdate = true;
   }
-  return { update, hole() { place(); for (const q of sqs) q.u = 1e9; if (CD_GULLS) gHole();  }, sqs, get gulls() { return GL.act ? _gp : null; } };  
+  return { update, hole() { place(); for (const q of sqs) q.u = 1e9; gHole();  }, sqs, get gulls() { return GL.act ? _gp : null; } };  
 })());
 const CONFETTI_LEAN = true; 
 const HOLE_CALM = true; 
@@ -2119,7 +2119,7 @@ __SP.flag = () => ((() => {
   const PH = 4.4; 
   const pt = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#ffd23f'; x.fillRect(0, 0, 4, 64); return new THREE.CanvasTexture(c); })();
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.045, .05, PH, 8), toon(0xffffff, { map: pt })); pole.position.y = PH / 2; g.add(pole);
-  const ptW = PAL_PUBLIC || TUT_FLAG_PINK ? (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 4, 64); return new THREE.CanvasTexture(c); })() : null;  const ptPV = PV_CREST && (PV_PUBLIC || CID === 'pinevalley') ?  (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 4, 64); x.fillStyle = PV_PIN_BAND; x.fillRect(0, 36, 4, 22); return new THREE.CanvasTexture(c); })() : null;  const ptCD = CD_ON ? (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 4, 64); x.fillStyle = CD_SIGN; if (CD_PIN === 'half') x.fillRect(0, 32, 4, 32); else x.fillRect(0, 45, 4, 13); return new THREE.CanvasTexture(c); })() : null; 
+  const ptW = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 4, 64); return new THREE.CanvasTexture(c); })();  const ptPV = PV_CREST && (PV_PUBLIC || CID === 'pinevalley') ?  (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 4, 64); x.fillStyle = PV_PIN_BAND; x.fillRect(0, 36, 4, 22); return new THREE.CanvasTexture(c); })() : null;  const ptCD = CD_ON ? (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 4, 64); x.fillStyle = CD_SIGN; if (CD_PIN === 'half') x.fillRect(0, 32, 4, 32); else x.fillRect(0, 45, 4, 13); return new THREE.CanvasTexture(c); })() : null; 
   const po = new THREE.Mesh(pole.geometry, inkMat); po.position.y = PH / 2; po.scale.set(1.9, 1.005, 1.9); g.add(po);
   
   const paintFlag = (c, back) => { const x = c.getContext('2d'), W = c.width, H = c.height, I = '#1d2a1a'; x.clearRect(0, 0, W, H); x.lineJoin = x.lineCap = 'round';
@@ -2138,14 +2138,14 @@ __SP.flag = () => ((() => {
     if (FLAG_ART && FLAG_ART.plain) return; 
     const NUM = String(HOLE.n), two = NUM.length > 1; 
     x.font = `${Math.round(H * (two ? .25 : .3))}px "Luckiest Guy", Impact, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; const nx = X(W * (two ? .85 : .885)), ny = H * .27;  
-    x.lineWidth = 10; x.strokeStyle = I; x.strokeText(NUM, nx, ny); if (!(PK && TUT_FLAG_NUM_WHITE)) { x.lineWidth = 5; x.strokeStyle = '#fffaf0'; x.strokeText(NUM, nx, ny); } x.fillStyle = WF ? '#006649' : PK ? (TUT_FLAG_NUM_WHITE ? '#ffffff' : '#1d2a1a') : FC ? '#fbfaf3' : CID === 'augusta' ? '#0b5a2a' : '#0a3255';  x.fillText(NUM, nx, ny); };  
+    x.lineWidth = 10; x.strokeStyle = I; x.strokeText(NUM, nx, ny); if (!(PK)) { x.lineWidth = 5; x.strokeStyle = '#fffaf0'; x.strokeText(NUM, nx, ny); } x.fillStyle = WF ? '#006649' : PK ? ('#ffffff') : FC ? '#fbfaf3' : CID === 'augusta' ? '#0b5a2a' : '#0a3255';  x.fillText(NUM, nx, ny); };  
   const fc = document.createElement('canvas'), fcB = document.createElement('canvas'); fc.width = fcB.width = 512; fc.height = fcB.height = 320; paintFlag(fc); paintFlag(fcB, true);
   const ft = new THREE.CanvasTexture(fc); ft.anisotropy = 4; const ftB = new THREE.CanvasTexture(fcB); ftB.anisotropy = 4; ftB.wrapS = THREE.RepeatWrapping; ftB.repeat.x = -1; ftB.offset.x = 1; 
   const fg = new THREE.PlaneGeometry(1.6, 1, 12, 3); fg.translate(.8, 0, 0);
   const fl = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: ft, side: THREE.FrontSide, transparent: true, alphaTest: .5 })); fl.position.y = PH - .55; g.add(fl);
   const flB = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: ftB, side: THREE.BackSide, transparent: true, alphaTest: .5 })); flB.position.y = PH - .55; g.add(flB);
   const fpc = back => () => { const k = document.createElement('canvas'); k.width = 512; k.height = 320; paintFlag(k, back); return k; }; memFree(ft, fpc(false)); memFree(ftB, fpc(true)); 
-  const repaint = () => { const a = MEM_FREE ? ft.image : fc, b = MEM_FREE ? ftB.image : fcB; if (!MEM_FREE || a.width) paintFlag(a); if (!MEM_FREE || b.width) paintFlag(b, true); ft.needsUpdate = true; ftB.needsUpdate = true; }; 
+  const repaint = () => { const a = ft.image, b = ftB.image; if (a.width) paintFlag(a); if (b.width) paintFlag(b, true); ft.needsUpdate = true; ftB.needsUpdate = true; }; 
   if (document.fonts) document.fonts.ready.then(repaint); { const im = FLAG_ART.img; im.decode ? im.decode().then(repaint).catch(() => {}) : im.addEventListener('load', repaint); } 
   const fo = new THREE.Group(); 
   fg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(fg.attributes.position.count * 3).fill(1), 3)); fl.material.vertexColors = flB.material.vertexColors = true;
@@ -2163,7 +2163,7 @@ __SP.flag = () => ((() => {
     const im = FLAG_ART && FLAG_ART.img; if (!(im && im.complete && im.naturalWidth > 0 && (!document.fonts || document.fonts.check('96px "Luckiest Guy"')))) return null;
     const a = document.createElement('canvas'), b = document.createElement('canvas'); a.width = b.width = 512; a.height = b.height = 320; const ja = twPaint(a, g => paintFlag(twCv(g, 512, 320))), jb = twPaint(b, g => paintFlag(twCv(g, 512, 320), true)); 
     const t = new THREE.CanvasTexture(a); t.anisotropy = 4; const tB = new THREE.CanvasTexture(b); tB.anisotropy = 4; tB.wrapS = THREE.RepeatWrapping; tB.repeat.x = -1; tB.offset.x = 1; if (TEX_WORKER2) { MAPW.twOn(t, ja); MAPW.twOn(tB, jb); }
-    if (MEM_FREE) { const fp = back => () => { const k = document.createElement('canvas'); k.width = 512; k.height = 320; paintFlag(k, back); return k; }; t.__tk = 'flag:' + CID + HOLE.n; tB.__tk = 'flagb:' + CID + HOLE.n;  memFree(t, fp(false), true); memFree(tB, fp(true), true); }  return { ft: t, ftB: tB }; } 
+    { const fp = back => () => { const k = document.createElement('canvas'); k.width = 512; k.height = 320; paintFlag(k, back); return k; }; t.__tk = 'flag:' + CID + HOLE.n; tB.__tk = 'flagb:' + CID + HOLE.n;  memFree(t, fp(false), true); memFree(tB, fp(true), true); }  return { ft: t, ftB: tB }; } 
   function free(P) { if (!P) return; if (fl.material.map === P.ft || flB.material.map === P.ftB) { fl.material.map = ft; flB.material.map = ftB; repaint(); } P.ft.dispose(); P.ftB.dispose(); } 
   function setHole() { g.position.copy(W(PIN.u, PIN.v, groundHeight(PIN.u, PIN.v))); if (ptW) { const m = ptCD && CID === 'countydown' && FLAG_ART && FLAG_ART.pinW ? ptCD :  FLAG_ART && (FLAG_ART.plain || FLAG_ART.pinW) ? ptW :  PV_CREST && ptPV && FLAG_ART && FLAG_ART.col ? ptPV : FLAG_ART && (FLAG_ART.white || FLAG_ART.pink) ? ptW : pt;   if (pole.material.map !== m) pole.material.map = m; }  if (FLAG_PRE) { const P = HS && HS.ud && HS.ud.flag; if (P) { fl.material.map = P.ft; flB.material.map = P.ftB; return; } if (fl.material.map !== ft) { fl.material.map = ft; flB.material.map = ftB; } }  const im = FLAG_ART.img, ready = FLAG_ONCE && im && im.complete && im.naturalWidth > 0 && (!document.fonts || document.fonts.check('96px "Luckiest Guy"')); repaint(); if (ready) return;  if (im.decode) im.decode().then(repaint).catch(() => {}); else im.addEventListener('load', repaint); } 
   return { g, fl, fo, base, jiggle: 0, wave, setHole, aim, pre, free, paint: paintFlag };
@@ -3089,7 +3089,7 @@ __SP.SND = () => ((() => {
         const ks = (SND_BIRDS_MORE ? BIRDS : BIRDS.slice(0, 4)).map(k => [k, R()]).sort((a, b) => a[1] - b[1]).map(a => a[0]), n = SND_BIRDS_MORE ? 3 + (R() < .5 ? 1 : 0) : 3;
         flock = ks.slice(0, n).map((k, i) => ({ k, pan: (i / (n - 1) * 2 - 1) * rr(.5, .75) + rr(-.12, .12), v: rr(.03, .055) })); flockT = now; flockL = rr(55000, 95000); }
       let b = flock[R() * flock.length | 0]; if (b === lastB) b = flock[(flock.indexOf(b) + 1 + (R() * (flock.length - 1) | 0)) % flock.length]; lastB = b; 
-      if (CD_GULLS && CD_GULLS.snd && CD_ON && CID === 'countydown') { seaCall(); birdTO = setTimeout(birdTick, rr(CD_GULLS.snd.gap[0], CD_GULLS.snd.gap[1])); return; } 
+      if (CD_GULLS.snd && CD_ON && CID === 'countydown') { seaCall(); birdTO = setTimeout(birdTick, rr(CD_GULLS.snd.gap[0], CD_GULLS.snd.gap[1])); return; } 
       if (SND_SQUIRREL && SQ_CALL(SND_SQUIRREL)) { let hit = false; try { for (const q of CRITTERS.sqs) if (sqTry(q)) { hit = true; break; } } catch (e) {} if (hit) { birdTO = setTimeout(birdTick, rr(3500, 9500)); return; } } 
       const t = ac.currentTime + .05, d = bird(ac, amb || bus, t, b.k, b.pan, b.v); N.bird++;
       if (R() < .3) { const b2 = flock.find(f => f !== b && f.k === b.k) || b; bird(ac, amb || bus, t + d + rr(.6, 1.5), b.k, b2 === b ? -b.pan * .8 : b2.pan, b.v * rr(.6, .9)); } 
@@ -3302,24 +3302,24 @@ __SP.AV = () => ((() => {
   function fixMouth(html, T) { 
     return html.replace(/<path id="avMouth"([^>]*?)\s*(?:\/>|><\/path>)/, (all, at) => { const d0 = (at.match(/ d="([^"]*)"/) || [])[1], f0 = (at.match(/ fill="([^"]*)"/) || [])[1]; if (d0 == null || f0 == null || !T) return all;
       const rest = at.replace(/ d="[^"]*"/, '').replace(/ fill="[^"]*"/, ''), fs = [f0]; for (const k in T) if (fs.indexOf(T[k][1]) < 0) fs.push(T[k][1]);
-      if (MOUTH_SWAP) { const E = [{ d: d0, f: f0, k: [] }]; for (const k in T) { const [d, f] = T[k]; let e = E.find(x => x.d === d && x.f === f); if (!e) E.push(e = { d, f, k: [] }); e.k.push(k); } 
+      { const E = [{ d: d0, f: f0, k: [] }]; for (const k in T) { const [d, f] = T[k]; let e = E.find(x => x.d === d && x.f === f); if (!e) E.push(e = { d, f, k: [] }); e.k.push(k); } 
         return '<g id="avMouth">' + E.map((e, i) => `<path data-ms=" ${e.k.join(' ')} " visibility="${i ? 'hidden' : 'inherit'}" d="${e.d}" fill="${e.f}"${rest}/>`).join('') + '</g>'; }
-      return '<g id="avMouth">' + fs.map(f => `<path data-ms=" ${Object.keys(T).filter(k => T[k][1] === f).join(' ')} " d="${f === f0 ? d0 : ''}" fill="${f}"${rest}/>`).join('') + '</g>'; }); }
+      }); }
   function prep(who) { const a = ART[who]; if (!a || a.prepped) return; a.prepped = true; if (AV_PAINT) paint(who); 
     if (AV_MOUTH_FIXED) { const h = a.html, hm = a.home; a.html = fixMouth(h, a.MOUTH); a.home = hm === h ? a.html : fixMouth(hm, a.MOUTH); } }
   function mouthSet(g, T, key) { const m = T && T[key]; if (!g || !m || g.tagName.toLowerCase() !== 'g') return false; const k = ' ' + key + ' ';
-    if (MOUTH_SWAP && g.firstElementChild && g.firstElementChild.hasAttribute('visibility')) { for (const p of g.children) { const v = (p.getAttribute('data-ms') || '').indexOf(k) >= 0 ? 'inherit' : 'hidden'; if (p.getAttribute('visibility') !== v) p.setAttribute('visibility', v); } return true; }  
+    if (g.firstElementChild && g.firstElementChild.hasAttribute('visibility')) { for (const p of g.children) { const v = (p.getAttribute('data-ms') || '').indexOf(k) >= 0 ? 'inherit' : 'hidden'; if (p.getAttribute('visibility') !== v) p.setAttribute('visibility', v); } return true; }  
     for (const p of g.children) { const v = (p.getAttribute('data-ms') || '').indexOf(k) >= 0 ? m[0] : ''; if (p.getAttribute('d') !== v) p.setAttribute('d', v); } return true; }
   function mouthCopy(a, b) { if (!a || !b || a.tagName.toLowerCase() !== 'g' || b.tagName.toLowerCase() !== 'g' || a.children.length !== b.children.length) return false; [...a.children].forEach((c, j) => { const t = b.children[j]; for (const n of ['d', 'visibility']) { const v = c.getAttribute(n); if (v != null && t.getAttribute(n) !== v) t.setAttribute(n, v); } }); return true; } 
   
   const ART = { neil: { html: [...$('#player').querySelectorAll('svg')].map(v => v.outerHTML).join(''), MOUTH, BROWS } }; ART.neil.home = ART.neil.html;
   if (NEIL_VISOR) { 
     const h = ART.neil.html.replace('<path id="avMouth"', (NEIL_VISOR_LOGO ? NEIL_VISOR_SVG.replace('<path d="M23.0 42.8', NEIL_VISOR_LOGO_SVG + '<path d="M23.0 42.8') : NEIL_VISOR_SVG) + '<path id="avMouth"').replace('d="M68 34 q3 5 0 7 q-3 -2 0 -7z"', 'd="M67.6 44.2 q2.6 4.2 0 5.8 q-2.6 -1.6 0 -5.8z"');
-    if (h !== ART.neil.html) { ART.neil.html = h; if (AV_PAINT || AV_MOUTH_FIXED) { prep('neil'); MOUTH = ART.neil.MOUTH; }  const pl = $('#player'); pl.querySelectorAll('svg').forEach(v => v.remove()); pl.insertAdjacentHTML('afterbegin', ART.neil.html); if (AV_REPAINT) setTimeout(() => { try { artKick(pl); } catch (e) {} }, 0);
+    if (h !== ART.neil.html) { ART.neil.html = h; if (AV_PAINT || AV_MOUTH_FIXED) { prep('neil'); MOUTH = ART.neil.MOUTH; }  const pl = $('#player'); pl.querySelectorAll('svg').forEach(v => v.remove()); pl.insertAdjacentHTML('afterbegin', ART.neil.html); setTimeout(() => { try { artKick(pl); } catch (e) {} }, 0);
       head = $('#avHead'); body = $('#avBody'); eyeL = $('#avEyeL'); eyeR = $('#avEyeR'); brows = $('#avBrows'); mouth = $('#avMouth'); sweat = $('#avSweat'); headL = head.ownerSVGElement; } }
-  if ((AV_PAINT || AV_MOUTH_FIXED) && !ART.neil.prepped) { prep('neil'); MOUTH = ART.neil.MOUTH; const pl = $('#player'); pl.querySelectorAll('svg').forEach(v => v.remove()); pl.insertAdjacentHTML('afterbegin', ART.neil.html); if (AV_REPAINT) setTimeout(() => { try { artKick(pl); } catch (e) {} }, 0);
+  if ((AV_PAINT || AV_MOUTH_FIXED) && !ART.neil.prepped) { prep('neil'); MOUTH = ART.neil.MOUTH; const pl = $('#player'); pl.querySelectorAll('svg').forEach(v => v.remove()); pl.insertAdjacentHTML('afterbegin', ART.neil.html); setTimeout(() => { try { artKick(pl); } catch (e) {} }, 0);
     head = $('#avHead'); body = $('#avBody'); eyeL = $('#avEyeL'); eyeR = $('#avEyeR'); brows = $('#avBrows'); mouth = $('#avMouth'); sweat = $('#avSweat'); headL = head.ownerSVGElement; } 
-  function artKick(pl) { if (!AV_REPAINT) return; pl.querySelectorAll('image').forEach(im => { const u = im.getAttribute('href') || im.getAttribute('xlink:href'); if (!u) return; const I = new Image(); I.src = u; (I.decode ? I.decode() : Promise.resolve()).catch(() => {}).then(() => { if (!im.isConnected) return; im.setAttribute('href', u); const v = im.ownerSVGElement; if (v) { v.style.opacity = '.999'; requestAnimationFrame(() => { v.style.opacity = ''; }); } }); }); } 
+  function artKick(pl) { pl.querySelectorAll('image').forEach(im => { const u = im.getAttribute('href') || im.getAttribute('xlink:href'); if (!u) return; const I = new Image(); I.src = u; (I.decode ? I.decode() : Promise.resolve()).catch(() => {}).then(() => { if (!im.isConnected) return; im.setAttribute('href', u); const v = im.ownerSVGElement; if (v) { v.style.opacity = '.999'; requestAnimationFrame(() => { v.style.opacity = ''; }); } }); }); } 
   function setChar(who) {
     const a = ART[who] || ART.neil, pl = $('#player'); pl.querySelectorAll('svg').forEach(v => v.remove()); pl.insertAdjacentHTML('afterbegin', a.html); artKick(pl);
     head = $('#avHead'); body = $('#avBody'); eyeL = $('#avEyeL'); eyeR = $('#avEyeR'); brows = $('#avBrows'); mouth = $('#avMouth'); sweat = $('#avSweat'); headL = head.ownerSVGElement;
@@ -3332,7 +3332,7 @@ __SP.AV = () => ((() => {
     if (!text) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } 
     if (CHAT_OVER && CHAT_BUSY && CHAT_BUSY()) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } 
     if (TUT_PLAY && TUT_ON && CID === 'tut' && !opts.hold && !opts.tut) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } 
-    st.park = null; if (GREEN_READ && opts.pre && G.mode === 'putt' && !opts.parked) { st.park = { text, opts: Object.assign({}, opts, { force: true, parked: true }), ball: G.ball, t: performance.now() }; if (camSettling()) return; st.park = null; opts = Object.assign({}, opts, { force: true }); } 
+    st.park = null; if (opts.pre && G.mode === 'putt' && !opts.parked) { st.park = { text, opts: Object.assign({}, opts, { force: true, parked: true }), ball: G.ball, t: performance.now() }; if (camSettling()) return; st.park = null; opts = Object.assign({}, opts, { force: true }); } 
     if (st.hold && !opts.hold && !bubble.hidden) { if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; } 
     if (st.text && st.shown < st.text.length && !opts.force) { if (st.queue.length < 1) st.queue.push([text, opts]); return; }
     const hid = LAY_LEAN && bubble.hidden && st.hidF;  st.hold = !!opts.hold;  const bf = BUBBLE_FIT && !(BUBFIT.off = !!opts.tut) ? BUBFIT.pick(bubble, text, opts) : null; if (BUBBLE_STILL && !bf && !BUBFIT.off && BUBFIT.late) { BUBFIT.late = false; BUBFIT.S.held++; st.wait = [text, opts]; if (opts.mood) setMood(opts.mood, opts.moodFor || 2.5); return; }  st.wait = null; BUBFIT.id++; if (bf) text = bf.t;  st.cps = opts.cps || 0; st.text = text; st.pre = !!opts.pre; st.shown = 0; st.typeAcc = 0; st.hideT = 0; bubble.hidden = false; st.bt = BUBT.set(bubble, text);  if (!st.bt) { if (bubble.firstChild !== sayA || bubble.lastChild !== sayB) { bubble.textContent = ''; bubble.append(sayA, sayB); } sayA.textContent = ''; sayB.textContent = text; } st.mirror = st.bt && opts.mirror || null;  if (st.mirror) BUBT.show(st.mirror, 0); st.drawn = 0; if (BUBBLE_FIT) BUBFIT.apply(bubble, bf);  if (BUB_FIT) { const bw = LAY_LEAN && BUBBLE_STILL && bf && bf.w && bf.cw && bf.eg != null ? Math.round(bf.cw + bf.eg) : -1; bubble.classList.remove('short'); bubble.classList.toggle('short', (bw >= 0 ? bw : bubble.offsetWidth) < 78); }   if (!SAY_LEAN) app.style.setProperty('--sayH', (bubble.offsetHeight + 12) + 'px');  setTalking(true);
@@ -3375,9 +3375,9 @@ __SP.AV = () => ((() => {
     const flying = G.view === 'flight' && G.shot && G.shot.phase === 'air';
     
     if (st.glanceT > 0) st.glanceT -= dt;
-    else if (st.focus) st.lookT = GC_SCRATCH && GC_SCRATCH.av ? AVK.f : { x: .15, y: 1 };
-    else if (flying) st.lookT = GC_SCRATCH && GC_SCRATCH.av ? AVK.w : { x: 0, y: -1 };
-    else if (G.view === 'aim') st.lookT = GC_SCRATCH && GC_SCRATCH.av ? (AVK.a.x = Math.sin(t * .8) * .6, AVK.a.y = -.6, AVK.a) : { x: Math.sin(t * .8) * .6, y: -.6 };
+    else if (st.focus) st.lookT = GC_SCRATCH.av ? AVK.f : { x: .15, y: 1 };
+    else if (flying) st.lookT = GC_SCRATCH.av ? AVK.w : { x: 0, y: -1 };
+    else if (G.view === 'aim') st.lookT = GC_SCRATCH.av ? (AVK.a.x = Math.sin(t * .8) * .6, AVK.a.y = -.6, AVK.a) : { x: Math.sin(t * .8) * .6, y: -.6 };
     else { st.nextSacc -= dt; if (st.nextSacc <= 0) { st.lookT = Math.random() < .35 ? { x: 0, y: 0 } : { x: (Math.random() * 2 - 1) * .9, y: (Math.random() * 2 - 1) * .6 }; st.nextSacc = 1.2 + Math.random() * 2.8; } }
     const k = 1 - Math.exp(-dt * 16); st.look.x += (st.lookT.x - st.look.x) * k; st.look.y += (st.lookT.y - st.look.y) * k;
     
@@ -3391,10 +3391,10 @@ __SP.AV = () => ((() => {
     setA(eyeL, 'cx', (42 + ex).toFixed(1)); setA(eyeL, 'cy', (54 + ey).toFixed(1)); setA(eyeL, 'ry', ry.toFixed(1));
     setA(eyeR, 'cx', (58 + ex).toFixed(1)); setA(eyeR, 'cy', (54 + ey).toFixed(1)); setA(eyeR, 'ry', ry.toFixed(1));
     
-    const bKey = (GC_SCRATCH && GC_SCRATCH.av ? AVK.b : { focus: 'focus', watch: 'up', oops: 'up', sad: 'sad', happy: 'happy', proud: 'happy', nervous: 'sad' })[mood] || 'neutral';
+    const bKey = (GC_SCRATCH.av ? AVK.b : { focus: 'focus', watch: 'up', oops: 'up', sad: 'sad', happy: 'happy', proud: 'happy', nervous: 'sad' })[mood] || 'neutral';
     if (bKey !== lastB) { setA(brows, 'd', BROWS[bKey]); lastB = bKey; }
     if (!talking && (!mood || mood === 'neutral')) { idleT -= dt; if (idleT <= 0) { const P = ['rest', 'rest', 'rest', 'closed', 'closed', 'small']; idleM = P[Math.floor(Math.random() * P.length)]; idleT = idleM === 'rest' ? 5 + Math.random() * 5 : 2.5 + Math.random() * 2.5; } } else { idleM = 'rest'; idleT = 2.5; } 
-    let mKey = talking ? st.viseme : ((GC_SCRATCH && GC_SCRATCH.av ? AVK.m : { focus: 'tight', watch: 'o', oops: 'shock', sad: 'frown', happy: 'grin', proud: 'grin', nervous: 'wobble' })[mood] || idleM);
+    let mKey = talking ? st.viseme : ((GC_SCRATCH.av ? AVK.m : { focus: 'tight', watch: 'o', oops: 'shock', sad: 'frown', happy: 'grin', proud: 'grin', nervous: 'wobble' })[mood] || idleM);
     if (talking && (mood === 'happy' || mood === 'proud') && st.viseme === 'closed') mKey = 'rest';
     if (mKey !== lastM) { const m = MOUTH[mKey]; if (!(AV_MOUTH_FIXED && mouthSet(mouth, MOUTH, mKey))) { setA(mouth, 'd', m[0]); setA(mouth, 'fill', m[1]); } lastM = mKey; } 
     setA(sweat, 'opacity', mood === 'nervous' || (st.focus && SW.vis > 1) ? 1 : 0);
@@ -3576,7 +3576,7 @@ function mrGet(cid, n, net) {
   { const h = MAP_READY_LIST[cid][n], E = window.__mrE, u = 'maps/' + k + '.' + h + '.tpm', e = E && E.r && E.r[u]; if (e) { delete E.r[u]; delete E.m[u]; try { P.v = mrOpen(cid, n, e.b, e.bm); P.mb = e.b.byteLength / 1e6; P.t1 = performance.now(); P.pr = Promise.resolve(); mrKeep(k, h, e.b.byteLength); MRD.own++; MRD.log.push(k + ' in memory from the page\'s head'); return P; } catch (x) { P.v = null; } } } 
   P.pr = (async () => { const b = await mrFile(k, MAP_READY_LIST[cid][n], P.first && !net); if (!b) { mrKeep(k, null); P.miss = true; throw new Error('no longer on this device'); }  const [pn, mn] = mrHead(b);
     const bm = await createImageBitmap(new Blob([new Uint8Array(b, 24 + pn, mn)], { type: 'image/webp' })); P.v = mrOpen(cid, n, b, bm); P.mb = b.byteLength / 1e6; })().catch(e => { if (!P.miss) MRD.bad++; if (e && (e.message === 'not a map' || e.message === 'size')) {  mrKeep(k, null); try { caches.open(MR_CACHE).then(c => c.delete('maps/' + k + '.' + MAP_READY_LIST[cid][n] + '.tpm')).catch(() => {}); } catch (x) {} } MRD.log.push(k + ' ' + (e && e.message)); if (!P.miss) console.warn('MAP_READY: ' + k + ': ' + (e && e.message)); }).finally(() => { P.t1 = performance.now(); if (P.v) MRD.log.push(k + ' ' + Math.round(P.t1 - P.t0) + ' ms'); else setTimeout(() => MRD.P.delete(k), 30000); if (P.v && P.gone) { P.v = null; MRD.P.delete(k); }  }); return P; }
-function mrBoot() { if (!MAP_READY || MRD.boot) return; MRD.boot = true; if (/[?&]prof\b/.test(location.search)) mrAudit(); const E = [], EG = [];  try { for (const id in MAP_READY_LIST) if (COURSE_DEF[id] && !COURSE_DEF[id].dev && COURSE_DEF[id].holes) { const f = NINE.first(id), H = COURSE_DEF[id].list || (COURSE_DEF[id].list = COURSE_DEF[id].holes()), n = H[f - 1] && H[f - 1].n; if (n && mrHas(id, n) && mrOwn(id, n)) { mrGet(id, n); E.push('maps/' + id + '-' + n + '.' + MAP_READY_LIST[id][n] + '.tpm'); if (GREENS_EARLY && grHas(id, n) && mrOwn(id + 'g', n)) { const u = 'maps/' + id + 'g-' + n + '.' + MAP_READY_LIST[id + 'g'][n] + '.tpm'; EG.push(u); if (window.__mrE && window.__mrE.r && window.__mrE.r[u]) mrGet(id + 'g', n); } } else if (MR_RACE && BOOT_HOLD && n && mrHas(id, n) && navigator.onLine !== false) MRR.L[id === CID ? 'unshift' : 'push'](id + '-' + n); } if (MRR.L.length) { MRR.q = MRR.L.slice(); MRR.t0 = performance.now(); mrRaceGo(); }  if (STORE_RACE) localStorage.setItem('tp_maps_e', JSON.stringify({ all: true, l: E, ...(EG.length ? { g: EG } : {}) })); if (window.__mrE) { window.__mrE.m = {}; if (window.__mrE.r) { for (const u in window.__mrE.r) try { window.__mrE.r[u].bm.close(); } catch (e) {} window.__mrE.r = {}; } } } catch (e) { console.warn('MAP_READY: ' + (e && e.message)); } } 
+function mrBoot() { if (!MAP_READY || MRD.boot) return; MRD.boot = true; if (/[?&]prof\b/.test(location.search)) mrAudit(); const E = [], EG = [];  try { for (const id in MAP_READY_LIST) if (COURSE_DEF[id] && !COURSE_DEF[id].dev && COURSE_DEF[id].holes) { const f = NINE.first(id), H = COURSE_DEF[id].list || (COURSE_DEF[id].list = COURSE_DEF[id].holes()), n = H[f - 1] && H[f - 1].n; if (n && mrHas(id, n) && mrOwn(id, n)) { mrGet(id, n); E.push('maps/' + id + '-' + n + '.' + MAP_READY_LIST[id][n] + '.tpm'); if (GREENS_EARLY && grHas(id, n) && mrOwn(id + 'g', n)) { const u = 'maps/' + id + 'g-' + n + '.' + MAP_READY_LIST[id + 'g'][n] + '.tpm'; EG.push(u); if (window.__mrE && window.__mrE.r && window.__mrE.r[u]) mrGet(id + 'g', n); } } else if (MR_RACE && BOOT_HOLD && n && mrHas(id, n) && navigator.onLine !== false) MRR.L[id === CID ? 'unshift' : 'push'](id + '-' + n); } if (MRR.L.length) { MRR.q = MRR.L.slice(); MRR.t0 = performance.now(); mrRaceGo(); }  localStorage.setItem('tp_maps_e', JSON.stringify({ all: true, l: E, ...(EG.length ? { g: EG } : {}) })); if (window.__mrE) { window.__mrE.m = {}; if (window.__mrE.r) { for (const u in window.__mrE.r) try { window.__mrE.r[u].bm.close(); } catch (e) {} window.__mrE.r = {}; } } } catch (e) { console.warn('MAP_READY: ' + (e && e.message)); } } 
 const MR_RACE = { par: 2, look: 300, paint: 2500, stall: 4000, max: 15000 }; 
 const MRR = { L: [], q: [], P: new Map(), t0: 0, out: 0, done: 0, ask: new Set(), tk: new Set(), gone: new Set(), dl: 0, pt: 0, pm: 0, ds: 0, dn: 0, tkT: new Map() };  
 function mrRaceGo() { while (MR_RACE && MRR.out < MR_RACE.par && MRR.q.length) { const k = MRR.q.shift(), i = k.lastIndexOf('-'); MRR.out++; const P = mrGet(k.slice(0, i), +k.slice(i + 1), true); MRR.P.set(k, P); P.pr.then(() => { MRR.out--; MRR.done++; if (P.v) { MRR.ds += P.t1 - P.t0; MRR.dn++; } mrRaceGo(); }); } }

@@ -1,11 +1,11 @@
 'use strict'; /* Tee Party: game code, part 'swing' (SPLIT_MORE: definitions only; game.<hash>.js runs them) */
-function updateHUD() { if (!HUD_FAST2 || (CADDIE_FAST2 && HUD_HOLD)) return updateHUD0(); try { HUDW = 1; return updateHUD0(); } finally { HUDW = null; } } /* HUD_FAST2: HUDW holds the cards' widths only inside a refresh */
-function updateHUD0() { if (CADDIE_FAST2 && HUD_HOLD) return; if (hudDefer('hud')) return; HUDQ.hud = false; HUDQ.n.real++; if (HUDQ.ui && !HUDQ.run) hudFlush('now'); /* SWIPE2: hidden on the home screen: later (a refresh that can't wait runs the waiting TV card first) */
-  if (HUD_PAR) hudPar(); /* HUD_PAR hook */ if (HUDW === 1) { const d = $('#dist'), l = $('#lie'); HUDW = d && l ? { d, dw: d.clientWidth, l, lw: l.clientWidth } : null; } /* HUD_FAST2: both widths now, before this refresh writes anything (after the score box, which sits in the face) */
+function updateHUD() { if ((HUD_HOLD)) return updateHUD0(); try { HUDW = 1; return updateHUD0(); } finally { HUDW = null; } } /* HUD_FAST2: HUDW holds the cards' widths only inside a refresh */
+function updateHUD0() { if (HUD_HOLD) return; if (hudDefer('hud')) return; HUDQ.hud = false; HUDQ.n.real++; if (HUDQ.ui && !HUDQ.run) hudFlush('now'); /* SWIPE2: hidden on the home screen: later (a refresh that can't wait runs the waiting TV card first) */
+  hudPar(); /* HUD_PAR hook */ if (HUDW === 1) { const d = $('#dist'), l = $('#lie'); HUDW = d && l ? { d, dw: d.clientWidth, l, lw: l.clientWidth } : null; } /* HUD_FAST2: both widths now, before this refresh writes anything (after the score box, which sits in the face) */
   if (G.view !== 'flight') { setDist(hudDist(), _bic); $('#distNum').classList.remove('live'); setDistLbl(G.mode === 'putt' ? 'Feet · Putter' : `Yards · ${club().name}`, HUD_LATER); const dm = $('#distMode'), mt = G.mode === 'full' || (G.mode === 'putt' && ((G.lie === 'green'))) ? '' : MODES[G.mode].name; /* PUTT_TAB_OFF: PUTT only shows when putting from off the green */ /* (MODE_ON_DIAL: the putter gets its PUTT tab too) */ dm.hidden = !mt; app.classList.toggle('hasMode', !!mt && false); /* (MODE_ON_DIAL: the bubble never moves for it) */ if (dm.textContent !== mt) dm.textContent = mt; }
   setIH($('#lieIcon'), G.lie === 'sand' && WSAND() ? lieIcons.sand.replace(/#f5dc93/g, '#f8f7f2').replace(/#c9a24e/g, '#a3abb8') : lieIcons[G.lie] || lieIcons.rough); /* (AUG_SAND_BRIGHT: the white sand's icon) */ try { setDialLie(G.lie); } catch (e) {}
   setTx($('#lieName'), LIES[G.lie].name);
-  const spl = SPLASH_PCT && G.mode === 'sand' && G.lie === 'sand' && LIES.sand.r, pct = spl ? 100 : Math.round((LIES[G.lie].f || 1) * 100), lo = spl ? Math.round((1 - LIES.sand.r / LIES.sand.f) * 100) : Math.round(((LIES[G.lie].f || 1) - (LIES[G.lie].r || 0)) * 100), lp = $('#liePct'); setTx(lp, lo < pct ? `${lo}–${LIE_RANGE_99 ? Math.min(pct, 99) : pct}%` : pct + '%'); /* LIE_RANGE_99 */ lp.classList.toggle('warn', pct < 100 || !!spl); /* SPLASH_PCT (Neil 11-22): with the bunker shot picked, its own range (it lands 74-100% of its number: the 'as short as' label), not a full swing's 52-70% */ if (!HUD_FAST || lp.hidden !== (G.lie === 'green')) lp.hidden = G.lie === 'green';
+  const spl = SPLASH_PCT && G.mode === 'sand' && G.lie === 'sand' && LIES.sand.r, pct = spl ? 100 : Math.round((LIES[G.lie].f || 1) * 100), lo = spl ? Math.round((1 - LIES.sand.r / LIES.sand.f) * 100) : Math.round(((LIES[G.lie].f || 1) - (LIES[G.lie].r || 0)) * 100), lp = $('#liePct'); setTx(lp, lo < pct ? `${lo}–${LIE_RANGE_99 ? Math.min(pct, 99) : pct}%` : pct + '%'); /* LIE_RANGE_99 */ lp.classList.toggle('warn', pct < 100 || !!spl); /* SPLASH_PCT (Neil 11-22): with the bunker shot picked, its own range (it lands 74-100% of its number: the 'as short as' label), not a full swing's 52-70% */ if (lp.hidden !== (G.lie === 'green')) lp.hidden = G.lie === 'green';
   const putt = G.mode === 'putt'; setTx($('#clubBadge'), putt ? 'P' : club().id); setTx($('#clubName'), putt ? 'Putter' : club().name); setTx($('#clubMode'), MODES[G.mode].name);
   app.classList.toggle('putting', putt); app.classList.toggle('onGreen', G.lie === 'green'); app.classList.toggle('shortgame', shortGame()); app.classList.toggle('nocurve', noCurve());
   setTx($('#holeTag'), `Hole ${labNo()} · Par ${HOLE.par} · Shot ${G.stroke}`);
@@ -22,7 +22,7 @@ function updateHUD0() { if (CADDIE_FAST2 && HUD_HOLD) return; if (hudDefer('hud'
 }
 let _shapeCache = '';
 function hudPar() { /* HUD_PAR: the round's score to par for whoever's face is top left (multiplayer: that golfer's; single player: yours) */
-  const el = document.getElementById('hudPar'); if (!el || !HUD_PAR) return; let t = null;
+  const el = document.getElementById('hudPar'); if (!el) return; let t = null;
   try { t = MPX && MPX.parText ? MPX.parText() : null; if (t == null) { const P = PAR_AT_CARD && G.parPend, d = (ROUND.holes || []).reduce((a, h) => a + h.strokes - h.par, 0) + (P && P.n === HOLE_N && P.len === (ROUND.holes || []).length ? P.d : 0); /* PAR_AT_CARD */ t = d > 0 ? '+' + d : d < 0 ? '−' + -d : 'E'; } } catch (e) { return; }
   if (el._t !== t) { el._t = t; el.textContent = t; el.hidden = false; }
   const tag = el.parentNode.querySelector('.nametag'), nm = tag ? tag.textContent : ''; if (nm !== el._n && tag && tag.offsetWidth) { el._n = nm; el.style.setProperty('--tw', tag.offsetWidth + 'px'); }
@@ -31,9 +31,9 @@ function hudPar() { /* HUD_PAR: the round's score to par for whoever's face is t
     lbl.style.fontSize = ''; let fs = 17; while (fs > 12 && lbl.scrollWidth > lbl.parentNode.clientWidth + 1) { fs -= 1; lbl.style.fontSize = fs + 'px'; } } } /* the name's width only re-read when the name changes */
 function hudParT(pp) { let t = MPX && MPX.parText ? MPX.parText() : null; if (t == null) { const P = pp, d = (ROUND.holes || []).reduce((a, h) => a + h.strokes - h.par, 0) + (P && P.n === HOLE_N && P.len === (ROUND.holes || []).length ? P.d : 0); t = d > 0 ? '+' + d : d < 0 ? '−' + -d : 'E'; } return t; } /* HOLED_SPLIT (v1.50): hudPar's score text for a given PAR_AT_CARD pending hole (the same sum) */
 function hudParKey(el, lbl) { const tag = el.parentNode.querySelector('.nametag'), A = RECT.app; return [tag ? tag.textContent : '', el._n, el._k, el.hidden, lbl.textContent, lbl.className, app.classList.contains('flying'), A ? A.width + 'x' + A.height : '', UIS.s || 1, document.documentElement.className].join('|'); } /* HOLED_SPLIT: what hudPar's fit depends on (no layout read) */
-function hudParPre(t) { const el = document.getElementById('hudPar'), lbl = document.getElementById('distLbl'); if (!el || !HUD_PAR || !lbl || el.hidden) return null; const tag = el.parentNode.querySelector('.nametag'), nm = tag ? tag.textContent : ''; if (nm !== el._n) return null; const k = t + '|' + nm, key = hudParKey(el, lbl); if (el._k === k) return { t, k, key, fit: false };
+function hudParPre(t) { const el = document.getElementById('hudPar'), lbl = document.getElementById('distLbl'); if (!el || !lbl || el.hidden) return null; const tag = el.parentNode.querySelector('.nametag'), nm = tag ? tag.textContent : ''; if (nm !== el._n) return null; const k = t + '|' + nm, key = hudParKey(el, lbl); if (el._k === k) return { t, k, key, fit: false };
   const t0 = el.textContent, p0 = lbl.style.paddingLeft, f0 = lbl.style.fontSize; let v = null; try { el.textContent = t; if (el.offsetWidth && lbl.offsetWidth) { lbl.style.paddingLeft = ''; const over = Math.ceil(el.getBoundingClientRect().right + 4 - lbl.getBoundingClientRect().left); if (over > 0) lbl.style.paddingLeft = over + 'px'; lbl.style.fontSize = ''; let fs = 17; while (fs > 12 && lbl.scrollWidth > lbl.parentNode.clientWidth + 1) { fs -= 1; lbl.style.fontSize = fs + 'px'; } v = { t, k, key, fit: true, pad: lbl.style.paddingLeft, fs: lbl.style.fontSize }; } } finally { el.textContent = t0; lbl.style.paddingLeft = p0; lbl.style.fontSize = f0; } return v; } /* HOLED_SPLIT: hudPar's fit for the coming score, in a hold frame: the new score put in, the same reads and steps as hudPar, then all put back before the frame is drawn (nothing shows) */
-function hudParUse(v) { const el = document.getElementById('hudPar'), lbl = document.getElementById('distLbl'); if (!v || !el || !HUD_PAR || !lbl) return false; const t = hudParT(PAR_AT_CARD ? G.parPend : null); if (t !== v.t || hudParKey(el, lbl) !== v.key) return false; if (el._t !== t) { el._t = t; el.textContent = t; el.hidden = false; } if (v.fit) { el._k = v.k; lbl.style.paddingLeft = v.pad; lbl.style.fontSize = v.fs; } return true; } /* HOLED_SPLIT: hudPar's text and fit from hudParPre, written with no read (anything different: hudPar as before) */
+function hudParUse(v) { const el = document.getElementById('hudPar'), lbl = document.getElementById('distLbl'); if (!v || !el || !lbl) return false; const t = hudParT(PAR_AT_CARD ? G.parPend : null); if (t !== v.t || hudParKey(el, lbl) !== v.key) return false; if (el._t !== t) { el._t = t; el.textContent = t; el.hidden = false; } if (v.fit) { el._k = v.k; lbl.style.paddingLeft = v.pad; lbl.style.fontSize = v.fs; } return true; } /* HOLED_SPLIT: hudPar's text and fit from hudParPre, written with no read (anything different: hudPar as before) */
 function updateWindArrow() {
   const w = windRel(), a = Math.atan2(w.cross, w.along) * 57.3, k = a.toFixed(0);
   if (k !== G._wa) { $('#windArrow').setAttribute('transform', `rotate(${k} 15 15)`); G._wa = k; }
@@ -154,7 +154,7 @@ __SP.$17d445af = () => { $('#clubSheet').classList.add('one');
 };
 function openSheet(which) {
   if (G.view === 'flight') return; 
-  $('#scrim').hidden = false; if (HAS_CLASS) document.body.classList.add('scrimOn'); /* HAS_CLASS: body.scrimOn = #scrim shown */
+  $('#scrim').hidden = false; document.body.classList.add('scrimOn'); /* HAS_CLASS: body.scrimOn = #scrim shown */
   if (which === 'club') {
     const cad = pickClub(); $('#clubLieNote').textContent = clubNote();
     const putt = G.mode === 'putt', modes = G.lie === 'green' ? ['putt'] : modesHere();
@@ -164,7 +164,7 @@ function openSheet(which) {
   } else { $('#strikeSheet').hidden = false; G._dotDrawn = null; }
 }
 /* PUTT_CLOSE: Neil (11-16 23:00): picking Putt in the club sheet closes it with the putter in hand (there's only one club to pick). */
-function closeSheets() { $('#scrim').hidden = true; if (HAS_CLASS) document.body.classList.remove('scrimOn'); /* HAS_CLASS */ $('#clubSheet').hidden = true; $('#strikeSheet').hidden = true; }
+function closeSheets() { $('#scrim').hidden = true; document.body.classList.remove('scrimOn'); /* HAS_CLASS */ $('#clubSheet').hidden = true; $('#strikeSheet').hidden = true; }
 __SP.$b202e082 = () => { $('#scrim').addEventListener('click', closeSheets);
 };
 __SP.$3609e323 = () => { $('#clubBtn').addEventListener('click', () => { if (G.view !== 'flight' && $('#result').hidden) openSheet('club'); });
@@ -226,7 +226,7 @@ __SP.DIAL_ART = () => ((() => {
         + Array.from({ length: 5 }, () => `<ellipse cx="${f(U(R, 30, 190))}" cy="${f(U(R, 30, 190))}" rx="${f(U(R, 2, 4))}" ry="${f(U(R, 1.5, 3))}" fill="#b7a58a" stroke="${INK}" stroke-width="1"/>`).join('')
         + '<g fill="#d9b464" opacity=".9"><ellipse cx="44" cy="150" rx="6" ry="11" transform="rotate(-12 44 150)"/><ellipse cx="60" cy="126" rx="6" ry="11" transform="rotate(-12 60 126)"/><ellipse cx="170" cy="168" rx="6" ry="11" transform="rotate(15 170 168)"/></g>' })
   };
-  if (AUG_SAND_BRIGHT) make.sandW = R => { const a = make.sand(R), W = t => t.replace(/#f0d48c/g, '#f6f5ef').replace(/#c99d4e/g, '#a7afbb').replace(/#e8c97c/g, '#e3e4e2').replace(/#d9b464/g, '#d2d6dd').replace(/#fff3cf/g, '#ffffff').replace(/#b7a58a/g, '#b3aea4'); return { base: W(a.base), trk: W(a.trk), over: a.over, lip: W(a.lip), tex: W(a.tex) }; }; /* AUG_SAND_BRIGHT: the same art in white sand */
+  make.sandW = R => { const a = make.sand(R), W = t => t.replace(/#f0d48c/g, '#f6f5ef').replace(/#c99d4e/g, '#a7afbb').replace(/#e8c97c/g, '#e3e4e2').replace(/#d9b464/g, '#d2d6dd').replace(/#fff3cf/g, '#ffffff').replace(/#b7a58a/g, '#b3aea4'); return { base: W(a.base), trk: W(a.trk), over: a.over, lip: W(a.lip), tex: W(a.tex) }; }; /* AUG_SAND_BRIGHT: the same art in white sand */
   const cache = {}; return lie => { if (lie === 'sand' && WSAND()) lie = 'sandW'; return make[lie] ? (cache[lie] = cache[lie] || make[lie](rng((lie === 'sandW' ? 4 : lie.length) * 97 + 3))) : null; }; /* (sandW: the sand's own seed) */
 })());
 const ZN = { lo: -1, hi: -1, p: null, t: null }; /* DIAL_ZONE: the zone as drawn */
@@ -242,8 +242,7 @@ function boilGroup(sd, lie) { const art = DIAL_ART(lie); return `<g class="boil"
   <path d="${arc(pAng(1), A1, RA)}" stroke="#ff7a3d" stroke-width="10" fill="none" opacity=".55" stroke-linecap="round"/>
   <path d="${arc(T0, T1, RA)}" stroke="${INK}" stroke-width="17" fill="none" stroke-linecap="round" opacity=".9"/>
   <path d="${arc(T0, T1, RA)}" stroke="#d6f5e6" stroke-width="13" fill="none" stroke-linecap="round"/>
-${DIAL_ZONE ? '' : `<path id="perfZone" d="${arc(qAng(Q_LO), qAng(Q_HI), RA)}" stroke="#22d39a" stroke-width="13" fill="none" stroke-linecap="butt"/>
-  <g id="perfTicks">${[Q_LO, Q_HI].map(q => { const a = pt(qAng(q), RA - 9.5), b = pt(qAng(q), RA + 9.5); return `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>`; }).join('')}</g>`}
+
   <rect x="84" y="34" width="52" height="166" rx="26" fill="${art ? art.trk : '#2c5e27'}" ${art ? 'fill-opacity=".72"' : ''} stroke="${INK}" stroke-width="3"/>
   <rect x="90" y="40" width="40" height="154" rx="20" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2"/>${art ? art.lip + `<g clip-path="url(#disc)">${art.over}</g>` : ''}
 </g>`; }
@@ -263,7 +262,7 @@ __SP.$1dbf3766 = () => { dial.innerHTML = `
 </defs>
 <circle cx="114" cy="116" r="107.75" fill="${INK}"/>
 ${[1, 2, 3].map(sd => boilGroup(sd, null)).join('')}
-${DIAL_ZONE ? `<path id="perfZone" d="" stroke="#22d39a" stroke-width="12.6" fill="none" stroke-linecap="butt"/><path id="perfTicks" d="" stroke="${INK}" stroke-width="3.2" fill="none" stroke-linecap="round"/>` : ''}
+${`<path id="perfZone" d="" stroke="#22d39a" stroke-width="12.6" fill="none" stroke-linecap="butt"/><path id="perfTicks" d="" stroke="${INK}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`}
 <path id="pwrFill" d="${arc(A0, A1, RA)}" pathLength="1" stroke="#f2b705" stroke-width="10" fill="none" stroke-linecap="${TGT_TIP ? 'butt' : 'round'}" stroke-dasharray="0 2"/>
 <path id="tmpFill" d="${arc(T0, T1, RA)}" pathLength="1" stroke="#0f9c72" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="0 2"/>
 <path id="lblP" d="${arc(150, 112, RA + 3.4)}" fill="none"/><path id="lblT" d="${arc(68, 30, RA + 3.4)}" fill="none"/><g font-family="Patrick Hand, sans-serif" font-size="12.5" font-weight="700" fill="${INK}" text-anchor="middle" letter-spacing=".4" pointer-events="none"><text><textPath href="#lblP" startOffset="50%">power</textPath></text><text><textPath href="#lblT" startOffset="50%">tempo</textPath></text></g>
@@ -290,16 +289,14 @@ __SP.elAimOv = () => ($('#aimOv'));
 __SP.boils = () => ([...dial.querySelectorAll('.boil')]);
 function applyModeTempo() {
   const M = MODES[G.mode] || MODES.full; TEMPO = M.tempo; PERFECT = M.perf * (G.mode === 'putt' ? 1 : .95) * (G.mode === 'putt' ? att('putt') : ['pitch', 'flop', 'sand', 'chip'].includes(G.mode) ? att('sg') : att('acc')) * (G.mode === 'putt' ? 1 : 1 - (1 - (LIES[G.lie] ? LIES[G.lie].f || 1 : 1)) * (G.mode === 'sand' ? .43 : G.lie === 'sand' ? .667 : .8)) * clubK() * swingEase() * (HARDER && ['full', 'power', 'punch'].includes(G.mode) ? HARDER.tempo : 1); /* HARDER */ /* CLUB_DIFF: the club's own window */ /* SWING_EASE */ /* from sand: the explosion shot 13% tighter, any other swing 20% (Neil's numbers); other lies as before */ /* a worse lie (lower percent) leaves less margin: sand 76%, deep rough 79%, rough 89% of the window */ METER_RATE = M.rate; Q_LO = Math.exp(-PERFECT); Q_HI = Math.exp(PERFECT);
-  if (DIAL_ZONE) return; /* (renderDial draws it) */ const z = $('#perfZone'), tk = $('#perfTicks'); if (!z || !tk) return;
-  z.setAttribute('d', arc(qAng(clamp(Q_LO, 0, Q_MAX)), qAng(clamp(Q_HI, 0, Q_MAX)), RA));
-  tk.innerHTML = [Q_LO, Q_HI].map(q => { q = clamp(q, 0, Q_MAX); const a = pt(qAng(q), RA - 9.5), b = pt(qAng(q), RA + 9.5); return `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>`; }).join('');
+  return; /* (renderDial draws it) */
 }
 let boilTimer = 0;
 __SP.$625b3fca = () => { if (!RM) { let sd = 0; boilTimer = setInterval(() => { boils[sd].setAttribute('visibility', 'hidden'); sd = (sd + 1) % 3; boils[sd].setAttribute('visibility', 'visible'); }, 160); }
 };
 const DIALBAKE = { sets: {}, img: null, want: 'base', k: 0 };
 let _dialC = null;
-const dialCache = () => _dialC || (_dialC = (async () => { try { if (!window.caches) return null; const name = DIAL_KEEP_X ? (DIAL_ZONE ? 'teeparty-dial-k2' : 'teeparty-dial-k1') : 'teeparty-dial-' + BUILD; /* DIAL_KEEP_X (PR #23): one cache for every build (each frame's key is a hash of its own art, so changed art still bakes afresh); the old per-build caches are dropped below */ for (const k of await caches.keys()) if (k.startsWith('teeparty-dial-') && k !== name) caches.delete(k); return await caches.open(name); } catch (e) { return null; } })());
+const dialCache = () => _dialC || (_dialC = (async () => { try { if (!window.caches) return null; const name = DIAL_KEEP_X ? ('teeparty-dial-k2') : 'teeparty-dial-' + BUILD; /* DIAL_KEEP_X (PR #23): one cache for every build (each frame's key is a hash of its own art, so changed art still bakes afresh); the old per-build caches are dropped below */ for (const k of await caches.keys()) if (k.startsWith('teeparty-dial-') && k !== name) caches.delete(k); return await caches.open(name); } catch (e) { return null; } })());
 const dialKind = lie => { if (lie === 'sand' && WSAND()) lie = 'sandW'; return DIAL_ART(lie) ? lie : 'base'; }; /* (AUG_SAND_BRIGHT: its own baked dial set) */
 function bakeDialSet(kind) {
   if (DIALBAKE.sets[kind]) return DIALBAKE.sets[kind];
@@ -846,7 +843,7 @@ function kgpu(st) { /* MOCK_KNOB_GPU: true when it drew the knob (idle on its ow
   const c = L.chev.style, box = c.left + c.top + c.width + c.height; if (box !== KG.box) { KG.box = box; for (const e of [KG.div, KG.div2]) { const d = e.style; d.left = c.left; d.top = c.top; d.width = c.width; d.height = c.height; } }
   if (!KG.on) { KG.on = true; KG.div.style.display = ''; KG.div2.style.display = ''; elKnob.innerHTML = ''; DC.knob = null; for (let n = elKnob.nextSibling; n;) { const nx = n.nextSibling; KG.mv.push(n); KG.svg2.appendChild(n); n = nx; } } /* everything drawn above the knob in the dial (target badge, cup and ball, the aim veil) moves to the still layer above it, in the same order: the same stacking as v830 */
   if (KG.k !== G.knob) { KG.k = G.knob; if (KG.a) { KG.a.cancel(); KG.a = null; } const M = KG_MOT[G.knob]; if (M) { const [T, N, f, piv] = M, kf = []; for (let i = 0; i <= N; i++) kf.push({ offset: i / N, ...f(i / N * T) }); KG.div.style.transformOrigin = piv ? `${(st.cx / 2.2).toFixed(3)}% ${(st.cy / 2.2).toFixed(3)}%` : ''; KG.a = KG.div.animate(kf, { duration: T * 1000, iterations: Infinity }); KG.a.startTime = 0; } } /* (on the layer's div: an HTML box, so the compositor runs it; startTime 0: in phase with the frame clock, as DIAL_CSS_ANIM) */
-  const kh = GC_SCRATCH && GC_SCRATCH.dial ? kgDraw(st) : KNOBS[G.knob].draw({ ...st, frz: true }); if (kh !== KG.h) { kgSet(KG.g, kh); KG.h = kh; } return true; }
+  const kh = GC_SCRATCH.dial ? kgDraw(st) : KNOBS[G.knob].draw({ ...st, frz: true }); if (kh !== KG.h) { kgSet(KG.g, kh); KG.h = kh; } return true; }
 const KGM = { h: null, k: -1, head: 0, prog: 0, cx: 0, cy: 0, pull: 0, vel: 0, tilt: 0, rel: 0, near: false, ph: '', mood: null, blink: false, cl: null, mode: '', lefty: false, n: 0, hit: 0 }; /* GC_SCRATCH.dial: the idle knob's last markup and what it was drawn from */
 function kgDraw(st) { /* GC_SCRATCH.dial: KNOBS[G.knob].draw({ ...st, frz: true }), reused while nothing it reads has changed (t: only the Critter's blink, and the shiver past a full pull, which is never reused) */
   const M = KGM, K = G.knob, cl = club(), blink = (st.t % 3.4) < .13, I = Object.is; M.n++;
@@ -872,7 +869,7 @@ function renderDial(dt, t) {
     SW.pShow = Math.max(0, SW.pShow - dt * 1.5); SW.qShow = Math.max(0, SW.qShow - dt * 1.5);
     if (G.moodT > 0) { G.moodT -= dt; if (G.moodT <= 0) G.mood = null; }
     SW.head *= Math.pow(.02, dt); return; }
-  if (DIAL_ZONE && (ZN.lo !== Q_LO || ZN.hi !== Q_HI)) zoneDraw();
+  if ((ZN.lo !== Q_LO || ZN.hi !== Q_HI)) zoneDraw();
   // power fill
   if (SW.phase === 'back') { advanceMeter(performance.now()); SW.pShow = clamp(SW.vis, 0, P_MAX); }
   else if (SW.phase === 'down' || (SW.phase === 'release' && SW.rel < 1.2)) SW.pShow = SW.max;
@@ -910,7 +907,7 @@ function rollPutt(u0, v0, vu, vv) {
   const out = [{ t: 0, x: u0, y: groundHeight(u0, v0), z: -v0 }], ev = []; let u = u0, v = v0, t = 0, holed = false; const dt = 1 / 120, cst = { inCup: false, kind: 'putt', lf: puttLenF(Math.hypot(u0 - PIN.u, v0 - PIN.v)) };
   for (let i = 0; i < 120 * 14; i++) {
     const lie = lieAt(u, v); if (lie === 'water') { ev.push({ t, type: 'water' }); break; }
-    const a = (PEACH_SLOPES && lie === 'fairway' && psBankPd(u, v)) || PUTT.decel[lie] || 2.8, g = gradUV(u, v), su = -PUTT.g * (5 / 7) * g.u, sv = -PUTT.g * (5 / 7) * g.v, sp = Math.hypot(vu, vv);
+    const a = (lie === 'fairway' && psBankPd(u, v)) || PUTT.decel[lie] || 2.8, g = gradUV(u, v), su = -PUTT.g * (5 / 7) * g.u, sv = -PUTT.g * (5 / 7) * g.v, sp = Math.hypot(vu, vv);
     if (sp < .02 && Math.hypot(su, sv) < a * 1.1) break; // static friction holds it
     let au = su, av = sv; if (sp > 1e-4) { const along = su * vu + sv * vv, k = (1 - (along > 0 ? PUTT.down : PUTT.updown)) * along / (sp * sp); au -= k * vu; av -= k * vv; } /* softer uphill / downhill pull along the line; the sideways break stays full */
     if (sp > 1e-4) { au -= a * vu / sp; av -= a * vv / sp; }
@@ -932,7 +929,7 @@ const puttSpeed = d => Math.sqrt(2 * PUTT.decel.green * Math.max(.05, d));
    ROLLBACK: set PACE.on = false -> the old flat-green pace. */
 const PACE = { on: true };
 function puttPace(u0, v0, a, d) { d = Math.max(.05, d); if (!PACE.on) return puttSpeed(d); const su = Math.sin(a), sv = Math.cos(a), n = Math.max(1, Math.ceil(d / .25)), ds = d / n; let e = 0;
-  for (let i = 0; i < n; i++) { const t = (i + .5) * ds, L = lieAt(u0 + su * t, v0 + sv * t); e += (L === 'sand' || L === 'water' ? PUTT.decel.green : Math.min(PUTT.decel.rough, (PEACH_SLOPES && L === 'fairway' && psBankPd(u0 + su * t, v0 + sv * t)) || PUTT.decel[L] || PUTT.decel.rough)) * ds; /* (PEACH_SLOPES: a shaved bank) */ }
+  for (let i = 0; i < n; i++) { const t = (i + .5) * ds, L = lieAt(u0 + su * t, v0 + sv * t); e += (L === 'sand' || L === 'water' ? PUTT.decel.green : Math.min(PUTT.decel.rough, (L === 'fairway' && psBankPd(u0 + su * t, v0 + sv * t)) || PUTT.decel[L] || PUTT.decel.rough)) * ds; /* (PEACH_SLOPES: a shaved bank) */ }
   return Math.sqrt(2 * e); }
 function launchPutt(sw) {
   const F = G.Feff, D = G.D, ps = D / F, tight = MODES.putt.tight;
@@ -946,7 +943,7 @@ function launchPutt(sw) {
   const B = { u: G.ball.u, v: G.ball.v }, end = { u: E.x, v: -E.z };
   G.prev = { u: G.ball.u, v: G.ball.v, lie: G.lie, club: G.club, mode: G.mode, dir: { ...G.dir }, D: G.D, curve: G.curve, spinX: G.spinX, height: G.height };
   G.shot = { P: () => ({ u: B.u, v: B.v, y: ball.position.y }), tEnd: 1, dur: .01, t: 1, phase: 'roll', land: B, rd: { ...G.dir }, roll: Math.hypot(end.u - B.u, end.v - B.v), end, endLie: gnd.holed ? 'green' : gnd.lie, lieLand: 'green', hitT: null, apex: 0, carry: 0, B, tq, ratio: sw.ratio, pinHigh, pure, th, puffAcc: 0, rollT: 0, gnd, ev: 0, spin: 0, axis: { x: 1, y: 0, z: 0 }, q: 1, shape: 'Putt', putt: true, holed: gnd.holed, lieLoss: 0 };
-  G.shot.fromTop = G.aimT > .5; G.view = 'flight'; G.aimGoal = 0; G.aimT = 0; aimFrame = null; aimDrag = null; app.classList.add('flying'); tracer.visible = tracerInk.visible = trShadow.visible = false; rings.visible = false; if (SREF_FLY) straightRef.visible = false; /* SREF_FLY (v909) */
+  G.shot.fromTop = G.aimT > .5; G.view = 'flight'; G.aimGoal = 0; G.aimT = 0; aimFrame = null; aimDrag = null; app.classList.add('flying'); tracer.visible = tracerInk.visible = trShadow.visible = false; rings.visible = false; straightRef.visible = false; /* SREF_FLY (v909) */
   setDistLbl('Feet · rolling', true); $('#distMode').hidden = true; $('#distNum').classList.add('live');
   camFollow.copy(camera.position); lookFollow.copy(camLook);
   if (tq === 'perfect' && pure) showStamp('PURE ROLL', ''); else if (tq === 'off') { const side = deg * hs, off = Math.abs(Math.tan(deg * Math.PI / 180)) * D; showStamp(quick ? 'TOO QUICK' : 'TOO SLOW', !PUTT_LINE_LBL ? (quick ? 'pulled it' : 'pushed it') : off < .06 ? '' : side < 0 ? 'pulled it' : 'pushed it'); } /* PUTT_LINE_LBL: pulled/pushed comes from where the ball actually started (pull = left for a righty, right for a lefty), not from the tempo alone; nothing when the line was within ~2 in at the hole */
@@ -1046,7 +1043,7 @@ function launch(sw) {
   const dur = Tair / 1.6 + .1;
   G.prev = { u: G.ball.u, v: G.ball.v, lie: G.lie, club: G.club, mode: G.mode, dir: { ...G.dir }, D: G.D, curve: G.curve, spinX: G.spinX, height: G.height };
   G.shot = { fl: { sp: speedA, yc: yawc, ws }, sinkT, P, holed: !!gnd.holed, tEnd: 1, dur, t: 0, phase: 'air', land, rd, roll: rollY, end, endLie, lieLand, hitT: hitI >= 0 ? 1 : null, apex, lk: liftK(), carry: carryY, B, tq, ratio: sw.ratio, pinHigh, pure, th, puffAcc: 0, rollT: 0, gnd, ev: 0, spin: Math.round(spin), axis: fl.axis, q, shape: shapeName(), shapeAct: actShape(th, smk, startDeg, hs), /* v0.95 PP_WORD */ lieLoss: G.mode === 'sand' ? 0 : Math.round(carry / (G.lieRoll || 1) - carry), air };
-  if (PIN_CAM) PC.arm(G.shot, fullSw); /* PIN_CAM */ G.shot.fromTop = G.aimT > .5; /* struck from the overhead view */ G.view = 'flight'; G.aimGoal = 0; G.aimT = 0; aimFrame = null; aimDrag = null; app.classList.add('flying'); peg.visible = false; tracer.visible = tracerInk.visible = trShadow.visible = false; rings.visible = false; if (SREF_FLY) straightRef.visible = false; /* SREF_FLY (v909) */
+  if (PIN_CAM) PC.arm(G.shot, fullSw); /* PIN_CAM */ G.shot.fromTop = G.aimT > .5; /* struck from the overhead view */ G.view = 'flight'; G.aimGoal = 0; G.aimT = 0; aimFrame = null; aimDrag = null; app.classList.add('flying'); peg.visible = false; tracer.visible = tracerInk.visible = trShadow.visible = false; rings.visible = false; straightRef.visible = false; /* SREF_FLY (v909) */
   const msgs = []; if (pinHigh) msgs.push(POWER_COPY || (!PH_RULE || Math.hypot(B.u + d.u * D - PIN.u, B.v + d.v * D - PIN.v) <= PH_RULE.pinYd ? 'PIN HIGH' : 'ON THE NUMBER')); if (tq === 'perfect') msgs.push('PERFECT TEMPO'); if (pure) msgs.push('PURE');
   G.mood = (tq === 'perfect' && (pure || pinHigh)) ? 'perfect' : (tq === 'off' || Math.abs(th) > 10) ? 'bad' : null; G.moodT = 2.4;
   if (G.mood === 'perfect') AV.setMood('proud', 1.6); else if (G.mood === 'bad') AV.setMood('oops', 1.6);

@@ -17,7 +17,7 @@ __SP.TURF = () => ((() => {
     const fx = Math.sin(yaw), fz = -Math.cos(yaw), B = new THREE.Vector3(G.ball.u, groundHeight(G.ball.u, G.ball.v), -G.ball.v);
     if (lie === 'sand') { 
       for (let i = 0; i < 26; i++) { const sp = 2.5 + Math.random() * 5, side = (Math.random() - .5) * 3.2; puff(B.clone().setY(B.y + .15 + Math.random() * .2), .45 + Math.random() * .8, .9 + Math.random() * .6, Math.random() < .5 ? (WSAND() ? 0xf7f6f1 : 0xf5dc93) : (WSAND() ? 0xdde1e7 : 0xe8c97c), new THREE.Vector3(fx * sp - fz * side, 2.5 + Math.random() * 4.5, fz * sp + fx * side)); }
-      if (AUG_SAND_BRIGHT) { if (WSAND() && !craterW) craterW = tex(g => { g.beginPath(); g.ellipse(32, 64, 28, 60, 0, 0, 7); g.fillStyle = 'rgba(150,160,178,.8)'; g.fill(); g.beginPath(); g.ellipse(32, 70, 20, 44, 0, 0, 7); g.fillStyle = '#e4e6ea'; g.fill(); g.strokeStyle = '#1d2a1a'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(32, 64, 28, 60, 0, 0, 7); g.stroke(); }); crater.material.map = WSAND() ? craterW : craterTex; } 
+      if (WSAND() && !craterW) craterW = tex(g => { g.beginPath(); g.ellipse(32, 64, 28, 60, 0, 0, 7); g.fillStyle = 'rgba(150,160,178,.8)'; g.fill(); g.beginPath(); g.ellipse(32, 70, 20, 44, 0, 0, 7); g.fillStyle = '#e4e6ea'; g.fill(); g.strokeStyle = '#1d2a1a'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(32, 64, 28, 60, 0, 0, 7); g.stroke(); }); crater.material.map = WSAND() ? craterW : craterTex; 
       crater.position.set(B.x + fx * .25, groundHeight(G.ball.u + fx * .25, G.ball.v - fz * .25) + .03, B.z + fz * .25); crater.rotation.set(0, -yaw, 0); crater.scale.set(.75, 1, 1.3); crater.visible = true; return;
     }
     if (lie === 'pine') { for (let i = 0; i < 20; i++) puff(B.clone().setY(B.y + .08 + Math.random() * .12), .16 + Math.random() * .22, .55 + Math.random() * .35, [0xc28642, 0xecbd74, 0x7a4a24][i % 3], new THREE.Vector3(fx * (1 + Math.random() * 2.2) + (Math.random() - .5) * 1.2, .8 + Math.random() * 1.4, fz * (1 + Math.random() * 2.2) + (Math.random() - .5) * 1.2)); return; } 
@@ -286,7 +286,7 @@ function rollCam(S, pos, chase, tau, tree) {
   chase.y = Math.max(chase.y, groundHW(chase.x, chase.z) + 2.5); }
 function camTake(S, pos, fd, rgt, L, E, chase, cx0, cy0, cz0, tau, hb, tree, ws) { 
   if (S.ctk === undefined) { if (CAM_SMART && S.lcam === undefined) return; ctkPlan(S, fd, rgt, L, E, tree, tau); }
-  if (ROLL_CAM && S.rcm === undefined && S.ctk) S.rcm = S.pc || tree || S.putt || !(S.ctk.k === 'on' || (S.ctk.k === 'today' && /no swing|looks on/.test(S.ctk.why))) ? null : rollCamPlan(S, fd, rgt, L, ctkTrees(S, L)); if (S.rcm) { chase.set(cx0, cy0, cz0); return rollCam(S, pos, chase, tau, tree); } 
+  if (S.rcm === undefined && S.ctk) S.rcm = S.pc || tree || S.putt || !(S.ctk.k === 'on' || (S.ctk.k === 'today' && /no swing|looks on/.test(S.ctk.why))) ? null : rollCamPlan(S, fd, rgt, L, ctkTrees(S, L)); if (S.rcm) { chase.set(cx0, cy0, cz0); return rollCam(S, pos, chase, tau, tree); } 
   const T = S.ctk, air = S.phase === 'air'; if (!T || T.k === 'today') return;
   if (T.k === 'on') { chase.set(cx0, cy0, cz0).lerp(T.E, ws); if (air) { const O = CAM_TAKE.on, ba = (pos.x - L.x) * fd.x + (pos.z - L.z) * fd.z, ca = (chase.x - L.x) * fd.x + (chase.z - L.z) * fd.z, lim = ba - O.gap - hb * O.gapH; if (ca > lim) chase.addScaledVector(fd, lim - ca); } chase.y = Math.max(chase.y, groundHW(chase.x, chase.z) + 2.5); return; } 
   if (T.k === 'orbit') { if (air && tau < T.s0) return; if (!T.go) { T.go = true; const ex = camFollow.x - pos.x, ez = camFollow.z - pos.z; T.th0 = Math.atan2((ex * rgt.x + ez * rgt.z) * T.sg, -(ex * fd.x + ez * fd.z)); T.R0 = Math.hypot(ex, ez); T.y0 = camFollow.y - cy0; T.s0 = tau; T.h0 = Math.max(T.h0, tau); T.snap = true; } 
@@ -712,10 +712,10 @@ function cardPut(el, html, k) { const P = CARDPRE, a = P.at[k]; if ((CARD_PREBUI
 function cardPreEnd() { $('#result').classList.remove('pre'); CARDPRE.S = null; CARDPRE.at = {}; }
 const CARD_SPLIT = true; 
 const CSP = { f: null, S: null, tok: 0, sub: null, pS: null, key: '', at: null, held: false };
-const shotSub = S => `Shot ${G.stroke} · ${S.putt ? 'Putt' : (['chip', 'pitch', 'flop', 'sand'].includes(G.mode) ? '' : (S.shapeAct || S.shape) + ' · ') + club().name + (G.mode !== 'full' ? ' ' + MODES[G.mode].name : '')}` + (!LIE_LINE && S.lieLoss >= 1 ? ` · lie cost ${S.lieLoss} yds` : ''); 
-function cspSubDom(e, txt, holed) { e.textContent = txt; e.classList.remove('rsRow'); if (TITLE_CHIP && !holed) { const m = e.textContent.match(/^Shot (\d+) · (.*)$/); if (m) { e.textContent = ''; const n = document.createElement('span'); n.className = 'rsN'; n.textContent = 'Shot ' + m[1]; const t = document.createElement('span'); t.className = 'rsT'; t.textContent = m[2]; const z = document.createElement('i'); z.className = 'rsZ'; e.classList.add('rsRow'); e.append(n, t, z); } } } 
+const shotSub = S => `Shot ${G.stroke} · ${S.putt ? 'Putt' : (['chip', 'pitch', 'flop', 'sand'].includes(G.mode) ? '' : (S.shapeAct || S.shape) + ' · ') + club().name + (G.mode !== 'full' ? ' ' + MODES[G.mode].name : '')}` + (''); 
+function cspSubDom(e, txt, holed) { e.textContent = txt; e.classList.remove('rsRow'); if (!holed) { const m = e.textContent.match(/^Shot (\d+) · (.*)$/); if (m) { e.textContent = ''; const n = document.createElement('span'); n.className = 'rsN'; n.textContent = 'Shot ' + m[1]; const t = document.createElement('span'); t.className = 'rsT'; t.textContent = m[2]; const z = document.createElement('i'); z.className = 'rsZ'; e.classList.add('rsRow'); e.append(n, t, z); } } } 
 function cspKey() { const r = $('#result'), A = RECT.app; return [r.classList.contains('noWord'), r.classList.contains('final'), r.classList.contains('round'), app.classList.contains('resBig'), A ? A.width + 'x' + A.height : '', UIS.s || 1, document.documentElement.className].join('|'); } 
-function cspPre(S, r) { CSP.sub = null; CSP.pS = null; try { const e = $('#resSub'), sub = shotSub(S); r.classList.toggle('noWord', !!CARD_NO_LIE); cspSubDom(e, sub, false); const lc = $('#resLie'); if (lc) { const on = LIE_LINE && S.lieLoss >= 1; lc.hidden = !on; lc.textContent = on ? `Lie cost ${S.lieLoss} yds` : ''; } resFit(); CSP.sub = sub; CSP.pS = S; CSP.key = cspKey(); CSP.at = [e.firstChild, e.lastChild, e.style.fontSize]; } catch (er) { CSP.sub = null; console.error(er); } } 
+function cspPre(S, r) { CSP.sub = null; CSP.pS = null; try { const e = $('#resSub'), sub = shotSub(S); r.classList.toggle('noWord', !!CARD_NO_LIE); cspSubDom(e, sub, false); const lc = $('#resLie'); if (lc) { const on = S.lieLoss >= 1; lc.hidden = !on; lc.textContent = on ? `Lie cost ${S.lieLoss} yds` : ''; } resFit(); CSP.sub = sub; CSP.pS = S; CSP.key = cspKey(); CSP.at = [e.firstChild, e.lastChild, e.style.fontSize]; } catch (er) { CSP.sub = null; console.error(er); } } 
 function cspSub(S, sub, holed) { const e = $('#resSub'), a = CSP.at, ok = !holed && CSP.sub === sub && CSP.pS === S && !!a && e.firstChild === a[0] && e.lastChild === a[1] && e.style.fontSize === a[2] && CSP.key === cspKey(); CSP.sub = null; CSP.pS = null; return ok; } 
 const HOLED_SPLIT = true; 
 const HSP = { S: null, sub: null, word: null, at: null, key: '', mid: null, mk: '', nodes: null, par: null };
@@ -723,7 +723,7 @@ const hspWord = st => { const SC = { '-3': 'ALBATROSS!', '-2': 'EAGLE!', '-1': '
 function resCrest() {  try { const c = COURSES.find(c => c.id === MENU.course), r = $('#result'); if (resCrest.id === (c && c.id)) return; resCrest.id = c && c.id; r.style.setProperty('--rcrest', c && c.logo ? 'url("' + c.logo + '")' : 'none'); } catch (e) {} }
 function hcName() { return PAL_PUBLIC && MENU.course === 'riviera' ? 'Palisade CC' : COURSES.find(c => c.id === MENU.course)?.name; } 
 const hspSubT = st => { const SC = { '-3': 'ALBATROSS!', '-2': 'EAGLE!', '-1': 'BIRDIE!' }, ACE = ACE_WORD && st === 1; return `${ACE ? (SC[1 - HOLE.par] || '').replace('!', '').toLowerCase().replace(/^./, c => c.toUpperCase()) + ' · ' : ''}${(CID === 'lab' || CID === 'pinevalley') && AUGD && AUGD.realName ? AUGD.realName : CD_ON && CID === 'countydown' ? COURSE_NAME : hcName() || ((OSLER_DEV && CID === 'osler') || CID === 'tut' || CID === 'riviera' || CID === 'pinevalley' ? COURSE_NAME : 'The Fox Nine')} · Hole ${labNo()} · Par ${HOLE.par}`; }; 
-function readLate(f) {  if (!GREEN_READ || G.mode !== 'putt') { f(); return; } const b = G.ball, h = HOLE_N, t0 = performance.now(), go = () => { if (G.ball !== b || HOLE_N !== h || G.mode !== 'putt' || G.view === 'flight') return; if ((G.camTween || Math.abs((G.aimGoal || 0) - (G.aimT || 0)) > .02) && performance.now() - t0 < GREEN_READ.wait) { setTimeout(go, 60); return; } f(); }; go(); }
+function readLate(f) {  if (G.mode !== 'putt') { f(); return; } const b = G.ball, h = HOLE_N, t0 = performance.now(), go = () => { if (G.ball !== b || HOLE_N !== h || G.mode !== 'putt' || G.view === 'flight') return; if ((G.camTween || Math.abs((G.aimGoal || 0) - (G.aimT || 0)) > .02) && performance.now() - t0 < GREEN_READ.wait) { setTimeout(go, 60); return; } f(); }; go(); }
 function hspSay(t, o) { if (!HOLED_SPLIT) { AV.say(t, o); return; } const h = HOLE_N, sh = G.shot; requestAnimationFrame(() => setTimeout(() => { if (HOLE_N === h && G.shot === sh && G.view === 'result') try { AV.say(t, o); } catch (e) { console.error(e); } }, 0)); } 
 function hspNodes() { const c = $('#resCard'), b = $('#resBtns'); return [c.firstElementChild, c.lastElementChild, b.firstElementChild, b.lastElementChild]; }
 function hspMk() { const e = $('#resSub'), r = $('#result'); return [cspKey(), $('#resWord').textContent, e.textContent, e.style.fontSize, r.classList.contains('recOn'), app.classList.contains('mp'), RECT.app ? RECT.app.top + ',' + RECT.app.left : ''].join('|'); } 
@@ -743,7 +743,7 @@ function finishShot() {
   const total = Math.hypot(endU - S.B.u, endV - S.B.v);
   const lie = water ? 'water' : S.endLie, rav = water && !ob && ravAt(endU, endV); 
   let holed = !!S.holed || (lie === 'green' && toPin < .06); const gimme = !holed && !water && lie === 'green' && toPin * 3 < 4.5 && !(TUT_PLAY && CID === 'tut' && G.stroke < 4);   G.gimmeAdd = gimme ? 1 : 0; if (gimme) { G.stroke++; holed = true; hspSay(line('gimme'), { mood: onPace(0) ? 'happy' : 'neutral', force: true }); } 
-  if (TUT_HOLE_ON && TUT_ON && CID === 'tut' && holed && !S.putt && !G.gimmeAdd && window.__TUTOR && __TUTOR.needPutt && __TUTOR.needPutt()) { holed = false; S.holed = false; } 
+  if (TUT_ON && CID === 'tut' && holed && !S.putt && !G.gimmeAdd && window.__TUTOR && __TUTOR.needPutt && __TUTOR.needPutt()) { holed = false; S.holed = false; } 
   const n0 = G.stroke, pickup = MAX_TRIPLE && !(TUT_PLAY && CID === 'tut') && !holed && G.stroke + (water ? 1 : 0) >= HOLE.par + 2; 
   if (pickup) { G.stroke = HOLE.par + 3; holed = true; hspSay(line('pickup'), { mood: 'sad', force: true }); } 
   const ACE = ACE_WORD && holed && G.stroke === 1; 
@@ -756,29 +756,29 @@ function finishShot() {
     if (pickup) { if (water) L[L.length - 1].pen = 1; L.push({ n: G.stroke, club: '', pickup: true, conceded: true, lie: lie, pin: toPin, holed: true }); } }
   if (holed) resCrest(); $('#result').classList.toggle('wideW', !!holed && String(word).length > 7);  $('#result').classList.toggle('final', holed); $('#result').classList.remove('round'); cardPut($('#resCard'), holed ? holeCard(G.log) : '', 'card');  if (holed) setTimeout(scFit, 500); 
   if (!(HOLED_SPLIT && holed && $('#resWord').textContent === word)) $('#resWord').textContent = word;  $('#result').classList.toggle('noWord', !!(CARD_NO_LIE && !holed && !ACE)); 
-  const subT = holed ? `${ACE ? (SCORE[1 - HOLE.par] || '').replace('!', '').toLowerCase().replace(/^./, c => c.toUpperCase()) + ' · ' : ''}${(CID === 'lab' || CID === 'pinevalley') && AUGD && AUGD.realName ? AUGD.realName : CD_ON && CID === 'countydown' ? COURSE_NAME : hcName() || ((OSLER_DEV && CID === 'osler') || CID === 'tut' || CID === 'riviera' || CID === 'pinevalley' ? COURSE_NAME : 'The Fox Nine')} · Hole ${labNo()} · Par ${HOLE.par}` : `Shot ${G.stroke} · ${S.putt ? 'Putt' : (['chip', 'pitch', 'flop', 'sand'].includes(G.mode) ? '' : (S.shapeAct || S.shape) + ' · ') + club().name + (G.mode !== 'full' ? ' ' + MODES[G.mode].name : '')}` + (!LIE_LINE && S.lieLoss >= 1 ? ` · lie cost ${S.lieLoss} yds` : ''); const subPre = !!(CARD_SPLIT && cspSub(S, subT, holed)) || !!(HOLED_SPLIT && holed && hspSub(S, subT));   if (!subPre) { $('#resSub').textContent = subT; $('#resSub').classList.remove('rsRow'); } if (TITLE_CHIP && !holed && !subPre) { const e = $('#resSub'), m = e.textContent.match(/^Shot (\d+) · (.*)$/); if (m) { e.textContent = ''; const n = document.createElement('span'); n.className = 'rsN'; n.textContent = 'Shot ' + m[1]; const t = document.createElement('span'); t.className = 'rsT'; t.textContent = m[2]; const z = document.createElement('i'); z.className = 'rsZ'; e.classList.add('rsRow'); e.append(n, t, z); } }  { const lc = $('#resLie'); if (lc) { const on = LIE_LINE && !holed && S.lieLoss >= 1; lc.hidden = !on; const lt = on ? `Lie cost ${S.lieLoss} yds` : ''; if (!CARD_SPLIT || lc.textContent !== lt) lc.textContent = lt; } }  
+  const subT = holed ? `${ACE ? (SCORE[1 - HOLE.par] || '').replace('!', '').toLowerCase().replace(/^./, c => c.toUpperCase()) + ' · ' : ''}${(CID === 'lab' || CID === 'pinevalley') && AUGD && AUGD.realName ? AUGD.realName : CD_ON && CID === 'countydown' ? COURSE_NAME : hcName() || ((OSLER_DEV && CID === 'osler') || CID === 'tut' || CID === 'riviera' || CID === 'pinevalley' ? COURSE_NAME : 'The Fox Nine')} · Hole ${labNo()} · Par ${HOLE.par}` : `Shot ${G.stroke} · ${S.putt ? 'Putt' : (['chip', 'pitch', 'flop', 'sand'].includes(G.mode) ? '' : (S.shapeAct || S.shape) + ' · ') + club().name + (G.mode !== 'full' ? ' ' + MODES[G.mode].name : '')}` + (''); const subPre = !!(CARD_SPLIT && cspSub(S, subT, holed)) || !!(HOLED_SPLIT && holed && hspSub(S, subT));   if (!subPre) { $('#resSub').textContent = subT; $('#resSub').classList.remove('rsRow'); } if (!holed && !subPre) { const e = $('#resSub'), m = e.textContent.match(/^Shot (\d+) · (.*)$/); if (m) { e.textContent = ''; const n = document.createElement('span'); n.className = 'rsN'; n.textContent = 'Shot ' + m[1]; const t = document.createElement('span'); t.className = 'rsT'; t.textContent = m[2]; const z = document.createElement('i'); z.className = 'rsZ'; e.classList.add('rsRow'); e.append(n, t, z); } }  { const lc = $('#resLie'); if (lc) { const on = !holed && S.lieLoss >= 1; lc.hidden = !on; const lt = on ? `Lie cost ${S.lieLoss} yds` : ''; if (!CARD_SPLIT || lc.textContent !== lt) lc.textContent = lt; } }  
   cardPut($('#resGrid'), resGridHtml(S, lie, water, toPin, total, holed), 'grid'); 
   drawSwingSketch(S);
   const btns = [];
-  if (water && !pickup && !(TUT_SCENE && TUT_ON && CID === 'tut' && !ob)) { btns.push(['Replay +1', 'penalty', false]);  btns.push(['Take a drop +1', 'drop', true]); if (DROP_PREP) try { DROP.prep(); } catch (e) {} } 
+  if (water && !pickup && !(TUT_ON && CID === 'tut' && !ob)) { btns.push(['Replay +1', 'penalty', false]);  btns.push(['Take a drop +1', 'drop', true]); if (DROP_PREP) try { DROP.prep(); } catch (e) {} } 
   else if (holed) { btns.push(['Quit', 'quit', 'quit']); btns.push(HOLE_N < NINE.last(CID) ? ['Next hole \u203a', 'nexthole', true] : ROUND.holes.length ? ['Finish round', 'finish', true] : ['Play again', 'restart', true]); } 
   else btns.push(['Play on \u203a', 'next', 'hide']); 
   cardPut($('#resBtns'), resBtnsHtml(btns), 'btns'); 
   if (CARD_PREBUILD || CARD_SHOT) cardPreEnd();  
-  let tdip = false; const tcard = TUT_SHOT_CARD && tutShotCard(S, endU, endV, lie, water, ob, holed);  if (!tcard && TUT_DIP_EARLY && TUT_ON && CID === 'tut' && !holed && (!water || (TUT_SCENE && !ob)) && window.__TUTOR && __TUTOR.early) try { tdip = __TUTOR.early(endU, endV, S.lieLand === 'trees' ? lieAt(endU, endV) : lie); } catch (e) { console.error(e); } 
-  if (holed && TP_AN && CID !== 'tut') try { (HOLED_SPLIT ? (n, p) => setTimeout(() => tpa(n, p), 0) : tpa)('hole_end', {  course: CID, hole: HOLE.n, par: HOLE.par, strokes: G.stroke, to_par: G.stroke - HOLE.par, water: !!water, secs: TPH.t ? Math.round((Date.now() - TPH.t) / 1000) : null, mp: !!window.__mpIn }); } catch (e) {} 
-  const tHole = TUT_HOLE_POP && TUT_ON && CID === 'tut' && holed && window.__TUTOR && __TUTOR.holeOut; 
+  let tdip = false; const tcard = tutShotCard(S, endU, endV, lie, water, ob, holed);  if (!tcard && TUT_ON && CID === 'tut' && !holed && (!water || (!ob)) && window.__TUTOR && __TUTOR.early) try { tdip = __TUTOR.early(endU, endV, S.lieLand === 'trees' ? lieAt(endU, endV) : lie); } catch (e) { console.error(e); } 
+  if (holed && CID !== 'tut') try { (HOLED_SPLIT ? (n, p) => setTimeout(() => tpa(n, p), 0) : tpa)('hole_end', {  course: CID, hole: HOLE.n, par: HOLE.par, strokes: G.stroke, to_par: G.stroke - HOLE.par, water: !!water, secs: TPH.t ? Math.round((Date.now() - TPH.t) / 1000) : null, mp: !!window.__mpIn }); } catch (e) {} 
+  const tHole = TUT_ON && CID === 'tut' && holed && window.__TUTOR && __TUTOR.holeOut; 
   if (PAR_AT_CARD && !hpEarly) { G.parPend = holed && !water ? { n: HOLE_N, len: (ROUND.holes || []).length, d: G.stroke - HOLE.par } : null; try { hudPar(); } catch (e) {} } 
   if (PC_HANDOFF) PC.off(); 
-  if (RES_QUIET && !tdip && !tHole) RES_QUIET = 2; else if (!tdip && !tHole) { $('#result').hidden = false; if (CARD_SPLIT) { app.classList.add('resulting'); if (!(tcard && TUT_DIP_HUD)) app.classList.remove('flying'); }  if (!((CARD_SPLIT || HOLED_SPLIT) && subPre)) resFit();   app.classList.add('resulting'); if (HOLE_MID) try { if (!(HOLED_SPLIT && holed && hspMid(S))) REC.mid(); } catch (e) {} }   
+  if (RES_QUIET && !tdip && !tHole) RES_QUIET = 2; else if (!tdip && !tHole) { $('#result').hidden = false; if (CARD_SPLIT) { app.classList.add('resulting'); if (!(tcard)) app.classList.remove('flying'); }  if (!((CARD_SPLIT || HOLED_SPLIT) && subPre)) resFit();   app.classList.add('resulting'); if (HOLE_MID) try { if (!(HOLED_SPLIT && holed && hspMid(S))) REC.mid(); } catch (e) {} }   
   clearTimeout(G.resTO); if (!holed && (!water || tcard) && !tdip) G.resTO = setTimeout(() => { const r = $('#result'), go = r.querySelector('#resBtns .btn.go'); if (!r.hidden && go) go.click(); }, 2750); 
-  if (tcard) tdip = true;  G.view = 'result'; const spl = !!(CARD_SPLIT && (cspSplit(S, holed, water, tdip, tcard, tHole, lie) || (WATER_SPLIT && wspSplit(S, holed, water, tdip, tcard, tHole))));  if (spl) { G.camHold = true; HUD_HOLD++; CSP.held = true; }  if (!(tdip && TUT_DIP_HUD)) app.classList.remove('flying'); 
+  if (tcard) tdip = true;  G.view = 'result'; const spl = !!(CARD_SPLIT && (cspSplit(S, holed, water, tdip, tcard, tHole, lie) || (WATER_SPLIT && wspSplit(S, holed, water, tdip, tcard, tHole))));  if (spl) { G.camHold = true; HUD_HOLD++; CSP.held = true; }  if (!(tdip)) app.classList.remove('flying'); 
   const tail = () => { if (spl) cspRel(); 
   if (holed) { G.ball = { u: PIN.u, v: PIN.v }; G.lie = 'green'; }
-  else if (!water && !tdip) { const fd = cartDrop(endU, endV), f1 = CARD_FAST ? 0 : 6; if (fd) setupShotSliced(fd.u, fd.v, lieAt(fd.u, fd.v), f1); else setupShotSliced(endU, endV, S.lieLand === 'trees' ? lieAt(endU, endV) : lie, f1); } 
+  else if (!water && !tdip) { const fd = cartDrop(endU, endV), f1 = 0; if (fd) setupShotSliced(fd.u, fd.v, lieAt(fd.u, fd.v), f1); else setupShotSliced(endU, endV, S.lieLand === 'trees' ? lieAt(endU, endV) : lie, f1); } 
   else if (!tdip) { restorePrev(); } 
-  if (TUT_PUTT_PRE && TUT_ON && CID === 'tut' && !tdip && !holed && !water && lie === 'green' && window.__TUTOR && __TUTOR.prePutt) try { __TUTOR.prePutt(); } catch (e) {} 
-  if (WATER_HOLD && water && !tdip && !holed) { G.camTween = null; G.wHold = true; }  else if (!tdip) { if (PC_HANDOFF && !holed && S.pc && S.pc.on && !S.pc.skip) PC.hand(); else startCamTween(1.5); }  else if (TUT_CAM_HOLD) G.camHold = true; G.preview = null; if (!holed && G.mode === 'putt') { aimFrame = null; G.aimGoal = 1; G.aimT = 1; }  
+  if (TUT_ON && CID === 'tut' && !tdip && !holed && !water && lie === 'green' && window.__TUTOR && __TUTOR.prePutt) try { __TUTOR.prePutt(); } catch (e) {} 
+  if (WATER_HOLD && water && !tdip && !holed) { G.camTween = null; G.wHold = true; }  else if (!tdip) { if (PC_HANDOFF && !holed && S.pc && S.pc.on && !S.pc.skip) PC.hand(); else startCamTween(1.5); }  else G.camHold = true; G.preview = null; if (!holed && G.mode === 'putt') { aimFrame = null; G.aimGoal = 1; G.aimT = 1; }  
   if (!water && !holed && !tdip) startPreview(); if (tHole) setTimeout(() => { try { __TUTOR.holeOut(); } catch (e) { console.error(e); } }, 0); 
   if (!water && !holed && lie !== 'green' && !G.aimed) { G.coachAim = true; } };
   if (spl) cspDefer(S, tail); else tail(); 
@@ -786,7 +786,7 @@ function finishShot() {
   if (!water && !holed && !tdip && (S.putt || (lie === 'green' && ['chip', 'pitch', 'flop', 'sand'].includes(G.prev && G.prev.mode)))) { clearTimeout(G.resTO); const go = $('#resBtns .btn.go'); if (go) go.click(); }
 }
 function tutShotCard(S, u, v, lie, water, ob, holed) { G.tutCard = null; 
-  if (!(TUT_DIP_EARLY && TUT_ON && CID === 'tut' && !holed && (!water || (TUT_SCENE && !ob)) && window.__TUTOR && __TUTOR.wouldDip)) return false;
+  if (!(TUT_ON && CID === 'tut' && !holed && (!water || (!ob)) && window.__TUTOR && __TUTOR.wouldDip)) return false;
   if (S.putt || (lie === 'green' && ['chip', 'pitch', 'flop', 'sand'].includes(G.prev && G.prev.mode))) return false; 
   const l = S.lieLand === 'trees' ? lieAt(u, v) : lie; let ok = false; try { ok = !!__TUTOR.wouldDip(u, v, l); } catch (e) { console.error(e); }
   if (ok) G.tutCard = { u, v, lie: l, water: !!water, n: G.stroke }; return ok; }
@@ -834,12 +834,12 @@ __SP.$f1a62d11 = () => { { let eat = 0;
   window.addEventListener('click', e => { if (CARD_TAP_FIX && !e.isTrusted) return;  const fresh = eat && performance.now() - eat < 700; eat = 0; if (fresh) { e.stopPropagation(); e.preventDefault(); } }, true); }
 }; 
 __SP.$3dce150c = () => { $('#resBtns').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; if (performance.now() - (G.rcAt || -1e9) < 450 && $('#result').classList.contains('round')) return;  if (CARD_SPLIT) cardSplitFlush();  if (TUT_SHOT_CARD && a === 'next' && tutCardGo()) return;  if (WATER_HOLD && G.wHold) { G.wHold = false; if (a !== 'drop') startCamTween(a === 'penalty' ? 1.3 : 1.1); }  if (PAR_AT_CARD && (a === 'retry' || a === 'newround' || a === 'restart') && G.parPend) { G.parPend = null; try { hudPar(); } catch (er) {} }  try { if (REC_ON && (a === 'quit' || a === 'newround')) REC.flush(); } catch (e) {}  if (a === 'quit') { if (ROUND_HOME_DIRECT && $('#result').classList.contains('round')) QUIT.home(); else QUIT.ask(); return; } clearTimeout(G.resTO);
+  const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; if (performance.now() - (G.rcAt || -1e9) < 450 && $('#result').classList.contains('round')) return;  if (CARD_SPLIT) cardSplitFlush();  if (a === 'next' && tutCardGo()) return;  if (WATER_HOLD && G.wHold) { G.wHold = false; if (a !== 'drop') startCamTween(a === 'penalty' ? 1.3 : 1.1); }  if (PAR_AT_CARD && (a === 'retry' || a === 'newround' || a === 'restart') && G.parPend) { G.parPend = null; try { hudPar(); } catch (er) {} }  try { if (REC_ON && (a === 'quit' || a === 'newround')) REC.flush(); } catch (e) {}  if (a === 'quit') { if (ROUND_HOME_DIRECT && $('#result').classList.contains('round')) QUIT.home(); else QUIT.ask(); return; } clearTimeout(G.resTO);
   if (a === 'nexthole') { try { if (REC_ON) REC.hole(HOLE.n, G.stroke); } catch (e) {}  HOLELOAD.go(HOLE_N + 1, ROUND.holes.concat([holeStats(G.log)])); return; }
   if (a === 'finish') { try { if (REC_ON) REC.hole(HOLE.n, G.stroke); } catch (e) {}  ROUND.holes.push(holeStats(G.log)); try { const H = ROUND.holes; tpa('round_end', { course: CID, holes: H.length, strokes: H.reduce((t, h) => t + h.strokes, 0), to_par: H.reduce((t, h) => t + h.strokes - h.par, 0), mins: TPH.r ? Math.round((Date.now() - TPH.r) / 6e3) / 10 : null }); TPH.r = 0; } catch (e) {} G.rcAt = performance.now();  showRoundCard(); return; }
   if (a === 'newround') { if (HOLE_N !== NINE.first(CID)) { HOLELOAD.go(NINE.first(CID), [], true); return; } ROUND.holes = []; } if (a !== 'next') G.preview = null;
   $('#result').hidden = true; app.classList.remove('resulting');
-  if (a === 'next') { G.stroke++; newWind(); const g1 = GREEN_ONE_LINE && !LINES2  && G.greenSaid === G.stroke - 1 && G.lie === 'green'; G.greenSaid = null; if (!g1) setTimeout(() => sayPre(() => readLate(() => { if (preMine()) AV.say(preShotLine(), { pre: true }); })), 900); }   
+  if (a === 'next') { G.stroke++; newWind(); const g1 = !LINES2  && G.greenSaid === G.stroke - 1 && G.lie === 'green'; G.greenSaid = null; if (!g1) setTimeout(() => sayPre(() => readLate(() => { if (preMine()) AV.say(preShotLine(), { pre: true }); })), 900); }   
   else if (a === 'retry') { G.stroke -= G.gimmeAdd || 0; if (G.log) { G.log.pop(); if (G.gimmeAdd && G.log.length) G.log.pop(); } G.gimmeAdd = 0; restorePrev(); startCamTween(1.1); AV.say(line('mulligan')); }
   else if (a === 'penalty') { G.stroke += 2; if (G.log && G.log.length) G.log[G.log.length - 1].pen = 1; }
   else if (a === 'drop') { G.stroke += 2; if (G.log && G.log.length) G.log[G.log.length - 1].pen = 1; DROP.open(); return; }
@@ -1144,7 +1144,7 @@ const smoother = t => t * t * t * (t * (t * 6 - 15) + 10);
 function updateCamera(dt) {
   if (PIN_CAM) PC.off(); 
   if (PC_HANDOFF && G.pcHold && PC.held(dt)) return; 
-  if (TUT_CAM_HOLD && G.camHold) return; 
+  if (G.camHold) return; 
   if (WATER_HOLD && G.wHold) { if (G.view === 'result' && !$('#result').hidden) return; G.wHold = false; if (!G.camTween && !G.drop) startCamTween(1.1); } 
   G.aimT = PC_HANDOFF && G.pcHold && G.pcHold.am != null ? G.pcHold.am : clamp(G.aimT + (G.aimGoal ? 1 : -1) * dt / 1.05, 0, 1); 
   const e = smoother(PC_FLOW && PC_HANDOFF && G.pcHold && (G.pcHold.sp || G.pcHold.tap) ? G.aimGoal : G.aimT);  SP.dt = dt; const s = swingPose(), a = aimPose();
@@ -1335,16 +1335,16 @@ function planShot(warm) {
   const key = [G.mode, G.club, G.lie, G.ball.u.toFixed(2), G.ball.v.toFixed(2), G.D.toFixed(2), G.dir.u.toFixed(4), G.dir.v.toFixed(4), tilt.toFixed(2), h.toFixed(3)].join('|');
   if (key === planCache.key) { if (planCache.lz && !PL_LAZY) plForce(planCache, true); return planCache; } 
   const { spin, launch } = shotSpec(cl, G.mode, h, .8, G.D, G.Feff);
-  if (CADDIE_FAST2) { const c = F2.ctx; if (!tableCache.key || !c || c[0] !== TREES || c[1] !== AUGD || c[2] !== HOLE || c[3] !== PIN.u || c[4] !== PIN.v || c[5] !== G.treeGrace || c[6] !== G.who || c[7] !== GREEN) { F2.tab.clear(); F2.plan.clear(); F2.ctx = [TREES, AUGD, HOLE, PIN.u, PIN.v, G.treeGrace, G.who, GREEN]; } } 
+  { const c = F2.ctx; if (!tableCache.key || !c || c[0] !== TREES || c[1] !== AUGD || c[2] !== HOLE || c[3] !== PIN.u || c[4] !== PIN.v || c[5] !== G.treeGrace || c[6] !== G.who || c[7] !== GREEN) { F2.tab.clear(); F2.plan.clear(); F2.ctx = [TREES, AUGD, HOLE, PIN.u, PIN.v, G.treeGrace, G.who, GREEN]; } } 
   const p = { x: G.ball.u, y: (ball.userData.restY ?? ball.position.y) - BALL_R, z: -G.ball.v }, yaw = Math.atan2(G.dir.u, G.dir.v);
   
   const flatH = elevPlan() ? groundHW(p.x, p.z) : null, gP = flatH == null ? groundHW : () => flatH; 
   const tkey = [G.mode, G.club, G.lie, h.toFixed(2), Math.round(tilt / 5), Math.round(G.ball.u / 15), Math.round(G.ball.v / 15)].join('|');
-  if (tableCache.key !== tkey) { const k2 = CADDIE_FAST2 ? [tkey, launch, spin, flatH == null ? [p.x, p.y, p.z, yaw].join(',') : ''].join('|') : null, hit = k2 && F2.tab.get(k2); 
+  if (tableCache.key !== tkey) { const k2 = [tkey, launch, spin, flatH == null ? [p.x, p.y, p.z, yaw].join(',') : ''].join('|'), hit = k2 && F2.tab.get(k2); 
     if (hit) { tableCache = hit; F2.put(F2.tab, k2, hit, 24); } else { tableCache = { key: tkey, tbl: (F3.table ? PHYS.carryTableL : PHYS.carryTable)({ p, yaw, launch, spin, tilt: Math.round(tilt / 5) * 5 }, gP),  mp: { dir: { ...G.dir }, D: G.D, Feff: G.Feff, h, c: G.curve, s: G.spinX },  id: ++F2.n, at: [HOLE, G.ball.u, G.ball.v, G.lie, G.who, G.lefty] }; if (k2) F2.put(F2.tab, k2, tableCache, 24); } } 
   if (warm && !(F4.warm && F3.lazy)) return null; 
   if (warm && F3.table && tableCache.tbl && tableCache.tbl.lz && G.mode !== 'chip' && !(G.mode === 'sand' && SAND_TOTAL)) { const t0 = performance.now(); PHYS.speedFromTable(tableCache.tbl, G.D); if (performance.now() - t0 > 2) return null; } 
-  const pk = CADDIE_FAST2 ? key + '|' + G.Feff + '|' + tableCache.id : null, ph = pk && F2.plan.get(pk); if (ph) { planCache = ph; if (ph.lz && PL_LAZY) PT_PL = ph; else { PLAN_TREE = ph.ptree; if (F3.lazy) PT_PL = null; } F2.put(F2.plan, pk, ph, 48); return ph; }  
+  const pk = key + '|' + G.Feff + '|' + tableCache.id, ph = pk && F2.plan.get(pk); if (ph) { planCache = ph; if (ph.lz && PL_LAZY) PT_PL = ph; else { PLAN_TREE = ph.ptree; if (F3.lazy) PT_PL = null; } F2.put(F2.plan, pk, ph, 48); return ph; }  
   
   let cf = 1;
   if (G.mode === 'sand' && SAND_TOTAL) { let ct = G.D * .8; 
@@ -1374,7 +1374,7 @@ function planShot(warm) {
   if (F3.lazy) { 
     const pc = Object.create(PL_PROTO); Object.assign(pc, { key, skey, speed, yawc: yawc2, cf, spin, launch, tilt, p, yaw, lie, launchL, tiltL, spinMul, speedMul: sm, gP, face: faceAt }); pc.lz = { f, fo, flatH, s: PL_SN.map(k => G[k]), tc: tableCache };
     if (TRACER_TREE && G.mode !== 'putt') pfSecant(pc); 
-    planCache = pc; if (CADDIE_FAST2) { pc.tab = tableCache; F2.put(F2.plan, pk, pc, 48); }
+    planCache = pc; pc.tab = tableCache; F2.put(F2.plan, pk, pc, 48);
     if (PL_LAZY) PT_PL = pc; else { plForce(pc, false); PT_PL = null; } return pc; }
   let fR = null; if (gP !== groundHW) { if (!TRACER_TREE || TRACER_ELEV === 'real') { fR = PHYS.fly(fo, groundHW, 1 / 120); liftPts(fR.pts); } elevMorph(f.pts, p, flatH); }  
   liftPts(f.pts); let track = f.pts; 
@@ -1383,7 +1383,7 @@ function planShot(warm) {
   planCache = { key, skey, speed, yawc: yawc2, f, track, cf, spin, launch, tilt, p, yaw, lie, launchL, tiltL, spinMul, speedMul: sm, gP, bendRef, tree: null, face: faceAt };
   if (TRACER_TREE && G.mode !== 'putt') planCache.pf = perfectFlight(planCache); 
   planCache.tree = planTree(planCache.pf ? planCache.pf.pts : fR ? fR.pts : f.pts);
-  if (CADDIE_FAST2) { planCache.ptree = PLAN_TREE; if (planCache.pf) planCache.pfHit = planTree.h; planCache.tab = tableCache; F2.put(F2.plan, pk, planCache, 48); } 
+  planCache.ptree = PLAN_TREE; if (planCache.pf) planCache.pfHit = planTree.h; planCache.tab = tableCache; F2.put(F2.plan, pk, planCache, 48); 
   return planCache;
 }
 
@@ -1405,23 +1405,23 @@ function plForce(pc, quiet, all = true) {
     if (!all) return; def(PL_K2); const fR = z.fR;
     if (TRACER_TREE && G.mode !== 'putt') pc.pf = perfectFlight(pc);
     pc.tree = planTree(pc.pf ? pc.pf.pts : fR ? fR.pts : f.pts);
-    if (CADDIE_FAST2) { pc.ptree = PLAN_TREE; if (pc.pf) pc.pfHit = planTree.h; } }
+    pc.ptree = PLAN_TREE; if (pc.pf) pc.pfHit = planTree.h; }
   finally { if (sw) { PL_SN.forEach((k, i) => { G[k] = cur[i]; }); tableCache = tc; } if (quiet) { PLAN_TREE = keepT; planTree.h = keepH; } } }
 function* planShotG(warm = true) { 
   const cl = club(), h = G.height, tilt = totalCurve() * TILT_PER_CURVE;
   const key = [G.mode, G.club, G.lie, G.ball.u.toFixed(2), G.ball.v.toFixed(2), G.D.toFixed(2), G.dir.u.toFixed(4), G.dir.v.toFixed(4), tilt.toFixed(2), h.toFixed(3)].join('|');
   if (key === planCache.key) { if (planCache.lz && !PL_LAZY) plForce(planCache, true); return planCache; } 
   const { spin, launch } = shotSpec(cl, G.mode, h, .8, G.D, G.Feff);
-  if (CADDIE_FAST2) { const c = F2.ctx; if (!tableCache.key || !c || c[0] !== TREES || c[1] !== AUGD || c[2] !== HOLE || c[3] !== PIN.u || c[4] !== PIN.v || c[5] !== G.treeGrace || c[6] !== G.who || c[7] !== GREEN) { F2.tab.clear(); F2.plan.clear(); F2.ctx = [TREES, AUGD, HOLE, PIN.u, PIN.v, G.treeGrace, G.who, GREEN]; } } 
+  { const c = F2.ctx; if (!tableCache.key || !c || c[0] !== TREES || c[1] !== AUGD || c[2] !== HOLE || c[3] !== PIN.u || c[4] !== PIN.v || c[5] !== G.treeGrace || c[6] !== G.who || c[7] !== GREEN) { F2.tab.clear(); F2.plan.clear(); F2.ctx = [TREES, AUGD, HOLE, PIN.u, PIN.v, G.treeGrace, G.who, GREEN]; } } 
   const p = { x: G.ball.u, y: (ball.userData.restY ?? ball.position.y) - BALL_R, z: -G.ball.v }, yaw = Math.atan2(G.dir.u, G.dir.v);
   
   const flatH = elevPlan() ? groundHW(p.x, p.z) : null, gP = flatH == null ? groundHW : () => flatH; 
   const tkey = [G.mode, G.club, G.lie, h.toFixed(2), Math.round(tilt / 5), Math.round(G.ball.u / 15), Math.round(G.ball.v / 15)].join('|');
-  if (tableCache.key !== tkey) { const k2 = CADDIE_FAST2 ? [tkey, launch, spin, flatH == null ? [p.x, p.y, p.z, yaw].join(',') : ''].join('|') : null, hit = k2 && F2.tab.get(k2); 
+  if (tableCache.key !== tkey) { const k2 = [tkey, launch, spin, flatH == null ? [p.x, p.y, p.z, yaw].join(',') : ''].join('|'), hit = k2 && F2.tab.get(k2); 
     if (hit) { tableCache = hit; F2.put(F2.tab, k2, hit, 24); } else { tableCache = { key: tkey, tbl: (F3.table ? PHYS.carryTableL : PHYS.carryTable)({ p, yaw, launch, spin, tilt: Math.round(tilt / 5) * 5 }, gP),  mp: { dir: { ...G.dir }, D: G.D, Feff: G.Feff, h, c: G.curve, s: G.spinX },  id: ++F2.n, at: [HOLE, G.ball.u, G.ball.v, G.lie, G.who, G.lefty] }; if (k2) F2.put(F2.tab, k2, tableCache, 24); } } 
   if (warm && !(F4.warm && F3.lazy)) return null; 
   if (warm && F3.table && tableCache.tbl && tableCache.tbl.lz && G.mode !== 'chip' && !(G.mode === 'sand' && SAND_TOTAL)) { yield* sftG(tableCache.tbl, G.D); }  
-  const pk = CADDIE_FAST2 ? key + '|' + G.Feff + '|' + tableCache.id : null, ph = pk && F2.plan.get(pk); if (ph) { planCache = ph; if (ph.lz && PL_LAZY) PT_PL = ph; else { PLAN_TREE = ph.ptree; if (F3.lazy) PT_PL = null; } F2.put(F2.plan, pk, ph, 48); return ph; }  
+  const pk = key + '|' + G.Feff + '|' + tableCache.id, ph = pk && F2.plan.get(pk); if (ph) { planCache = ph; if (ph.lz && PL_LAZY) PT_PL = ph; else { PLAN_TREE = ph.ptree; if (F3.lazy) PT_PL = null; } F2.put(F2.plan, pk, ph, 48); return ph; }  
   
   let cf = 1;
   if (G.mode === 'sand' && SAND_TOTAL) { let ct = G.D * .8; 
@@ -1451,7 +1451,7 @@ function* planShotG(warm = true) {
   if (F3.lazy) { 
     const pc = Object.create(PL_PROTO); Object.assign(pc, { key, skey, speed, yawc: yawc2, cf, spin, launch, tilt, p, yaw, lie, launchL, tiltL, spinMul, speedMul: sm, gP, face: faceAt }); pc.lz = { f, fo, flatH, s: PL_SN.map(k => G[k]), tc: tableCache };
     if (TRACER_TREE && G.mode !== 'putt') { yield* sftG(tableCache.tbl, pfCarry(pc)); pfSecant(pc); P5W += 600; } 
-    planCache = pc; if (CADDIE_FAST2) { pc.tab = tableCache; F2.put(F2.plan, pk, pc, 48); }
+    planCache = pc; pc.tab = tableCache; F2.put(F2.plan, pk, pc, 48);
     if (PL_LAZY) PT_PL = pc; else { plForce(pc, false); PT_PL = null; } return pc; }
   let fR = null; if (gP !== groundHW) { if (!TRACER_TREE || TRACER_ELEV === 'real') { fR = PHYS.fly(fo, groundHW, 1 / 120); liftPts(fR.pts); } elevMorph(f.pts, p, flatH); }  
   liftPts(f.pts); let track = f.pts; 
@@ -1460,7 +1460,7 @@ function* planShotG(warm = true) {
   planCache = { key, skey, speed, yawc: yawc2, f, track, cf, spin, launch, tilt, p, yaw, lie, launchL, tiltL, spinMul, speedMul: sm, gP, bendRef, tree: null, face: faceAt };
   if (TRACER_TREE && G.mode !== 'putt') planCache.pf = perfectFlight(planCache); 
   planCache.tree = planTree(planCache.pf ? planCache.pf.pts : fR ? fR.pts : f.pts);
-  if (CADDIE_FAST2) { planCache.ptree = PLAN_TREE; if (planCache.pf) planCache.pfHit = planTree.h; planCache.tab = tableCache; F2.put(F2.plan, pk, planCache, 48); } 
+  planCache.ptree = PLAN_TREE; if (planCache.pf) planCache.pfHit = planTree.h; planCache.tab = tableCache; F2.put(F2.plan, pk, planCache, 48); 
   return planCache;
 }
 
@@ -1491,7 +1491,7 @@ function fthStep(S) {
       for (let qq = 0; qq < m; qq++) { const t = seg[qq]; if (gr && gr.includes(t) && hyp2(x - p0.x, z - p0.z) < treeExt(t) + 1) continue; if (Math.abs(t.u - u) < (t.rh || t.r * 1.6) + .3 && Math.abs(t.v - v) < (t.rh || t.r * 1.6) + .3 && treeHit(t, u, v, y)) return { i, t: a.t + (b.t - a.t) * k, x, y, z, tree: t }; } } }
   S.i = pts.length; return null; }
 function* fthG(pts) { 
-  if (!(CADDIE_FAST5 && F3.grid)) return firstTreeHit(pts);
+  if (!(F3.grid)) return firstTreeHit(pts);
   const mo = CADDIE_TT_MEMO && PL_LAZY > 0; if (mo) { const m = fthMemo(pts); if (m) return m.r; } 
   let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const a of pts) { u0 = Math.min(u0, a.x); u1 = Math.max(u1, a.x); v0 = Math.min(v0, -a.z); v1 = Math.max(v1, -a.z); }
   const g = treeGrid(); if (!g) return null; const p0 = pts[0];
@@ -1501,7 +1501,7 @@ function* fthG(pts) {
 function* plForceG(pc, quiet, all = true) { 
   const z = pc.lz; if (!z || (z.st1 && !all)) return;
   let sw = tableCache !== z.tc; for (let i = 0; i < z.s.length && !sw; i++) if (!Object.is(G[PL_SN[i]], z.s[i])) sw = true;
-  if (sw || !CADDIE_FAST5 || !F3.grid) { plForce(pc, quiet, all); return; }
+  if (sw || !F3.grid) { plForce(pc, quiet, all); return; }
   if (!z.st1) { plForce(pc, quiet, false); if (p5(z.f.pts.length * 2)) yield; } if (!all || pc.lz !== z) return;
   let pf; if (TRACER_TREE && G.mode !== 'putt') { pf = perfectFlight(pc); if (p5(pf.pts.length * 4)) yield; } if (pc.lz !== z) return;
   const pts = pf ? pf.pts : z.fR ? z.fR.pts : z.f.pts, h = yield* fthG(pts); if (pc.lz !== z) return;
@@ -1509,10 +1509,10 @@ function* plForceG(pc, quiet, all = true) {
   for (const k of PL_K2) Object.defineProperty(pc, k, { value: k === 'tree' ? null : undefined, writable: true, enumerable: true, configurable: true });
   if (TRACER_TREE && G.mode !== 'putt') pc.pf = pf;
   planTree.h = h; PLAN_TREE = h ? h.tree : null; pc.tree = h ? { t: h.t / (pts[pts.length - 1].t || 1) } : null;
-  if (CADDIE_FAST2) { pc.ptree = PLAN_TREE; if (pc.pf) pc.pfHit = planTree.h; }
+  pc.ptree = PLAN_TREE; if (pc.pf) pc.pfHit = planTree.h;
   if (quiet) { PLAN_TREE = keepT; planTree.h = keepH; } }
-function* psG() { if (CADDIE_FAST5 && F3.lazy && F4.warm) yield* planShotG(true); else planShot(true); yield; } 
-function* ptG() { if (CADDIE_FAST5 && PL_LAZY && planCache && planCache.lz && planShotKey() === planCache.key) yield* plForceG(planCache, true); } 
+function* psG() { if (F3.lazy && F4.warm) yield* planShotG(true); else planShot(true); yield; } 
+function* ptG() { if (PL_LAZY && planCache && planCache.lz && planShotKey() === planCache.key) yield* plForceG(planCache, true); } 
 function planShotKey() { const h = G.height, tilt = totalCurve() * TILT_PER_CURVE; return [G.mode, G.club, G.lie, G.ball.u.toFixed(2), G.ball.v.toFixed(2), G.D.toFixed(2), G.dir.u.toFixed(4), G.dir.v.toFixed(4), tilt.toFixed(2), h.toFixed(3)].join('|'); } 
 function plSettle() { if (PT_PL) { const pl = PT_PL; PT_PL = null; PLAN_TREE = pl.ptree; } } 
 function plRun(fn) { PL_LAZY++; try { return fn(); } finally { if (--PL_LAZY === 0) plSettle(); } } 
@@ -1712,7 +1712,7 @@ function updateTracer() {
   if (CJ.g) { tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = false; return; } 
   if (G.view === 'flight') return;
   if (PC_HANDOFF && G.pcHold && G.pcHold.st !== 'glide' && !G.pcHold.fin && !(G.pcHold.sp)) { tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = false; return; } 
-  if (TUT_CAM_HOLD && G.camHold) { tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = false; return; } 
+  if (G.camHold) { tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = false; return; } 
   if (FLY.on && !FLY.landing) { trShadow.visible = false; return; } 
   const camMoved = camera.position.distanceToSquared(lastTrCam) > 1e-4; if (!tracerDirty && lastAimT === G.aimT && !camMoved) return; const trCamOnly = TRACER_CAM && !tracerDirty && lastAimT === G.aimT;  tracerDirty = false; lastAimT = G.aimT; lastTrCam.copy(camera.position);
   if (G.mode === 'putt') { TC.k = null;  
@@ -1832,7 +1832,7 @@ function updateOverlays() {
   const mp = project(G.mode === 'putt' ? trPts[TR.segs >> 1] : shPts[TR.segs >> 1]); const mt = `translate(${mp.x.toFixed(1)}px,${mp.y.toFixed(1)}px)`; if (mt !== OV.mt) { OV.mid.style.transform = mt; OV.mt = mt; }
   OV.mid.classList.toggle('on', on && mp.z < 1);
   if (lon && ELEV_HUD.includes('b')) placeElevChip(lp, mp);
-  OV.tip.classList.toggle('on', on && !G.aimUsed && !TIPS_OFF);  OV.bv.classList.toggle('on', on); if (!on) BVL.n = 0; if (on && BV_ALIGN && (!BV_LAZY || bvDue())) bvAlign(OV.bv);  if (HAS_CLASS) app.classList.toggle('bvOn', on);  app.classList.toggle('aiming', on);
+  OV.tip.classList.toggle('on', on && !G.aimUsed && !TIPS_OFF);  OV.bv.classList.toggle('on', on); if (!on) BVL.n = 0; if (on && BV_ALIGN && (!BV_LAZY || bvDue())) bvAlign(OV.bv);  app.classList.toggle('bvOn', on);  app.classList.toggle('aiming', on);
 }
 function placeElevChip(lp, mp) { 
   const ch = OV.elev; let c = '';
@@ -2042,7 +2042,7 @@ const PC_NO_GREEN = true;
 const PC_GIMME_WAIT = 150; 
 const pcGimmeEnd = S => !!(S && S.end && !S.holed && S.endLie === 'green' && Math.hypot(PIN.u - S.end.u, PIN.v - S.end.v) * 3 < 4.5); 
 const CARD_NO_LIE = true; 
-function kickLine(S) { if (!KICK_LINE || !S || S.putt || !S.rd || !S.land || !S.end) return undefined; const x = (S.end.u - S.land.u) * S.rd.v - (S.end.v - S.land.v) * S.rd.u; return Math.abs(x) > KICK_LINE.yd ? t => !KICK_LINE.no.test(t) : undefined; } 
+function kickLine(S) { if (!S || S.putt || !S.rd || !S.land || !S.end) return undefined; const x = (S.end.u - S.land.u) * S.rd.v - (S.end.v - S.land.v) * S.rd.u; return Math.abs(x) > KICK_LINE.yd ? t => !KICK_LINE.no.test(t) : undefined; } 
 function callLie(S, L, at) { 
   const pinD = Math.hypot(PIN.u - at.u, PIN.v - at.v);
   const rv = L === 'water' && ravAt(at.u, at.v), rl = rv && ravLines(at.u, at.v); 
@@ -2050,7 +2050,7 @@ function callLie(S, L, at) {
   else if (L === 'water') AV.say(HAZ_WORDS && hazKind(at.u, at.v) === 'marsh' ? HAZ_K.lines.marsh[Math.floor(Math.random() * HAZ_K.lines.marsh.length)] : line('water'), { mood: 'sad', force: true }); 
   else if (L === 'trees') AV.say(line('trees'), { mood: 'oops', force: true });
   else if (L === 'sand') AV.say(line('sand'), { mood: 'sad', force: true });
-  else if (GREEN_READ && L === 'green' && !(pinD * 3 < 4.5 && onPace(1))) AV.say('', { mood: onPace(1) ? 'happy' : 'neutral' }); 
+  else if (L === 'green' && !(pinD * 3 < 4.5 && onPace(1))) AV.say('', { mood: onPace(1) ? 'happy' : 'neutral' }); 
   else if (L === 'green') { AV.say(line(pinD < 4 ? 'stiff' : 'green', LINES2 ? s => pinD < 1.2 || !/tap-in|kick-in|basically in|almost in|even i can/i.test(s) : undefined), { mood: 'happy', force: true }); G.greenSaid = G.stroke; } 
   else if (CADDIE_LINES && L === 'fringe') AV.say(line('fringe'), { mood: onPace(1) ? 'happy' : 'neutral', force: true });
   else if ((CADDIE_LINES && (L === 'ob' || L === 'pine' || L === 'deep')) || (FESCUE && L === 'fescue')) AV.say(line(L), { mood: 'sad', force: true }); 

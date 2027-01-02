@@ -11,13 +11,12 @@
   info(box, pick) { 
     let ci = box.querySelector('.cinfo'); if (!ci) { ci = document.createElement('div'); ci.className = 'cinfo'; box.appendChild(ci); } const b = box.querySelector('.course.sel'), id = b && b.dataset.id, c = COURSES.find(x => x.id === id); if (!c) { ci.innerHTML = ''; return; }
     const has = NINES_PICK && NINE.has(id), v = has ? NINE.get(id) : '18';
-    if (SWAP_PRE) { const NN = [['f9', 'F9', 'Front nine'], ['b9', 'B9', 'Back nine'], ['18', '18', 'All 18']];
+    { const NN = [['f9', 'F9', 'Front nine'], ['b9', 'B9', 'Back nine'], ['18', '18', 'All 18']];
       if (!ci._pre) { ci._pre = true; ci.innerHTML = '<div class="txs">' + COURSES.map(cc => { const hc = NINES_PICK && NINE.has(cc.id); return `<div class="tx" data-c="${cc.id}"><b><span class="nm">${CSEL_NAME[cc.id] || cc.name}</span></b><span class="subs">${hc ? NN.map(([k]) => `<small data-v="${k}">${NINE.sub(cc.id, k)}</small>`).join('') : `<small data-v="18">${cc.sub}</small>`}</span></div>`; }).join('') + '</div><div class="chs">' + COURSES.filter(cc => NINES_PICK && NINE.has(cc.id)).map(cc => `<span class="chips" data-c="${cc.id}">${NN.map(([k, t, l]) => `<i role="button" tabindex="0" data-k="${k}" aria-label="${l}">${t}</i>`).join('')}</span>`).join('') + '</div>'; }
       const cur = (q, on) => { for (const e of ci.querySelectorAll(q)) { const o = on(e); if (e.classList.contains('cur') !== o) e.classList.toggle('cur', o); } };
       cur('.txs>.tx', e => e.dataset.c === id); const tx = ci.querySelector(`.tx[data-c="${id}"]`); if (tx) for (const e of tx.querySelectorAll('small')) { const o = e.dataset.v === v || tx.querySelectorAll('small').length === 1; if (e.classList.contains('cur') !== o) e.classList.toggle('cur', o); }
       cur('.chs>.chips', e => e.dataset.c === id); const ch = ci.querySelector(`.chips[data-c="${id}"]`); if (ch) { if (ch.classList.contains('off') !== !pick) ch.classList.toggle('off', !pick); for (const i of ch.children) { const o = i.dataset.k === v; if (i.classList.contains('on') !== o) { i.classList.toggle('on', o); i.setAttribute('aria-pressed', o); } } }
-    } else
-    ci.innerHTML = `<div class="tx"><b><span class="nm">${CSEL_NAME[c.id] || c.name}</span></b><small>${has ? NINE.sub(id, v) : c.sub}</small></div>` + (has ? `<span class="chips${pick ? '' : ' off'}">${[['f9', 'F9', 'Front nine'], ['b9', 'B9', 'Back nine'], ['18', '18', 'All 18']].map(([k, t, l]) => `<i role="button" tabindex="0" data-k="${k}" class="${k === v ? 'on' : ''}" aria-pressed="${k === v}" aria-label="${l}">${t}</i>`).join('')}</span>` : '');
+    }
     if (!ci._w) { ci._w = true; const tap = e => { const k = e.target.closest('[data-k]'); if (!k) return; e.stopPropagation(); e.preventDefault(); const p = ci._pick, b2 = box.querySelector('.course.sel'); if (p && b2 && k.dataset.k !== NINE.get(b2.dataset.id)) p(b2.dataset.id, k.dataset.k); }; ci.addEventListener('click', tap); ci.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') tap(e); }); }
     for (const n of ci.querySelectorAll('.nm')) { const b = n.parentNode, k = innerWidth + '|' + b.clientWidth + '|' + (document.fonts ? document.fonts.status : ''); const over = () => n.getBoundingClientRect().width > b.getBoundingClientRect().width - .5; if (n._k === k && !over()) continue; n._k = k; n.style.fontSize = ''; let f = 1; while (over() && f > .6) { f -= .02; n.style.fontSize = f.toFixed(2) + 'em'; } } 
     ci._pick = pick; if (REC_ON && box.id === 'courses') { let rd = false; try { REC.home(ci, id); rd = true; } catch (e) {} if (!rd && REC_SLOT) recSlot(ci, id); }   },
@@ -274,7 +273,7 @@ __SP.FLY = () => ((() => {
   const seen = new Set(), tRun = () => AUGCAM ? 8.6 * clamp(Math.sqrt(AUGCAM.L / 297), .8, 1.25) : 8.6,  T_PAUSE = 0, T_ORB = 5.2, T_BACK = 1.2; let S = null, after = null, T_RUN = 8.6; 
   const _p = new THREE.Vector3(), _l = new THREE.Vector3(), _o = new THREE.Vector3(), gp = (u, v, h) => new THREE.Vector3(u, groundHeight(u, v) + h, -v);
   function start(key, done) {
-    if (TUT_PLAY && CID === 'tut') return TUT_WELCOME && TUT_HOLD && !seen.has('tut:hold') ? (seen.add('tut:hold'), hold(done)) : false;  
+    if (TUT_PLAY && CID === 'tut') return !seen.has('tut:hold') ? (seen.add('tut:hold'), hold(done)) : false;  
     if (seen.has(key)) return false; seen.add(key); after = done; T_RUN = tRun();
     const cu = v => centerU(clamp(v, 0, 300)), C = { u: GREEN.c[0], v: GREEN.c[1] }, cv = K => new THREE.CatmullRomCurve3(K.map(([u, v, h]) => gp(u, v, h)), false, 'centripetal');
     let P, L; if (AUGCAM) { 
@@ -286,12 +285,12 @@ __SP.FLY = () => ((() => {
     const E = P.getPointAt(1), gy0 = groundHeight(C.u, C.v);
     let Ho; if (AUGCAM) { const a0 = Math.atan2(E.x - C.u, -E.z - C.v), R0 = Math.hypot(E.x - C.u, -E.z - C.v); Ho = 42; for (let i = 0; i <= 16; i++) { const k = i / 16, a = a0 - 1.1 * k, R = lerp(R0, 46, k); Ho = Math.max(Ho, AUGCAM.clear(C.u + Math.sin(a) * R, C.v + Math.cos(a) * R, 10) - gy0 + 8); } } 
     S = { t: 0, fh: FLY_HOLD, P, L, C, gy0, Ho, a0: Math.atan2(E.x - C.u, -E.z - C.v), R0: Math.hypot(E.x - C.u, -E.z - C.v), H0: E.y - gy0, from: camera.position.clone(), fromLook: camLook.clone(), fov: 52, vel: new THREE.Vector3() };
-    app.classList.toggle('flyHud', FLY_HUD && (FLY_HUD1 || HOLE_N !== NINE.first(CID) || (MP_FLY_HUD1 && app.classList.contains('mp'))));  app.classList.add('droning'); noTrans(true); requestAnimationFrame(() => requestAnimationFrame(() => noTrans(false)));  $('#flyUI .flogo').src = COURSE_LOGO; $('#flyUI .flogo').classList.toggle('thin', CID === 'augusta'); $('#flyUI .fcl').classList.toggle('noglint', CID === 'augusta'); $('#flyUI .fpin').classList.remove('out'); $('#flyUI').hidden = false; try { if (REC_ON) REC.fly(); } catch (e) {}  tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = false; straightRef.visible = false; treeMk.visible = false;
+    app.classList.toggle('flyHud', true);  app.classList.add('droning'); noTrans(true); requestAnimationFrame(() => requestAnimationFrame(() => noTrans(false)));  $('#flyUI .flogo').src = COURSE_LOGO; $('#flyUI .flogo').classList.toggle('thin', CID === 'augusta'); $('#flyUI .fcl').classList.toggle('noglint', CID === 'augusta'); $('#flyUI .fpin').classList.remove('out'); $('#flyUI').hidden = false; try { if (REC_ON) REC.fly(); } catch (e) {}  tracer.visible = tracerInk.visible = trShadow.visible = rings.visible = false; straightRef.visible = false; treeMk.visible = false;
     return true;
   }
   function hold(done) { const cu = v => centerU(clamp(v, 0, 300)); after = done || null; S = { hold: true, t: 0, hp: gp(cu(0), -75, 92), hl: gp(cu(55), 55, 0), fov: 52, vel: new THREE.Vector3() }; 
     app.classList.remove('flyHud'); app.classList.add('droning'); noTrans(true); requestAnimationFrame(() => requestAnimationFrame(() => noTrans(false)));  $('#flyUI').hidden = true; tracer.visible = tracerInk.visible = rings.visible = false; return true; }
-  function release() { if (!S || !S.hold) return; S.hold = false; end(false); if (S && S.back && TUT_DROP_K) S.back.k = TUT_DROP_K; } 
+  function release() { if (!S || !S.hold) return; S.hold = false; end(false); if (S && S.back) S.back.k = TUT_DROP_K; } 
   function step(dt, pos, look) {
     if (S.hold) { S.t += dt; pos.copy(S.hp); look.copy(S.hl); S.fov = 52; if (S.t > 4 && !window.__TUTOR) release(); return; } 
     if (S.back && FLY_RETURN) { const B = S.back; B.t += dt; 
@@ -391,10 +390,10 @@ __SP.QUIT = () => ((() => {
   const quitSetup = () => { if (QUIT_CADDIE_SLICE && HOME_CADDIE_SLICE) setupShotSliced(0, 0, 'tee', 2); else setupShot(0, 0, 'tee'); };
   function home() { try { const r = document.getElementById('result'), after = !!(r && !r.hidden && r.classList.contains('round')); tpa(TUT_ON ? 'tutorial_quit' : after ? 'home_after_round' : 'round_quit', TPA.st ? TPA.st() : null); if (!after) TPH.r = 0; } catch (e) {} 
   if (OSL_BACK_LINK || (LAB_M && CID === 'lab') || (PV_M && CID === 'pinevalley' && !PV_PUBLIC ) || (CD_M && CID === 'countydown' && !CD_PUBLIC) ) { try { sessionStorage.removeItem('tp_at'); sessionStorage.removeItem('tp_round'); } catch (e) {} location.replace(location.pathname + location.search); return; }  
-    if (TUT_INPLACE && TUT_ON && !TUT_M) { 
+    if (TUT_ON && !TUT_M) { 
       try { localStorage.setItem('tp_tut_done', '1'); } catch (e) {} const c = COURSE_DEF[store.get('course', 'hunt')] ? store.get('course', 'hunt') : 'hunt', T = TUTOR; TUT_ON = false; TUTOR = null; window.__TUTOR = null; try { T && T.stop(); } catch (e) { console.error(e); } try { $('#playBtn').textContent = 'Play'; } catch (e) {}
-      if (HOME_BG_WARM) try { HOMESNAP.cover(c); } catch (e) {} MENU.hold = true; HOLESYS.go(c, NINE.first(c), [], () => { MENU.hold = false; WIND.hole(HOLE_N); quitSetup(); updateHUD(); MENU.t = 0; }, { pill: false }); }
-    if (HOLE_N !== NINE.first(CID)) { if (HOME_SPREAD && HOLESYS.isReady(CID, NINE.first(CID))) HOMSP.free = performance.now() + HOME_SPREAD.free;  if (HOME_BG_WARM) try { HOMESNAP.cover(CID); } catch (e) { console.error(e); } MENU.hold = true; HOLESYS.go(CID, NINE.first(CID), [], () => { MENU.hold = false; WIND.hole(HOLE_N); quitSetup(); updateHUD(); MENU.t = 0; }, { pill: false }); } 
+      try { HOMESNAP.cover(c); } catch (e) {} MENU.hold = true; HOLESYS.go(c, NINE.first(c), [], () => { MENU.hold = false; WIND.hole(HOLE_N); quitSetup(); updateHUD(); MENU.t = 0; }, { pill: false }); }
+    if (HOLE_N !== NINE.first(CID)) { if (HOME_SPREAD && HOLESYS.isReady(CID, NINE.first(CID))) HOMSP.free = performance.now() + HOME_SPREAD.free;  try { HOMESNAP.cover(CID); } catch (e) { console.error(e); } MENU.hold = true; HOLESYS.go(CID, NINE.first(CID), [], () => { MENU.hold = false; WIND.hole(HOLE_N); quitSetup(); updateHUD(); MENU.t = 0; }, { pill: false }); } 
     const el = $('#boot'); BOOT.on = true; if (!MENU.hold) MENU.t = 1.4; 
     if (el) { el.style.transition = 'none'; el.hidden = false; el.classList.remove('done'); void el.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; })); } 
     try { setHome(true); } catch (e) { console.error(e); } if (QUIT_SETTLE) try { HOLESYS.settle(); } catch (e) {} 
@@ -497,7 +496,7 @@ function showRoundCard() {
   const H = ROUND.holes, tot = H.reduce((a, h) => a + h.strokes, 0), par = H.reduce((a, h) => a + h.par, 0), d = tot - par, dt = d > 0 ? '+' + d : d || 'E'; try { hudPar(); } catch (e) {} 
   const course = (COURSES.find(c => c.id === MENU.course)?.name || COURSE_NAME || 'The Fox Nine') + (NINE.name(CID) ? ' · ' + NINE.name(CID) : ''), who = (CHARS[G.who] || CHARS.neil).name;
   const mark = h => { const x = h.strokes - h.par; return x <= -2 ? 'eag' : x === -1 ? 'bir' : x === 1 ? 'bog' : x >= 2 ? 'dbl' : ''; };
-  const rows = []; if (AUG_FRONT && CID === 'augusta' && H.some(h => h.n < 10) && H.some(h => h.n >= 10)) rows.push(H.filter(h => h.n < 10), H.filter(h => h.n >= 10)); else for (let k = 0; k < H.length; k += 9) rows.push(H.slice(k, k + 9)); 
+  const rows = []; if (CID === 'augusta' && H.some(h => h.n < 10) && H.some(h => h.n >= 10)) rows.push(H.filter(h => h.n < 10), H.filter(h => h.n >= 10)); else for (let k = 0; k < H.length; k += 9) rows.push(H.slice(k, k + 9)); 
   const sum = (A, f) => A.reduce((a, h) => a + f(h), 0);
   const table = (A, k) => { const lab = rows.length > 1 ? (k === 0 ? 'OUT' : 'IN') : 'TOT';
     return `<table class="rct"><tr class="h"><th>Hole</th>${A.map(h => `<td>${h.n}</td>`).join('')}<td class="t">${lab}</td></tr><tr class="p"><th>Par</th>${A.map(h => `<td>${h.par}</td>`).join('')}<td class="t">${sum(A, h => h.par)}</td></tr><tr class="s"><th>${who}</th>${A.map(h => `<td><span class="${mark(h)}">${h.strokes}</span></td>`).join('')}<td class="t">${sum(A, h => h.strokes)}</td></tr></table>`; };
@@ -520,7 +519,7 @@ function holeCard(L) {
     return `<li class="${s.holed && !s.conceded ? 'in' : ''}${s.pen ? ' pen' : ''}"><i>${s.n}</i><span>${what}</span><em>${dist}</em><b>${res}${s.pen ? ' +1' : ''}</b></li>`; };
   const rows = (L.length > 6 ? [...L.slice(0, 3), null, ...L.slice(-3)] : L).map(rowOf).join(''); 
   const st = (k, v, good) => `<div class="st${good ? ' good' : good === false ? ' bad' : ''}"><small>${k}</small>${v === '\u2713' || v === '\u2717' ? `<b class="mk" aria-label="${v === '\u2713' ? 'yes' : 'no'}"><svg viewBox="0 0 24 24"><path d="${v === '\u2713' ? 'M4.5 12.8l5 5L19.8 6.6' : 'M6.5 6.5l11 11M17.5 6.5l-11 11'}"/></svg></b>` : `<b>${v}</b>`}</div>`;  
-  return `<ol class="sc">${rows}</ol><div class="scs${pen ? '' : ' five'}">${st('Score', `${strokes} <small>(${strokes - HOLE.par > 0 ? '+' : ''}${strokes - HOLE.par || 'E'})</small>`, strokes <= HOLE.par)}${st('Putts', putts, putts <= 2)}${PAR3_CARD && HOLE.par === 3 ? `${st('Tee shot', !tee || tee.putt ? '\u2014' : tee.holed ? 'Ace!' : ['water', 'ob', 'ravine', 'bluff', 'barranca'].includes(tee.lie) ? '\u2014' : tee.lie === 'green' ? Math.round(tee.pin * 3) + ' ft' : Math.round(tee.pin) + ' yds', null)}${st('Fairway', '\u2014', null)}`  : `${st('Drive', drive ? drive + ' yds' : '\u2014', drive ? (DRIVE_TINT && d1.club !== CLUBS[0].name ? (d1.lie === 'fairway' || d1.lie === 'green' || !!d1.holed) : long) : null)}${st('Fairway', fw == null ? '\u2014' : fw ? '\u2713' : '\u2717', fw == null ? null : !!fw)}`}${st('Green in reg', gir ? '\u2713' : '\u2717', gir)}${pen ? st('Penalties', pen, false) : ''}</div>`; 
+  return `<ol class="sc">${rows}</ol><div class="scs${pen ? '' : ' five'}">${st('Score', `${strokes} <small>(${strokes - HOLE.par > 0 ? '+' : ''}${strokes - HOLE.par || 'E'})</small>`, strokes <= HOLE.par)}${st('Putts', putts, putts <= 2)}${HOLE.par === 3 ? `${st('Tee shot', !tee || tee.putt ? '\u2014' : tee.holed ? 'Ace!' : ['water', 'ob', 'ravine', 'bluff', 'barranca'].includes(tee.lie) ? '\u2014' : tee.lie === 'green' ? Math.round(tee.pin * 3) + ' ft' : Math.round(tee.pin) + ' yds', null)}${st('Fairway', '\u2014', null)}`  : `${st('Drive', drive ? drive + ' yds' : '\u2014', drive ? (d1.club !== CLUBS[0].name ? (d1.lie === 'fairway' || d1.lie === 'green' || !!d1.holed) : long) : null)}${st('Fairway', fw == null ? '\u2014' : fw ? '\u2713' : '\u2717', fw == null ? null : !!fw)}`}${st('Green in reg', gir ? '\u2713' : '\u2717', gir)}${pen ? st('Penalties', pen, false) : ''}</div>`; 
 }
 
 const INTRO_DECODE = true; 

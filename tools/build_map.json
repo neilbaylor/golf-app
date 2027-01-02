@@ -27,89 +27,89 @@
   "bytes_src": 11932,
   "bytes": 11837
  },
- "gm-caddie.a665957a1e.js": {
+ "gm-caddie.7ce5b5b5ab.js": {
   "src": "src/js/gm-caddie.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 249490,
-  "bytes": 173479
+  "bytes_src": 247939,
+  "bytes": 172028
  },
- "gm-cdat.c2c7cbb2c0.js": {
+ "gm-cdat.9f80a41f9a.js": {
   "src": "src/js/gm-cdat.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 382062,
-  "bytes": 378152
+  "bytes_src": 381967,
+  "bytes": 378057
  },
- "gm-course.526d8034a1.js": {
+ "gm-course.e2c836be1d.js": {
   "src": "src/js/gm-course.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 519108,
-  "bytes": 371087
+  "bytes_src": 516497,
+  "bytes": 368742
  },
- "gm-flags.329f06b462.js": {
+ "gm-flags.f0e11ceb3c.js": {
   "src": "src/js/gm-flags.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 129843,
-  "bytes": 51224
+  "bytes_src": 123790,
+  "bytes": 47353
  },
- "gm-holes.b990cb7361.js": {
+ "gm-holes.6f81268f7f.js": {
   "src": "src/js/gm-holes.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 430842,
-  "bytes": 275735
+  "bytes_src": 424517,
+  "bytes": 271558
  },
- "gm-home.aab71ef74b.js": {
+ "gm-home.79117448a8.js": {
   "src": "src/js/gm-home.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 197446,
-  "bytes": 130903
+  "bytes_src": 196741,
+  "bytes": 130198
  },
- "gm-loop.5d2c557987.js": {
+ "gm-loop.d5d6feeed1.js": {
   "src": "src/js/gm-loop.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 204967,
-  "bytes": 123913
+  "bytes_src": 203124,
+  "bytes": 122070
  },
- "gm-mp.90b4f08b91.js": {
+ "gm-mp.b83e0164ba.js": {
   "src": "src/js/gm-mp.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 178062,
-  "bytes": 118779
+  "bytes_src": 177392,
+  "bytes": 118193
  },
- "gm-prof.b1435e16d6.js": {
+ "gm-prof.a2b18e9d5c.js": {
   "src": "src/js/gm-prof.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 143459,
-  "bytes": 132221
+  "bytes_src": 143412,
+  "bytes": 132174
  },
- "gm-scenery.dd1a0ec6e9.js": {
+ "gm-scenery.ea58afebe1.js": {
   "src": "src/js/gm-scenery.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 736022,
-  "bytes": 583222
+  "bytes_src": 734748,
+  "bytes": 581961
  },
- "gm-shot.facb435ff2.js": {
+ "gm-shot.3360ff3214.js": {
   "src": "src/js/gm-shot.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 394960,
-  "bytes": 268312
+  "bytes_src": 394087,
+  "bytes": 267439
  },
- "gm-swing.7223656b94.js": {
+ "gm-swing.604b630446.js": {
   "src": "src/js/gm-swing.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 175342,
-  "bytes": 142924
+  "bytes_src": 174122,
+  "bytes": 141704
  },
  "hunt.ea5b281788.js": {
   "src": "src/js/hunt.js",
@@ -125,12 +125,12 @@
   "bytes_src": 1194836,
   "bytes": 1194771
  },
- "osler.1fb5710e39.js": {
+ "osler.f8d6d33de2.js": {
   "src": "src/js/osler.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 2932236,
-  "bytes": 694226
+  "bytes_src": 2932223,
+  "bytes": 694213
  },
  "pinevalley.c15ef77c11.js": {
   "src": "src/js/pinevalley.js",
@@ -146,12 +146,12 @@
   "bytes_src": 2272989,
   "bytes": 719335
  },
- "season.946d9833f3.js": {
+ "season.dbaa41c080.js": {
   "src": "src/js/season.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 319256,
-  "bytes": 278571
+  "bytes_src": 319245,
+  "bytes": 278560
  },
  "three.42d6bea8eb.js": {
   "src": "src/js/three.js",
@@ -160,11 +160,11 @@
   "bytes_src": 412332,
   "bytes": 412361
  },
- "tut.a4d14b15c3.js": {
+ "tut.4e228b4086.js": {
   "src": "src/js/tut.js",
   "same_lines": true,
   "slimmed": true,
-  "bytes_src": 105999,
-  "bytes": 105786
+  "bytes_src": 98721,
+  "bytes": 98508
  }
 }

@@ -15,7 +15,7 @@ const MP_CHAT_LEFT = true;
  __SP.$ab35a2f0 = () => { try { if (MP_CHAT_LEFT) document.getElementById('app').classList.add('chatL'); } catch (e) {}
 };
 const HAS_KID = true; 
-__SP.$71d56e06 = () => { try { if (HAS_KID && !HAS_CLASS) {  const F = '#app.chatL:has(#ballView.on) #mpChatBtn', walk = L => { for (const r of L) { if (r.selectorText === F) r.selectorText = '#app.chatL:has(> #ballView.on) #mpChatBtn'; else if (r.cssRules && !r.selectorText) walk(r.cssRules); } }; for (const sh of document.styleSheets) { let L = null; try { L = sh.cssRules; } catch (e) {} if (L) walk(L); } } } catch (e) {}
+__SP.$71d56e06 = () => { try { } catch (e) {}
 }; 
 __SP.$7e48f8c7 = () => { try { if (typeof LIE_ROW_B !== 'undefined' && LIE_ROW_B) document.documentElement.classList.add('lieRowB'); } catch (e) {}
 };
@@ -128,7 +128,7 @@ const TURN_STAMP = true;
 const TURN_GLOW = true; 
 const TURN_BUZZ = true; 
 const TURN_REMIND = true; 
-__SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
+__SP.$df53cdc8 = () => { try { MPX = (() => {
   const K = { 
     CODE: 'HUNT', REACT_WIN: 600, REACT_FLOATS: 3, REACT_GAP: 140,  AIM_MS: 100, POP_AFTER: 450, ACT_MS: 2000, TYPE_KEEP: 2500, TYPE_IDLE: 6000, TYPE_SHOW: 8000, BUB_MS: 3000, CHAT_MAX: 40, EMO: ['\u2764\ufe0f', '\ud83d\ude02', '\ud83d\udd25', '\ud83d\udc4f', '\ud83d\ude2e', '\ud83d\ude48'],
     AUTO_TEMPO: 1.12, AUTO_P: .985, AUTO_PUTT_P: .96, AUTO_CURVE: 2.4, 
@@ -237,7 +237,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
     S.inRound = true; S.loaded = false; S.hole = 0; S.turnN = -1; S.strN = null;  S.flySkip = 0; S.Q.length = 0; if (MP_SHOT_CATCH) S.shotSeen = null; S.myWho = S.myWho || G.who; S.myLefty = G.lefty;
     clearInterval(S.iv); S.iv = setInterval(() => { if (S.inRound && MENU.on) { drain(); if (S.Q.length) pump(); } }, 250); 
     app.classList.add('mp'); CHAT.mount(); el('mpMe').innerHTML = face(S.myWho, '', true); }
-  function endRound() {  if (MP_TURN_SMOOTH) { clearTimeout(S.holdTO); G.camHold = false; S.keepPred = null; } if (window.__mpIn) tpa('mp_round_end', { hole: S.hole || null }); window.__mpIn = false; 
+  function endRound() {  clearTimeout(S.holdTO); G.camHold = false; S.keepPred = null; if (window.__mpIn) tpa('mp_round_end', { hole: S.hole || null }); window.__mpIn = false; 
     clearInterval(S.iv); S.inRound = false; S.loaded = false; S.Q.length = 0; S.turn = null; S.mine = false; S.shootAs = null; S.pend = null; S.hole = 0; S.turnN = -1;
     app.classList.remove('mp', 'mpWatch', 'mpMine', 'mpComp'); WIND.rng(null); unpin(); CHAT.unmount(); CARD.hide(); if (MP_KICK) KICK.hide(); timer({ ms: null });
     homePick(); applyModeTempo(); hudPar();
@@ -245,10 +245,10 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
   function loadHole(n, course) { 
     S.loaded = false; const seedH = (S.room.seed ^ Math.imul(n, 0x9E3779B1)) >>> 0, cid = course || S.room.course;
     let fresh = false; if (MP_PIN_SEED && (cid === 'hunt' || pinRot(cid)) && typeof PINS === 'object') { const ps = pinSeed(); S.pinSeeded = true; if (PINS.seed(undefined, cid) !== ps) { PINS.seed(ps); fresh = true; log('pins seed', ps); } }  
-    const go = () => { setTimeout(mpHoldDone, 0); if (MP_TURN_SMOOTH) { clearTimeout(S.holdTO); G.camHold = false; S.keepPred = null; } WIND.rng(rng(seedH), S.room.seed); if (n === 1) FLY.reset(); BOOT.on = false; if (MENU.on) setHome(false); playHole(); const bt = $('#boot'); if (bt && !bt.hidden) { bt.classList.add('done'); setTimeout(() => { if (!BOOT.on) bt.hidden = true; }, 600); } S.loaded = true; log('hole', n, 'ready'); pump(); };
+    const go = () => { setTimeout(mpHoldDone, 0); clearTimeout(S.holdTO); G.camHold = false; S.keepPred = null; WIND.rng(rng(seedH), S.room.seed); if (n === 1) FLY.reset(); BOOT.on = false; if (MENU.on) setHome(false); playHole(); const bt = $('#boot'); if (bt && !bt.hidden) { bt.classList.add('done'); setTimeout(() => { if (!BOOT.on) bt.hidden = true; }, 600); } S.loaded = true; log('hole', n, 'ready'); pump(); };
     const card = !!(MP_LOAD_CARD && MENU.on); 
     const goC = () => { if (S.lobHold) { S.lobHold = false; LOBBY.hide(); el('mpLobby').classList.remove('ld'); } go(); };
-    if (MENU.on) { MENU.course = cid; } const hold = MP_REFRESH_COVER && !!window.__mpHoldDone; HOLESYS.go(cid, NINE.first(cid) + n - 1, [], goC, { pill: !hold && (!MENU.on || card), fresh, card: card && !hold });  
+    if (MENU.on) { MENU.course = cid; } const hold = !!window.__mpHoldDone; HOLESYS.go(cid, NINE.first(cid) + n - 1, [], goC, { pill: !hold && (!MENU.on || card), fresh, card: card && !hold });  
   }
   const pinSeed = () => (S.room.seed ^ 0x2C1B3C6D) | 0; 
   function unpin() { if (!S.pinSeeded) return; S.pinSeeded = false; try { PINS.seed(null); } catch (e) {} } 
@@ -272,7 +272,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
       S.Q.shift(); }
   }
   function turn(R) {
-    const p = R.players.find(x => x.id === R.turn); if (!p || !p.ball) return; const same = MP_TURN_SMOOTH && S.keepPred === true && S.turn === p.id && !G.drop && Math.hypot(G.ball.u - p.ball.u, G.ball.v - p.ball.v) < .05; if (MP_TURN_SMOOTH) { S.keepPred = null; clearTimeout(S.holdTO); G.camHold = false; }  S.turn = p.id; S.curN = R.shotN; S.mine = p.id === S.you; S.shootAs = null; S.aim = S.aimBuf && S.aimBuf.n === S.curN && !S.mine ? S.aimBuf.d : null; S.turnAt = performance.now();
+    const p = R.players.find(x => x.id === R.turn); if (!p || !p.ball) return; const same = S.keepPred === true && S.turn === p.id && !G.drop && Math.hypot(G.ball.u - p.ball.u, G.ball.v - p.ball.v) < .05; S.keepPred = null; clearTimeout(S.holdTO); G.camHold = false;  S.turn = p.id; S.curN = R.shotN; S.mine = p.id === S.you; S.shootAs = null; S.aim = S.aimBuf && S.aimBuf.n === S.curN && !S.mine ? S.aimBuf.d : null; S.turnAt = performance.now();
     clearTimeout(G.resTO); $('#result').hidden = true; app.classList.remove('resulting', 'flying', 'previewing', 'swinging'); if (G.drop) DROP.close();
     if (G.who !== p.who) { G.who = AV.has(p.who) ? p.who : 'neil'; AV.setChar(G.who); } { const lf = S.mine ? S.myLefty : !!p.lefty; if (!same || G.lefty !== lf) { G.lefty = lf; setHand(false); } }
     G.stroke = p.ball.stroke; G.log = S.logs[p.id] || (S.logs[p.id] = []); G.gimmeAdd = 0;
@@ -371,7 +371,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
     const res = $('#result'), holed = res.classList.contains('final'), water = !!res.querySelector('[data-a="penalty"]');
     if (MP_ONE_HOLE_CARD && holed) { res.classList.remove('final'); const c = $('#resCard'); if (c) c.innerHTML = ''; } 
     res.querySelectorAll('.mpAuto').forEach(x => x.remove()); if (auto) { const t = document.createElement('span'); t.className = 'mpAuto'; t.textContent = 'AUTO'; $('#resWord').appendChild(t); }
-    if (MP_TURN_SMOOTH) { S.keepPred = water ? null : predictKeep(byP, holed); if (S.keepPred === false && !G.drop) { G.camTween = null; G.camHold = true; clearTimeout(S.holdTO); S.holdTO = setTimeout(unhold, 9000); } } 
+    S.keepPred = water ? null : predictKeep(byP, holed); if (S.keepPred === false && !G.drop) { G.camTween = null; G.camHold = true; clearTimeout(S.holdTO); S.holdTO = setTimeout(unhold, 9000); } 
     const keep = a => { res.querySelectorAll('#resBtns .btn').forEach(b => { if (!a.includes(b.dataset.a)) b.remove(); }); };
     if (!mine) { keep([]); if (!holed) { clearTimeout(G.resTO); G.resTO = setTimeout(() => { if (!S.mine) { $('#result').hidden = true; app.classList.remove('resulting'); } }, 2750); } }
     else if (holed) { keep([]); clearTimeout(G.resTO); const hh = held ? MP_CARD_SELF.holed : K.HOLE_CARD_HOLD; if (held && MP_CARD_SELF.word) { const w = $('#resWord').textContent; if (w) showStamp(w, ''); } if (MP_EARLY_NEXT) nextOut(true, null, hh); else setTimeout(() => nextOut(true), hh); }  
@@ -407,7 +407,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
   
   function timer(m) { S.timer = MP_KICK && m.nudge ? { pid: m.pid, nudge: true, why: 'nudge' } : m.ms == null ? null : { pid: m.pid, end: performance.now() + m.ms, total: m.total || m.ms, why: m.why };  RING.set(); STRIP.draw(); }
   const RING = (() => { const r = document.createElement('div'); r.className = 'mpRing'; r.innerHTML = '<b></b>'; let on = false; 
-    return { set() { const T = S.timer; on = !!T && S.inRound && T.pid === S.turn; r.hidden = !on; r.classList.toggle('nudge', on && !!T.nudge); if (on && T.nudge) { r.firstChild.textContent = ''; r._s = null; r.style.setProperty('--k', 1); } if (on) { const p = el('player'); if (r.parentNode !== p) p.appendChild(r); } if (HAS_CLASS) { const p = el('player'); if (p) p.classList.toggle('ringOn', !r.hidden && r.parentNode === p); }  },
+    return { set() { const T = S.timer; on = !!T && S.inRound && T.pid === S.turn; r.hidden = !on; r.classList.toggle('nudge', on && !!T.nudge); if (on && T.nudge) { r.firstChild.textContent = ''; r._s = null; r.style.setProperty('--k', 1); } if (on) { const p = el('player'); if (r.parentNode !== p) p.appendChild(r); } { const p = el('player'); if (p) p.classList.toggle('ringOn', !r.hidden && r.parentNode === p); }  },
       tick(now) { if (!on || S.timer.nudge) return; const T = S.timer, left = Math.max(0, T.end - now), k = Math.min(1, left / T.total); r.style.setProperty('--k', k.toFixed(3)); const s = Math.ceil(left / 1000); if (s !== r._s) { r._s = s; r.firstChild.textContent = s; } } }; })();
 
   
@@ -630,7 +630,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
   function joinFail(off, silent) { mpHoldDone(); 
     if (!S.joining) return; if (MP_QUIET_REJOIN && S.rejoin) { S.rejoin = null; silent = true; }  S.joining = false; clearTimeout(S.joinTO); S.want = false; const ws = S.ws, code = S.code; S.ws = null; S.welcomed = false; try { ws && ws.close(); } catch (e) {} S.code = ''; S.status = 'idle'; LOBBY.hide();
     log('join failed', code, off ? 'no multiplayer here' : silent ? 'cancelled' : 'unreachable'); if (silent) return; if (off) openCode(MSG_OFF, null, code); else openCode(MSG_DOWN[0], MSG_DOWN[1], code); }
-  function leave(quiet) { if (MP_TURN_SMOOTH) { clearTimeout(S.holdTO); G.camHold = false; S.keepPred = null; } tpa('mp_leave', { in_round: !!S.inRound, hole: S.hole || null }); window.__mpIn = false;  send({ t: 'leave' }); S.want = false; const ws = S.ws; S.ws = null; if (LEAVE_ACK && ws && ws.readyState === 1) { const shut = () => { try { ws.close(); } catch (e) {} }, to = setTimeout(shut, 800); ws.addEventListener('message', e => { if (typeof e.data === 'string' && e.data.indexOf('"t":"left"') >= 0) { clearTimeout(to); shut(); } }); }  else try { ws && ws.close(); } catch (e) {} remember(false); const wasRound = S.inRound; S.room = null; S.code = '';
+  function leave(quiet) { clearTimeout(S.holdTO); G.camHold = false; S.keepPred = null; tpa('mp_leave', { in_round: !!S.inRound, hole: S.hole || null }); window.__mpIn = false;  send({ t: 'leave' }); S.want = false; const ws = S.ws; S.ws = null; if (LEAVE_ACK && ws && ws.readyState === 1) { const shut = () => { try { ws.close(); } catch (e) {} }, to = setTimeout(shut, 800); ws.addEventListener('message', e => { if (typeof e.data === 'string' && e.data.indexOf('"t":"left"') >= 0) { clearTimeout(to); shut(); } }); }  else try { ws && ws.close(); } catch (e) {} remember(false); const wasRound = S.inRound; S.room = null; S.code = '';
     if (wasRound) { clearInterval(S.iv); S.inRound = false; app.classList.remove('mp', 'mpWatch', 'mpMine', 'mpComp'); WIND.rng(null); unpin(); CHAT.unmount(); CARD.hide(); if (MP_KICK) KICK.hide(); timer({ ms: null }); BANNER.set(); homePick(); hudPar(); }
     S.inbox.length = 0;  S.Q.length = 0; S.pend = null; S.turn = null; S.mine = false; S.hole = 0; S.turnN = -1; LOBBY.hide(); STRIP.reset(); status('');
     if (NINES_PICK && NINE.mp) { NINE.mp = null; NINEUI.drawHome(); if (NINEUI.home) NINEUI.home(MENU.course); } } 
@@ -788,7 +788,7 @@ __SP.$df53cdc8 = () => { if (MULTI) try { MPX = (() => {
   
   { let code = null, quiet = false; try { const h = window.__mpHash || ''; if (window.__mpRoom) code = window.__mpRoom;  else if (/^#[A-Za-z0-9]{1,10}$/.test(h) && !/^#augusta$/i.test(h) && !(OSLER_DEV && (OSL_HASH_FIX ? OSL_RX.test(h.toLowerCase()) : /^#ob-004b22b2$/i.test(h))) && !(RIV_LIVE && RIV_RX.test(h.toLowerCase())) && !(PV_LIVE && PV_RX.test(h.toLowerCase())) && !(CD_ON && CD_RX.test(h.toLowerCase()))) code = h.slice(1).toUpperCase();  const j = JSON.parse(sessionStorage.getItem('tp_mp') || 'null'); if (!code && j && /^[A-Z0-9]{1,10}$/.test(j.code)) { code = j.code; quiet = true; }  } catch (e) {}
     if (MP_HASH_STRIP && code && !quiet && !(window.__mpRoom) && location.hash === window.__mpHash) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} 
-    if (code && (WSURL || MP_CONNECT_FIRST)) { const go = () => { if (!$('#boot.home') || document.getElementById('intro')) { setTimeout(go, 300); return; } join(code, quiet); }; if (MP_REFRESH_COVER && quiet && window.__mpRejoin && TO_HOME && !ROUND.auto) window.__mpJoinNow = () => join(code, quiet); else go(); } }  
+    if (code && (WSURL || MP_CONNECT_FIRST)) { const go = () => { if (!$('#boot.home') || document.getElementById('intro')) { setTimeout(go, 300); return; } join(code, quiet); }; if (quiet && window.__mpRejoin && TO_HOME && !ROUND.auto) window.__mpJoinNow = () => join(code, quiet); else go(); } }  
   function hit(o = {}) { 
     if (!S.mine && !S.shootAs) return false; if (o.at) { setupShot(o.at.u, o.at.v, o.at.lie); } if (MP_TURN_SLICE && CJ.g) caddieSync(); 
     const ps = pStar(); G.lastSwing = { pts: [], curveDeg: o.curve || 0, q: 1, wob: { rms: .5, word: 'smooth' } }; launch({ p: ps * (o.p || 1), ratio: TEMPO * (o.tempo || 1), curveDeg: o.curve || 0 }); return !!G.shot; }

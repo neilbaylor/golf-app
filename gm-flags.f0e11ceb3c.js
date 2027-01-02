@@ -12,15 +12,15 @@ const GB_JOIN = !/[?&]nogbjoin\b/.test(location.search);
 const SHOT_WARM = { n: 8 }; 
 
 const SHADOW_PLAIN = true;  
-const CADDIE_FAST = true; 
-const CADDIE_FAST2 = true; 
+
+
 const CADDIE_FREE = { k: .8 }; 
-const CADDIE_BG_SLICE = true; 
-const CADDIE_FAST4 = true; 
-const CADDIE_FAST5 = true; 
-__SP.F4 = () => ({ warm: CADDIE_FAST4, end: CADDIE_FAST4 }); 
-const CADDIE_FAST3 = true; 
-__SP.F3 = () => ({ lazy: CADDIE_FAST3, grid: CADDIE_FAST3, memo: CADDIE_FAST3, table: CADDIE_FAST3, hyp: CADDIE_FAST3, warm: CADDIE_FAST3, slice: CADDIE_FAST3 }); 
+
+
+
+__SP.F4 = () => ({ warm: true, end: true }); 
+
+__SP.F3 = () => ({ lazy: true, grid: true, memo: true, table: true, hyp: true, warm: true, slice: true }); 
 const hyp2 = (a, b) => { a = Math.abs(a); b = Math.abs(b); const m = a > b ? a : b; if (m === 0) return 0; const x = a / m, y = b / m; return Math.sqrt(x * x + y * y) * m; }; 
 const hyp3 = (a, b, c) => { a = Math.abs(a); b = Math.abs(b); c = Math.abs(c); let m = a; if (b > m) m = b; if (c > m) m = c; if (m === 0) return 0; const x = a / m, y = b / m, z = c / m, s = x * x, s2 = y * y, s3 = s + s2; return Math.sqrt(s3 + (z * z - ((s3 - s) - s2))) * m; }; 
 const GC_SCRATCH = { dial: true, frame: true, av: true }; 
@@ -32,48 +32,47 @@ __SP.$6c4312ad = () => { for (const k of PL_K1.concat(PL_K2)) { const all = PL_K
 };
 __SP.F2 = () => ({ tab: new Map(), plan: new Map(), n: 0, ctx: null, put(M, k, v, max) { M.delete(k); M.set(k, v); if (M.size > max) M.delete(M.keys().next().value); } }); 
 __SP._pIdx = () => (new WeakMap()); 
-const STRIKE_FAST = true; 
+
 const LAY_LEAN = !/[?&]nolaylean\b/.test(location.search); 
-const restyle = el => { if (STRIKE_FAST) void getComputedStyle(el).animationName; else void el.offsetWidth; }; 
+const restyle = el => { void getComputedStyle(el).animationName; }; 
 let DL_LATER = false; 
-__SP.$9c9652a9 = () => { if (STRIKE_FAST) try { (0).toLocaleString(); } catch (e) {}
+__SP.$9c9652a9 = () => { try { (0).toLocaleString(); } catch (e) {}
 }; 
-const HUD_FAST3 = true; 
-let LS_LATER = false, HUD_LATER = false; const SWIPE2 = { hud: 1600 };   const HUDQ = { ok: false, ui: false, hud: false, later: true, at: 0, run: false, n: { def: 0, real: 0, quiet: 0, press: 0, play: 0, now: 0 } };  function hudDefer(k) {  if (!SWIPE2 || !SWIPE2.hud || !HUDQ.ok || HUDQ.run || !MENU.on || INTRO.on || BOOT_HOLD) return false; const c = app.classList; if (!c.contains('atHome')) return false; if (k === 'hud') { if (G.lie !== 'tee' || G.mode !== 'full' || G.view === 'flight' || c.contains('putting') || c.contains('onGreen') || c.contains('shortgame') || c.contains('nocurve') || c.contains('hasMode') || shortGame() || noCurve()) return false; HUDQ.later = (HUDQ.hud ? HUDQ.later : true) && HUD_LATER; } HUDQ[k] = true; HUDQ.at = performance.now(); HUDQ.n.def++; return true; } function hudFlush(why) {  if (!HUDQ.ui && !HUDQ.hud) return; const held = HUDQ.hud && CADDIE_FAST2 && HUD_HOLD > 0; if (held && !HUDQ.ui) return; if (held && why !== 'play' && why !== 'now') return; HUDQ.run = true; const l0 = HUD_LATER; try { if (HUDQ.ui) { HUDQ.ui = false; holeUI(); } if (HUDQ.hud && !held) { HUDQ.hud = false; HUD_LATER = HUDQ.later; updateHUD(); } } catch (e) { console.error(e); } finally { HUD_LATER = l0; HUDQ.run = false; } HUDQ.n[why]++; } 
-const CARD_FAST = true; 
-const PRE_WAIT = true; 
+
+let LS_LATER = false, HUD_LATER = false; const SWIPE2 = { hud: 1600 };   const HUDQ = { ok: false, ui: false, hud: false, later: true, at: 0, run: false, n: { def: 0, real: 0, quiet: 0, press: 0, play: 0, now: 0 } };  function hudDefer(k) {  if (!SWIPE2 || !SWIPE2.hud || !HUDQ.ok || HUDQ.run || !MENU.on || INTRO.on || BOOT_HOLD) return false; const c = app.classList; if (!c.contains('atHome')) return false; if (k === 'hud') { if (G.lie !== 'tee' || G.mode !== 'full' || G.view === 'flight' || c.contains('putting') || c.contains('onGreen') || c.contains('shortgame') || c.contains('nocurve') || c.contains('hasMode') || shortGame() || noCurve()) return false; HUDQ.later = (HUDQ.hud ? HUDQ.later : true) && HUD_LATER; } HUDQ[k] = true; HUDQ.at = performance.now(); HUDQ.n.def++; return true; } function hudFlush(why) {  if (!HUDQ.ui && !HUDQ.hud) return; const held = HUDQ.hud && true && HUD_HOLD > 0; if (held && !HUDQ.ui) return; if (held && why !== 'play' && why !== 'now') return; HUDQ.run = true; const l0 = HUD_LATER; try { if (HUDQ.ui) { HUDQ.ui = false; holeUI(); } if (HUDQ.hud && !held) { HUDQ.hud = false; HUD_LATER = HUDQ.later; updateHUD(); } } catch (e) { console.error(e); } finally { HUD_LATER = l0; HUDQ.run = false; } HUDQ.n[why]++; } 
+
+
 const preMine = () => { try { return !(MPX && window.__MP && __MP.S.inRound && !__MP.S.mine); } catch (e) { return true; } }; 
-const sayPre = f => { if (PRE_WAIT && CJ.g) { CJ.after = f; return; } f(); }; 
-const HUD_FAST2 = true;
+const sayPre = f => { if (CJ.g) { CJ.after = f; return; } f(); }; 
  let HUDW = null;
-const HUD_FAST = true; 
+
 const ID_SEL = /^#[A-Za-z_][\w-]*$/;
 __SP.FIT_C = () => (new Map()); 
-const $ = s => HUD_FAST && ID_SEL.test(s) ? document.getElementById(s.slice(1)) : document.querySelector(s);
-const setTx = (el, t) => { if (!HUD_FAST || el.textContent !== String(t)) el.textContent = t; }; 
-const setIH = (el, h) => { if (HUD_FAST && el._ih === h && el._ihN === el.firstChild && el.firstChild) return; el.innerHTML = h; el._ih = h; el._ihN = el.firstChild; }; 
+const $ = s => ID_SEL.test(s) ? document.getElementById(s.slice(1)) : document.querySelector(s);
+const setTx = (el, t) => { if (el.textContent !== String(t)) el.textContent = t; }; 
+const setIH = (el, h) => { if (el._ih === h && el._ihN === el.firstChild && el.firstChild) return; el.innerHTML = h; el._ih = h; el._ihN = el.firstChild; }; 
 __SP.app = () => ($('#app'));
 __SP.VIG = () => ($('#vig'));
-const VIG_LAYER = true; 
-__SP.$46a5b260 = () => { if (VIG_LAYER && VIG) VIG.style.willChange = 'opacity';
+
+__SP.$46a5b260 = () => { if (VIG) VIG.style.willChange = 'opacity';
 }; 
-const HAS_CLASS = true; 
-__SP.$48125821 = () => { if (!HAS_CLASS) try { const N = t => t.replace(/\s+/g, ''), M = new Map([[N('#app#app.chatL.bvOn #mpChatBtn'), '#app.chatL:has(#ballView.on) #mpChatBtn'], [N('#app.hpClear #player.ringOn.ringOn .hp:not(.full)'), '#app.hpClear #player:has(>.mpRing:not([hidden])) .hp:not(.full)']]); const walk = L => { for (const r of L) { if (r.selectorText) { const t = M.get(N(r.selectorText)); if (t) r.selectorText = t; } else if (r.cssRules) walk(r.cssRules); } }; for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch (e) {} } } catch (e) {}
+
+__SP.$48125821 = () => {
 }; 
-const TEXT_DATA = true; 
-function setTxt(el, v) { const t = String(v), c = el.firstChild; if (TEXT_DATA && t && c && c.nodeType === 3 && !c.nextSibling) { if (c.data !== t) c.data = t; } else el.textContent = t; } 
+
+function setTxt(el, v) { const t = String(v), c = el.firstChild; if (t && c && c.nodeType === 3 && !c.nextSibling) { if (c.data !== t) c.data = t; } else el.textContent = t; } 
 const BUBBLE_FIT = { min: 16, pad: 1 };  
 const BUBBLE_COPY = true;  
 const BUBBLE_STILL = !!BUBBLE_FIT;  
-const BUBBLE_FIXED = true; 
-const BUB_RENEW = true; 
-const BUB_WK_OLD = true; 
+
+
+
 const BUB_WK = (() => { try { const u = navigator.userAgent || ''; return /AppleWebKit/.test(u) && !/Chrome\/|Chromium\/|Edg\//.test(u); } catch (e) { return false; } })();
 const BUBT = { h: null, 
-  ok() { if (this.h === null) { this.h = false; try { if (BUBBLE_FIXED && !(BUB_WK_OLD && BUB_WK) && typeof Highlight === 'function' && typeof CSS !== 'undefined' && CSS.highlights) { this.h = new Highlight(); CSS.highlights.set('bubT', this.h); } } catch (e) { this.h = false; } } return !!this.h; },
+  ok() { if (this.h === null) { this.h = false; try { if (!(BUB_WK) && typeof Highlight === 'function' && typeof CSS !== 'undefined' && CSS.highlights) { this.h = new Highlight(); CSS.highlights.set('bubT', this.h); } } catch (e) { this.h = false; } } return !!this.h; },
   set(el, t) { if (!el || !this.ok()) return false; this.off(el); const gone = []; this.h.forEach(r => { if (!r.endContainer.isConnected) gone.push(r); }); gone.forEach(r => this.h.delete(r)); 
     t = String(t); el.textContent = t; const n = el.firstChild; if (n && t.length) { const r = new Range(); r.setStart(n, 0); r.setEnd(n, t.length); this.h.add(r); el._bt = r; } return true; },
-  show(el, k) { const r = el && el._bt; if (!r) return; const n = r.endContainer; if (n.nodeType !== 3 || k >= r.endOffset) { this.off(el); return; } if (r.startOffset !== k) { if (BUB_RENEW) { const q = new Range(); q.setStart(n, Math.max(0, k)); q.setEnd(n, r.endOffset); this.h.delete(r); this.h.add(q); el._bt = q; } else r.setStart(n, Math.max(0, k)); } },
+  show(el, k) { const r = el && el._bt; if (!r) return; const n = r.endContainer; if (n.nodeType !== 3 || k >= r.endOffset) { this.off(el); return; } if (r.startOffset !== k) { { const q = new Range(); q.setStart(n, Math.max(0, k)); q.setEnd(n, r.endOffset); this.h.delete(r); this.h.add(q); el._bt = q; } } },
   off(el) { const r = el && el._bt; if (r) { this.h.delete(r); el._bt = null; } } };
 __SP.$478f601d = () => { if (typeof THREE === 'undefined') {
   const d = document.createElement('div'); d.id = 'err'; d.className = 'card';
@@ -92,26 +91,23 @@ __SP.$a8744d07 = () => { HUNT_IMG.src = HUNT_LOGO;
 __SP.$bdd13cb9 = () => { app.style.setProperty('--logo', `url("${HUNT_LOGO}")`);
 }; 
 __SP.FLAG_ART = () => ({ img: HUNT_IMG, w: 214, oval: true }); 
-const TP_AN = true;
- const tpa = (n, p) => { if (TP_AN && window.TPA && TPA.on) try { TPA.ev(n, p); } catch (e) {} };
+ const tpa = (n, p) => { if (window.TPA && TPA.on) try { TPA.ev(n, p); } catch (e) {} };
 __SP.$f0aa541b = () => { try { if (window.TPA) TPA.set({ build: BUILD }); } catch (e) {}
 }; 
 __SP.$efad7a9d = () => { document.getElementById('ver').textContent = BUILD;
 };
-const MP_REFRESH_COVER = true; 
-const MP_HOME_KEEP = true; 
-const MP_TURN_SMOOTH = true; 
-const MULTI = true;
+
+
+
 let MPX = null; 
  __SP.$361cc6a2 = () => { document.getElementById('app').classList.add('hp-off');
 };
-const DIST_PAD = true;
- __SP.$c630566c = () => { if (DIST_PAD) document.getElementById('app').classList.add('distPad');
+ __SP.$c630566c = () => { document.getElementById('app').classList.add('distPad');
 };
 const LH_BADGE = 'paper';
 __SP.$4f703f38 = () => { if (LH_BADGE !== 'pink') document.getElementById('app').classList.add('hp-' + LH_BADGE);
 }; 
-const HUD_PAR = true; 
+
 
 
 
@@ -134,82 +130,75 @@ const CD_FINE_LIGHT = { shade: 7, hp: 7, smax: .2, band: 15 };
 const FINE_GREENS = { osler: { on: true, near: 60, band: 15, edge: 2.5, step: .5, drop: .6, k: { 1: .97, 11: .97, 15: .95 } }, augusta: { on: true, near: 60, band: 15, edge: 2.5, step: .5, drop: .6, k: {} }, riviera: { on: true, near: 60, band: 15, edge: 2.5, step: .5, drop: .6, k: { 6: .85 } }, pinevalley: { on: true, near: 60, band: 15, edge: 2.5, step: .5, drop: .6, k: { 1: .95, 16: .97 } }, hunt: { on: true, near: 60, band: 15, edge: 2.5, step: .5, drop: .6, k: { 1: .51, 2: .78, 4: .67, 6: .79, 7: .87, 8: .63, 9: .67 } },  }; 
 const RIV_GREEN_K = { 1: .55, 2: .7, 3: .6, 4: .65, 5: .7, 6: .4, 7: .48, 8: .5, 9: .47, 10: .52, 11: .56, 12: .7, 13: .7, 14: .72, 15: .7, 16: .78, 17: .52, 18: .7 };
  const OSL_GREEN_K = { 1: .85, 2: .75, 3: .324 , 4: .72, 5: .45, 6: .72, 7: .75, 8: .85, 9: .55, 10: .5, 13: .45, 15: .75, 16: .45, 18: .55 };    
-const BOOT_REHEARSE = true; 
+
 const BOOT_FINISH = true;
- const HOLE_PREWARM = true; 
-const OPEN4 = true;
+
  const OPEN3 = true; 
-__SP.OPEN_PICK = () => (location.hash ? null : window.__openPick !== undefined ? window.__openPick : (window.__openPick = (r => CD_PUBLIC && PV_PUBLIC && OPEN4 && OPEN3 && OSLER_DEV && OSLER_PUBLIC && RIV_LIVE ? ['augusta', 'osler', 'riviera', 'pinevalley', 'countydown', 'hunt'][Math.min(5, Math.floor(r * 6))]  : PV_PUBLIC && OPEN4 && OPEN3 && OSLER_DEV && OSLER_PUBLIC && RIV_LIVE ? (r < .2 ? 'augusta' : r < .4 ? 'osler' : r < .6 ? 'riviera' : r < .8 ? 'pinevalley' : 'hunt')  : OPEN4 && OPEN3 && OSLER_DEV && OSLER_PUBLIC && RIV_LIVE ? (r < .25 ? 'augusta' : r < .5 ? 'osler' : r < .75 ? 'riviera' : 'hunt') : OPEN3 && OSLER_DEV && OSLER_PUBLIC ? (r < 1 / 3 ? 'augusta' : r < 2 / 3 ? 'osler' : 'hunt') : (r < .5 ? 'augusta' : 'hunt'))(Math.random()))); 
+__SP.OPEN_PICK = () => (location.hash ? null : window.__openPick !== undefined ? window.__openPick : (window.__openPick = (r => CD_PUBLIC && PV_PUBLIC && OPEN3 && OSLER_DEV && OSLER_PUBLIC && RIV_LIVE ? ['augusta', 'osler', 'riviera', 'pinevalley', 'countydown', 'hunt'][Math.min(5, Math.floor(r * 6))]  : PV_PUBLIC && OPEN3 && OSLER_DEV && OSLER_PUBLIC && RIV_LIVE ? (r < .2 ? 'augusta' : r < .4 ? 'osler' : r < .6 ? 'riviera' : r < .8 ? 'pinevalley' : 'hunt')  : OPEN3 && OSLER_DEV && OSLER_PUBLIC && RIV_LIVE ? (r < .25 ? 'augusta' : r < .5 ? 'osler' : r < .75 ? 'riviera' : 'hunt') : OPEN3 && OSLER_DEV && OSLER_PUBLIC ? (r < 1 / 3 ? 'augusta' : r < 2 / 3 ? 'osler' : 'hunt') : (r < .5 ? 'augusta' : 'hunt'))(Math.random()))); 
 __SP.OSL_LINK = () => (OSLER_DEV ? OSL_RX.exec(location.hash) : null); 
-const OSL_ROADS = true; 
-const OSL_OB = true; 
-const OSL_ROCK = true; 
-const OSL_MARSH = true; 
+
+
+
+
 const OSL_BACK = 'live';  
 __SP.OSL_BACK_LINK = () => (OSL_BACK === 'dev' && !!OSL_LINK && +OSL_LINK[1] >= 10); 
 __SP.OSL_M = () => (OSL_LINK || (OSLER_DEV && OPEN_PICK === 'osler' ? ['#osler', undefined] : null));
 __SP.RIV_M = () => (RIV_LIVE ? RIV_RX.exec(location.hash) || (OPEN_PICK === 'riviera' ? ['#riviera', undefined] : null) : null);  
 __SP.PV_M = () => (PV_LIVE ? PV_RX.exec(location.hash) || (PV_PUBLIC && OPEN_PICK === 'pinevalley' ? ['#pinevalley', undefined] : null) : null);  
 const CD_M = CD_ON ? CD_RX.exec(location.hash) || (CD_PUBLIC && !location.hash && __SP.OPEN_PICK() === 'countydown' ? ['#countydown', undefined] : null)  : null; 
-const TUT_HOLE = true; 
-const TUT_GATE = true; 
-const DRIVE_TINT = true;
-const PAR3_CARD = true;  
+
+
+ 
 const TUT_READ = true; 
-const TUT_PITCH_ONLY = true; 
-const HOME_NO_READ = true; 
-const SREF_FLY = true; 
-const TUT_SKIP_NAME = true; 
-const TUT_SKIP_HOME = true; 
-const TUT_END2 = true; 
-const TUT_AIM2_FREE = true; 
+
+
+
+
+
+
+
 const TUT_PUTT_FT = 30; 
-const TUT_FREE = true; 
-const TUT_NO_FRINGE = true; 
-const TUT_TO_COURSE = true; 
-const TUT_TG_TOP = true; 
-const TUT_ONE_TIP = true; 
-const TUT_DODGE_SETTLED = true;
-const AV_REPAINT = true;
+
+
+
+
+
 const AV_PAINT = true; 
-const MOUTH_SWAP = true; 
+
 const AV_MOUTH_FIXED = true; 
- const TUT_NOW = true;
- const TUT_ONE_MOVE = true; 
+
+ 
 const TUT_CAM = true; 
-const TUT_PUTT_VIEW = true; 
-const TUT_SNAPPY = true; 
-const TUT_PITCH_DODGE = true; 
-const TUT_SHEET_FREE = true; 
-const TUT_WELCOME = true; 
-const TUT_HOLD = true; 
+
+
+
+
+
+
 const PAR_AT_CARD = true; 
-const SWAP_PRE = true; 
-const TAG_UIS = true; 
+
+
 const TAG_GAP = 7; 
 const STATS_BELT = {}; 
-const PLAY_PILL = true; 
-const TUT_ROUGH_123 = true;
-const TUT_PICK_FIRST = true; 
-const TUT_KNOB_OK = true; 
-const TUT_ALWAYS_DIP = true; 
-const TUT_RING_FLICK = true; 
-const TUT_HOST2 = true;
-__SP.$965827dc = () => { if (TUT_HOST2) document.documentElement.classList.add('tutHost2');
+
+
+
+
+__SP.$965827dc = () => { document.documentElement.classList.add('tutHost2');
 }; 
-const TUT_HOST_CLEAR = true; 
+
 const TUT_PULL_SETTLE = 260;
- const TUT_PULL_RESTART = true; 
+ 
 const TUT_LIE_WIDE = 700; 
-const TUT_THUMB = true; 
-const TUT_NO_ROW = true; 
-const TUT_NO_SKIP = true; 
-const TUT_TG_ALIGN = true; 
-const TUT_PIPS2 = true; 
+
+
+
+
+
 const TUT_REFRESH = { pips: true, finger: true, short: true, chalk: true, title: true, end: true, lieAuto: null  };  
 const TUT_CAPS = { t: ['From the Rough', 'Chipping', 'Putting'], hold: 80, min: 1400, txt: 220 };   
 const WIND_MIN = 1;
- const TUT_CALM = true; 
+ 
 const PROF_CAMJ3 = true; 
 const PROF_CAMJ2 = true; 
 const CAM_UP = { lo: .015, hi: .06, b0: .2, b1: .45, rate: 360, cut: 4 }; 
@@ -217,49 +206,47 @@ const CAMU = { n: 0, dt: 0, fn: -9, u: null, px: 0, py: 0, pz: 0, lx: 0, ly: 0, 
 const STRIKE_ONCE = true; 
 const PROF_CAMJ4 = { deg: 20 }; 
 const PUTT_CAM_UP = { lo: .015, hi: .06, hold: true };  
-const TITLE_CHIP = true; 
-const LIE_LINE = true; 
-function resFit() { const e = document.getElementById('resSub'); if (!e) return; e.style.fontSize = ''; if (!LIE_LINE || !e.clientWidth) return; let f = parseFloat(getComputedStyle(e).fontSize) || 16; while (e.scrollWidth > e.clientWidth + .5 && f > 13) { f -= .5; e.style.fontSize = f + 'px'; } } 
-const TUT_SHOT_CARD = true; 
-const TUT_DIP_EARLY = true; 
-const TUT_TEE_AIM = true; 
-const TUT_OK_MATCH = true; 
-const TUT_HOST = true; 
-const TUT_CAM_HOLD = true; 
+
+
+function resFit() { const e = document.getElementById('resSub'); if (!e) return; e.style.fontSize = ''; if (!e.clientWidth) return; let f = parseFloat(getComputedStyle(e).fontSize) || 16; while (e.scrollWidth > e.clientWidth + .5 && f > 13) { f -= .5; e.style.fontSize = f + 'px'; } } 
+
+
+
+
+
+
 
 const FADE_WARM = !/[?&]nofadewarm\b/.test(location.search); 
 const TUT_LIFT_SOFT = /[?&]tutsoft\b/.test(location.search); 
 const TUT_SPOT_EASE = { first: .6, rest: .35 }; 
-const TUT_DIP_HUD = true; 
-const TUT_HOST_LIVE = true; 
-const TUT_AGAIN = true; 
-const TUT_END_CLEAN = true; 
+
+
+
+
 const TUT_HOST_CPS = 42; 
-const TUT_SAY_FIT = true; 
-const TUT_PUTT_PRE = true; 
+
+
 const TUT_PITCH_ZOOM = { back: .72, up: .8, fov: 9, aimFov: 13 }; 
-function tutZoomOn() { return !!(TUT_PITCH_ZOOM && typeof TUT_ON !== 'undefined' && TUT_ON && CID === 'tut' && G.stroke === 3 && G.mode !== 'putt' && G.lie !== 'green' && window.__TUTOR && __TUTOR.done && !__TUTOR.done.has('pitch')); } 
+function tutZoomOn() { return !!(typeof TUT_ON !== 'undefined' && TUT_ON && CID === 'tut' && G.stroke === 3 && G.mode !== 'putt' && G.lie !== 'green' && window.__TUTOR && __TUTOR.done && !__TUTOR.done.has('pitch')); } 
 const TUT_DROP_K = .8; 
-const TUT_HOLE_POP = true; 
-const TUT_HOLE_ON = true; 
+
+
 const TUT_SCENE = { push: 26, hill: 30, dogleg: 32, geeseAt: 40 , green: .2, cape: { bulge: 40, from: 200, peak: 285, to: 365, pc: [-30, 304], pr: [24, 34], green: .27, path: .6, bunkers: [[-9, 412, 15, 3.6, .1, 1], [-29, 384, 4, 7.5, -.2, 2], [11.5, 392, 3.8, 6.5, .3, 3], [54, 260, 9, 5, .4, 4]] },  mix: { pine: .12, pineFar: .3, slim: .07, green: .1 }, geese2: { d: 20, h: 9 }, pond: true, bridge: true, fountain: true, flowers: true, autumn: true, sky: true, geese: true, balls: true, backFlowers: false }; 
-const TUT_SKIP_ONLY = true; 
-const TUT_TEE_LOADER = true; 
-const TUT_ROUGH_CLOSER = true; 
-const TUT_NO_SLOPE_NOTE = true; 
-const TUT_PUTT_DODGE = true; 
-const TUT_FADE = true; 
+
+
+
+
+
+
 const TUT_PLAY = true; 
-__SP.TUT_M = () => (TUT_HOLE ? /^#tutorial-hole$/.exec(location.hash) : null);
-const LAB_COURSE = true;
- __SP.LAB_M = () => (LAB_COURSE ? /^#lab-n31l(?:-hole-(\d+))?$/.exec(location.hash) : null);
-const TUT_BOOT = true; 
-const TUT_INPLACE = true;
+__SP.TUT_M = () => (/^#tutorial-hole$/.exec(location.hash));
+ __SP.LAB_M = () => (/^#lab-n31l(?:-hole-(\d+))?$/.exec(location.hash));
+
  __SP.TUT_ON = () => (!!TUT_M); 
 
 const GREEN_READ = { wait: 3500 }; 
-const ON_PACE = true; 
-const GREEN_ONE_LINE = true; 
+
+
 const LBX_TAP = 400; 
 const LBX_FAST = true; 
 const SIDE_KICK = { k: .5, cap: 2.5, smax: .3, span: 1.5, lie: { tee: 1, fairway: 1, fringe: .9, green: .6, rough: .45, deep: .25, pine: .25 } }; 
@@ -269,7 +256,7 @@ const CD_POTS = { gather: .3, w: 5, face: 1.3, m: .3, pop: .62, max: 68, gain: 6
 const CD_FIRM = { k: 1, fairway: { e: .34, fric: .18, bite: .5, decel: 2.35 }, fringe: { e: .3, fric: .175, bite: .55, decel: 1.32 }, green: { e: .29, fric: .145, bite: .69 } }; 
 const CD_BLOW = { mph: r => Math.round(8.5 + 13 * Math.pow(r, 1.6)), walk: { step: 3, lo: 6, hi: 21, pull: .25, mid: 13.5, gust: 5 } }; 
 const HOLE_KEEP = { ms: 6000, gap: 1500 }; 
-const MAPC_QUICK = true; 
+
 const BOOTW = { n: 0, ms: 0, gpu: 0, t: 0, max: 0 }; 
 const BOOT_LINE = true;  
 const BLN = { j: {}, p: [], hk: [], fd: null, kf: null, mc: null, mf: null, pump: { n: 0, ms: 0, max: 0, first: 0, in: 0, end: 0, hop: false, g0n: 0, g0: 0, g0x: 0, gin: 0, gi: 0 } }; 
@@ -296,9 +283,9 @@ const HOLE_SIG = true;
 const sigAllOf = (cid, n, k) => { const a = HOLE_SIG && window.__hks && window.__hks['*'], t = a && a[k] && a[k][cid], x = typeof t === 'string' && n >= 1 ? t.substr((n - 1) * 6, 6) : ''; return x.length === 6 && x !== '......' ? x : ''; }; 
 const sigAllN = k => { const a = HOLE_SIG && window.__hks && window.__hks['*'], t = a && a[k]; let c = 0; if (t) for (const id in t) for (let i = 0; i + 6 <= t[id].length; i += 6) if (t[id].substr(i, 6) !== '......') c++; return c; }; 
 const hkSigOf = (cid, n, k) => { const s = HOLE_SIG && window.__hks && window.__hks[cid + '-' + n]; if (!(s && s[k])) { const x = sigAllOf(cid, n, k); if (x) return 'r1.' + x; }  return s && s[k] ? 'r1.' + s[k] : hkSig(); }; 
-function hkGet(cid, n, k) { if (!HOLE_KEEP) return null; const r = window.__hk && window.__hk[cid]; return r && r.n === n && r.sig === hkSigOf(cid, n, 'h') ? r[k] || null : null; }
+function hkGet(cid, n, k) { const r = window.__hk && window.__hk[cid]; return r && r.n === n && r.sig === hkSigOf(cid, n, 'h') ? r[k] || null : null; }
 function hkPut(cid, n, k, v, made) { 
-  if (window.__hkP) window.__hkP(cid, n, k, v);  if (READ_KEEP && made && k === 'rd' && RDK.cur) RDK.cur.last = v;  if (!HOLE_KEEP || typeof indexedDB === 'undefined' || cid === 'tut' || cid === 'lab') return; HK.st[made ? 'made' : 'used']++; if (BOOT_LINE && BLN.hk.length < 26) BLN.hk.push(cid + ':' + n + ' ' + k + (made ? ' worked out' : ' kept') + ' @' + Math.round(performance.now()) + (made && !(window.__hk && window.__hk.at) ? (HK.fl ? ' (not an opening hole: none kept)' : ' (the kept ones not read yet)') : ''));  try { if (cid !== 'bush' && n !== NINE.first(cid)) return; } catch (e) {} 
+  if (window.__hkP) window.__hkP(cid, n, k, v);  if (READ_KEEP && made && k === 'rd' && RDK.cur) RDK.cur.last = v;  if (typeof indexedDB === 'undefined' || cid === 'tut' || cid === 'lab') return; HK.st[made ? 'made' : 'used']++; if (BOOT_LINE && BLN.hk.length < 26) BLN.hk.push(cid + ':' + n + ' ' + k + (made ? ' worked out' : ' kept') + ' @' + Math.round(performance.now()) + (made && !(window.__hk && window.__hk.at) ? (HK.fl ? ' (not an opening hole: none kept)' : ' (the kept ones not read yet)') : ''));  try { if (cid !== 'bush' && n !== NINE.first(cid)) return; } catch (e) {} 
   let w = HK.w.get(cid); if (!w || w.n !== n) HK.w.set(cid, w = { n, v: {}, d: false }); w.v[k] = v; if (made) w.d = true; clearTimeout(HK.to); HK.to = setTimeout(hkFlush, HOLE_KEEP.ms); }
 function hkFlush() { const go = () => { const e = HK.w.entries().next(); if (e.done) { window.__hk = null; HK.fl = true;  return; } const [cid, w] = e.value; HK.w.delete(cid); HK.to = setTimeout(hkFlush, w.d ? HOLE_KEEP.gap : 0); if (!w.d) return;
     try { if (cid === 'bush') { const c = w.v.cv, o = new OffscreenCanvas(c.width, c.height), x = o.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0); w.v = { px: x.getImageData(0, 0, c.width, c.height).data }; } else if (!w.v.ht || !w.v.rw || !w.v.rd || w.n !== NINE.first(cid)) return;
@@ -352,17 +339,17 @@ const GREEN_MAP_LIST = {"augustag":{"1":"1d4bb26360","2":"4c3f7c55ea","3":"d4f5b
 const GREEN_MAPS = !/[?&]nogreenmaps\b/.test(location.search) && !!MAP_READY; 
 const MAP_READY_LIST = {"countydown":{"1":"8ff1453bb2","2":"b64e199519","3":"bd79cd5657","4":"8e2c59f042","5":"7d28cbfa3b","6":"32918bcf5c","7":"1f2274b673","8":"fd39e2303c","9":"a618c0be1b","10":"a16d4aa0b6","11":"6253915fd2","12":"da6e756b25","13":"af7ac57ba2","14":"6fefc0a86f","15":"52d75e3e6a","16":"528ab56948","17":"5fc8f160d9","18":"f13ee839d4"},"hunt":{"1":"09a88edbe2","2":"776fc39c82","3":"560561d68d","4":"13afc7d9ba","5":"1ecd81ab90","6":"1bc516db12","7":"841f0b98b2","8":"115b9a5671","9":"6bd5748f6b"},"osler":{"1":"0511e56667","2":"256309936f","3":"62acea2d28","4":"c463e5dbd8","5":"a11599cd5c","6":"cbaf095b84","7":"d7d7bc2f77","8":"37ad118783","9":"13ea0ef6c5","10":"6b95a42b5f","11":"e50b25bc76","12":"bf908c65c2","13":"c43340f4fa","14":"1b869eef90","15":"bf43a4b9be","16":"2ed80b3bae","17":"43d0d2f725","18":"42a5ca6bf8"},"riviera":{"1":"3a9a10e4d5","2":"0ad1749670","3":"03759c1d61","4":"33489fb053","5":"b62eb24859","6":"fc10f3c78f","7":"80ef862b1b","8":"4626725d25","9":"08530a08ed","10":"c3ed10d67c","11":"c572fe057b","12":"a2a5ba3405","13":"90c3bd74b1","14":"41f9700019","15":"4838ffa779","16":"fa0856bcc3","17":"e1af6bc7ce","18":"8235b16693"},"pinevalley":{"1":"04e7006091","2":"3d54a61494","3":"c1564c4fb1","4":"b904ebeb7e","5":"1b1d88b165","6":"f1c18a752e","7":"610fe2edd1","8":"b02d1b7bc0","9":"f6eac87edf","10":"1cb312cf6d","11":"8576b6331d","12":"6ed41ac143","13":"99ea259b93","14":"76d425729a","15":"4ba4f7497b","16":"7cca43d619","17":"d0c1bf6485","18":"248627c09e"},"augusta":{"1":"b21a012ae2","2":"2a2497f39b","3":"a4d6843b8d","4":"858fa043ce","5":"5f7546623c","6":"79133f682d","7":"9c43462e79","8":"12856973e5","9":"ec2705a721","10":"7d64497761","11":"eb76ca7f0d","12":"588419df3a","13":"3ed608418d","14":"d91c216d32","15":"d1e64e9e27","16":"5a177b5781","17":"3ae6350b56","18":"c2a0efb098"}}; 
 const STORE_RACE = { min: 250 }; 
-const MAPC_PM0 = (() => { try { return STORE_RACE ? +localStorage.getItem('tp_mapc_pm') || 0 : 0; } catch (e) { return 0; } })(); 
-const PLAY_REDEAL = true; 
+const MAPC_PM0 = (() => { try { return +localStorage.getItem('tp_mapc_pm') || 0; } catch (e) { return 0; } })(); 
+
 const QUICK_WARM = { n: 10 }; 
-const DIAL_ZONE = true; 
-const GHOST_WARM = true; 
+
+
 const TUFT_KEEP = { mb: 12, wait: 1500, check: /[?&]tuftcheck\b/.test(location.search) };  
-const FESC_WARM = true; 
+
 const CARD_KEEP = { mb: 80, px: 131072, wait: 400 }; 
 const CARD_BOOT = { late: true };  
-const CARD_CPU = true; 
+
 const SLICE_FINE = { ms: 3 }; 
 const CD_BACK_SLICE = 200; 
 const READ_APP = 0; 
-const READ_AIR = true; 
+
